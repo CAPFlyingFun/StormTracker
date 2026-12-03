@@ -1,5 +1,5 @@
 // Version: v6.73 (display) | cache-bust counter: 771 (used in ?v= query strings and SW cache name)
-const CACHE_NAME = 'stormtracker-v850';
+const CACHE_NAME = 'stormtracker-v851';
 const STATIC_ASSETS = [
   '/StormTracker/',
   '/StormTracker/index.html',
@@ -15,6 +15,7 @@ const STATIC_ASSETS = [
   '/StormTracker/js/geo.js',
   '/StormTracker/js/settings.js',
   '/StormTracker/js/thresholds.js',
+  '/StormTracker/js/borders.js',
   '/StormTracker/js/weather.js',
   '/StormTracker/js/radar.js',
   '/StormTracker/js/tropical-model.js',

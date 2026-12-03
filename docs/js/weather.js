@@ -1419,6 +1419,8 @@ function drawMiniSonar(){
     _drawScopeBezel(ctx,cx,cy,_G,size);
     _drawScopeCompass(ctx,cx,cy,_G,size);
   }
+  // v7.53: state / county / country lines, under everything else on the dial
+  if(typeof drawSonarBorders==='function'){try{drawSonarBorders(ctx,cx,cy,maxR,viewR)}catch(e){}}
   // 👀 watch sector — the same steering-reciprocal hint the Rain Clock footer
   // prints ("Keep an eye to the NNW"), drawn as an actual sector on the dial.
   // v6.90: only the SHADING lands here. On a busy dial the echoes were painting

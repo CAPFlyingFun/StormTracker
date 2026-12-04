@@ -1772,8 +1772,8 @@ function drawMiniSonar(){
         const c=slot[k.lbl];if(c==null)continue;
         const right=c===1||c===3,bottom=c>=2;
         const spd=S.radarMetric?Math.round(k.mph*1.60934)+' km/h':Math.round(k.mph)+' mph';
-        const val=degToDir(k.dir)+' '+spd+(k.extra||'');
-        const sub=k.from!=null?'from '+degToDir(k.from):null;
+        const val='To '+degToDir(k.dir)+' '+spd+(k.extra||'');   // owner: say To / From outright
+        const sub=k.from!=null?'From '+degToDir(k.from):null;
         // row 1: arrow + LABEL, row 2: value, (row 3: "from X" for surface)
         const lines=[val].concat(sub?[sub]:[]);
         const rowH=fs*1.3,blockH=aw*2+lines.length*rowH;

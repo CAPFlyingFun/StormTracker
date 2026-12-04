@@ -3048,8 +3048,9 @@ function _rainClockProject(){
     // dynamic 0–span span: an overhead/now cell sits at 0; a card whose ETA is
     // beyond the (up to 12 h) horizon is pinned to the dial edge so it is still
     // COUNTED (one card = one cell, always) without overshooting the dial.
-    let centerMin=e.eta-radarAgeMin();
-    if(centerMin<0)centerMin=0;
+    // v7.66: the same arrival clock the storm card shows (stormArrivalMin)
+    let centerMin=(typeof stormArrivalMin==='function')?stormArrivalMin(s):(e.eta-radarAgeMin());
+    if(centerMin==null||centerMin<0)centerMin=0;
     const beyond=centerMin>span;
     if(beyond)centerMin=span;
     // v4.66 cell radius (intensity-scaled) and pass-duration model, retained:
@@ -3773,7 +3774,7 @@ function _rcWindowOrigin(w){
     if(!best||c.centerMin<best.centerMin)best=c;   // the one arriving FIRST
   }
   if(!best)return null;
-  return {mi:best.dist,brg:best.bearing,forecast:false,
+  return {mi:best.dist,brg:best.bearing,forecast:false,centerMin:best.centerMin,
           dir:(typeof degToDir==='function')?degToDir(best.bearing):''};
 }
 // v7.66: LOCAL PRIORITY. The overnight accuracy watch (Dec 4) caught the strip
@@ -3792,8 +3793,7 @@ function _rcLocalCell(){
     let b=s._brief;try{if(!b)b=s._brief=calcStormETAForBriefing(s)}catch(e){b=null}
     if(!b||b.classification==='moving_away'||!(b.closingMph>0)||b.perpMissMi==null)continue;
     const e=s._eta;let m=null;
-    if(e&&e._targetMs)m=(e._targetMs-now)/60000;
-    else if(e&&e.eta!=null)m=e.eta-((typeof radarAgeMin==='function')?radarAgeMin():0);
+    if(e&&e.eta!=null&&typeof stormArrivalMin==='function')m=stormArrivalMin(s);
     else if(b.etaMin!=null)m=b.etaMin;
     if(m==null||!isFinite(m))continue;
     m=Math.max(0,m);
@@ -3829,7 +3829,7 @@ function _scopeStatusStrip(){
   const _nextBand=()=>{
     if(!_w0||_w0.startMin<=0)return '';
     const org=_rcWindowOrigin(_w0);
-    return ' · THEN RAIN '+_clock(_w0.startMin)+((org&&!org.forecast&&org.mi!=null)?' FROM '+_mi(org.mi)+' '+org.dir:'');
+    return ' · THEN RAIN '+_clock((org&&!org.forecast&&org.centerMin!=null)?org.centerMin:_w0.startMin)+((org&&!org.forecast&&org.mi!=null)?' FROM '+_mi(org.mi)+' '+org.dir:'');
   };
   if(d.awaitingMotion){
     icon='📡';main='DETERMINING STORM MOTION';rest='';warm=false;
@@ -3864,9 +3864,13 @@ function _scopeStatusStrip(){
       +' · '+_mi(_lc.mi)+' '+_lc.dir+' · PATH ~'+_mi(_lc.missMi)+' OFF'+_nextBand();
   }else if(d.windows&&d.windows.length){
     const w0=d.windows[0];
-    const mins=Math.max(1,Math.round(w0.startMin));
+    // v7.66: headline the cell's arrival — the SAME clock its storm card shows —
+    // not the edge of the rain window (that stays in the Arrival window tile)
+    const _o0=_rcWindowOrigin(w0);
+    const _t0=(_o0&&!_o0.forecast&&_o0.centerMin!=null)?_o0.centerMin:w0.startMin;
+    const mins=Math.max(1,Math.round(_t0));
     icon=d.forecast?'🌦':'🌧';
-    main='RAIN '+_clock(w0.startMin);
+    main='RAIN '+_clock(_t0);
     // v7.41: this line used to append `nearTxt` — the nearest radar pixel — to an
     // arrival time that frequently came from somewhere else entirely. On a
     // forecast-sourced dial the time is an hourly precipitation forecast while
@@ -3877,7 +3881,7 @@ function _scopeStatusStrip(){
     // comes from instead.
     const org=_rcWindowOrigin(w0);
     const fromTxt=(org&&!org.forecast&&org.mi!=null)
-      ?' · '+(S.radarMetric?Math.round(org.mi*1.609)+' KM':Math.round(org.mi)+' MI')+' '+org.dir
+      ?' · CELL '+(S.radarMetric?Math.round(org.mi*1.609)+' KM':Math.round(org.mi)+' MI')+' '+org.dir
       :((org&&org.forecast)||d.forecast?' · AREA FORECAST':'');
     rest='· IN '+(mins<60?mins+' MIN':_fmtRingOffset(mins).replace('+','').toUpperCase())+fromTxt;
     warm=true;
@@ -3902,12 +3906,12 @@ function _scopeStatusStrip(){
     const _la=(typeof lineArrivalEstimate==='function')?lineArrivalEstimate():null;
     // cells steering past you while the LINE advances onto you: the headline
     // must not say "no rain inbound" beside a line arrival time
-    if(_la&&_la.arrival){bits.push(_la.arrival.etaMin<=5?'LINE ARRIVING NOW (EST.)':'LINE ≈ '+_clock(_la.arrival.etaMin)+' (EST.)');main='LINE APPROACHING'}
+    if(_la&&_la.arrival){bits.push(_la.arrival.etaMin<=5?'LINE EDGE ARRIVING NOW (EST.)':'LINE EDGE ≈ '+_clock(_la.arrival.etaMin)+' (EST.)');main='LINE APPROACHING'}
     else{
       // v7.57: a clearly linear band gets the Magellan-style front ETA instead
       const _fe=(typeof lineFrontEta==='function')?lineFrontEta():null;
-      if(_fe&&_fe.etaMin!=null)bits.push('LINE ETA '+_fmtEtaLong(_fe.etaMin)+' (EST.)');
-      else if(_la&&_la.pass)bits.push('LINE PASSES ~'+(S.radarMetric?Math.round(_la.pass.mi*1.609)+' KM':_la.pass.mi+' MI')+' '+_la.pass.dir);
+      if(_fe&&_fe.etaMin!=null)bits.push('LINE EDGE '+_fmtEtaLong(_fe.etaMin)+' (EST.)');
+      else if(_la&&_la.pass)bits.push('LINE CLOSEST PASS ~'+(S.radarMetric?Math.round(_la.pass.mi*1.609)+' KM':_la.pass.mi+' MI')+' '+_la.pass.dir);
     }
     if(d.fcFirstMin!=null){
       const fm=Math.max(1,Math.round(d.fcFirstMin));

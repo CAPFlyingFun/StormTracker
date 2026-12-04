@@ -1735,6 +1735,25 @@ function getSteeringMv(){
 // winds aloft ever writes. So during an Open-Meteo outage the Watch window
 // printed a bearing while the dial refused to draw the wedge for it, and the
 // Rain Clock footed "Motion unknown" over a perfectly good observed vector.
+// v7.66: ONE arrival clock per storm. The storm card, the "inbound" banner and
+// the Rain Clock (dial, strip, close-cell headline) all read this, so the same
+// cell can no longer show 9:14 on one surface and 9:16 on another. Radar-age and
+// time-since-scan corrected, and pinned per storm key so a live countdown does
+// not jump on every redraw.
+function stormArrivalMs(s){
+  const e=s&&s._eta;if(!e||e.eta==null)return null;
+  if(!S._stormETAs)S._stormETAs={};
+  const sk=stormKey(s),now=Date.now();
+  const c=S._stormETAs[sk];
+  if(c&&c>now)return c;
+  const elapsedMin=S.scanTime?(now-S.scanTime)/60000:0;
+  const remainMin=Math.max(0,e.eta-elapsedMin-((typeof radarAgeMin==='function')?radarAgeMin():0));
+  const t=now+remainMin*60000;
+  S._stormETAs[sk]=t;
+  return t;
+}
+function stormArrivalMin(s){const t=stormArrivalMs(s);return t==null?null:Math.max(0,(t-Date.now())/60000);}
+if(typeof window!=='undefined'){window.stormArrivalMs=stormArrivalMs;window.stormArrivalMin=stormArrivalMin;}
 function steeringNow(){
   if(typeof getSteeringMv==='function'){const m=getSteeringMv();if(m&&m.speed>=2)return m}
   const sm=(typeof S!=='undefined')?S.stormMovement:null;
@@ -5265,9 +5284,9 @@ function buildStormForecastLines(plain){
   const _shown=Array.isArray(S._inboundShown)?S._inboundShown:null;
   const approaching=(_shown?_shown.slice():storms.filter(s=>{const e=s._eta;return e&&e.approaching&&e.eta!=null})).filter(s=>s&&s._eta&&s._eta.eta!=null);
   if(!approaching.length)return{lines:[],empty:true};
-  approaching.sort((a,b)=>a._eta.eta-b._eta.eta);
+  approaching.sort((a,b)=>stormArrivalMin(a)-stormArrivalMin(b));
   const light=approaching.filter(s=>s.dbz<40);
-  const moderate=approaching.filter(s=>s.dbz>=41&&s.dbz<52);
+  const moderate=approaching.filter(s=>s.dbz>=40&&s.dbz<52);   // v7.66: 40 dBZ fell between the bands
   const modSevere=approaching.filter(s=>s.dbz>=52&&s.dbz<60);
   const severe=approaching.filter(s=>s.dbz>=60&&s.dbz<65);
   const extreme=approaching.filter(s=>s.dbz>=65);
@@ -5275,9 +5294,9 @@ function buildStormForecastLines(plain){
   const fmtEtaShort=(min)=>{const s=Math.round(min*60);const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return(h>0?String(h).padStart(2,'0')+'h:':'')+String(m).padStart(2,'0')+'m:'+String(sec).padStart(2,'0')+'s';};
   const fmtTime=(min)=>fmtClockShort(new Date(now+min*60000));
   const tierSpan=(min)=>{
-    // v4.72: subtract the canonical radar age so these header ETAs match the
-    // storm cards / Rain Clock (radar data is a few minutes old at scan time).
-    const _m=Math.max(0,min-radarAgeMin());
+    // v7.66: `min` is already the shared arrival (stormArrivalMin), the same
+    // clock the storm cards and the Rain Clock read.
+    const _m=Math.max(0,min);
     if(plain)return`${fmtEtaShort(_m)} (${fmtTime(_m)})`;
     const tgt=now+_m*60000;
     return`<span class="tier-eta-cd" data-tier-target="${tgt}"><b>${fmtEtaShort(_m)}</b> (${fmtTime(_m)})</span>`;
@@ -5298,23 +5317,23 @@ function buildStormForecastLines(plain){
   const lines=[];
   if(light.length){
     const first=light[0];
-    lines.push(`${lbl('🔵','Light rain','#00F8FF','Light rain')} inbound${countTag(light)}${maxTag(light)}${etaLine(first._eta.eta)}`);
+    lines.push(`${lbl('🔵','Light rain','#00F8FF','Light rain')} inbound${countTag(light)}${maxTag(light)}${etaLine(stormArrivalMin(first))}`);
   }
   if(moderate.length){
     const first=moderate[0];
-    lines.push(`${lbl('🟡','Moderate to heavy','#F5FF00','Moderate to heavy')} cells inbound${countTag(moderate)}${maxTag(moderate)}${etaLine(first._eta.eta)}`);
+    lines.push(`${lbl('🟡','Moderate to heavy','#F5FF00','Moderate to heavy')} cells inbound${countTag(moderate)}${maxTag(moderate)}${etaLine(stormArrivalMin(first))}`);
   }
   if(modSevere.length){
     const first=modSevere[0];
-    lines.push(`${lbl('🟠','Moderate to severe','#E63A2C','Moderate to severe')} cells inbound${countTag(modSevere)}${maxTag(modSevere)}${etaLine(first._eta.eta)}`);
+    lines.push(`${lbl('🟠','Moderate to severe','#E63A2C','Moderate to severe')} cells inbound${countTag(modSevere)}${maxTag(modSevere)}${etaLine(stormArrivalMin(first))}`);
   }
   if(severe.length){
     const first=severe[0];
-    lines.push(`${lbl('🔴','Severe','#FF0200','Severe')} cells inbound (hail possible)${countTag(severe)}${maxTag(severe)}${etaLine(first._eta.eta)}`);
+    lines.push(`${lbl('🔴','Severe','#FF0200','Severe')} cells inbound (hail possible)${countTag(severe)}${maxTag(severe)}${etaLine(stormArrivalMin(first))}`);
   }
   if(extreme.length){
     const first=extreme[0];
-    lines.push(`${lbl('🟣','Extreme','#FF00F5','Extreme')} cells inbound (hail likely)${countTag(extreme)}${maxTag(extreme)}${etaLine(first._eta.eta)}`);
+    lines.push(`${lbl('🟣','Extreme','#FF00F5','Extreme')} cells inbound (hail likely)${countTag(extreme)}${maxTag(extreme)}${etaLine(stormArrivalMin(first))}`);
   }
   return{lines,empty:false};
 }
@@ -5499,15 +5518,7 @@ function _renderStormsCore(){
           mvLine+=`<div class="storm-detail" style="grid-column:span 2"><div class="storm-detail-label">${tStr('Status')}</div><div class="storm-detail-val" style="color:#f97316;font-size:0.85em">⚠️ ${tStr('Overhead · Moving away')}</div></div>`;
         }else if(isApproaching(s)){
           const sk=stormKey(s);
-          let targetMs;
-          if(S._stormETAs[sk]&&S._stormETAs[sk]>Date.now()){
-            targetMs=S._stormETAs[sk];
-          }else{
-            const elapsedMin=S.scanTime?(Date.now()-S.scanTime)/60000:0;
-            const remainMin=Math.max(0,eta.eta-elapsedMin-radarAgeMin());
-            targetMs=Date.now()+remainMin*60000;
-            S._stormETAs[sk]=targetMs;
-          }
+          const targetMs=stormArrivalMs(s);
           eta._targetMs=targetMs;
           const remainMin=(targetMs-Date.now())/60000;
           const arrivalTime=fmtArrivalTime(remainMin);

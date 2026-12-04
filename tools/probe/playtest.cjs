@@ -104,6 +104,13 @@ function serveDocs(){
         arrival:(typeof lineArrivalEstimate==='function')?lineArrivalEstimate():null,
         front:(typeof lineFrontEta==='function')?lineFrontEta():null,
         passages:(typeof frontPassages==='function'&&S._pmet)?frontPassages(S._pmet):null,
+        // storm ETAs as the app shows them (Storms tab / sonar relative-motion), for accuracy checks
+        storms:(()=>{try{const a=S._topStormAnalysis||{};const pick=[].concat(a.inbound||[],a.overhead||[],a.nearby||[]).slice(0,25);
+          return pick.map(st=>{let b=null;try{b=(typeof calcStormETAForBriefing==='function')?calcStormETAForBriefing(st):null}catch(e){}
+            return{lat:st.lat,lng:st.lng||st.lon,dbz:st.dbz||st.maxDbz,dist:st.distance,bearing:st.bearing,
+              cls:b&&b.classification,etaMin:b&&(b.etaMin!=null?b.etaMin:b.eta),closingMph:b&&b.closingMph,missMi:b&&b.perpMissMi,side:b&&b.sideBearing,
+              mv:st.movement||st.mv||null}})}catch(e){return{error:e.message}}})(),
+        counts:(()=>{const a=S._topStormAnalysis||{};return{inbound:(a.inbound||[]).length,overhead:(a.overhead||[]).length,nearby:(a.nearby||[]).length,storms:(S.storms||[]).length}})(),
         strip:((document.getElementById('mini-sonar-rc-info')||{}).innerText||'').replace(/\n+/g,' | ').slice(0,900),
         aloft:S._aloftData,w300:S._w300||null,
         pts:(S._rawScanPts||[]).map(p=>[+p.lat.toFixed(4),+p.lng.toFixed(4),p.dbz])}));

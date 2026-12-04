@@ -45,7 +45,7 @@ function serveDocs(){
   report.fetch=[];
   for(const u of (req.fetch||[])){try{const r=await fetch(u);const t=(await r.text()).replace(/\s+/g,' ');
     const cnt=(req.fetchCount||[]).map(k=>k+'×'+(t.split(k).length-1)).join(' ');report.fetch.push({url:u,status:r.status,body:(cnt?'['+cnt+'] ':'')+t.slice(0,300)})}catch(e){report.fetch.push({url:u,error:e.message})}}
-  const b=await chromium.launch();
+  const b=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{});
   for(const sizeName of (req.sizes||['phone'])){
     const [w,h,dpr,touch]=SIZES[sizeName]||SIZES.phone;
     for(const place of (req.places||['Pensacola, FL'])){

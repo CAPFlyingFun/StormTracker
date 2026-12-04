@@ -47,12 +47,17 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Install Playwright + Chromium
+      # Uses the runner's preinstalled Google Chrome: downloading Chromium and
+      # its apt dependencies hung twice on slow mirrors (2026-12-04).
+      - name: Install Playwright (no browser download)
+        timeout-minutes: 4
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
         run: |
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm init -y >/dev/null
           npm i --no-audit --no-fund playwright@1.48.2
-          npx playwright install --with-deps chromium
+          which google-chrome && google-chrome --version
 
       - name: Build request
         env:
@@ -73,8 +78,10 @@ jobs:
           cat "$RUNNER_TEMP/request.json"
 
       - name: Play-test
+        timeout-minutes: 50
         env:
           PW_DIR: ${{ runner.temp }}/pw
+          CHROME_PATH: /usr/bin/google-chrome
         run: node tools/probe/playtest.cjs "$RUNNER_TEMP/request.json" "$RUNNER_TEMP/out"
 
       - name: Publish results to render-probe branch

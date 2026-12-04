@@ -1429,7 +1429,7 @@ function drawMiniSonar(){
   // straight over the eyes — the cone peeking out from behind the storms is the
   // charm, the eyes being buried is not — so the label is deferred to the very
   // end of the frame (see _watchLbl below) and drawn on top of everything.
-  let _watchLbl=null;
+  let _watchLbl=null,_keyRect=null;   // v7.55: key box, so the 👀 label can dodge it
   if(_sonarCfg.showWatchWedge!==false&&typeof watchDirHint==='function'){
     // v7.33: draw from the SAME steering the Watch tile prints. This is the
     // bug the owner hit under the Kaua'i hurricane: tile populated, wedge absent.
@@ -1595,6 +1595,11 @@ function drawMiniSonar(){
     const topInbound=(S._topStorms||[]).filter(s=>s.distance<=viewR);
     const mv=(typeof getSteeringMv==='function')?getSteeringMv():(S.stormMovement&&S.stormMovement.speed>=2?S.stormMovement:null);
     const _hasObs=mv&&mv.source&&mv.source!=='aloft';
+    // v7.55: owner's call — the motion arrows can live in a KEY at the foot of
+    // the dial (default) instead of across the radar. Each key row carries a
+    // mini arrow pointing the way that motion is GOING (toward, not from).
+    const _arrDial=_sonarCfg.arrowPlace==='dial';
+    const _mKey=[];
     if(_sonarCfg.showStormArrows&&mv){
       const mvRad=(mv.direction-90)*Math.PI/180;
       if(_hasObs&&topInbound.length>0){
@@ -1623,36 +1628,26 @@ function drawMiniSonar(){
       }
       const isAir=!_hasObs;
       const neonC=isAir?'#ffe14d':pathArrowNeonColor(maxDbz);
-      const arrLen=maxR*0.6;
-      const ax=cx+Math.cos(mvRad)*arrLen,ay=cy+Math.sin(mvRad)*arrLen;
-      const la=mvRad-Math.PI+0.4,ra=mvRad-Math.PI-0.4;
-      ctx.save();ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=6;
-      ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(ax+Math.cos(la)*12,ay+Math.sin(la)*12);ctx.moveTo(ax,ay);ctx.lineTo(ax+Math.cos(ra)*12,ay+Math.sin(ra)*12);
-      ctx.strokeStyle=neonC;ctx.lineWidth=2.5;ctx.stroke();
-      ctx.beginPath();ctx.moveTo(cx+Math.cos(mvRad)*15,cy+Math.sin(mvRad)*15);ctx.lineTo(ax,ay);
-      ctx.strokeStyle=hexToRgba(neonC,isAir?0.7:0.5);ctx.lineWidth=1.5;
-      if(isAir)ctx.setLineDash([5,3]); else ctx.setLineDash([4,3]);
-      ctx.stroke();ctx.setLineDash([]);
-      const slx=ax+Math.cos(mvRad)*10,sly=ay+Math.sin(mvRad)*10;
-      ctx.fillStyle=hexToRgba(neonC,0.9);ctx.font=`bold ${Math.max(9,size*0.028)}px Inter,sans-serif`;
-      ctx.shadowColor='rgba(0,0,0,0.95)';ctx.shadowBlur=6;
       const _srcLbl=isAir?'CELLS':(mv.source==='hybrid'?'HYBRID':'STORM');   // v7.55: AIR→CELLS (owner)
-      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(_srcLbl,slx,sly);
-      ctx.restore();
-      const spdUnit=S.radarMetric?Math.round(mv.speed*1.60934)+'km/h':Math.round(mv.speed)+'mph';
-      const _pctTxt=(!isAir&&mv.confidence)?` ${Math.round(mv.confidence*100)}%`:'';
-      const chipTxt=`${_srcLbl.toLowerCase()} → ${degToDir(mv.direction)} ${spdUnit}${_pctTxt}`;
-      ctx.save();ctx.font=`${Math.max(8,size*0.022)}px Inter,sans-serif`;
-      ctx.shadowColor='rgba(0,0,0,0.95)';ctx.shadowBlur=4;
-      ctx.fillStyle=hexToRgba(neonC,0.85);
-      if(_tr){
-        ctx.textAlign='center';ctx.textBaseline='bottom';
-        ctx.fillText(chipTxt,cx,cy+maxR*0.9);
-      }else{
-        ctx.textAlign='left';ctx.textBaseline='top';
-        ctx.fillText(chipTxt,8,8);
+      if(_arrDial){
+        const arrLen=maxR*0.6;
+        const ax=cx+Math.cos(mvRad)*arrLen,ay=cy+Math.sin(mvRad)*arrLen;
+        const la=mvRad-Math.PI+0.4,ra=mvRad-Math.PI-0.4;
+        ctx.save();ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=6;
+        ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(ax+Math.cos(la)*12,ay+Math.sin(la)*12);ctx.moveTo(ax,ay);ctx.lineTo(ax+Math.cos(ra)*12,ay+Math.sin(ra)*12);
+        ctx.strokeStyle=neonC;ctx.lineWidth=2.5;ctx.stroke();
+        ctx.beginPath();ctx.moveTo(cx+Math.cos(mvRad)*15,cy+Math.sin(mvRad)*15);ctx.lineTo(ax,ay);
+        ctx.strokeStyle=hexToRgba(neonC,isAir?0.7:0.5);ctx.lineWidth=1.5;
+        if(isAir)ctx.setLineDash([5,3]); else ctx.setLineDash([4,3]);
+        ctx.stroke();ctx.setLineDash([]);
+        const slx=ax+Math.cos(mvRad)*10,sly=ay+Math.sin(mvRad)*10;
+        ctx.fillStyle=hexToRgba(neonC,0.9);ctx.font=`bold ${Math.max(9,size*0.028)}px Inter,sans-serif`;
+        ctx.shadowColor='rgba(0,0,0,0.95)';ctx.shadowBlur=6;
+        ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(_srcLbl,slx,sly);
+        ctx.restore();
       }
-      ctx.restore();
+      const _pctTxt=(!isAir&&mv.confidence)?` ${Math.round(mv.confidence*100)}%`:'';
+      _mKey.push({lbl:_srcLbl.toLowerCase(),dir:mv.direction,mph:mv.speed,col:neonC,extra:_pctTxt});
     }
     if(_sonarCfg.showRelMotion&&typeof calcStormETAForBriefing==='function'&&topInbound.length){
       const shown=topInbound.slice(0,6);
@@ -1717,23 +1712,27 @@ function drawMiniSonar(){
     const aloftDir=S._upperWindDir;
     if(_sonarCfg.showAloft&&aloftDir!=null){
       const toDir=(aloftDir+180)%360;
-      const aloftRad=(toDir-90)*Math.PI/180;
-      const aLen=maxR*0.44;
-      const aStart=15;
-      const ax1=cx+Math.cos(aloftRad)*aStart,ay1=cy+Math.sin(aloftRad)*aStart;
-      const ax2=cx+Math.cos(aloftRad)*aLen,ay2=cy+Math.sin(aloftRad)*aLen;
-      ctx.save();ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=6;
-      ctx.beginPath();ctx.moveTo(ax1,ay1);ctx.lineTo(ax2,ay2);
-      ctx.strokeStyle='rgba(255,0,220,0.55)';ctx.lineWidth=1.8;ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([]);
-      const headL=8,ha1=aloftRad-Math.PI+0.4,ha2=aloftRad-Math.PI-0.4;
-      ctx.beginPath();ctx.moveTo(ax2,ay2);ctx.lineTo(ax2+Math.cos(ha1)*headL,ay2+Math.sin(ha1)*headL);
-      ctx.moveTo(ax2,ay2);ctx.lineTo(ax2+Math.cos(ha2)*headL,ay2+Math.sin(ha2)*headL);
-      ctx.strokeStyle='rgba(255,0,220,0.65)';ctx.lineWidth=2;ctx.stroke();
-      const lx=ax2+Math.cos(aloftRad)*10,ly=ay2+Math.sin(aloftRad)*10;
-      ctx.fillStyle='rgba(255,0,220,0.8)';ctx.font=`bold ${Math.max(9,size*0.028)}px Inter,sans-serif`;
-      ctx.shadowColor='rgba(0,0,0,0.95)';ctx.shadowBlur=6;
-      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('UPPER',lx,ly);   // v7.55: ALOFT→UPPER (~18k ft / 500 hPa)
-      ctx.restore();
+      if(_arrDial){
+        const aloftRad=(toDir-90)*Math.PI/180;
+        const aLen=maxR*0.44;
+        const aStart=15;
+        const ax1=cx+Math.cos(aloftRad)*aStart,ay1=cy+Math.sin(aloftRad)*aStart;
+        const ax2=cx+Math.cos(aloftRad)*aLen,ay2=cy+Math.sin(aloftRad)*aLen;
+        ctx.save();ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=6;
+        ctx.beginPath();ctx.moveTo(ax1,ay1);ctx.lineTo(ax2,ay2);
+        ctx.strokeStyle='rgba(255,0,220,0.55)';ctx.lineWidth=1.8;ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([]);
+        const headL=8,ha1=aloftRad-Math.PI+0.4,ha2=aloftRad-Math.PI-0.4;
+        ctx.beginPath();ctx.moveTo(ax2,ay2);ctx.lineTo(ax2+Math.cos(ha1)*headL,ay2+Math.sin(ha1)*headL);
+        ctx.moveTo(ax2,ay2);ctx.lineTo(ax2+Math.cos(ha2)*headL,ay2+Math.sin(ha2)*headL);
+        ctx.strokeStyle='rgba(255,0,220,0.65)';ctx.lineWidth=2;ctx.stroke();
+        const lx=ax2+Math.cos(aloftRad)*10,ly=ay2+Math.sin(aloftRad)*10;
+        ctx.fillStyle='rgba(255,0,220,0.8)';ctx.font=`bold ${Math.max(9,size*0.028)}px Inter,sans-serif`;
+        ctx.shadowColor='rgba(0,0,0,0.95)';ctx.shadowBlur=6;
+        ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('UPPER',lx,ly);   // v7.55: ALOFT→UPPER (~18k ft / 500 hPa)
+        ctx.restore();
+      }
+      // S._upperWindSpd is km/h (the S.* wind convention)
+      if(S._upperWindSpd!=null)_mKey.push({lbl:'upper',dir:toDir,mph:S._upperWindSpd/1.60934,col:'#ff3fe0',extra:''});
     }
     // v7.55: LINE arrow — Corfidi downwind vector (see corfidiVectors in
     // storms.js). Cells ride the AIR/STORM arrow; the line as a whole moves
@@ -1744,19 +1743,44 @@ function drawMiniSonar(){
       const lRad=(_cv.downwind.direction-90)*Math.PI/180;
       const lLen=maxR*0.52,l1=15;
       const lx1=cx+Math.cos(lRad)*l1,ly1=cy+Math.sin(lRad)*l1,lx2=cx+Math.cos(lRad)*lLen,ly2=cy+Math.sin(lRad)*lLen;
-      ctx.save();ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=6;
-      ctx.beginPath();ctx.moveTo(lx1,ly1);ctx.lineTo(lx2,ly2);ctx.strokeStyle=hexToRgba(lc,0.8);ctx.lineWidth=2.2;ctx.stroke();
-      const hl=10,h1=lRad-Math.PI+0.42,h2=lRad-Math.PI-0.42;
-      ctx.beginPath();ctx.moveTo(lx2,ly2);ctx.lineTo(lx2+Math.cos(h1)*hl,ly2+Math.sin(h1)*hl);ctx.moveTo(lx2,ly2);ctx.lineTo(lx2+Math.cos(h2)*hl,ly2+Math.sin(h2)*hl);
-      ctx.strokeStyle=lc;ctx.lineWidth=2.4;ctx.stroke();
-      ctx.fillStyle=lc;ctx.font=`bold ${Math.max(9,size*0.028)}px Inter,sans-serif`;ctx.shadowBlur=6;
-      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('LINE',lx2+Math.cos(lRad)*12,ly2+Math.sin(lRad)*12);
-      // chip just above the air/storm chip
-      const lSpd=S.radarMetric?Math.round(_cv.downwind.speed*1.60934)+'km/h':_cv.downwind.speed+'mph';
-      ctx.font=`${Math.max(8,size*0.022)}px Inter,sans-serif`;ctx.shadowBlur=4;ctx.fillStyle=hexToRgba(lc,0.9);
-      const lTxt=`line → ${degToDir(_cv.downwind.direction)} ${lSpd}`+(_cv.training?' · training':'');
-      if(_tr){ctx.textBaseline='bottom';ctx.fillText(lTxt,cx,cy+maxR*0.9-Math.max(8,size*0.022)*1.35)}
-      else{ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(lTxt,8,8+Math.max(8,size*0.022)*1.35)}
+      if(_arrDial){
+        ctx.save();ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=6;
+        ctx.beginPath();ctx.moveTo(lx1,ly1);ctx.lineTo(lx2,ly2);ctx.strokeStyle=hexToRgba(lc,0.8);ctx.lineWidth=2.2;ctx.stroke();
+        const hl=10,h1=lRad-Math.PI+0.42,h2=lRad-Math.PI-0.42;
+        ctx.beginPath();ctx.moveTo(lx2,ly2);ctx.lineTo(lx2+Math.cos(h1)*hl,ly2+Math.sin(h1)*hl);ctx.moveTo(lx2,ly2);ctx.lineTo(lx2+Math.cos(h2)*hl,ly2+Math.sin(h2)*hl);
+        ctx.strokeStyle=lc;ctx.lineWidth=2.4;ctx.stroke();
+        ctx.fillStyle=lc;ctx.font=`bold ${Math.max(9,size*0.028)}px Inter,sans-serif`;ctx.shadowBlur=6;
+        ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('LINE',lx2+Math.cos(lRad)*12,ly2+Math.sin(lRad)*12);
+        ctx.restore();
+      }
+      _mKey.push({lbl:'line',dir:_cv.downwind.direction,mph:_cv.downwind.speed,col:lc,extra:_cv.training?' · training':''});
+    }
+    // ── motion key: one row per motion, mini arrow pointing where it is GOING ──
+    if(_mKey.length&&_sonarCfg.arrowPlace!=='off'){
+      const fs=Math.max(8,size*0.024),rowH=fs*1.45,aw=fs*0.8;
+      ctx.save();ctx.font=`600 ${fs}px Inter,sans-serif`;ctx.textBaseline='middle';
+      const rows=_mKey.map(k=>({k,txt:`${k.lbl} → ${degToDir(k.dir)} ${S.radarMetric?Math.round(k.mph*1.60934)+'km/h':Math.round(k.mph)+'mph'}${k.extra}`}));
+      const wMax=Math.max(...rows.map(r=>ctx.measureText(r.txt).width))+aw*2+6;
+      // bottom of the radar disc, rows stacked upward; top-left when no time ring
+      const x0=_tr?cx-wMax/2:8;
+      let y=_tr?cy+maxR*0.9-rowH*(rows.length-1)-fs*0.5:8+fs*0.6;
+      ctx.fillStyle='rgba(7,11,18,0.62)';
+      const pad=4;ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(x0-pad,y-rowH/2-pad/2,wMax+pad*2,rowH*rows.length+pad,6);else ctx.rect(x0-pad,y-rowH/2-pad/2,wMax+pad*2,rowH*rows.length+pad);
+      ctx.fill();
+      _keyRect={x:x0-pad,y:y-rowH/2-pad/2,w:wMax+pad*2,h:rowH*rows.length+pad};
+      for(const r of rows){
+        const ax=x0+aw,ay=y,ang=(r.k.dir-90)*Math.PI/180,L=aw*0.95;
+        const tx=ax+Math.cos(ang)*L,ty=ay+Math.sin(ang)*L,bx=ax-Math.cos(ang)*L,by=ay-Math.sin(ang)*L;
+        ctx.strokeStyle=r.k.col;ctx.lineWidth=2;ctx.lineCap='round';
+        ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(tx,ty);
+        ctx.moveTo(tx,ty);ctx.lineTo(tx+Math.cos(ang+Math.PI-0.55)*L*0.75,ty+Math.sin(ang+Math.PI-0.55)*L*0.75);
+        ctx.moveTo(tx,ty);ctx.lineTo(tx+Math.cos(ang+Math.PI+0.55)*L*0.75,ty+Math.sin(ang+Math.PI+0.55)*L*0.75);
+        ctx.stroke();
+        ctx.fillStyle=r.k.col;ctx.textAlign='left';ctx.shadowColor='rgba(0,0,0,0.95)';ctx.shadowBlur=4;
+        ctx.fillText(r.txt,x0+aw*2+6,y);ctx.shadowBlur=0;
+        y+=rowH;
+      }
       ctx.restore();
     }
   }catch(e){console.log('Sonar storm overlay error:',e.message)}
@@ -1851,7 +1875,12 @@ function drawMiniSonar(){
   // v6.90: the deferred watch label, painted over everything so the eyes stay
   // readable no matter how much precip is stacked in the cone.
   if(_watchLbl){
-    const {am,er,from}=_watchLbl;
+    const {am,from}=_watchLbl;let er=_watchLbl.er;
+    // slide the eyes + label inward along their bearing until clear of the key
+    if(_keyRect){const m=Math.max(14,size*0.045),off=Math.max(12,size*0.04);
+      const hit=(r)=>[r,r-off].some(rr=>{const x=cx+Math.cos(am)*rr,y=cy+Math.sin(am)*rr;
+        return x>_keyRect.x-m&&x<_keyRect.x+_keyRect.w+m&&y>_keyRect.y-m*0.6&&y<_keyRect.y+_keyRect.h+m*0.6});
+      while(hit(er)&&er>maxR*0.3)er-=4;}
     const ex=cx+Math.cos(am)*er,ey=cy+Math.sin(am)*er;
     const lx=cx+Math.cos(am)*(er-Math.max(12,size*0.04)),ly=cy+Math.sin(am)*(er-Math.max(12,size*0.04));
     ctx.save();

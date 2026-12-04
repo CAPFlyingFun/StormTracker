@@ -1,0 +1,774 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.18f863c2862091abbd4defb519ab3a447ffc298a.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -87.41,
+                            30.5
+                        ],
+                        [
+                            -87.43,
+                            30.52
+                        ],
+                        [
+                            -87.38,
+                            30.65
+                        ],
+                        [
+                            -87.31,
+                            30.67
+                        ],
+                        [
+                            -87.26,
+                            30.62
+                        ],
+                        [
+                            -87.26,
+                            30.61
+                        ],
+                        [
+                            -87.25,
+                            30.6
+                        ],
+                        [
+                            -87.23,
+                            30.59
+                        ],
+                        [
+                            -87.35,
+                            30.49
+                        ],
+                        [
+                            -87.41,
+                            30.5
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.18f863c2862091abbd4defb519ab3a447ffc298a.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.18f863c2862091abbd4defb519ab3a447ffc298a.001.1",
+                "areaDesc": "Baldwin, AL",
+                "geocode": {
+                    "SAME": [
+                        "001003"
+                    ],
+                    "UGC": [
+                        "ALC003"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/ALC003"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.7469867c03608fa8df922a3d2e6a53085b8ec43e.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.7469867c03608fa8df922a3d2e6a53085b8ec43e.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T08:25:00-06:00"
+                    }
+                ],
+                "sent": "2026-12-04T08:52:00-06:00",
+                "effective": "2026-12-04T08:52:00-06:00",
+                "onset": "2026-12-04T08:52:00-06:00",
+                "expires": "2026-12-04T09:07:08-06:00",
+                "ends": "2026-12-04T09:15:00-06:00",
+                "status": "Actual",
+                "messageType": "Cancel",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Observed",
+                "urgency": "Past",
+                "event": "Tornado Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Mobile AL",
+                "headline": "The Tornado Warning has been cancelled.",
+                "description": "The Tornado Warning has been cancelled and is no longer in effect.",
+                "instruction": null,
+                "response": "AllClear",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVSMOB"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS54 KMOB 041452"
+                    ],
+                    "NWSheadline": [
+                        "TORNADO WARNING IS CANCELLED FOR SOUTHEASTERN BALDWIN COUNTY"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-04T14:25:00-00:00...storm...211DEG...16KT...30.49,-87.42"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.CAN.KMOB.TO.W.0042.000000T0000Z-261204T1515Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-04T09:15:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVS"
+                    ],
+                    "NationalWeatherService": [
+                        "TOW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.7469867c03608fa8df922a3d2e6a53085b8ec43e.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -87.45,
+                            30.51
+                        ],
+                        [
+                            -87.45,
+                            30.52
+                        ],
+                        [
+                            -87.44,
+                            30.55
+                        ],
+                        [
+                            -87.41,
+                            30.57
+                        ],
+                        [
+                            -87.41,
+                            30.6
+                        ],
+                        [
+                            -87.4,
+                            30.61
+                        ],
+                        [
+                            -87.39,
+                            30.63
+                        ],
+                        [
+                            -87.39,
+                            30.65
+                        ],
+                        [
+                            -87.31,
+                            30.67
+                        ],
+                        [
+                            -87.26,
+                            30.62
+                        ],
+                        [
+                            -87.26,
+                            30.61
+                        ],
+                        [
+                            -87.25,
+                            30.6
+                        ],
+                        [
+                            -87.23,
+                            30.59
+                        ],
+                        [
+                            -87.4,
+                            30.45
+                        ],
+                        [
+                            -87.42,
+                            30.45
+                        ],
+                        [
+                            -87.44,
+                            30.49
+                        ],
+                        [
+                            -87.43,
+                            30.49
+                        ],
+                        [
+                            -87.45,
+                            30.51
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.7469867c03608fa8df922a3d2e6a53085b8ec43e.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.7469867c03608fa8df922a3d2e6a53085b8ec43e.001.1",
+                "areaDesc": "Baldwin, AL; Escambia, FL",
+                "geocode": {
+                    "SAME": [
+                        "001003",
+                        "012033"
+                    ],
+                    "UGC": [
+                        "ALC003",
+                        "FLC033"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/ALC003",
+                    "https://api.weather.gov/zones/county/FLC033"
+                ],
+                "references": [],
+                "sent": "2026-12-04T08:25:00-06:00",
+                "effective": "2026-12-04T08:25:00-06:00",
+                "onset": "2026-12-04T08:25:00-06:00",
+                "expires": "2026-12-04T09:15:00-06:00",
+                "ends": "2026-12-04T09:15:00-06:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Extreme",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Tornado Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Mobile AL",
+                "headline": "Tornado Warning issued December 4 at 8:25AM CST until December 4 at 9:15AM CST by NWS Mobile AL",
+                "description": "TORMOB\n\nThe National Weather Service in Mobile has issued a\n\n* Tornado Warning for...\nSoutheastern Baldwin County in southwestern Alabama...\nCentral Escambia County in northwestern Florida...\n\n* Until 915 AM CST.\n\n* At 825 AM CST, a severe thunderstorm capable of producing a tornado\nwas located 6 miles north of Lillian, or 9 miles west of Ensley,\nmoving northeast at 20 mph.\n\nHAZARD...Tornado.\n\nSOURCE...Radar indicated rotation.\n\nIMPACT...Flying debris will be dangerous to those caught without\nshelter. Mobile homes will be damaged or destroyed. Damage\nto roofs, windows and vehicles will occur. Tree damage is\nlikely.\n\n* Locations impacted include...\nGonzalez, Cantonment, Pine Forest, Beulah, Cottage Hill and\nQuintette.",
+                "instruction": "Move to an interior room on the lowest floor of a well-built building\naway from windows. If you are outdoors, in a mobile home, or in a\nvehicle, move to the closest substantial shelter and protect yourself\nfrom flying debris.\n\nHeavy rainfall is hiding this tornado. Do not wait to see or hear the\ntornado. Take cover now!",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "TORMOB"
+                    ],
+                    "WMOidentifier": [
+                        "WFUS54 KMOB 041425"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-04T14:25:00-00:00...storm...211DEG...16KT...30.49,-87.42"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "tornadoDetection": [
+                        "RADAR INDICATED"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KMOB.TO.W.0042.261204T1425Z-261204T1515Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-04T09:15:00-06:00"
+                    ],
+                    "WEAHandling": [
+                        "Imminent Threat"
+                    ],
+                    "CMAMtext": [
+                        "NWS: TORNADO WARNING in this area til 9:15 AM CST. Take shelter now. Check media."
+                    ],
+                    "CMAMlongtext": [
+                        "National Weather Service: TORNADO WARNING in this area until 9:15 AM CST. Take shelter now in a basement or an interior room on the lowest floor of a sturdy building. If you are outdoors, in a mobile home, or in a vehicle, move to the closest substantial shelter and protect yourself from flying debris. Check media."
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "TOR"
+                    ],
+                    "NationalWeatherService": [
+                        "TOW"
+                    ]
+                },
+                "replacedBy": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a7cbecbc8fec945831d762ddb30b8e8942855368.001.1",
+                "replacedAt": "2026-12-04T09:00:00-06:00"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.197d1f20f1fc2b596d7ac9830fa48d024062170a.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -87.7,
+                            30.58
+                        ],
+                        [
+                            -87.77,
+                            30.61
+                        ],
+                        [
+                            -87.77,
+                            30.7
+                        ],
+                        [
+                            -87.71,
+                            30.69
+                        ],
+                        [
+                            -87.65,
+                            30.64
+                        ],
+                        [
+                            -87.7,
+                            30.58
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.197d1f20f1fc2b596d7ac9830fa48d024062170a.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.197d1f20f1fc2b596d7ac9830fa48d024062170a.001.1",
+                "areaDesc": "Baldwin, AL",
+                "geocode": {
+                    "SAME": [
+                        "001003"
+                    ],
+                    "UGC": [
+                        "ALC003"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/ALC003"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d4a937528e0ccb8dbe8db55931a36d4859fae05a.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.d4a937528e0ccb8dbe8db55931a36d4859fae05a.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T05:40:00-06:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f60f946bc8b7db8d755cc91ee140932440938706.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.f60f946bc8b7db8d755cc91ee140932440938706.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T05:42:00-06:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.e6e9b2474e03fc8bd82dcf1dc45032f865e29057.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.e6e9b2474e03fc8bd82dcf1dc45032f865e29057.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T05:54:00-06:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c84c06a1921821a089eb9a828896b86e6ae650b9.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.c84c06a1921821a089eb9a828896b86e6ae650b9.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T05:45:00-06:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8cd4aaea350202e57e5692500d0ea8acca8361ee.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.8cd4aaea350202e57e5692500d0ea8acca8361ee.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T06:01:00-06:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.27dc6a3625239c07365387fd7d0ee28b2ad639f7.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.27dc6a3625239c07365387fd7d0ee28b2ad639f7.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T06:08:00-06:00"
+                    }
+                ],
+                "sent": "2026-12-04T06:15:00-06:00",
+                "effective": "2026-12-04T06:15:00-06:00",
+                "onset": "2026-12-04T06:15:00-06:00",
+                "expires": "2026-12-04T06:30:24-06:00",
+                "ends": "2026-12-04T06:30:00-06:00",
+                "status": "Actual",
+                "messageType": "Cancel",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Observed",
+                "urgency": "Past",
+                "event": "Tornado Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Mobile AL",
+                "headline": "The Tornado Warning has been cancelled.",
+                "description": "The Tornado Warning has been cancelled and is no longer in effect.",
+                "instruction": null,
+                "response": "AllClear",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVSMOB"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS54 KMOB 041215"
+                    ],
+                    "NWSheadline": [
+                        "TORNADO WARNING IS CANCELLED FOR CENTRAL BALDWIN COUNTY"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-04T12:08:00-00:00...storm...191DEG...12KT...30.64,-87.73"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.CAN.KMOB.TO.W.0041.000000T0000Z-261204T1230Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-04T06:30:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVS"
+                    ],
+                    "NationalWeatherService": [
+                        "TOW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.27dc6a3625239c07365387fd7d0ee28b2ad639f7.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -87.7,
+                            30.58
+                        ],
+                        [
+                            -87.77,
+                            30.61
+                        ],
+                        [
+                            -87.77,
+                            30.7
+                        ],
+                        [
+                            -87.71,
+                            30.69
+                        ],
+                        [
+                            -87.65,
+                            30.64
+                        ],
+                        [
+                            -87.7,
+                            30.58
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.27dc6a3625239c07365387fd7d0ee28b2ad639f7.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.27dc6a3625239c07365387fd7d0ee28b2ad639f7.001.1",
+                "areaDesc": "Baldwin, AL",
+                "geocode": {
+                    "SAME": [
+                        "001003"
+                    ],
+                    "UGC": [
+                        "ALC003"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/ALC003"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d4a937528e0ccb8dbe8db55931a36d4859fae05a.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.d4a937528e0ccb8dbe8db55931a36d4859fae05a.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T05:40:00-06:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f60f946bc8b7db8d755cc91ee140932440938706.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.f60f946bc8b7db8d755cc91ee140932440938706.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T05:42:00-06:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.e6e9b2474e03fc8bd82dcf1dc45032f865e29057.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.e6e9b2474e03fc8bd82dcf1dc45032f865e29057.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T05:54:00-06:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c84c06a1921821a089eb9a828896b86e6ae650b9.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.c84c06a1921821a089eb9a828896b86e6ae650b9.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T05:45:00-06:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8cd4aaea350202e57e5692500d0ea8acca8361ee.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.8cd4aaea350202e57e5692500d0ea8acca8361ee.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T06:01:00-06:00"
+                    }
+                ],
+                "sent": "2026-12-04T06:08:00-06:00",
+                "effective": "2026-12-04T06:08:00-06:00",
+                "onset": "2026-12-04T06:08:00-06:00",
+                "expires": "2026-12-04T06:30:00-06:00",
+                "ends": "2026-12-04T06:30:00-06:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Extreme",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Tornado Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Mobile AL",
+                "headline": "Tornado Warning issued December 4 at 6:08AM CST until December 4 at 6:30AM CST by NWS Mobile AL",
+                "description": "At 608 AM CST, a severe thunderstorm capable of producing a tornado\nwas located over Loxley, moving north at 15 mph.\n\nHAZARD...Tornado.\n\nSOURCE...Radar indicated rotation.\n\nIMPACT...Flying debris will be dangerous to those caught without\nshelter. Mobile homes will be damaged or destroyed. Damage\nto roofs, windows and vehicles will occur. Tree damage is\nlikely.\n\nLocations impacted include...\nLoxley and Rosinton.",
+                "instruction": "Move to an interior room on the lowest floor of a well-built building\naway from windows. If you are outdoors, in a mobile home, or in a\nvehicle, move to the closest substantial shelter and protect yourself\nfrom flying debris.\n\nHeavy rainfall is hiding this tornado. Do not wait to see or hear the\ntornado. Take cover now!\n\nTornadoes are difficult to observe at night. Take cover now!",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVSMOB"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS54 KMOB 041208"
+                    ],
+                    "NWSheadline": [
+                        "TORNADO WARNING REMAINS IN EFFECT UNTIL 630 AM CST FOR CENTRAL BALDWIN COUNTY"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-04T12:01:00-00:00...storm...191DEG...12KT...30.61,-87.73"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "tornadoDetection": [
+                        "RADAR INDICATED"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KMOB.TO.W.0041.000000T0000Z-261204T1230Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-04T06:30:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVS"
+                    ],
+                    "NationalWeatherService": [
+                        "TOW"
+                    ]
+                },
+                "replacedBy": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.197d1f20f1fc2b596d7ac9830fa48d024062170a.001.1",
+                "replacedAt": "2026-12-04T06:15:00-06:00"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8cd4aaea350202e57e5692500d0ea8acca8361ee.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -87.72,
+                            30.56
+                        ],
+                        [
+                            -87.78,
+                            30.59
+                        ],
+                        [
+                            -87.77,
+                            30.7
+                        ],
+                        [
+                            -87.71,
+                            30.69
+                        ],
+                        [
+                            -87.65,
+                            30.64
+                        ],
+                        [
+                            -87.72,
+                            30.56
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8cd4aaea350202e57e5692500d0ea8acca8361ee.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.8cd4aaea350202e57e5692500d0ea8acca8361ee.001.1",
+                "areaDesc": "Baldwin, AL",
+                "geocode": {
+                    "SAME": [
+                        "001003"
+                    ],
+                    "UGC": [
+                        "ALC003"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/ALC003"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d4a937528e0ccb8dbe8db55931a36d4859fae05a.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.d4a937528e0ccb8dbe8db55931a36d4859fae05a.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T05:40:00-06:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f60f946bc8b7db8d755cc91ee140932440938706.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.f60f946bc8b7db8d755cc91ee140932440938706.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T05:42:00-06:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.e6e9b2474e03fc8bd82dcf1dc45032f865e29057.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.e6e9b2474e03fc8bd82dcf1dc45032f865e29057.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T05:54:00-06:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c84c06a1921821a089eb9a828896b86e6ae650b9.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.c84c06a1921821a089eb9a828896b86e6ae650b9.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T05:45:00-06:00"
+                    }
+                ],
+                "sent": "2026-12-04T06:01:00-06:00",
+                "effective": "2026-12-04T06:01:00-06:00",
+                "onset": "2026-12-04T06:01:00-06:00",
+                "expires": "2026-12-04T06:30:00-06:00",
+                "ends": "2026-12-04T06:30:00-06:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Extreme",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Tornado Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Mobile AL",
+                "headline": "Tornado Warning issued December 4 at 6:01AM CST until December 4 at 6:30AM CST by NWS Mobile AL",
+                "description": "At 601 AM CST, a tornado producing storm was located over Loxley,\nmoving north at 25 mph.\n\nHAZARD...Damaging tornado.\n\nSOURCE...Radar confirmed tornado.\n\nIMPACT...Flying debris will be dangerous to those caught without\nshelter. Mobile homes will be damaged or destroyed. Damage\nto roofs, windows and vehicles will occur. Tree damage is\nlikely.\n\nLocations impacted include...\nLoxley and Rosinton.",
+                "instruction": "Move to an interior room on the lowest floor of a well-built building\naway from windows. If you are outdoors, in a mobile home, or in a\nvehicle, move to the closest substantial shelter and protect yourself\nfrom flying debris.\n\nHeavy rainfall is hiding this tornado. Do not wait to see or hear the\ntornado. Take cover now!\n\nTornadoes are difficult to observe at night. Take cover now!",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVSMOB"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS54 KMOB 041201"
+                    ],
+                    "NWSheadline": [
+                        "TORNADO WARNING REMAINS IN EFFECT UNTIL 630 AM CST FOR CENTRAL BALDWIN COUNTY"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-04T11:54:00-00:00...storm...199DEG...19KT...30.59,-87.74"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "tornadoDetection": [
+                        "OBSERVED"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KMOB.TO.W.0041.000000T0000Z-261204T1230Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-04T06:30:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVS"
+                    ],
+                    "NationalWeatherService": [
+                        "TOW"
+                    ]
+                },
+                "replacedBy": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.197d1f20f1fc2b596d7ac9830fa48d024062170a.001.1",
+                "replacedAt": "2026-12-04T06:15:00-06:00"
+            }
+        }
+    ],
+    "title": "Tornado Warning events issued between Fri, Dec 4, 2026 12:00:00 PM +0000 and Fri, Dec 4, 2026 4:30:00 PM +0000 for Alabama",
+    "updated": "2026-12-04T15:00:40+00:00",
+    "pagination": {
+        "next": "https://api.weather.gov/alerts?area%5B0%5D=AL&event%5B0%5D=Tornado%20Warning&start=2026-12-04T12:00:00Z&end=2026-12-04T16:30:00Z&limit=500&cursor=eyJ0IjoxNzk2Mzg1NjYwLCJpIjoidXJuOm9pZDoyLjQ5LjAuMS44NDAuMC44Y2Q0YWFlYTM1MDIwMmU1N2U1NjkyNTAwZDBlYThhY2NhODM2MWVlLjAwMS4xIn0%3D"
+    }
+}

@@ -1,0 +1,26 @@
+{
+  "target": "branch",
+  "places": [
+    "Pensacola, FL"
+  ],
+  "zooms": [
+    200
+  ],
+  "tabs": [
+    "weather",
+    "storms",
+    "alerts"
+  ],
+  "sizes": [
+    "phone"
+  ],
+  "dumpScan": true,
+  "archive": true,
+  "fetch": [
+    "https://api.weather.gov/alerts?area=FL&event=Tornado%20Warning&start=2026-12-04T12:00:00Z&end=2026-12-04T16:30:00Z",
+    "https://api.weather.gov/alerts?area=AL&event=Tornado%20Warning&start=2026-12-04T12:00:00Z&end=2026-12-04T16:30:00Z",
+    "https://api.weather.gov/alerts?point=30.4213,-87.2169&start=2026-12-04T12:00:00Z&end=2026-12-04T16:30:00Z"
+  ],
+  "fetchSave": true,
+  "note": "v7.66 check: Storm Points tiers in the dump, Rain Clock local priority, and the Dec 4 tornado warnings vs the probe point"
+}

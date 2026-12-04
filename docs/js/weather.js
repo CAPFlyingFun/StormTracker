@@ -1636,7 +1636,7 @@ function drawMiniSonar(){
       const slx=ax+Math.cos(mvRad)*10,sly=ay+Math.sin(mvRad)*10;
       ctx.fillStyle=hexToRgba(neonC,0.9);ctx.font=`bold ${Math.max(9,size*0.028)}px Inter,sans-serif`;
       ctx.shadowColor='rgba(0,0,0,0.95)';ctx.shadowBlur=6;
-      const _srcLbl=isAir?'AIR':(mv.source==='hybrid'?'HYBRID':'STORM');
+      const _srcLbl=isAir?'CELLS':(mv.source==='hybrid'?'HYBRID':'STORM');   // v7.55: AIR→CELLS (owner)
       ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(_srcLbl,slx,sly);
       ctx.restore();
       const spdUnit=S.radarMetric?Math.round(mv.speed*1.60934)+'km/h':Math.round(mv.speed)+'mph';
@@ -1732,7 +1732,7 @@ function drawMiniSonar(){
       const lx=ax2+Math.cos(aloftRad)*10,ly=ay2+Math.sin(aloftRad)*10;
       ctx.fillStyle='rgba(255,0,220,0.8)';ctx.font=`bold ${Math.max(9,size*0.028)}px Inter,sans-serif`;
       ctx.shadowColor='rgba(0,0,0,0.95)';ctx.shadowBlur=6;
-      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('ALOFT',lx,ly);
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('UPPER',lx,ly);   // v7.55: ALOFT→UPPER (~18k ft / 500 hPa)
       ctx.restore();
     }
     // v7.55: LINE arrow — Corfidi downwind vector (see corfidiVectors in

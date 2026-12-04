@@ -50,7 +50,7 @@ function _toggleSonarSettings(){
   html+='</div>';
   html+='<div class="sub-section-sep">';
   html+='<div style="'+tl+';margin-bottom:4px">Overlays</div>';
-  const togs=[['showStormArrows','Storm Arrows'],['showAloft','Aloft Wind'],['showLineMotion','Line Motion (Corfidi)'],['showRelMotion','Relative Motion (AI)'],['showLightning','⚡ Lightning (≥48 dBZ)'],['showTimeRing','🕐 Rain Clock Ring'],['showWatchWedge','👀 Watch Sector'],['showBorders','🗺️ State / Country Lines'],['showCounties','County Lines (≤80 mi zoom)']];
+  const togs=[['showStormArrows','Cell Arrows'],['showAloft','Upper Wind (~18k ft)'],['showLineMotion','Line Motion (Corfidi)'],['showRelMotion','Relative Motion (AI)'],['showLightning','⚡ Lightning (≥48 dBZ)'],['showTimeRing','🕐 Rain Clock Ring'],['showWatchWedge','👀 Watch Sector'],['showBorders','🗺️ State / Country Lines'],['showCounties','County Lines (≤80 mi zoom)']];
   for(const[key,lbl]of togs){
     const on=sw[key];
     html+=`<div class="flex-between-mb3"><span style="${lb}">${lbl}</span><button onclick="_setSonarOpt('${key}',!_sonarCfg.${key})" id="ss-${key}" style="font-size:0.45em;padding:2px 8px;border-radius:3px;cursor:pointer;border:1px solid ${on?'#00ff88':'rgba(0,220,255,0.3)'};background:${on?'rgba(0,255,136,0.2)':'none'};color:${on?'#00ff88':'rgba(255,255,255,0.5)'}">${on?'ON':'OFF'}</button></div>`;

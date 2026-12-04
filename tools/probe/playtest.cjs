@@ -59,7 +59,9 @@ function serveDocs(){
       const p=await ctx.newPage();
       p.on('console',m=>{if(m.type()==='error')run.consoleErrors.push(m.text().slice(0,300))});
       p.on('pageerror',e=>run.consoleErrors.push('PAGEERROR '+e.message.slice(0,300)));
-      p.on('response',r=>{if(r.status()>=400)run.failedRequests.push(r.status()+' '+r.url().slice(0,160))});
+      p.on('response',async r=>{if(r.status()<400)return;let why='';
+        try{if(r.status()<500&&/json|text/.test(r.headers()['content-type']||''))why=' → '+(await r.text()).replace(/\s+/g,' ').slice(0,240)}catch(e){}
+        run.failedRequests.push(r.status()+' '+r.url().slice(0,700)+why)});
       p.on('requestfailed',r=>run.failedRequests.push('FAIL '+(r.failure()||{}).errorText+' '+r.url().slice(0,160)));
       const t0=Date.now();
       await p.goto(URL_,{waitUntil:'load',timeout:60000});await sleep(4000);
@@ -76,7 +78,9 @@ function serveDocs(){
       try{await p.waitForFunction(()=>typeof S==='object'&&S.lat,null,{timeout:20000})}catch(e){step('location never set')}
       // ── let the real data land: weather + radar scan ──
       try{await p.waitForFunction(()=>S._rawScanPts!==undefined,null,{timeout:45000});step('radar scan finished')}catch(e){step('radar scan not finished after 45s')}
-      await sleep(5000);
+      try{await p.waitForFunction(()=>{const a=document.getElementById('app-loading');return !a||getComputedStyle(a).display==='none'},null,{timeout:60000});step('startup screen gone')}
+      catch(e){step('STILL on startup screen after 60s: '+(await p.evaluate(()=>(document.getElementById('boot-steps')||{}).innerText||'').catch(()=>'')).replace(/\s+/g,' '))}
+      await sleep(8000);
       run.state=await p.evaluate(()=>{const g=(f)=>{try{return f()}catch(e){return null}};return{
         lat:g(()=>S.lat),lon:g(()=>S.lon),name:g(()=>(document.querySelector('.loc-name,#loc-name,#location-name')||{}).textContent),
         scanRadius:g(()=>S.scanRadius),rawScanPts:g(()=>S._rawScanPts&&S._rawScanPts.length),
@@ -111,7 +115,7 @@ function serveDocs(){
     md+=`\n## ${r.place} · ${r.size}\n\n- state: \`${JSON.stringify(r.state)}\`\n- seconds to data: ${r.secondsToData}\n`;
     md+=r.steps.map(s=>`- ${s}`).join('\n')+'\n';
     md+=`\n**Console errors (${r.consoleErrors.length})**\n`+r.consoleErrors.slice(0,25).map(s=>`- \`${s}\``).join('\n')+'\n';
-    md+=`\n**Failed requests (${r.failedRequests.length})**\n`+r.failedRequests.slice(0,40).map(s=>`- \`${s}\``).join('\n')+'\n';
+    md+=`\n**Failed requests (${r.failedRequests.length})**\n`+r.failedRequests.slice(0,60).map(s=>`- \`${s}\``).join('\n')+'\n';
     md+='\n'+r.shots.map(f=>`![${f}](${f})`).join('\n')+'\n';
   }
   fs.writeFileSync(path.join(OUT,'README.md'),md);

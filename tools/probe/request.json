@@ -4,7 +4,8 @@
     "Pensacola, FL"
   ],
   "zooms": [
-    200
+    200,
+    80
   ],
   "tabs": [
     "weather"
@@ -12,8 +13,5 @@
   "sizes": [
     "phone"
   ],
-  "dumpScan": true,
-  "dumpMet": true,
-  "logMatch": "Fronts",
-  "note": "run 18: v7.62 front passage from the 72-h meteogram, real weather"
+  "note": "run 19: v7.63 isobar labels dodge rain / watch label / ring labels, real weather"
 }

@@ -88,26 +88,28 @@ function _isoBuild(g,k,cx,cy,maxR,viewR){
   const path=new Path2D(),labels=[],step=stepU/fu;
   for(let n=Math.ceil(loU/stepU-1e-9);n*stepU<=hiU+1e-9;n++){
     const L=n*stepU/fu,lblTxt=(n*stepU).toFixed(U_[3]);
-    let best=null;
+    const cands=[];
     for(let j=0;j<M-1;j++)for(let i=0;i<M-1;i++){
       const v0=f[j*M+i],v1=f[j*M+i+1],v2=f[(j+1)*M+i+1],v3=f[(j+1)*M+i];
       const c=(v0>L?1:0)|(v1>L?2:0)|(v2>L?4:0)|(v3>L?8:0);if(c===0||c===15)continue;
       const e=[[i+(L-v0)/(v1-v0),j],[i+1,j+(L-v1)/(v2-v1)],[i+(L-v3)/(v2-v3),j+1],[i,j+(L-v0)/(v3-v0)]];
       const segs={1:[[3,0]],2:[[0,1]],3:[[3,1]],4:[[1,2]],5:[[3,0],[1,2]],6:[[0,2]],7:[[3,2]],8:[[2,3]],9:[[0,2]],10:[[0,1],[2,3]],11:[[1,2]],12:[[1,3]],13:[[0,1]],14:[[0,3]]}[c];
       for(const [a,b] of segs){const A=proj(e[a][0],e[a][1]),B=proj(e[b][0],e[b][1]);path.moveTo(A[0],A[1]);path.lineTo(B[0],B[1]);
-        // label ~60% of the way out, and never on the range-ring labels (they run
-        // up the N line), the compass letters, or near the rim where it clips
+        // label candidates: every contour point inside 82% of the dial, scored by
+        // a base penalty — ~60% out preferred; range-ring labels (up the N line),
+        // N/S/E/W letters, the user's dot and the rim avoided. Rain, the watch
+        // label and other labels are added per frame in drawSonarIsobarLabels.
         const fsL=Math.max(8,maxR*0.05);
         if(A[2]<viewR*0.82){
           const dx=A[0]-cx,dy=A[1]-cy,r=Math.hypot(dx,dy);
-          let pen=Math.abs(A[2]-viewR*0.6);
-          if(dy<0&&Math.abs(dx)<fsL*3.2)pen+=viewR;                       // ring labels column
-          const cr=maxR*0.88;for(const [qx,qy] of [[0,-cr],[0,cr],[-cr,0],[cr,0]])if(Math.hypot(dx-qx,dy-qy)<fsL*2.5)pen+=viewR;   // N/S/W/E letters
-          if(r<fsL*2.5)pen+=viewR;                                           // the user's dot
-          if(!best||pen<best.s)best={s:pen,x:A[0],y:A[1]};
+          let pen=Math.abs(A[2]-viewR*0.6)/viewR;
+          if(dy<0&&Math.abs(dx)<fsL*3.2)pen+=10;
+          const cr=maxR*0.88;for(const [qx,qy] of [[0,-cr],[0,cr],[-cr,0],[cr,0]])if(Math.hypot(dx-qx,dy-qy)<fsL*2.5)pen+=10;
+          if(r<fsL*2.5)pen+=10;
+          cands.push({x:A[0],y:A[1],base:pen});
         }}
     }
-    if(best)labels.push({x:best.x,y:best.y,t:lblTxt});
+    if(cands.length){cands.sort((a,b)=>a.base-b.base);labels.push({t:lblTxt,cands:cands.slice(0,80)})}
   }
   return{path,labels,step};
 }
@@ -121,11 +123,55 @@ function drawSonarIsobars(ctx,cx,cy,maxR,viewR){
   ctx.save();ctx.beginPath();ctx.arc(cx,cy,maxR,0,Math.PI*2);ctx.clip();
   // solid warm amber: must not read as the dashed grey state lines
   ctx.strokeStyle='rgba(255,190,110,0.42)';ctx.lineWidth=1.2;ctx.lineJoin='round';ctx.stroke(_isoCache.path);
-  ctx.font=`600 ${Math.max(8,maxR*0.05)}px Inter,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
-  for(const l of _isoCache.labels){ctx.lineWidth=3;ctx.strokeStyle='rgba(7,11,18,0.9)';ctx.strokeText(l.t,l.x,l.y);ctx.fillStyle='rgba(255,200,130,0.9)';ctx.fillText(l.t,l.x,l.y)}
+  _isoCache.maxR=maxR;
   ctx.restore();
 }
-if(typeof window!=='undefined')window.drawSonarIsobars=drawSonarIsobars;
+// Labels go on AFTER the rain (owner): each slides along its own isobar to the
+// best free spot — clear of echoes, the watch label and the other labels. If
+// none is free (rain everywhere), it takes the least-crowded spot and is drawn
+// on top of the radar on a dark plate so it stays readable. Placement is cached
+// until the rain, the grid or the zoom changes (the sweep only fades dots).
+let _isoLblCache={key:'',placed:[]};
+function drawSonarIsobarLabels(ctx,occ,extra){
+  const cfg=(typeof _sonarCfg==='object'&&_sonarCfg)||{};
+  if(cfg.showIsobars===false||!_isoCache.labels||!_isoCache.labels.length)return;
+  const fsL=Math.max(8,(_isoCache.maxR||150)*0.05);
+  ctx.save();ctx.font=`600 ${fsL}px Inter,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  const key=_isoCache.key+'|'+occ.length+'|'+(occ.length?Math.round(occ[0].x+occ[occ.length-1].y):0)+'|'+(extra||[]).map(e=>Math.round(e.x)+','+Math.round(e.y)).join(';');
+  if(key!==_isoLblCache.key){
+    // bucket the occupied circles (16 px cells) so each test is local
+    const B=16,grid=new Map(),put=(o)=>{const x0=Math.floor((o.x-o.r)/B),x1=Math.floor((o.x+o.r)/B),y0=Math.floor((o.y-o.r)/B),y1=Math.floor((o.y+o.r)/B);
+      for(let a=x0;a<=x1;a++)for(let b=y0;b<=y1;b++){const k=a+','+b;let c=grid.get(k);if(!c)grid.set(k,c=[]);c.push(o)}};
+    for(const o of occ)put(o);for(const o of (extra||[]))put(o);
+    const hits=(x,y,w,h)=>{let n=0;const seen=new Set();
+      for(let a=Math.floor((x-w/2)/B);a<=Math.floor((x+w/2)/B);a++)for(let b=Math.floor((y-h/2)/B);b<=Math.floor((y+h/2)/B);b++){
+        const c=grid.get(a+','+b);if(!c)continue;
+        for(const o of c){if(seen.has(o))continue;seen.add(o);
+          const qx=Math.max(x-w/2,Math.min(o.x,x+w/2)),qy=Math.max(y-h/2,Math.min(o.y,y+h/2));if(Math.hypot(o.x-qx,o.y-qy)<o.r)n++}}
+      return n};
+    const placed=[];
+    for(const L of _isoCache.labels){
+      const w=ctx.measureText(L.t).width+6,h=fsL+4;let best=null;
+      for(const c of L.cands){
+        const n=hits(c.x,c.y,w,h);
+        const sc=c.base+n*5+(n?50:0);
+        if(!best||sc<best.sc)best={sc,x:c.x,y:c.y,n};
+        if(!n&&c.base<0.15)break;             // good free spot, stop early
+      }
+      if(!best)continue;
+      placed.push({t:L.t,x:best.x,y:best.y,w,h,plate:best.n>0});
+      put({x:best.x,y:best.y,r:Math.max(w,h)/2});   // labels avoid each other too
+    }
+    _isoLblCache={key,placed};
+  }
+  for(const l of _isoLblCache.placed){
+    if(l.plate){ctx.fillStyle='rgba(7,11,18,0.78)';ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(l.x-l.w/2,l.y-l.h/2,l.w,l.h,4);else ctx.rect(l.x-l.w/2,l.y-l.h/2,l.w,l.h);ctx.fill()}
+    ctx.lineWidth=3;ctx.strokeStyle='rgba(7,11,18,0.9)';ctx.strokeText(l.t,l.x,l.y);ctx.fillStyle='rgba(255,200,130,0.95)';ctx.fillText(l.t,l.x,l.y);
+  }
+  ctx.restore();
+}
+if(typeof window!=='undefined'){window.drawSonarIsobars=drawSonarIsobars;window.drawSonarIsobarLabels=drawSonarIsobarLabels}
 
 // ── Geostrophic wind: how tight the isobars are, as a wind speed ─────────────
 //   V_g = |∇p| / (ρ f),  f = 2Ω sin φ,  blowing ALONG the isobars, low on the left

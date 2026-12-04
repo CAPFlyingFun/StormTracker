@@ -1431,6 +1431,7 @@ function drawMiniSonar(){
   // charm, the eyes being buried is not — so the label is deferred to the very
   // end of the frame (see _watchLbl below) and drawn on top of everything.
   let _watchLbl=null,_keyRect=null;   // v7.55: (unused while the key lives in the corners)
+  const _occ=[];                       // v7.63: where the rain is drawn, for isobar labels
   if(_sonarCfg.showWatchWedge!==false&&typeof watchDirHint==='function'){
     // v7.33: draw from the SAME steering the Watch tile prints. This is the
     // bug the owner hit under the Kaua'i hurricane: tile populated, wedge absent.
@@ -1521,6 +1522,7 @@ function drawMiniSonar(){
       const alpha=baseA*sweepAlpha;
       ctx.beginPath();ctx.arc(d.x,d.y,dotR,0,Math.PI*2);
       ctx.fillStyle=hexToRgba(hex,alpha);ctx.fill();
+      _occ.push({x:d.x,y:d.y,r:dotR+1});
       if(d.dbz>=40&&sweepAlpha>0.15&&glowMul>0){
         ctx.save();ctx.shadowColor=hex;ctx.shadowBlur=dotR*3*glowMul;
         ctx.beginPath();ctx.arc(d.x,d.y,dotR*0.8,0,Math.PI*2);
@@ -1573,6 +1575,10 @@ function drawMiniSonar(){
       }else{
         ctx.fillText(label,cx,cy-r+10);
       }
+      // v7.63: the range label is occupied space for the isobar labels
+      {const _w=ctx.measureText(label).width,_h=Math.max(8,size*0.028),_a=(-72)*Math.PI/180;
+       const _x=_tr?cx+Math.cos(_a)*(r-10):cx,_y=(_tr?cy+Math.sin(_a)*(r-10)+4:cy-r+10)-_h*0.35;
+       for(const f of [-0.33,0,0.33])_occ.push({x:_x+f*_w,y:_y,r:_h*0.75})}
       ctx.restore();
     }
     ctx.beginPath();ctx.moveTo(cx,cy-maxR);ctx.lineTo(cx,cy+maxR);ctx.strokeStyle=`rgba(0,220,255,${0.1*gB})`;ctx.lineWidth=0.5;ctx.stroke();
@@ -1918,6 +1924,10 @@ function drawMiniSonar(){
   }else{_lightningFlashState=null}
   // v6.90: the deferred watch label, painted over everything so the eyes stay
   // readable no matter how much precip is stacked in the cone.
+  // v7.63: isobar labels last-but-one: they dodge the rain and the 👀 label
+  if(typeof drawSonarIsobarLabels==='function'){try{
+    const ex=[];if(_watchLbl){const r=_watchLbl.er,a=_watchLbl.am;ex.push({x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r,r:Math.max(14,size*0.045)},{x:cx+Math.cos(a)*(r-Math.max(12,size*0.04)),y:cy+Math.sin(a)*(r-Math.max(12,size*0.04)),r:Math.max(12,size*0.04)})}
+    drawSonarIsobarLabels(ctx,_occ,ex)}catch(e){console.log('isobar labels',e.message)}}
   if(_watchLbl){
     const {am,from}=_watchLbl;let er=_watchLbl.er;
     // slide the eyes + label inward along their bearing until clear of the key

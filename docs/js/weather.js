@@ -1739,12 +1739,12 @@ function drawMiniSonar(){
     // storms.js). Cells ride the AIR/STORM arrow; the line as a whole moves
     // this way because new cells keep forming on its leading side.
     const _cv=(_sonarCfg.showLineMotion!==false&&typeof lineMotionBest==='function')?lineMotionBest():null;
-    if(_cv&&_cv.speed>=2){
+    if(_cv){
       const lc='#a78bfa';
       const lRad=(_cv.direction-90)*Math.PI/180;
       const lLen=maxR*0.52,l1=15;
       const lx1=cx+Math.cos(lRad)*l1,ly1=cy+Math.sin(lRad)*l1,lx2=cx+Math.cos(lRad)*lLen,ly2=cy+Math.sin(lRad)*lLen;
-      if(_arrDial){
+      if(_arrDial&&_cv.speed>=2){
         ctx.save();ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=6;
         ctx.beginPath();ctx.moveTo(lx1,ly1);ctx.lineTo(lx2,ly2);ctx.strokeStyle=hexToRgba(lc,0.8);ctx.lineWidth=2.2;ctx.stroke();
         const hl=10,h1=lRad-Math.PI+0.42,h2=lRad-Math.PI-0.42;
@@ -1754,7 +1754,8 @@ function drawMiniSonar(){
         ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('LINE',lx2+Math.cos(lRad)*12,ly2+Math.sin(lRad)*12);
         ctx.restore();
       }
-      _mKey.push({lbl:'line',tag:_cv.source==='radar'?'':'est.',dir:_cv.direction,mph:_cv.speed,col:lc,extra:_cv.training?' · training':''});
+      // v7.59: a stalled line is the case that matters most (training / flooding) — never drop the corner for it
+      _mKey.push({lbl:'line',tag:_cv.source==='radar'?'':'est.',dir:_cv.speed>=2?_cv.direction:null,mph:_cv.speed,col:lc,extra:_cv.training?' · training':'',still:_cv.speed<2});
     }
     // ── v7.55: motion key in the four CORNERS of the canvas (owner's sketch) ──
     // Corners are dead space outside the round scope, so the radar stays clear.
@@ -1770,6 +1771,14 @@ function drawMiniSonar(){
         _mKey.push({lbl:'surface',dir:(sf.dir+180)%360,mph:sf.rawMs*2.23694,col:'#5eead4',extra:'',from:sf.dir,third:gtxt});
       }
     }
+    // v7.59: four corners ALWAYS (owner) — an enabled motion with no data yet
+    // shows "—", so a corner never silently disappears
+    if(_sonarCfg.arrowPlace!=='off'&&!_arrDial){
+      const have=new Set(_mKey.map(k=>({storm:'cells',hybrid:'cells'})[k.lbl]||k.lbl));
+      const want=[['cells',_sonarCfg.showStormArrows!==false,'#ffe14d'],['line',_sonarCfg.showLineMotion!==false,'#a78bfa'],
+        ['upper',_sonarCfg.showAloft!==false,'#ff3fe0'],['surface',_sonarCfg.showSurfaceWind!==false,'#5eead4']];
+      for(const [l,on,col] of want)if(on&&!have.has(l))_mKey.push({lbl:l,dir:null,mph:null,col,extra:'',missing:true});
+    }
     if(_mKey.length&&_sonarCfg.arrowPlace!=='off'&&!_arrDial){
       const slot={cells:0,storm:0,hybrid:0,line:1,upper:2,surface:3};
       const fs=Math.max(8,size*0.026),aw=fs*0.95,pad=Math.max(5,size*0.016);
@@ -1777,16 +1786,25 @@ function drawMiniSonar(){
       for(const k of _mKey){
         const c=slot[k.lbl];if(c==null)continue;
         const right=c===1||c===3,bottom=c>=2;
-        const spd=S.radarMetric?Math.round(k.mph*1.60934)+' km/h':Math.round(k.mph)+' mph';
-        const val=degToDir(k.dir)+' '+spd+(k.extra||'');
+        const spd=k.mph==null?'':S.radarMetric?Math.round(k.mph*1.60934)+' km/h':Math.round(k.mph)+' mph';
+        const val=k.missing?'—':k.still?'Stationary'+(k.extra||''):degToDir(k.dir)+' '+spd+(k.extra||'');
         // owner: every corner gets the surface-wind look — heading + speed, then
         // 'From X' (the arrow already says where it is going)
-        const sub='From '+degToDir(k.from!=null?k.from:(k.dir+180)%360);
+        const sub=k.missing?'waiting for data':k.still?'under 2 mph':'From '+degToDir(k.from!=null?k.from:(k.dir+180)%360);
         // row 1: arrow + LABEL, row 2: value, (row 3: "from X" for surface)
         const lines=[val].concat(sub?[sub]:[]).concat(k.third?[k.third]:[]);
         const rowH=fs*1.3,blockH=aw*2+lines.length*rowH;
         const top=bottom?size-pad-blockH:pad;
         const ax=right?size-pad-aw:pad+aw,ay=top+aw;
+        if(k.dir==null){   // stationary / no data: a ring instead of an arrow
+          ctx.shadowColor='rgba(0,0,0,0.95)';ctx.shadowBlur=5;ctx.strokeStyle=k.col;ctx.globalAlpha=k.missing?0.45:1;ctx.lineWidth=2.2;
+          ctx.beginPath();ctx.arc(ax,ay,aw*0.5,0,Math.PI*2);ctx.stroke();if(k.still){ctx.fillStyle=k.col;ctx.beginPath();ctx.arc(ax,ay,aw*0.18,0,Math.PI*2);ctx.fill()}
+          ctx.textBaseline='middle';ctx.textAlign=right?'right':'left';ctx.fillStyle=k.col;
+          ctx.font=`800 ${fs*0.82}px Inter,sans-serif`;ctx.fillText(k.lbl.toUpperCase()+(k.tag?' '+k.tag:''),right?ax-aw-5:ax+aw+5,ay);
+          ctx.font=`600 ${fs}px Inter,sans-serif`;const vx0=right?size-pad:pad;
+          lines.forEach((t,i)=>{ctx.globalAlpha=(k.missing?0.45:1)*(i?0.75:1);ctx.fillText(t,vx0,top+aw*2+rowH*(i+0.5))});
+          ctx.globalAlpha=1;continue;
+        }
         const ang=(k.dir-90)*Math.PI/180,L=aw*0.9;
         const tx=ax+Math.cos(ang)*L,ty=ay+Math.sin(ang)*L,bx=ax-Math.cos(ang)*L,by=ay-Math.sin(ang)*L;
         ctx.shadowColor='rgba(0,0,0,0.95)';ctx.shadowBlur=5;

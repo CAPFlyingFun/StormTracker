@@ -12,7 +12,6 @@
   "sizes": [
     "phone"
   ],
-  "logMatch": "Fronts",
-  "dumpGrid": true,
-  "note": "run 14: 19x19 (\u00b1690 mi) grid for front detection + gradient wind corner"
+  "logMatch": "Fronts|LineMotion",
+  "note": "run 15: v7.59 four corners always + gradient wind, real weather"
 }

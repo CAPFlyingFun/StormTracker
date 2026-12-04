@@ -247,4 +247,4 @@ function analyseFronts(g){
   return{at:g.times[k0],fronts:tracks};
 }
 if(typeof window!=='undefined')window.analyseFronts=analyseFronts;
-if(typeof module!=='undefined'&&module.exports)module.exports={analyseFronts,pgGeostrophic,_frFields,_frLines,_pgNowIndex};
+if(typeof module!=='undefined'&&module.exports)module.exports={analyseFronts,pgGeostrophic,_frFields,_frLines,_pgNowIndex,fetchPressureGrid};

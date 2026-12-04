@@ -1504,6 +1504,7 @@ function drawMiniSonar(){
       const cntSc=useRaw?Math.min(1.8,1+Math.log2(d.count||1)*0.15):1;
       const dotR=(useRaw?rawDotR*(0.8+0.4*frac):(minDot+(maxDot-minDot)*frac))*dbzSc*cntSc;
       const hex=dbzHex(d.dbz);
+      _occ.push({x:d.x,y:d.y,r:dotR+1});   // every echo, swept or not, is occupied space
       let sweepAlpha=1;
       if(!isAlwaysOn){
         const dotAng=((d.angDeg-90)%360+360)%360;
@@ -1522,7 +1523,6 @@ function drawMiniSonar(){
       const alpha=baseA*sweepAlpha;
       ctx.beginPath();ctx.arc(d.x,d.y,dotR,0,Math.PI*2);
       ctx.fillStyle=hexToRgba(hex,alpha);ctx.fill();
-      _occ.push({x:d.x,y:d.y,r:dotR+1});
       if(d.dbz>=40&&sweepAlpha>0.15&&glowMul>0){
         ctx.save();ctx.shadowColor=hex;ctx.shadowBlur=dotR*3*glowMul;
         ctx.beginPath();ctx.arc(d.x,d.y,dotR*0.8,0,Math.PI*2);
@@ -1924,6 +1924,7 @@ function drawMiniSonar(){
   }else{_lightningFlashState=null}
   // v6.90: the deferred watch label, painted over everything so the eyes stay
   // readable no matter how much precip is stacked in the cone.
+  for(const l of (allLightningDots||[]))_occ.push({x:l.x,y:l.y,r:Math.max(14,size*0.045)});
   // v7.63: isobar labels last-but-one: they dodge the rain and the 👀 label
   if(typeof drawSonarIsobarLabels==='function'){try{
     const ex=[];if(_watchLbl){const r=_watchLbl.er,a=_watchLbl.am;ex.push({x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r,r:Math.max(14,size*0.045)},{x:cx+Math.cos(a)*(r-Math.max(12,size*0.04)),y:cy+Math.sin(a)*(r-Math.max(12,size*0.04)),r:Math.max(12,size*0.04)})}

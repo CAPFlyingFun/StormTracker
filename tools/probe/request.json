@@ -13,5 +13,5 @@
   "sizes": [
     "phone"
   ],
-  "note": "run 19: v7.63 isobar labels dodge rain / watch label / ring labels, real weather"
+  "note": "run 20: v7.63 labels also avoid unswept rain and lightning"
 }

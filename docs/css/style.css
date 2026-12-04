@@ -940,4 +940,5 @@ canvas.offscreen{display:none}
 .vel-r{background:linear-gradient(90deg,#fca5a5,#ef4444,#7f1d1d);margin-left:8px}
 .vel-note{font-size:10px;opacity:0.75;margin-top:2px}
 .vel-p{background:#9333ea;margin-left:8px}
-.vel-on .leaflet-marker-pane,.vel-on .leaflet-storm-arrow-pane-pane,.vel-on .leaflet-storm-arrow-pane{opacity:0.3;transition:opacity .2s}
+.vel-on .leaflet-marker-pane,.vel-on .leaflet-storm-arrow-pane-pane{opacity:0.3;transition:opacity .2s}
+.vel-on .leaflet-rel-motion-pane-pane{opacity:0.45}

@@ -1,0 +1,8 @@
+{
+  "target": "live",
+  "places": ["Pensacola, FL"],
+  "zooms": [200, 80, 30],
+  "tabs": ["weather", "radar", "storms", "alerts"],
+  "sizes": ["phone"],
+  "note": "first live play-test"
+}

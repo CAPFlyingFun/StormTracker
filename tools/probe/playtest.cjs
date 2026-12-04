@@ -1,0 +1,118 @@
+// StormTracker live play-test — runs on a GitHub Actions runner (open
+// internet), drives the app like a player and saves screenshots + a report.
+//
+//   node tools/probe/playtest.cjs <request.json> <outDir>
+//
+// request.json:
+//   target  "live"   = https://capflyingfun.github.io/StormTracker/ (what users run)
+//           "branch" = this checkout's docs/, served locally at /StormTracker/
+//   places  what to TYPE into the location search (first suggestion is tapped)
+//   zooms   sonar zoom levels to step to with the ＋/ー buttons
+//   tabs    weather | radar | storms | alerts | ...
+//   sizes   phone | phone-land | tablet | desktop
+// Nothing here talks to a mock: every byte of weather is real and current.
+const fs=require('fs'),path=require('path'),http=require('http');
+const {chromium}=require(process.env.PW_DIR?path.join(process.env.PW_DIR,'node_modules/playwright'):'playwright');
+const req=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
+const OUT=process.argv[3];fs.mkdirSync(OUT,{recursive:true});
+const SIZES={phone:[393,852,2,true],'phone-land':[932,430,2,true],tablet:[1180,820,2,true],desktop:[1920,1080,1,false]};
+const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+function serveDocs(){
+  const ROOT=path.resolve(__dirname,'../../docs');
+  const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.ico':'image/x-icon','.mp4':'video/mp4'};
+  return new Promise(res=>{const s=http.createServer((q,r)=>{
+    let u=decodeURIComponent(q.url.split('?')[0]);
+    if(!u.startsWith('/StormTracker/')){r.writeHead(302,{Location:'/StormTracker/'});return r.end()}
+    let f=path.join(ROOT,u.slice('/StormTracker/'.length));
+    if(!f.startsWith(ROOT)){r.writeHead(403);return r.end()}
+    if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=path.join(f,'index.html');
+    fs.readFile(f,(e,b)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':T[path.extname(f)]||'application/octet-stream'});r.end(b)});
+  }).listen(0,()=>res({url:`http://127.0.0.1:${s.address().port}/StormTracker/`,close:()=>s.close()}))});
+}
+
+(async()=>{
+  const target=req.target==='branch'?'branch':'live';
+  const srv=target==='branch'?await serveDocs():null;
+  const URL_=srv?srv.url:'https://capflyingfun.github.io/StormTracker/';
+  const zooms=(req.zooms||[80]).map(Number);
+  const tabs=req.tabs||['weather'];
+  const report={target,url:URL_,startedUtc:new Date().toISOString(),note:req.note||'',runs:[]};
+  const b=await chromium.launch();
+  for(const sizeName of (req.sizes||['phone'])){
+    const [w,h,dpr,touch]=SIZES[sizeName]||SIZES.phone;
+    for(const place of (req.places||['Pensacola, FL'])){
+      const tag=`${slug(place)}-${sizeName}`,run={place,size:sizeName,shots:[],consoleErrors:[],failedRequests:[],steps:[]};
+      report.runs.push(run);
+      const step=s=>{run.steps.push(s);console.log(`[${tag}] ${s}`)};
+      const shot=async(name,el)=>{const f=`${tag}-${name}.png`;try{
+        if(el){const e=await p.$(el);if(!e){step('no element '+el);return}await e.scrollIntoViewIfNeeded();await e.screenshot({path:path.join(OUT,f)})}
+        else await p.screenshot({path:path.join(OUT,f)});run.shots.push(f)}catch(e){step('shot '+name+' failed: '+e.message)}};
+      const ctx=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:dpr,isMobile:touch,hasTouch:touch,serviceWorkers:'block',
+        userAgent:touch?'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1':undefined});
+      // A first-time visitor who has already said "no thanks" to GPS and the
+      // tour, with the scan range opened up far enough for the widest zoom.
+      const maxZ=Math.max(...zooms);
+      await ctx.addInitScript(r=>{try{localStorage.setItem('st_skipTutorial','1');localStorage.setItem('st_tutorialSeen','1');localStorage.setItem('st_autoGps','0');
+        if(r>80)localStorage.setItem('st_scanRadius',String(Math.min(200,Math.ceil(r/20)*20)))}catch(e){}},maxZ);
+      const p=await ctx.newPage();
+      p.on('console',m=>{if(m.type()==='error')run.consoleErrors.push(m.text().slice(0,300))});
+      p.on('pageerror',e=>run.consoleErrors.push('PAGEERROR '+e.message.slice(0,300)));
+      p.on('response',r=>{if(r.status()>=400)run.failedRequests.push(r.status()+' '+r.url().slice(0,160))});
+      p.on('requestfailed',r=>run.failedRequests.push('FAIL '+(r.failure()||{}).errorText+' '+r.url().slice(0,160)));
+      const t0=Date.now();
+      await p.goto(URL_,{waitUntil:'load',timeout:60000});await sleep(4000);
+      await shot('00-landing');
+      // ── type the location like a player ──
+      await p.evaluate(()=>{const o=document.getElementById('loc-overlay');if(o&&getComputedStyle(o).display==='none'&&typeof toggleLocOverlay==='function')toggleLocOverlay(true)});
+      await sleep(600);
+      const inp=p.locator('#location-input');
+      await inp.click().catch(()=>{});await inp.fill('');await inp.type(place,{delay:70});
+      let picked=false;
+      try{await p.waitForSelector('.loc-sug-item',{timeout:15000});await shot('01-suggestions');
+        const first=await p.locator('.loc-sug-item').first().innerText();await p.locator('.loc-sug-item').first().click();picked=true;step('tapped suggestion: '+first.replace(/\s+/g,' '))}
+      catch(e){step('no suggestions in 15s — pressing Enter');await inp.press('Enter')}
+      try{await p.waitForFunction(()=>typeof S==='object'&&S.lat,null,{timeout:20000})}catch(e){step('location never set')}
+      // ── let the real data land: weather + radar scan ──
+      try{await p.waitForFunction(()=>S._rawScanPts!==undefined,null,{timeout:45000});step('radar scan finished')}catch(e){step('radar scan not finished after 45s')}
+      await sleep(5000);
+      run.state=await p.evaluate(()=>{const g=(f)=>{try{return f()}catch(e){return null}};return{
+        lat:g(()=>S.lat),lon:g(()=>S.lon),name:g(()=>(document.querySelector('.loc-name,#loc-name,#location-name')||{}).textContent),
+        scanRadius:g(()=>S.scanRadius),rawScanPts:g(()=>S._rawScanPts&&S._rawScanPts.length),
+        maxDbz:g(()=>S._rawScanPts&&S._rawScanPts.reduce((m,p)=>Math.max(m,p.dbz),0)),
+        radarSource:g(()=>S.radarSource||S.radarSrc||null),stormCount:g(()=>S.storms&&S.storms.length),
+        version:g(()=>document.title)}});
+      step('state '+JSON.stringify(run.state));
+      run.secondsToData=Math.round((Date.now()-t0)/1000);
+      for(const t of tabs){
+        if(t!=='weather'){await p.evaluate(x=>switchPage(x),t).catch(e=>step('switchPage '+t+' failed'));await sleep(t==='radar'?9000:3000)}
+        else{await p.evaluate(()=>switchPage('weather')).catch(()=>{});await sleep(1500)}
+        await shot('10-'+t);
+        if(t==='weather'){
+          await p.evaluate(()=>window.scrollTo(0,0));
+          for(const z of zooms){
+            for(let i=0;i<20;i++){const cur=await p.evaluate(()=>_sonarZoomMi);if(cur===z)break;
+              const btn=cur>z?'#sonar-zoom-in':'#sonar-zoom-out';const before=cur;
+              await p.locator(btn).click({timeout:3000}).catch(()=>{});await sleep(250);
+              if(await p.evaluate(()=>_sonarZoomMi)===before){step(`sonar can't reach ${z} (stuck at ${before})`);break}}
+            await sleep(1500);await shot('20-sonar-'+(await p.evaluate(()=>_sonarZoomMi))+'mi','#mini-sonar-wrap');
+          }
+        }
+      }
+      await ctx.close();
+    }
+  }
+  await b.close();if(srv)srv.close();
+  report.finishedUtc=new Date().toISOString();
+  fs.writeFileSync(path.join(OUT,'report.json'),JSON.stringify(report,null,2));
+  let md=`# StormTracker play-test\n\n- target: **${target}** (${URL_})\n- started: ${report.startedUtc}\n- note: ${report.note}\n`;
+  for(const r of report.runs){
+    md+=`\n## ${r.place} · ${r.size}\n\n- state: \`${JSON.stringify(r.state)}\`\n- seconds to data: ${r.secondsToData}\n`;
+    md+=r.steps.map(s=>`- ${s}`).join('\n')+'\n';
+    md+=`\n**Console errors (${r.consoleErrors.length})**\n`+r.consoleErrors.slice(0,25).map(s=>`- \`${s}\``).join('\n')+'\n';
+    md+=`\n**Failed requests (${r.failedRequests.length})**\n`+r.failedRequests.slice(0,40).map(s=>`- \`${s}\``).join('\n')+'\n';
+    md+='\n'+r.shots.map(f=>`![${f}](${f})`).join('\n')+'\n';
+  }
+  fs.writeFileSync(path.join(OUT,'README.md'),md);
+})().catch(e=>{console.error('PLAYTEST FAILED',e);process.exit(1)});

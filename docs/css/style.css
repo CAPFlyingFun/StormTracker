@@ -930,3 +930,12 @@ canvas.offscreen{display:none}
 .pres-anim-bar input[type=range]::-webkit-slider-thumb{background:#ffbe6e}
 .pres-play{background:none;border:1px solid rgba(255,190,110,0.6);color:#ffbe6e;border-radius:6px;width:30px;height:26px;font-size:12px;cursor:pointer;flex:0 0 auto}
 .pres-time{font-size:0.65em;color:#ffcf8f;min-width:118px;text-align:right;white-space:nowrap}
+
+/* v7.70 storm-relative velocity key */
+.vel-legend{position:absolute;left:8px;right:8px;bottom:36px;z-index:800;background:rgba(5,10,20,0.88);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:6px 9px;font-size:11px;line-height:1.35;color:var(--text-secondary);display:none;pointer-events:auto}
+.vel-legend b{color:var(--text-primary)}
+.vel-key{display:flex;align-items:center;gap:6px;margin-top:3px}
+.vel-key span{display:inline-block;width:22px;height:8px;border-radius:3px}
+.vel-g{background:linear-gradient(90deg,#0a5c1f,#22c55e,#a7f3a0)}
+.vel-r{background:linear-gradient(90deg,#fca5a5,#ef4444,#7f1d1d);margin-left:8px}
+.vel-note{font-size:10px;opacity:0.75;margin-top:2px}

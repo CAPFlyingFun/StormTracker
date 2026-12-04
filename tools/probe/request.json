@@ -14,11 +14,8 @@
   ],
   "dumpScan": false,
   "archive": true,
-  "fetch": [
-    "https://mesonet.agron.iastate.edu/json/radar.py?operation=products&radar=MOB&start=2026-12-04T14:44Z&end=2026-12-04T16:14Z",
-    "https://mesonet.agron.iastate.edu/json/radar.py?operation=list&radar=MOB&product=N0S&start=2026-12-04T14:44Z&end=2026-12-04T16:14Z",
-    "https://mesonet.agron.iastate.edu/json/radar.py?operation=list&radar=MOB&product=N0U&start=2026-12-04T14:44Z&end=2026-12-04T16:14Z"
-  ],
-  "fetchSave": true,
-  "note": "velocity layer: which MOB velocity products IEM serves"
+  "fetch": [],
+  "fetchSave": false,
+  "note": "v7.70 velocity layer check on the branch build",
+  "velocity": true
 }

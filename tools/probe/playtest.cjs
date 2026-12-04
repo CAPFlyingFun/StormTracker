@@ -156,6 +156,15 @@ function serveDocs(){
           await p.evaluate(()=>{const s=document.getElementById('pres-anim-slider');if(s){s.value=String(+s.max);s.dispatchEvent(new Event('input'))}}).catch(()=>{});await sleep(1200);
           step('map isobars last frame: '+await p.evaluate(()=>(document.getElementById('pres-anim-time')||{}).textContent));
           await shot('12-radar-isobars-plus24');}
+        if(t==='radar'&&req.velocity){
+          // tap the toolbar button like a user would
+          try{await p.locator('#btn-velocity').click({timeout:5000})}catch(e){step('velocity btn: '+e.message)}
+          await sleep(9000);
+          step('velocity: '+await p.evaluate(()=>{const l=document.getElementById('vel-legend');const imgs=[...document.querySelectorAll('img.leaflet-tile')].filter(i=>i.src.includes('-N0S-'));
+            return (l?l.innerText.replace(/\s+/g,' '):'no legend')+' · tiles '+imgs.length+' loaded '+imgs.filter(i=>i.complete&&i.naturalWidth>0).length}).catch(e=>e.message));
+          await shot('11-radar-velocity');
+          try{await p.evaluate(()=>{S.map.setView([S.lat,S.lon],9)})}catch(e){}await sleep(5000);await shot('12-radar-velocity-z9');
+          try{await p.locator('#btn-velocity').click({timeout:5000})}catch(e){}await sleep(1500);}
         await sleep(t==='weather'?1500:0);
         await shot('10-'+t);
         if(t==='weather'){

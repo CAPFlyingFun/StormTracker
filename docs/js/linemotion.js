@@ -52,6 +52,21 @@ function _lmCorrelate(A,B,maxShift){
   const para=(m,c,p)=>(m==null||p==null)?0:Math.max(-0.5,Math.min(0.5,(m-p)/(2*(m-2*c+p)||1)));
   return{r:best,dx:bx+para(at(bx-1,by),best,at(bx+1,by)),dy:by+para(at(bx,by-1),best,at(bx,by+1)),edge:Math.abs(bx)===maxShift||Math.abs(by)===maxShift};
 }
+// Measure the envelope motion between two snapshots (A older than B).
+function _lmMeasure(P,snap,source){
+  const dtMin=(snap.vt-P.vt)/60000;
+  const A=_lmGrid(P,P.refLat,P.refLon),B=_lmGrid(snap,P.refLat,P.refLon);
+  if(A.n<_LM_MIN_BINS||B.n<_LM_MIN_BINS){console.log('[LineMotion] '+source+': too little rain to measure ('+A.n+'/'+B.n+' bins)');return null}
+  const m=Math.ceil(_LM_MAX_MPH*dtMin/60/_LM_BIN);
+  const c=_lmCorrelate(A,B,m);
+  const ex=c.dx*_LM_BIN,ny=c.dy*_LM_BIN,mph=Math.hypot(ex,ny)/(dtMin/60);
+  const dir=(Math.atan2(ex,ny)*180/Math.PI+360)%360;
+  const out={direction:Math.round(dir),speed:Math.round(mph),r:+c.r.toFixed(2),dtMin:+dtMin.toFixed(1),vt:snap.vt,bins:B.n,source,refLat:snap.refLat,refLon:snap.refLon,ok:c.r>=_LM_MIN_R&&!c.edge};
+  // the newest valid measurement wins, whichever path produced it
+  if(out.ok&&(!_LM.result||out.vt>=_LM.result.vt))_LM.result=out;
+  console.log('[LineMotion] '+source+': '+(out.ok?'':'rejected ')+out.direction+'°/'+out.speed+'mph r='+out.r+' over '+out.dtMin+'min ('+out.bins+' bins)'+(c.edge?' · peak at search edge':''));
+  return out;
+}
 // pts: [{lat,lng,dbz}] · meta: {vt (ms, radar valid time), src, hiRes, refLat, refLon}
 function lineMotionOnScan(pts,meta){
   if(!pts||!meta||!isFinite(meta.vt))return null;
@@ -61,18 +76,7 @@ function lineMotionOnScan(pts,meta){
   const P=_LM.prev;let out=null;
   const same=P&&P.src===snap.src&&P.hiRes===snap.hiRes&&Math.abs(P.refLat-snap.refLat)<0.1&&Math.abs(P.refLon-snap.refLon)<0.1;
   const dtMin=P?(snap.vt-P.vt)/60000:0;
-  if(same&&dtMin>=_LM_MIN_DT_MIN&&dtMin<=_LM_MAX_DT_MIN){
-    const A=_lmGrid(P,P.refLat,P.refLon),B=_lmGrid(snap,P.refLat,P.refLon);
-    if(A.n>=_LM_MIN_BINS&&B.n>=_LM_MIN_BINS){
-      const m=Math.ceil(_LM_MAX_MPH*dtMin/60/_LM_BIN);
-      const c=_lmCorrelate(A,B,m);
-      const ex=c.dx*_LM_BIN,ny=c.dy*_LM_BIN,mph=Math.hypot(ex,ny)/(dtMin/60);
-      const dir=(Math.atan2(ex,ny)*180/Math.PI+360)%360;
-      out={direction:Math.round(dir),speed:Math.round(mph),r:+c.r.toFixed(2),dtMin:+dtMin.toFixed(1),vt:snap.vt,bins:B.n,ok:c.r>=_LM_MIN_R&&!c.edge};
-      if(out.ok)_LM.result=out;
-      if(typeof console!=='undefined')console.log('[LineMotion] '+(out.ok?'':'rejected ')+'measured '+out.direction+'°/'+out.speed+'mph r='+out.r+' over '+out.dtMin+'min ('+out.bins+' bins)'+(c.edge?' · peak at search edge':''));
-    }
-  }
+  if(same&&dtMin>=_LM_MIN_DT_MIN&&dtMin<=_LM_MAX_DT_MIN)out=_lmMeasure(P,snap,'scans');
   // keep the OLDER baseline when frames come too close together, so a fast
   // refresh cadence still compares scans far enough apart to see motion
   if(!same||!P||dtMin>=_LM_MIN_DT_MIN||dtMin<0){_LM.prev=snap;_lmSave(snap)}
@@ -107,7 +111,56 @@ function _lmSave(snap){
 function lineMotionNow(){
   const r=_LM.result;if(!r)return null;
   if(Date.now()-r.vt>_LM_STALE_MS)return null;
+  if(typeof S!=='undefined'&&S.lat!=null&&(Math.abs(S.lat-r.refLat)>0.1||Math.abs(S.lon-r.refLon)>0.1))return null;
   return r;
 }
-function lineMotionReset(){_LM.prev=null;_LM.result=null}
-if(typeof module!=='undefined'&&module.exports)module.exports={lineMotionOnScan,lineMotionNow,lineMotionReset,_LM};
+// ── From the radar ANIMATION frames (owner's idea) ──────────────────────────
+// RainViewer keeps ~2 h of past frames, 10 min apart. Comparing the newest past
+// frame with the one ~45 min earlier measures the line the moment the app opens,
+// instead of waiting for a second full scan. Reuses motion.js's tile mosaic
+// (2x2 tiles at z7 ≈ 360 mi across, centred on the user) — only 8 small tiles.
+// Same blurred-envelope correlation as the scan path; individual cells popping
+// up or dying matter little once the field is blurred to ~20 mi.
+const _LMF_TARGET_MIN=45,_LMF_MIN_GAP_MS=5*60000;
+function _lmfSnap(grid,tx0,ty0,z,vt,refLat,refLon){
+  // 4x4-pixel max-pool first (~2.6 mi at z7), then one pseudo-point per pool
+  const lat=[],lon=[],dbz=[],P=4;
+  for(let y=0;y<grid.H;y+=P)for(let x=0;x<grid.W;x+=P){
+    let m=0;for(let j=0;j<P;j++)for(let i=0;i<P;i++){const v=grid.g[(y+j)*grid.W+x+i];if(v>m)m=v}
+    if(m<_LM_MIN_DBZ)continue;
+    const ll=_fmPxToLatLon(tx0*256+x+P/2,ty0*256+y+P/2,z);lat.push(ll[0]);lon.push(ll[1]);dbz.push(m);
+  }
+  return{vt,src:'frames',hiRes:false,refLat,refLon,lat:Float32Array.from(lat),lon:Float32Array.from(lon),dbz:Float32Array.from(dbz)};
+}
+async function lineMotionFromFrames(lat,lon){
+  if(typeof _fetchRvScanFrames!=='function'||typeof _fmFetchGrid!=='function')return null;
+  const rv=await _fetchRvScanFrames(false);
+  const past=(rv&&rv.frames||[]).filter(f=>f&&f.path&&!/nowcast/.test(f.path));
+  if(past.length<2){console.log('[LineMotion] frames: need 2 past frames');return null}
+  const B=past[past.length-1];
+  let A=past[0],bestErr=1e9;
+  for(const f of past.slice(0,-1)){const e=Math.abs((B.time-f.time)/60-_LMF_TARGET_MIN);if(e<bestErr){bestErr=e;A=f}}
+  const z=(typeof _FM_ZOOM_DEFAULT!=='undefined')?_FM_ZOOM_DEFAULT:7,T=(typeof _FM_TILES!=='undefined')?_FM_TILES:2,n=Math.pow(2,z);
+  const fx=(lon+180)/360*n,fy=(1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n;
+  const tx0=Math.max(0,Math.min(n-T,Math.round(fx-T/2))),ty0=Math.max(0,Math.min(n-T,Math.round(fy-T/2)));
+  const [gA,gB]=await Promise.all([_fmFetchGrid(A.path,z,tx0,ty0,T),_fmFetchGrid(B.path,z,tx0,ty0,T)]);
+  if(!gA||!gB){console.log('[LineMotion] frames: tiles unavailable');return null}
+  return _lmMeasure(_lmfSnap(gA,tx0,ty0,z,A.time*1000,lat,lon),_lmfSnap(gB,tx0,ty0,z,B.time*1000,lat,lon),'frames');
+}
+function maybeLineMotionFromFrames(){
+  if(typeof S==='undefined'||S.lat==null||_LM.fRunning)return;
+  if(_LM.fLastAt&&Date.now()-_LM.fLastAt<_LMF_MIN_GAP_MS&&_LM.fLat===S.lat&&_LM.fLon===S.lon)return;
+  _LM.fRunning=true;_LM.fLastAt=Date.now();_LM.fLat=S.lat;_LM.fLon=S.lon;
+  const lat=S.lat,lon=S.lon;
+  lineMotionFromFrames(lat,lon).then(r=>{
+    if(r&&r.ok&&S.lat===lat&&S.lon===lon){
+      if(typeof drawMiniSonar==='function')try{drawMiniSonar()}catch(e){}
+      if(typeof refreshRainClock==='function')try{refreshRainClock(true)}catch(e){}
+    }
+  }).catch(e=>console.log('[LineMotion] frames failed: '+(e&&e.message))).finally(()=>{_LM.fRunning=false});
+}
+// Location change: drop the ANSWER, keep the baseline — boot also runs the
+// location reset, and wiping the baseline there would defeat the relaunch
+// restore. The baseline can't pair across places anyway (ref check above).
+function lineMotionReset(){_LM.result=null}
+if(typeof module!=='undefined'&&module.exports)module.exports={lineMotionOnScan,lineMotionNow,lineMotionReset,_LM,_lmMeasure};

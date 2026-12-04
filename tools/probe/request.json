@@ -14,6 +14,5 @@
   ],
   "logMatch": "LineMotion|Corfidi",
   "dumpScan": true,
-  "repeatAfterMin": 30,
-  "note": "run 8: v7.55 measured LINE motion + corner key, real weather; reload after 30 min must measure from the saved baseline"
+  "note": "run 9: LINE measured from radar animation frames at first load (no wait)"
 }

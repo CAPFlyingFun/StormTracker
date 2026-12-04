@@ -1669,6 +1669,7 @@ function drawMiniSonar(){
       ctx.save();
       ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=4;
       ctx.font=`${Math.max(8,size*0.022)}px Inter,sans-serif`;
+      const _rmLblBoxes=[];
       for(const st of shown){
         let b;try{b=calcStormETAForBriefing(st)}catch(e){continue}
         if(!b||b.classification==='unknown')continue;
@@ -1701,8 +1702,19 @@ function drawMiniSonar(){
                    :b.classification==='near_miss'?`${sc.badge}${pctStr}`
                    :b.classification==='passing'?sc.badge:'';
           if(lbl){
-            ctx.fillStyle=col;ctx.textAlign='left';ctx.textBaseline='middle';
-            ctx.fillText(lbl,ex+4,ey);
+            // v7.69: arrows of several cells converge on you, so their labels
+            // stacked into an unreadable pile ("DIRECT 90%…31mph" drawn twice).
+            // Draw a label only where no other is; reserve its space so the
+            // isobar labels place around it.
+            const _lw=ctx.measureText(lbl).width,_lh=Math.max(8,size*0.022)+2,_lx=ex+4,_ly=ey-_lh/2;
+            const _hit=_rmLblBoxes.some(q=>_lx<q.x+q.w+3&&_lx+_lw+3>q.x&&_ly<q.y+q.h+2&&_ly+_lh+2>q.y);
+            if(!_hit){
+              ctx.fillStyle=col;ctx.textAlign='left';ctx.textBaseline='middle';
+              ctx.fillText(lbl,_lx,ey);
+              _rmLblBoxes.push({x:_lx,y:_ly,w:_lw,h:_lh});
+              const _n=Math.max(1,Math.ceil(_lw/(_lh*1.2)));
+              for(let k=0;k<=_n;k++)_occ.push({x:_lx+_lw*k/_n,y:ey,r:_lh*0.75});
+            }
           }
         }
         if(b.perpMissMi!=null&&b.perpMissMi>0&&b.classification!=='direct'){
@@ -4044,7 +4056,16 @@ function _lineArrivalTxt(){
   const mi=v=>S.radarMetric?Math.round(v*1.609)+' km':Math.round(v)+' mi';
   const _clock=off=>(typeof fmtClock==='function')?fmtClock(new Date(Date.now()+off*60000)):'+'+off+' min';
   let t='';
-  if(la.closingMph!=null&&la.nearestMi!=null){
+  // v7.69: the nearest-rain clause uses the SAME test as the strip / Nearest
+  // precip tile (cell steering vs its bearing) — the line's own motion said
+  // "closing" while the strip said "sliding past" for the same echo
+  const _nr=(S._rainClockData&&S._rainClockData.nearest)?S._rainClockData.nearest:null;
+  const _rel=_nr?_rcNearestRelation(_nr):null;
+  if(_nr&&_rel){
+    t+=_rel.receding?` The nearest rain (${mi(_nr.mi)}) is moving away.`
+      :_rel.closing?` The nearest rain (${mi(_nr.mi)}) is closing on you at ~${Math.max(1,Math.round(_rel.speedToward))} mph.`
+      :` The nearest rain (${mi(_nr.mi)}) is sliding past rather than toward you.`;
+  }else if(la.closingMph!=null&&la.nearestMi!=null){
     t+=la.closingMph>=1?` The nearest rain (${mi(la.nearestMi)}) is closing on you at ~${la.closingMph} mph.`
       :la.closingMph<=-1?` The nearest rain (${mi(la.nearestMi)}) is drifting away at ~${-la.closingMph} mph.`
       :` The nearest rain (${mi(la.nearestMi)}) is sliding past rather than toward you.`;

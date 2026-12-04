@@ -2675,8 +2675,11 @@ function updateThreatTicker(){
     if(h&&h.speed>=2){const fd=(h.direction+180)%360;return{dir:degToDir(fd)+' ('+String(Math.round(fd)).padStart(3,'0')+'°)',spd:spdVal(h.speed)}}
     return{dir:'',spd:0};
   }
-  function fmtEtaLive(etaMin){
-    const targetMs=Date.now()+Math.round(Math.max(0,etaMin-radarAgeMin())*60)*1000;
+  function fmtEtaLive(etaMin,storm){
+    // v7.69: the storm's shared arrival clock (stormArrivalMs) — the same time its
+    // card, the inbound banner and the Rain Clock show
+    const _sa=(storm&&typeof stormArrivalMs==='function')?stormArrivalMs(storm):null;
+    const targetMs=_sa!=null?_sa:Date.now()+Math.round(Math.max(0,etaMin-radarAgeMin())*60)*1000;
     const arrival=new Date(targetMs);
     const arrStr=fmtClockShort(arrival);
     const cdSpan=`<span class="ticker-cd" data-target="${targetMs}"></span>`;
@@ -2696,7 +2699,7 @@ function updateThreatTicker(){
   if(severeApproaching.length>0){
     severeApproaching.sort((a,b)=>_tickerThreatScore(b)-_tickerThreatScore(a));
     const msgs=severeApproaching.map(t=>{
-      const s=t.storm;const{cdSpan,arrStr}=fmtEtaLive(t.eta.eta);const _m=_stormMv(s);const fromDir=_m.dir;const spd=_m.spd;
+      const s=t.storm;const{cdSpan,arrStr}=fmtEtaLive(t.eta.eta,t.storm);const _m=_stormMv(s);const fromDir=_m.dir;const spd=_m.spd;
       // v5.95: ETA phrasing keys off the X-TRK tier (same 1.5/6 mi scale as the
       // storm cards). DIRECT (≤1.5 mi) gets a live countdown — it's aimed at you.
       // NEARBY (1.5–6 mi) gets a fixed possible arrival + a "may shift" nudge, no
@@ -2720,8 +2723,12 @@ function updateThreatTicker(){
     return;
   }
   allApproaching.sort((a,b)=>_tickerThreatScore(b)-_tickerThreatScore(a));
-  const closest=allApproaching[0];
-  const{cdSpan,arrStr}=fmtEtaLive(closest.eta.eta);
+  // v7.69: quote the same cell the Rain Clock headlines — the soonest one whose
+  // path runs over you (Direct tier) — before falling back to the top threat
+  const _arr=t=>(typeof stormArrivalMs==='function'?stormArrivalMs(t.storm):null)||Infinity;
+  const _direct=allApproaching.filter(t=>{const k=(typeof _xtrkTier==='function')?_xtrkTier(t.eta.perpMissMi):null;return k&&k.eta==='live'}).sort((a,b)=>_arr(a)-_arr(b));
+  const closest=_direct[0]||allApproaching[0];
+  const{cdSpan,arrStr}=fmtEtaLive(closest.eta.eta,closest.storm);
   const _mTop=_stormMv(closest.storm);const fromDir=_mTop.dir;const spd=_mTop.spd;
   const maxDbz=Math.max(...allApproaching.map(a=>a.storm.dbz));
   const label=maxDbz>=30?'moderate rain':'light rain';

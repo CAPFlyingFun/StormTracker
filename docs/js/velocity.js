@@ -24,7 +24,14 @@ function _velLegend(){
     ['click','dblclick','mousedown','touchstart','pointerdown','wheel'].forEach(ev=>el.addEventListener(ev,e=>e.stopPropagation(),{passive:ev!=='click'}));}
   return el;
 }
+// the app's own rain-intensity hexes would sit on top of the velocity colours
+function _velPanes(hide){
+  const m=S.map;if(!m)return;
+  for(const n of ['zone-pane','radar-grid-pane']){const p=m.getPane(n);if(p)p.style.display=hide?'none':''}
+  const lg=document.querySelector('#radar-map .map-legend');if(lg)lg.style.display=hide?'none':'';
+}
 function _velDim(on){
+  _velPanes(on);
   // hide the reflectivity colours while velocity shows: the two palettes overlap
   const rl=S.radarLayer;if(!rl||typeof rl.setOpacity!=='function')return;
   if(on){if(_VEL.dimmed==null)_VEL.dimmed=(rl.options&&rl.options.opacity!=null)?rl.options.opacity:0.7;rl.setOpacity(0)}
@@ -40,7 +47,7 @@ async function refreshVelocity(){
     return;
   }
   // the radar refresh swaps S.radarLayer for a new 0.7-opacity layer: keep it hidden
-  if(!map._velHook){map._velHook=true;map.on('layeradd',()=>setTimeout(()=>{if(_VEL.on&&S.radarLayer&&S.radarLayer.options&&S.radarLayer.options.opacity!==0){_VEL.dimmed=S.radarLayer.options.opacity;S.radarLayer.setOpacity(0)}},0))}
+  if(!map._velHook){map._velHook=true;map.on('layeradd',()=>setTimeout(()=>{if(_VEL.on)_velPanes(true);if(_VEL.on&&S.radarLayer&&S.radarLayer.options&&S.radarLayer.options.opacity!==0){_VEL.dimmed=S.radarLayer.options.opacity;S.radarLayer.setOpacity(0)}},0))}
   if(_VEL.busy)return;_VEL.busy=true;
   try{
     const c=(S.lat!=null)?{lat:S.lat,lon:S.lon}:{lat:map.getCenter().lat,lon:map.getCenter().lng};

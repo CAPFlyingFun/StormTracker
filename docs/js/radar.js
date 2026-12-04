@@ -3417,6 +3417,7 @@ function buildRelMotionLayers(map){
     if(S._topStorms&&S._topStorms.length){storms=storms.filter(s=>S._topStorms.includes(s))}
     else storms=storms.slice(0,12);
   }
+  const _relLblBoxes=[];
   storms.forEach(s=>{
     let b;try{b=calcStormETAForBriefing(s)}catch(e){return}
     if(!b||b.classification==='unknown')return;
@@ -3439,8 +3440,14 @@ function buildRelMotionLayers(map){
       const lbl=(b.classification==='direct'||b.classification==='near_direct')?`${sc.badge}${pctStr} · ≈${b.closingMph} mph · ETA ${_rmEta}m`
                :(b.classification==='near_miss'||b.classification==='miss'||b.classification==='distant'||b.classification==='far')?`${sc.badge}${pctStr} · ≈${b.closingMph} mph`
                :`${sc.badge}`;
+      // v7.70: arrows converge on you, so labels stacked into an unreadable pile;
+      // draw a label only where no earlier one sits (≈ one text line apart)
+      const _cp=map.latLngToContainerPoint(ep),_lw=lbl.length*5.6;
+      if(!_relLblBoxes.some(q=>_cp.x<q.x+q.w+4&&_cp.x+_lw+4>q.x&&Math.abs(_cp.y-q.y)<13)){
+      _relLblBoxes.push({x:_cp.x,y:_cp.y,w:_lw});
       const tag=L.marker(ep,{pane,interactive:false,icon:L.divIcon({className:'',html:`<div style="font-size:10px;font-weight:700;color:${col};text-shadow:0 0 4px #000,0 0 2px #000;white-space:nowrap;transform:translate(6px,-50%)">${lbl}</div>`,iconSize:[1,1],iconAnchor:[0,0]})}).addTo(map);
       S._relMotionLayers.push(tag);
+      }
     }
     if(b.perpMissMi!=null&&b.perpMissMi>0&&b.classification!=='direct'&&b.sideBearing!=null){
       const cp=destPoint(S.lat,S.lon,b.sideBearing,b.perpMissMi);

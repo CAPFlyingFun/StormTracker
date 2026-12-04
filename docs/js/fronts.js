@@ -96,16 +96,17 @@ function _isoBuild(g,k,cx,cy,maxR,viewR){
       const segs={1:[[3,0]],2:[[0,1]],3:[[3,1]],4:[[1,2]],5:[[3,0],[1,2]],6:[[0,2]],7:[[3,2]],8:[[2,3]],9:[[0,2]],10:[[0,1],[2,3]],11:[[1,2]],12:[[1,3]],13:[[0,1]],14:[[0,3]]}[c];
       for(const [a,b] of segs){const A=proj(e[a][0],e[a][1]),B=proj(e[b][0],e[b][1]);path.moveTo(A[0],A[1]);path.lineTo(B[0],B[1]);
         // label candidates: every contour point inside 82% of the dial, scored by
-        // a base penalty — ~60% out preferred; range-ring labels (up the N line),
+        // a base penalty (dial furniture: 100, i.e. worse than sitting on rain
+        // behind a plate — a label must never cover a letter) — ~60% out preferred; range-ring labels (up the N line),
         // N/S/E/W letters, the user's dot and the rim avoided. Rain, the watch
         // label and other labels are added per frame in drawSonarIsobarLabels.
         const fsL=Math.max(8,maxR*0.05);
         if(A[2]<viewR*0.82){
           const dx=A[0]-cx,dy=A[1]-cy,r=Math.hypot(dx,dy);
           let pen=Math.abs(A[2]-viewR*0.6)/viewR;
-          if(dy<0&&Math.abs(dx)<fsL*3.2)pen+=10;
-          const cr=maxR*0.95;for(const [qx,qy] of [[0,-cr],[0,cr],[-cr,0],[cr,0]])if(Math.hypot(dx-qx,dy-qy)<fsL*4)pen+=10;   // compass letters ride ~95% out (measured on a live render)
-          if(r<fsL*2.5)pen+=10;
+          if(dy<0&&Math.abs(dx)<fsL*3.2)pen+=100;
+          const cr=maxR*0.95;for(const [qx,qy] of [[0,-cr],[0,cr],[-cr,0],[cr,0]])if(Math.hypot(dx-qx,dy-qy)<fsL*4)pen+=100;   // compass letters ride ~95% out (measured on a live render)
+          if(r<fsL*2.5)pen+=100;
           cands.push({x:A[0],y:A[1],base:pen});
         }}
     }

@@ -3536,7 +3536,9 @@ function _parseGdacsAnyDate(v) {
 async function _fetchGDACSStorms() {
   const out = [];
   try {
-    const res = await fetch('https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtypes=TC', { signal: AbortSignal.timeout(12000) });
+    // v7.54: GDACS now requires the SINGULAR 'eventtype' (the plural alone gets
+    // HTTP 400 "Eventtype is required."); both are sent so either spelling works.
+    const res = await fetch('https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtypes=TC&eventtype=TC', { signal: AbortSignal.timeout(12000) });
     if (!res.ok) return out;
     const data = await res.json();
     const byEvent = {};

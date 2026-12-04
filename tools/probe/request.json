@@ -1,9 +1,12 @@
 {
   "target": "branch",
-  "places": [],
+  "places": [
+    "Pensacola, FL"
+  ],
   "zooms": [
     200,
-    80
+    80,
+    30
   ],
   "tabs": [
     "weather",
@@ -14,14 +17,15 @@
   "sizes": [
     "phone"
   ],
-  "note": "run 5: GDACS MAP parameter spelling",
+  "note": "run 6: v7.54 branch \u2014 HRRR + GDACS fixes",
   "fetch": [
-    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtype=TC",
-    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventType=TC",
-    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?EventType=TC",
-    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventlist=TC&eventtype=TC",
-    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtypes=TC&eventtype=TC",
-    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtypes=TC&iscurrent=true"
+    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtypes=TC&eventtype=TC"
   ],
-  "logMatch": "OM models"
+  "logMatch": "OM models|GDACS|gdacs|NHC",
+  "fetchCount": [
+    "Point_Centroid",
+    "Poly_Cones",
+    "Line_Line_",
+    "\"iscurrent\":\"true\""
+  ]
 }

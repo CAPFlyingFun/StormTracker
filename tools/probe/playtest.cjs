@@ -42,7 +42,7 @@ function serveDocs(){
   // Optional raw API checks from the runner's network: {"fetch":["url",...]}
   report.fetch=[];
   for(const u of (req.fetch||[])){try{const r=await fetch(u);const t=(await r.text()).replace(/\s+/g,' ');
-    report.fetch.push({url:u,status:r.status,body:t.slice(0,300)})}catch(e){report.fetch.push({url:u,error:e.message})}}
+    const cnt=(req.fetchCount||[]).map(k=>k+'×'+(t.split(k).length-1)).join(' ');report.fetch.push({url:u,status:r.status,body:(cnt?'['+cnt+'] ':'')+t.slice(0,300)})}catch(e){report.fetch.push({url:u,error:e.message})}}
   const b=await chromium.launch();
   for(const sizeName of (req.sizes||['phone'])){
     const [w,h,dpr,touch]=SIZES[sizeName]||SIZES.phone;

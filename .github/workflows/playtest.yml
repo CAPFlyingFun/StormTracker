@@ -107,7 +107,7 @@ jobs:
           stamp=$(date -u +%Y%m%dT%H%MZ)
           git clone -q --depth 1 --branch playtest-archive "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" arch 2>/dev/null || {
             mkdir arch && cd arch && git init -q -b playtest-archive && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" && cd ..; }
-          mkdir -p "arch/runs/$stamp" && cp -r "$RUNNER_TEMP"/out/. "arch/runs/$stamp/"
+          mkdir -p "arch/runs/$stamp" && cp -r "$RUNNER_TEMP"/out/. "arch/runs/$stamp/" && rm -rf "arch/runs/$stamp/.git"   # out/ is itself a git repo after the publish step
           cd arch
           git -c user.name="playtest-bot" -c user.email="actions@users.noreply.github.com" add -A
           git -c user.name="playtest-bot" -c user.email="actions@users.noreply.github.com" commit -qm "Play-test archive $stamp"

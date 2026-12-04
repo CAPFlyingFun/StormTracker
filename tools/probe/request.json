@@ -14,5 +14,5 @@
   ],
   "logMatch": "LineMotion|Corfidi",
   "dumpScan": true,
-  "note": "run 9: LINE measured from radar animation frames at first load (no wait)"
+  "note": "run 9: LINE measured from radar animation frames at launch (no wait)"
 }

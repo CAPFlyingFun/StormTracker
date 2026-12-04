@@ -5,13 +5,18 @@
   ],
   "zooms": [
     200,
-    80
+    120
   ],
   "tabs": [
-    "weather"
+    "weather",
+    "radar"
   ],
   "sizes": [
     "phone"
   ],
-  "note": "run 22b: v7.63 labels, preinstalled Chrome"
+  "dumpScan": true,
+  "dumpMet": true,
+  "archive": true,
+  "logMatch": "LineMotion|Fronts",
+  "note": "accuracy watch 2026-12-05 00:00-09:00 CST: hourly snapshot"
 }

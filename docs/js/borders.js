@@ -22,7 +22,7 @@ const _borders={data:{},loading:{},failed:{},cacheKey:'',paths:null};
 function _bordersLoad(name){
   if(_borders.data[name]||_borders.loading[name]||_borders.failed[name])return;
   _borders.loading[name]=true;
-  fetch(_BORDER_FILES[name]+'?v=852').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{
+  fetch(_BORDER_FILES[name]+'?v=853').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{
     const q=j.q||1000,lines=[];
     for(const l of j.lines){
       const n=(l.length-1)>>1,lon=new Float32Array(n),lat=new Float32Array(n);

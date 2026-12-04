@@ -93,6 +93,22 @@ function serveDocs(){
         version:g(()=>document.title)}});
       step('state '+JSON.stringify(run.state));
       run.secondsToData=Math.round((Date.now()-t0)/1000);
+      // Optional: save the raw scan (and again after N minutes, from a fresh
+      // load) so system motion can be measured offline against the app's vectors.
+      const dump=async(lbl)=>{const d=await p.evaluate(()=>({t:Date.now(),lat:S.lat,lon:S.lon,
+        steering:(typeof steeringNow==='function')?steeringNow():null,
+        corfidi:(typeof corfidiVectors==='function')?corfidiVectors():null,
+        aloft:S._aloftData,w300:S._w300||null,
+        pts:(S._rawScanPts||[]).map(p=>[+p.lat.toFixed(4),+p.lng.toFixed(4),p.dbz])}));
+        fs.writeFileSync(path.join(OUT,`${tag}-scan-${lbl}.json`),JSON.stringify(d));step(`scan dump ${lbl}: ${d.pts.length} pts`)};
+      if(req.dumpScan)await dump('a');
+      if(req.dumpScan&&req.repeatAfterMin){
+        step(`waiting ${req.repeatAfterMin} min for a second scan`);await sleep(req.repeatAfterMin*60000);
+        await p.reload({waitUntil:'load'});
+        try{await p.waitForFunction(()=>S.lat&&S._rawScanPts&&S._rawScanPts.length,null,{timeout:90000})}catch(e){}
+        try{await p.waitForFunction(()=>{const a=document.getElementById('app-loading');return !a||getComputedStyle(a).display==='none'},null,{timeout:60000})}catch(e){}
+        await sleep(10000);await dump('b');
+      }
       for(const t of tabs){
         if(t!=='weather'){await p.evaluate(x=>switchPage(x),t).catch(e=>step('switchPage '+t+' failed'));await sleep(t==='radar'?9000:3000)}
         else{await p.evaluate(()=>switchPage('weather')).catch(()=>{});await sleep(1500)}

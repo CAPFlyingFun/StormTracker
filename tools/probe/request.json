@@ -5,27 +5,17 @@
   ],
   "zooms": [
     200,
-    80,
-    30
+    120
   ],
   "tabs": [
     "weather",
-    "radar",
-    "storms",
-    "alerts"
+    "radar"
   ],
   "sizes": [
     "phone"
   ],
-  "note": "run 6: v7.54 branch \u2014 HRRR + GDACS fixes",
-  "fetch": [
-    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtypes=TC&eventtype=TC"
-  ],
-  "logMatch": "OM models|GDACS|gdacs|NHC",
-  "fetchCount": [
-    "Point_Centroid",
-    "Poly_Cones",
-    "Line_Line_",
-    "\"iscurrent\":\"true\""
-  ]
+  "logMatch": "Corfidi|\\[WindsAloft\\] Steering",
+  "dumpScan": true,
+  "repeatAfterMin": 30,
+  "note": "run 7: v7.55 Corfidi LINE arrow + 30-min scan pair to measure real line motion"
 }

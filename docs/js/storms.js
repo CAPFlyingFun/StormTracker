@@ -841,6 +841,7 @@ function _applyAloftData(aloftSpeeds,providerInfo,lat,lon){
   _saveWindsAloft(aloftSpeeds,providerInfo,lat,lon);   // v7.09: survives a relaunch
   if(!/last session/.test(providerInfo.label||'')){S._aloftStale=false;S._aloftRetryN=0;S._aloftLastErr=null}
   console.log('[WindsAloft] Per-level: '+aloftSpeeds.map(a=>a.p+'hPa='+a.rawMs.toFixed(1)+'m/s@'+a.dir+'°').join(', '));
+  try{const cv=corfidiVectors();if(cv)console.log('[Corfidi] mean '+cv.mean.direction+'°/'+cv.mean.speed+'mph · LLJ '+cv.llj.direction+'°/'+cv.llj.speed+' · downwind(LINE) '+cv.downwind.direction+'°/'+cv.downwind.speed+' · upwind '+cv.upwind.direction+'°/'+cv.upwind.speed+(cv.training?' · TRAINING risk':'')+(cv.has300?'':' · no 300hPa'))}catch(e){}
   console.log('[WindsAloft] Steering ('+providerInfo.provider+(providerInfo.host?'/'+providerInfo.host:'')+'): '+steering.map(a=>a.p+'hPa').join(',')+' Vx='+ax.toFixed(2)+' Vy='+ay.toFixed(2)+' → '+spdKt.toFixed(1)+'kt '+Math.round(dir)+'° → '+spdMph+' mph');
   if(S.map&&S._showPathArrows)buildPathArrows(S.map);
   if(typeof _bootStepDone==='function')_bootStepDone('wind',`Winds aloft: ${spdMph} mph @ ${Math.round(dir)}° · ${providerInfo.label}`);
@@ -928,6 +929,13 @@ async function _omAloftTry(host,params,timeoutMs){
       return{err:new Error(host.fqdn+' returned '+(parsed?'no current block':'non-JSON')+' (HTTP '+rr.status+')')};
     }
     const c=parsed.current;
+    // v7.55: 300 hPa is only for the Corfidi cloud-layer mean (corfidiVectors).
+    // It is deliberately NOT added to the levels array: steering, bulk shear
+    // and the briefing all treat ~500 hPa as the top of the profile.
+    if(c.wind_speed_300hPa!=null&&c.wind_direction_300hPa!=null){
+      S._w300={rawMs:c.wind_speed_300hPa,dir:c.wind_direction_300hPa,ts:Date.now(),
+        lat:+params.get('latitude'),lon:+params.get('longitude')};
+    }
     const levels=[
       {p:1013,sk:'wind_speed_10m',dk:'wind_direction_10m',w:0.5,isSfc:true},
       {p:925,sk:'wind_speed_925hPa',dk:'wind_direction_925hPa',w:0.8},
@@ -1040,7 +1048,8 @@ async function fetchWindsAloft(overrideLat,overrideLon){
         'wind_speed_925hPa','wind_direction_925hPa',
         'wind_speed_850hPa','wind_direction_850hPa',
         'wind_speed_700hPa','wind_direction_700hPa',
-        'wind_speed_500hPa','wind_direction_500hPa'].join(','),
+        'wind_speed_500hPa','wind_direction_500hPa',
+        'wind_speed_300hPa','wind_direction_300hPa'].join(','),
       wind_speed_unit:'ms',forecast_days:'1',timezone:'auto'
     });
     const _hosts=[{tag:'api',fqdn:'api.open-meteo.com'},{tag:'customer-api',fqdn:'customer-api.open-meteo.com'}];
@@ -4137,6 +4146,38 @@ function _stormTextSummary(s,_b,_sMv,eta){
 // Winds aloft are sampled at the user's location, so this is the LOCAL
 // environment — a good approximation across one radar scan, not a per-pixel value.
 function _windToward(spdMs, dirFromDeg){ const r = dirFromDeg * Math.PI / 180; return { u: -spdMs * Math.sin(r), v: -spdMs * Math.cos(r) }; }
+// v7.55: LINE motion vs CELL motion — Corfidi vectors.
+// Cells ride the mean wind of the cloud layer; a LINE (MCS / squall line) moves
+// as cell motion PLUS propagation, because new cells keep forming where the
+// low-level jet feeds moist air into the system. Corfidi, Merritt & Fritsch
+// (1996, Weather and Forecasting 11:41-46) and Corfidi (2003, WAF 18:997-1017):
+//   V_cl  = mean 850-300 hPa wind (equal-weighted 850/700/500/300)
+//   V_llj = low-level jet, here the 850 hPa wind
+//   upwind   (back-building)       V_ub = V_cl - V_llj
+//   downwind (forward-propagating) V_dn = V_cl + V_ub = 2 V_cl - V_llj
+// The downwind vector is the one Corfidi (2003) recommends for cold-pool-driven
+// lines that race ahead of the mean wind, so it is the LINE arrow on the dial.
+// When 300 hPa is unavailable (NOMADS / Skylink / restored profile) the mean
+// falls back to 850-500 — noted in the result as has300:false.
+// The 10-kt "training" threshold on |V_ub| is app tuning, not a published
+// cutoff: a small upwind vector means new cells keep forming over the same ground.
+function corfidiVectors(){
+  const a=S._aloftData;if(!a||a.length<2)return null;
+  const at=p=>a.find(x=>x.p===p&&x.rawMs!=null&&x.dir!=null);
+  const l850=at(850),l700=at(700),l500=at(500);
+  if(!l850||!l700||!l500)return null;
+  const cl=[l850,l700,l500];let has300=false;
+  const w=S._w300;
+  if(w&&Date.now()-w.ts<90*60000&&S.lat!=null&&haversine(S.lat,S.lon,w.lat,w.lon)<60){cl.push(w);has300=true}
+  let u=0,v=0;for(const x of cl){const t=_windToward(x.rawMs,x.dir);u+=t.u;v+=t.v}
+  u/=cl.length;v/=cl.length;
+  const j=_windToward(l850.rawMs,l850.dir);
+  const up={u:u-j.u,v:v-j.v},dn={u:u+up.u,v:v+up.v};
+  const mv=o=>({direction:Math.round((Math.atan2(o.u,o.v)*180/Math.PI+360)%360),speed:Math.round(Math.hypot(o.u,o.v)*2.23694)});
+  return{mean:mv({u,v}),llj:mv(j),upwind:mv(up),downwind:mv(dn),has300,
+    training:Math.hypot(up.u,up.v)*1.94384<10};
+}
+if(typeof window!=='undefined')window.corfidiVectors=corfidiVectors;
 function computeShearProfile(){
   const a = S._aloftData;
   if(!a || a.length < 2) return null;

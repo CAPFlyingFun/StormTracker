@@ -1735,6 +1735,30 @@ function drawMiniSonar(){
       ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('ALOFT',lx,ly);
       ctx.restore();
     }
+    // v7.55: LINE arrow — Corfidi downwind vector (see corfidiVectors in
+    // storms.js). Cells ride the AIR/STORM arrow; the line as a whole moves
+    // this way because new cells keep forming on its leading side.
+    const _cv=(_sonarCfg.showLineMotion!==false&&typeof corfidiVectors==='function')?corfidiVectors():null;
+    if(_cv&&_cv.downwind.speed>=2){
+      const lc='#a78bfa';
+      const lRad=(_cv.downwind.direction-90)*Math.PI/180;
+      const lLen=maxR*0.52,l1=15;
+      const lx1=cx+Math.cos(lRad)*l1,ly1=cy+Math.sin(lRad)*l1,lx2=cx+Math.cos(lRad)*lLen,ly2=cy+Math.sin(lRad)*lLen;
+      ctx.save();ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=6;
+      ctx.beginPath();ctx.moveTo(lx1,ly1);ctx.lineTo(lx2,ly2);ctx.strokeStyle=hexToRgba(lc,0.8);ctx.lineWidth=2.2;ctx.stroke();
+      const hl=10,h1=lRad-Math.PI+0.42,h2=lRad-Math.PI-0.42;
+      ctx.beginPath();ctx.moveTo(lx2,ly2);ctx.lineTo(lx2+Math.cos(h1)*hl,ly2+Math.sin(h1)*hl);ctx.moveTo(lx2,ly2);ctx.lineTo(lx2+Math.cos(h2)*hl,ly2+Math.sin(h2)*hl);
+      ctx.strokeStyle=lc;ctx.lineWidth=2.4;ctx.stroke();
+      ctx.fillStyle=lc;ctx.font=`bold ${Math.max(9,size*0.028)}px Inter,sans-serif`;ctx.shadowBlur=6;
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('LINE',lx2+Math.cos(lRad)*12,ly2+Math.sin(lRad)*12);
+      // chip just above the air/storm chip
+      const lSpd=S.radarMetric?Math.round(_cv.downwind.speed*1.60934)+'km/h':_cv.downwind.speed+'mph';
+      ctx.font=`${Math.max(8,size*0.022)}px Inter,sans-serif`;ctx.shadowBlur=4;ctx.fillStyle=hexToRgba(lc,0.9);
+      const lTxt=`line → ${degToDir(_cv.downwind.direction)} ${lSpd}`+(_cv.training?' · training':'');
+      if(_tr){ctx.textBaseline='bottom';ctx.fillText(lTxt,cx,cy+maxR*0.9-Math.max(8,size*0.022)*1.35)}
+      else{ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(lTxt,8,8+Math.max(8,size*0.022)*1.35)}
+      ctx.restore();
+    }
   }catch(e){console.log('Sonar storm overlay error:',e.message)}
   if(!S._sonarSweepAngle)S._sonarSweepAngle=0;
   if(!_sonarCfg.alwaysOn){
@@ -3829,7 +3853,13 @@ function _scopeWatchLine(){
   if(typeof watchDirHint!=='function')return '';
   const wd=watchDirHint((typeof getSteeringMv==='function')?getSteeringMv():null);
   if(!wd)return '';
-  return `<div style="font-size:0.62em;color:var(--text-secondary);text-align:center;margin-top:7px;line-height:1.45">\uD83D\uDC40 ${wd.text}</div>`;
+  let line='';
+  const cv=(_sonarCfg.showLineMotion!==false&&typeof corfidiVectors==='function')?corfidiVectors():null;
+  if(cv&&cv.downwind.speed>=2){
+    line=` <span style="color:#a78bfa">Storm lines move differently from the cells inside them: a line here would advance ${degToDir(cv.downwind.direction)} at ~${cv.downwind.speed} mph.</span>`;
+    if(cv.training)line+=` <span style="color:#fbbf24">\u26A0\uFE0F Training risk — new cells may keep forming over the same ground.</span>`;
+  }
+  return `<div style="font-size:0.62em;color:var(--text-secondary);text-align:center;margin-top:7px;line-height:1.45">\uD83D\uDC40 ${wd.text}${line}</div>`;
 }
 function _syncStormScope(){
   const rc=document.getElementById('rain-clock');

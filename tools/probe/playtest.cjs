@@ -132,14 +132,24 @@ function serveDocs(){
         await shot('31-weather-after');
       }
       for(const t of tabs){
-        if(t!=='weather'){await p.evaluate(x=>switchPage(x),t).catch(e=>step('switchPage '+t+' failed'));await sleep(t==='radar'?9000:3000)}
+        if(t!=='weather'){
+          // tap the real bottom-bar button like a player; fall back to switchPage
+          const btn=p.locator('.nav-item[data-page="'+t+'"]').first();
+          try{await btn.scrollIntoViewIfNeeded({timeout:3000});await btn.click({timeout:5000})}catch(e){await p.evaluate(x=>switchPage(x),t).catch(()=>{})}
+          await sleep(t==='radar'?9000:3000);
+          const st=await p.evaluate(()=>({active:S.activePage,vis:[...document.querySelectorAll('.section-page.visible')].map(e=>e.id).join(','),w:innerWidth,desk:(typeof _isDesktop==='function')?_isDesktop():null})).catch(e=>({err:e.message}));
+          step('tab '+t+': '+JSON.stringify(st));
+          if(st.active!==t){await p.evaluate(x=>switchPage(x),t).catch(()=>{});await sleep(2000);step('tab '+t+' retry: '+await p.evaluate(()=>S.activePage).catch(()=>'?'))}
+        }else{
+          const btn=p.locator('.nav-item[data-page="weather"]').first();try{await btn.click({timeout:5000})}catch(e){}
+        }
         if(t==='radar'&&req.mapIsobars){await p.evaluate(()=>{if(typeof toggleMapIsobars==='function')toggleMapIsobars()}).catch(()=>{});await sleep(1500);
           step('map isobars: '+await p.evaluate(()=>{const e=document.getElementById('pres-anim-time');return (e?e.textContent:'no bar')+' · '+document.querySelectorAll('.iso-lbl').length+' labels · '+[...document.querySelectorAll('.iso-hl')].map(x=>x.textContent).join('')}));
           await shot('11-radar-isobars-now');
           await p.evaluate(()=>{const s=document.getElementById('pres-anim-slider');if(s){s.value=String(+s.max);s.dispatchEvent(new Event('input'))}}).catch(()=>{});await sleep(1200);
           step('map isobars last frame: '+await p.evaluate(()=>(document.getElementById('pres-anim-time')||{}).textContent));
           await shot('12-radar-isobars-plus24');}
-        else{await p.evaluate(()=>switchPage('weather')).catch(()=>{});await sleep(1500)}
+        await sleep(t==='weather'?1500:0);
         await shot('10-'+t);
         if(t==='weather'){
           await p.evaluate(()=>window.scrollTo(0,0));

@@ -145,3 +145,106 @@ function pressureWindNow(){
   return{mph:Math.round(now.mph),fromDeg:now.fromDeg,trend,laterMph:last?Math.round(last.mph):null,peakMph:Math.round(peak),peakH};
 }
 if(typeof window!=='undefined'){window.pgGeostrophic=pgGeostrophic;window.pressureWindNow=pressureWindNow}
+
+// ── Stage 3: objective fronts ────────────────────────────────────────────────
+// Ingredients (standard objective frontal analysis):
+//   τ = θe, equivalent potential temperature (temperature AND moisture, so a
+//       dry line counts as well as a temperature front); lightly smoothed
+//   |∇τ|        strength of the boundary
+//   TFP = −∇|∇τ|·∇τ/|∇τ|   thermal front parameter (Renard & Clarke 1965,
+//       Mon. Wea. Rev. 93:547) — positive on the WARM edge of the gradient
+//       zone, which is where a front is drawn
+//   −∇·V        10 m wind convergence along the boundary
+// A front cell needs a strong gradient, positive TFP and convergence; cells
+// join 8-connected into lines, and only elongated lines are kept. Each line is
+// found at every hour of the grid (past 3 h + model 7 h) and tracked by
+// overlap; its motion is a regression of its mean position along its normal.
+// Moving toward the warm side = COLD front, toward the cold side = WARM, slower
+// than 5 mph = STATIONARY. Thresholds are app tuning for a ~120 km grid.
+const _FR_MIN_GRAD=3.5,_FR_MIN_TFP=0.2,_FR_MIN_CELLS=4,_FR_MIN_ELONG=2.0,_FR_STAT_MPH=5;
+function _thetaE(Tc,Tdc,p){const e=6.112*Math.exp(17.67*Tdc/(Tdc+243.5)),r=0.622*e/(p-e);return(Tc+273.15+2500*r)*Math.pow(1000/p,0.2854)}
+function _frFields(g,k){
+  const N=g.N,h=(N-1)/2,dy=g.stepLat*111.32;
+  const latOf=j=>g.lat+(h-j)*g.stepLat,dxk=j=>g.stepLon*111.32*Math.cos(latOf(j)*Math.PI/180);
+  const tau=new Float64Array(N*N),u=new Float64Array(N*N),v=new Float64Array(N*N);
+  for(let n=0;n<N*N;n++){
+    tau[n]=_thetaE(g.temperature_2m[k][n],g.dew_point_2m[k][n],g.pressure_msl[k][n]);
+    const s=g.wind_speed_10m[k][n]*0.44704,d=g.wind_direction_10m[k][n]*Math.PI/180;u[n]=-s*Math.sin(d);v[n]=-s*Math.cos(d);
+  }
+  const ts=new Float64Array(N*N);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){let s=0,c=0;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const I=i+a,J=j+b;if(I>=0&&J>=0&&I<N&&J<N){const w=(a||b)?1:2;s+=w*tau[J*N+I];c+=w}}ts[j*N+i]=s/c}
+  const gx=(f,i,j)=>(f[j*N+i+1]-f[j*N+i-1])/(2*dxk(j)),gy=(f,i,j)=>(f[(j-1)*N+i]-f[(j+1)*N+i])/(2*dy);   // per km, y = north
+  const G=new Float64Array(N*N),Gx=new Float64Array(N*N),Gy=new Float64Array(N*N);
+  for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const a=gx(ts,i,j),b=gy(ts,i,j),n=j*N+i;Gx[n]=a;Gy[n]=b;G[n]=Math.hypot(a,b)*100}
+  const cells=[];
+  for(let j=2;j<N-2;j++)for(let i=2;i<N-2;i++){
+    const n=j*N+i,mag=G[n];if(!(mag>=_FR_MIN_GRAD))continue;
+    const ex=Gx[n]*100/mag,ey=Gy[n]*100/mag;                 // unit vector toward the warm side
+    const tfp=-(gx(G,i,j)*ex+gy(G,i,j)*ey)*100;
+    const conv=-(gx(u,i,j)+gy(v,i,j))*1e2;                  // 1e-5 s^-1
+    if(tfp>=_FR_MIN_TFP&&conv>0)cells.push({i,j,mag,ex,ey,conv});
+  }
+  return cells;
+}
+// cells → elongated lines, in grid units; x east, y north, origin = user
+function _frLines(g,cells){
+  const N=g.N,h=(N-1)/2,map=new Map();for(const c of cells)map.set(c.j*N+c.i,c);
+  const seen=new Set(),lines=[];
+  for(const c of cells){
+    const k0=c.j*N+c.i;if(seen.has(k0))continue;const comp=[],st=[k0];seen.add(k0);
+    while(st.length){const n=st.pop(),cc=map.get(n);comp.push(cc);
+      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const m=(cc.j+b)*N+cc.i+a;if(map.has(m)&&!seen.has(m)&&cc.i+a>=0&&cc.i+a<N){seen.add(m);st.push(m)}}}
+    if(comp.length<_FR_MIN_CELLS)continue;
+    const kx=g.stepLon*69.17*Math.cos(g.lat*Math.PI/180),ky=g.stepLat*69.0;      // miles per grid step
+    const P=comp.map(q=>({x:(q.i-h)*kx,y:(h-q.j)*ky,w:q.mag,ex:q.ex,ey:q.ey,i:q.i,j:q.j}));
+    let W=0,mx=0,my=0,wx=0,wy=0;for(const p of P){W+=p.w;mx+=p.w*p.x;my+=p.w*p.y;wx+=p.w*p.ex;wy+=p.w*p.ey}mx/=W;my/=W;
+    let sxx=0,syy=0,sxy=0;for(const p of P){const dx=p.x-mx,dy=p.y-my;sxx+=p.w*dx*dx;syy+=p.w*dy*dy;sxy+=p.w*dx*dy}
+    const hh=Math.sqrt(((sxx-syy)/2)**2+sxy*sxy),l1=(sxx+syy)/2+hh,l2=Math.max(1e-6,(sxx+syy)/2-hh),el=Math.sqrt(l1/l2);
+    if(el<_FR_MIN_ELONG&&comp.length<8)continue;
+    const ang=0.5*Math.atan2(2*sxy,sxx-syy);
+    // normal pointing to the WARM side (mean of the cells' warm vectors)
+    let nx=-Math.sin(ang),ny=Math.cos(ang);if(nx*wx+ny*wy<0){nx=-nx;ny=-ny}
+    // ordered polyline along the axis (bin by axis coordinate, ~1 grid step)
+    const ax=Math.cos(ang),ay=Math.sin(ang),bins=new Map(),step=Math.min(kx,ky);
+    for(const p of P){const t=(p.x-mx)*ax+(p.y-my)*ay,b=Math.round(t/step);const q=bins.get(b)||{x:0,y:0,w:0};q.x+=p.w*p.x;q.y+=p.w*p.y;q.w+=p.w;bins.set(b,q)}
+    const poly=[...bins.entries()].sort((a,b)=>a[0]-b[0]).map(([,q])=>[q.x/q.w,q.y/q.w]);
+    lines.push({cells:comp.map(q=>q.j*N+q.i),mx,my,nx,ny,el:+el.toFixed(1),n:comp.length,poly,strength:W/comp.length});
+  }
+  return lines;
+}
+// Track lines through every grid hour; motion along the warm-side normal.
+function analyseFronts(g){
+  if(!g||!g.temperature_2m)return null;
+  const T=g.times.length,k0=_pgNowIndex(g);
+  const per=[];for(let k=0;k<T;k++)per.push(_frLines(g,_frFields(g,k)));
+  const tracks=[];
+  for(const L of per[k0]){
+    const tr=[{k:k0,L}];
+    for(const dir of [-1,1]){let prev=L;
+      for(let k=k0+dir;k>=0&&k<T;k+=dir){
+        let best=null,bo=0;
+        for(const C of per[k]){const s=new Set(prev.cells);let o=0;for(const c of C.cells)if(s.has(c))o++;
+          // also accept a near neighbour within one grid step of the normal
+          const d=Math.abs((C.mx-prev.mx)*prev.nx+(C.my-prev.my)*prev.ny);if(o>bo||(!o&&!bo&&d<Math.max(g.stepLat*69,40)&&!best)){bo=o;best=C}}
+        if(!best)break;tr.push({k,L:best});prev=best;}
+    }
+    tr.sort((a,b)=>a.k-b.k);
+    // regression of normal position vs hours → speed toward the warm side
+    const nx=L.nx,ny=L.ny,pts=tr.map(o=>[(g.times[o.k]-g.times[k0])/3.6e6,o.L.mx*nx+o.L.my*ny]);
+    let vn=null;
+    if(pts.length>=3){const n=pts.length,sx=pts.reduce((a,p)=>a+p[0],0)/n,sy=pts.reduce((a,p)=>a+p[1],0)/n;
+      let num=0,den=0;for(const p of pts){num+=(p[0]-sx)*(p[1]-sy);den+=(p[0]-sx)**2}vn=den>0?num/den:null}
+    const type=vn==null?'unknown':Math.abs(vn)<_FR_STAT_MPH?'stationary':vn>0?'cold':'warm';
+    // distance from the user to the line now, along the normal (sign: + = user on the warm side)
+    const dUser=-(L.mx*nx+L.my*ny);
+    // Magellan ETA: the line reaches the user when its normal position reaches 0
+    let etaH=null;
+    if(vn!=null&&Math.abs(vn)>=1){const t=dUser/vn;if(t>0&&t<=72)etaH=t}
+    tracks.push({type,vn:vn==null?null:+vn.toFixed(1),hours:tr.length,distMi:Math.round(Math.abs(dUser)),userWarmSide:dUser>0,etaH:etaH==null?null:+etaH.toFixed(1),
+      poly:L.poly,nx,ny,el:L.el,n:L.n,strength:+L.strength.toFixed(1),track:tr.map(o=>({k:o.k,mx:Math.round(o.L.mx),my:Math.round(o.L.my)}))});
+  }
+  tracks.sort((a,b)=>(a.etaH??1e9)-(b.etaH??1e9)||a.distMi-b.distMi);
+  return{at:g.times[k0],fronts:tracks};
+}
+if(typeof window!=='undefined')window.analyseFronts=analyseFronts;
+if(typeof module!=='undefined'&&module.exports)module.exports={analyseFronts,pgGeostrophic,_frFields,_frLines,_pgNowIndex};

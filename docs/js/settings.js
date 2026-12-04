@@ -697,32 +697,48 @@ function rebootStartup(){
   S._windCache=null;S._aloftData=null;
   Promise.resolve(setLoc(S.lat,S.lon,S.locName)).finally(()=>{S._rebooting=false});
 }
-// v7.65: App background — one colour for every tab, or per-tab overrides (owner).
-// Stored as {all, weather, radar, storms, 3d, alerts}; a tab's own colour beats
-// "all". Painted via an injected stylesheet so every page and the body follow,
-// and the body takes the ACTIVE tab's colour so the area below short pages
-// matches on phones (desktop shows all pages stacked, each with its own).
-const _APPBG_DEFAULT='#05080f',_APPBG_TABS=['weather','radar','storms','3d','alerts'];
-function appBgGet(){try{const j=JSON.parse(localStorage.getItem('st_appBg'));return(j&&typeof j==='object')?j:{}}catch(e){return{}}}
+// v7.65: Background & card colours — one set for every tab, or per-tab
+// overrides (owner). Stored as {all:{bg,card}, weather:{…}, …}; a tab's own
+// value beats "all". Cards are the --bg-card / --bg-surface variables, so
+// setting them on #page-<tab> recolours every card inside that tab; the
+// surface shade is derived a touch lighter than the card so nested panels
+// still read as nested. The body takes the ACTIVE tab's background so the area
+// below a short page matches on phones (desktop stacks every page).
+const _APPBG_DEFAULT={bg:'#05080f',card:'#0a1020'},_APPBG_TABS=['weather','radar','storms','3d','alerts'];
+function appBgGet(){try{const j=JSON.parse(localStorage.getItem('st_appBg'));if(!j||typeof j!=='object')return{};
+  for(const k in j)if(typeof j[k]==='string')j[k]={bg:j[k]};   // v7.65 draft stored plain strings
+  return j}catch(e){return{}}}
+function _appShade(hex,amt){const n=parseInt(hex.replace('#',''),16);const f=v=>Math.max(0,Math.min(255,Math.round(v+amt)));
+  return'#'+[f(n>>16&255),f(n>>8&255),f(n&255)].map(v=>v.toString(16).padStart(2,'0')).join('')}
+function _appVars(o){let v='';if(o&&o.card)v+='--bg-card:'+o.card+';--bg-surface:'+_appShade(o.card,4)+';';return v}
 function applyAppBg(){
-  const c=appBgGet(),pick=t=>c[t]||c.all||null;
+  const c=appBgGet(),all=c.all||{};
   let css='';
-  if(c.all)css+='body{background:'+c.all+'!important}#radar-map{background:'+c.all+'}';
-  for(const t of _APPBG_TABS){const v=c[t];if(v)css+='#page-'+t+'{background:'+v+'}'}
+  if(all.bg)css+='body{background:'+all.bg+'!important}#radar-map{background:'+all.bg+'}';
+  if(all.card)css+=':root{'+_appVars(all)+'}';
+  for(const t of _APPBG_TABS){const o=c[t]||{};let r='';if(o.bg)r+='background:'+o.bg+';';r+=_appVars(o);if(r)css+='#page-'+t+'{'+r+'}'}
   let st=document.getElementById('app-bg-style');
   if(!st){st=document.createElement('style');st.id='app-bg-style';document.head.appendChild(st)}
   st.textContent=css;
-  const act=(typeof S!=='undefined'&&S.activePage)||'weather';
-  const b=pick(act);document.body.style.background=b||'';
+  const act=(typeof S!=='undefined'&&S.activePage)||'weather',o=c[act]||{};
+  document.body.style.background=o.bg||all.bg||'';
 }
-function setAppBg(scope,val){
-  const c=appBgGet();if(val)c[scope]=val;else delete c[scope];
-  if(scope==='all'&&!val){/* ↺ on "All tabs" keeps per-tab picks */}
+function setAppBg(scope,part,val){
+  const c=appBgGet(),o=c[scope]||{};
+  if(val)o[part]=val;else delete o[part];
+  if(Object.keys(o).length)c[scope]=o;else delete c[scope];
   try{localStorage.setItem('st_appBg',JSON.stringify(c))}catch(e){}
   applyAppBg();syncAppBgUI();
 }
+function setAppBgPreset(bg,card){
+  const sc=document.getElementById('appbg-scope'),scope=sc?sc.value:'all';
+  setAppBg(scope,'bg',bg);setAppBg(scope,'card',card);
+}
 function syncAppBgUI(){
-  const sc=document.getElementById('appbg-scope'),ip=document.getElementById('appbg-color');if(!sc||!ip)return;
-  const c=appBgGet();ip.value=c[sc.value]||c.all||_APPBG_DEFAULT;
+  const sc=document.getElementById('appbg-scope');if(!sc)return;
+  const c=appBgGet(),o=c[sc.value]||{},all=c.all||{};
+  const ib=document.getElementById('appbg-color'),ic=document.getElementById('appcard-color');
+  if(ib)ib.value=o.bg||all.bg||_APPBG_DEFAULT.bg;
+  if(ic)ic.value=o.card||all.card||_APPBG_DEFAULT.card;
 }
 try{applyAppBg()}catch(e){}

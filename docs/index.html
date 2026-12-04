@@ -84,20 +84,26 @@
         <div class="setting-hint" id="usr-status"></div>
       </div>
       <div style="margin-bottom:14px">
-        <div class="setting-heading">🎨 App background</div>
+        <div class="setting-heading">🎨 Background &amp; card colors</div>
+        <select id="appbg-scope" onchange="syncAppBgUI()" style="width:100%;padding:6px;font-size:0.75em;border-radius:6px;border:1px solid var(--border-subtle);background:rgba(255,255,255,0.04);color:var(--text-primary);margin-bottom:6px">
+          <option value="all">All tabs</option><option value="weather">Weather tab</option><option value="radar">Radar tab</option><option value="storms">Storms tab</option><option value="3d">3D tab</option><option value="alerts">Alerts tab</option>
+        </select>
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:5px">
+          <span style="flex:1;font-size:0.75em;color:var(--text-secondary)">Background</span>
+          <input type="color" id="appbg-color" oninput="setAppBg(document.getElementById('appbg-scope').value,'bg',this.value)" style="width:44px;height:28px;padding:0;border:1px solid var(--border-subtle);border-radius:6px;background:none;cursor:pointer">
+          <button onclick="setAppBg(document.getElementById('appbg-scope').value,'bg',null)" title="Default" style="padding:5px 10px;font-size:0.75em;border-radius:6px;cursor:pointer;border:1px solid var(--border-subtle);background:rgba(255,255,255,0.04);color:var(--text-muted)">↺</button>
+        </div>
         <div style="display:flex;gap:6px;align-items:center">
-          <select id="appbg-scope" onchange="syncAppBgUI()" style="flex:1;padding:6px;font-size:0.75em;border-radius:6px;border:1px solid var(--border-subtle);background:rgba(255,255,255,0.04);color:var(--text-primary)">
-            <option value="all">All tabs</option><option value="weather">Weather</option><option value="radar">Radar</option><option value="storms">Storms</option><option value="3d">3D</option><option value="alerts">Alerts</option>
-          </select>
-          <input type="color" id="appbg-color" oninput="setAppBg(document.getElementById('appbg-scope').value,this.value)" style="width:44px;height:30px;padding:0;border:1px solid var(--border-subtle);border-radius:6px;background:none;cursor:pointer">
-          <button onclick="setAppBg(document.getElementById('appbg-scope').value,null)" title="Default" style="padding:6px 10px;font-size:0.75em;border-radius:6px;cursor:pointer;border:1px solid var(--border-subtle);background:rgba(255,255,255,0.04);color:var(--text-muted)">↺</button>
+          <span style="flex:1;font-size:0.75em;color:var(--text-secondary)">Cards</span>
+          <input type="color" id="appcard-color" oninput="setAppBg(document.getElementById('appbg-scope').value,'card',this.value)" style="width:44px;height:28px;padding:0;border:1px solid var(--border-subtle);border-radius:6px;background:none;cursor:pointer">
+          <button onclick="setAppBg(document.getElementById('appbg-scope').value,'card',null)" title="Default" style="padding:5px 10px;font-size:0.75em;border-radius:6px;cursor:pointer;border:1px solid var(--border-subtle);background:rgba(255,255,255,0.04);color:var(--text-muted)">↺</button>
         </div>
-        <div style="display:flex;gap:6px;margin-top:6px">
-          <button onclick="setAppBg('all','#05080f')" style="flex:1;padding:5px 4px;font-size:0.68em;border-radius:6px;cursor:pointer;border:1px solid var(--border-subtle);background:#05080f;color:var(--text-muted)">Navy (default)</button>
-          <button onclick="setAppBg('all','#020306')" style="flex:1;padding:5px 4px;font-size:0.68em;border-radius:6px;cursor:pointer;border:1px solid var(--border-subtle);background:#020306;color:var(--text-muted)">Deeper</button>
-          <button onclick="setAppBg('all','#000000')" style="flex:1;padding:5px 4px;font-size:0.68em;border-radius:6px;cursor:pointer;border:1px solid var(--border-subtle);background:#000;color:var(--text-muted)">Black</button>
+        <div style="display:flex;gap:6px;margin-top:7px">
+          <button onclick="setAppBgPreset('#05080f','#0a1020')" style="flex:1;padding:5px 4px;font-size:0.68em;border-radius:6px;cursor:pointer;border:1px solid var(--border-subtle);background:linear-gradient(90deg,#05080f 50%,#0a1020 50%);color:var(--text-muted)">Navy (default)</button>
+          <button onclick="setAppBgPreset('#020306','#060a14')" style="flex:1;padding:5px 4px;font-size:0.68em;border-radius:6px;cursor:pointer;border:1px solid var(--border-subtle);background:linear-gradient(90deg,#020306 50%,#060a14 50%);color:var(--text-muted)">Deeper</button>
+          <button onclick="setAppBgPreset('#000000','#05070c')" style="flex:1;padding:5px 4px;font-size:0.68em;border-radius:6px;cursor:pointer;border:1px solid var(--border-subtle);background:linear-gradient(90deg,#000 50%,#05070c 50%);color:var(--text-muted)">Black</button>
         </div>
-        <div class="setting-hint" style="margin-top:6px">"All tabs" sets every tab; picking a single tab overrides just that one. ↺ clears the chosen setting.</div>
+        <div class="setting-hint" style="margin-top:6px">Pick "All tabs" or one tab, then set its background and card colors. A tab's own colors beat "All tabs". Presets set both for the chosen scope; ↺ clears one.</div>
       </div>
       <div style="margin-bottom:14px">
         <div class="setting-heading">📐 Units</div>

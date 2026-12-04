@@ -55,7 +55,7 @@ if(typeof window!=='undefined'){window.fetchPressureGrid=fetchPressureGrid;windo
 // ── Stage 2: isobars on the Storm Scope ──────────────────────────────────────
 // Pressure at the current hour, bilinearly upsampled x4 and contoured with
 // marching squares, then projected with the echoes' own azimuthal projection.
-// Interval 2 hPa, or 1 hPa when the dial spans less than 6 hPa. Cached as
+// Levels are round values in the user's pressure unit (see _isoBuild). Cached as
 // Path2D per (grid, hour, location, zoom, size), like the borders.
 const _ISO_UP=4;
 function _pgNowIndex(g){let k=0;const now=Date.now();for(let i=0;i<g.times.length;i++)if(g.times[i]<=now)k=i;return k}
@@ -77,8 +77,14 @@ function _isoBuild(g,k,cx,cy,maxR,viewR){
   let lo=1e9,hi=-1e9;
   for(let j=0;j<M;j++)for(let i=0;i<M;i++){const q=proj(i,j);if(q[2]<=viewR){const v=f[j*M+i];if(v<lo)lo=v;if(v>hi)hi=v}}
   if(!(hi>lo))return{path:new Path2D(),labels:[],step:2};
-  const step=(hi-lo)<6?1:2,path=new Path2D(),labels=[];
-  for(let L=Math.ceil(lo/step)*step;L<=hi;L+=step){
+  // v7.58: contours sit at ROUND values in the user's pressure unit (Settings →
+  // units), not at whole mb relabelled — 29.95/30.00/30.05 inHg reads far better
+  // than 30.06/30.12. [factor from mb, fine step, coarse step, label decimals]
+  const U_=[[0.02953,0.05,0.1,2],[1,1,2,0],[0.75006,1,2,0],[0.1,0.1,0.2,1]][(S.presUnit>=0&&S.presUnit<=3)?S.presUnit:1];
+  const fu=U_[0],loU=lo*fu,hiU=hi*fu,stepU=(hiU-loU)<6*U_[1]?U_[1]:U_[2];
+  const path=new Path2D(),labels=[],step=stepU/fu;
+  for(let n=Math.ceil(loU/stepU-1e-9);n*stepU<=hiU+1e-9;n++){
+    const L=n*stepU/fu,lblTxt=(n*stepU).toFixed(U_[3]);
     let best=null;
     for(let j=0;j<M-1;j++)for(let i=0;i<M-1;i++){
       const v0=f[j*M+i],v1=f[j*M+i+1],v2=f[(j+1)*M+i+1],v3=f[(j+1)*M+i];
@@ -89,7 +95,7 @@ function _isoBuild(g,k,cx,cy,maxR,viewR){
         // label where the contour is ~70% of the way out, so it sits clear of the centre
         const sc2=Math.abs(A[2]-viewR*0.7);if(A[2]<viewR*0.92&&(!best||sc2<best.s))best={s:sc2,x:A[0],y:A[1]}}
     }
-    if(best)labels.push({x:best.x,y:best.y,t:String(Math.round(L))});
+    if(best)labels.push({x:best.x,y:best.y,t:lblTxt});
   }
   return{path,labels,step};
 }
@@ -98,7 +104,7 @@ function drawSonarIsobars(ctx,cx,cy,maxR,viewR){
   const g=S._pgrid;if(cfg.showIsobars===false||!g||typeof Path2D!=='function')return;
   if(Math.abs(g.lat-S.lat)>0.2||Math.abs(g.lon-S.lon)>0.2)return;
   const k=_pgNowIndex(g);
-  const key=[g.fetchedAt,k,S.lat.toFixed(3),S.lon.toFixed(3),viewR,maxR.toFixed(1),cx.toFixed(1)].join('|');
+  const key=[g.fetchedAt,k,S.presUnit,S.lat.toFixed(3),S.lon.toFixed(3),viewR,maxR.toFixed(1),cx.toFixed(1)].join('|');
   if(key!==_isoCache.key){_isoCache={key,..._isoBuild(g,k,cx,cy,maxR,viewR)}}
   ctx.save();ctx.beginPath();ctx.arc(cx,cy,maxR,0,Math.PI*2);ctx.clip();
   // solid warm amber: must not read as the dashed grey state lines

@@ -7,13 +7,13 @@
     200
   ],
   "tabs": [
-    "weather",
-    "radar"
+    "weather"
   ],
   "sizes": [
     "phone"
   ],
-  "mapIsobars": true,
+  "dumpMet": true,
+  "dumpGrid": true,
   "logMatch": "Fronts",
-  "note": "run 16: v7.61 animated isobars on the Radar tab, \u221212h/+24h grid"
+  "note": "run 17: dump the 84-h meteogram + 36-h grid for front-passage development"
 }

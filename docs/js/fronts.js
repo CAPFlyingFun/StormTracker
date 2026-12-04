@@ -344,4 +344,32 @@ function toggleMapIsobars(){
   refreshMapIsobars();
 }
 if(typeof window!=='undefined'){window.toggleMapIsobars=toggleMapIsobars;window.refreshMapIsobars=refreshMapIsobars}
-if(typeof module!=='undefined'&&module.exports)module.exports={analyseFronts,pgGeostrophic,_frFields,_frLines,_pgNowIndex,fetchPressureGrid};
+if(typeof module!=='undefined'&&module.exports)module.exports={analyseFronts,pgGeostrophic,_frFields,_frLines,_pgNowIndex,fetchPressureGrid,_thetaE};
+
+// ── Front passage AT THE USER, from a 72-h point forecast (meteogram) ────────
+// Tracking a detected front across a ~76-mi grid hour by hour proved fragile
+// (2026-12-04: the track hopped 400 mi W → 20 mi E between hours). For "when
+// does it reach ME" the robust signal is the user's own hourly forecast: a
+// frontal passage shows up as a sharp θe change, a wind shift and a pressure
+// trough within a few hours of each other. One tiny request, 12 h back + 72 h.
+const _PM_VARS=['temperature_2m','dew_point_2m','pressure_msl','wind_speed_10m','wind_direction_10m','precipitation'];
+async function fetchPointMeteogram(lat,lon){
+  const q='latitude='+lat.toFixed(3)+'&longitude='+lon.toFixed(3)+'&hourly='+_PM_VARS.join(',')+'&past_hours=12&forecast_hours=72&wind_speed_unit=mph&timezone=GMT';
+  let err=null;
+  for(const host of ['api.open-meteo.com','customer-api.open-meteo.com']){
+    try{const r=await fetch('https://'+host+'/v1/forecast?'+q,{signal:AbortSignal.timeout(12000)});
+      if(!r.ok){err=new Error(host+' HTTP '+r.status);continue}
+      const j=await r.json(),h=j.hourly;if(!h||!h.time)throw new Error('no hourly block');
+      const m={lat,lon,fetchedAt:Date.now(),times:h.time.map(t=>Date.parse(t+'Z'))};for(const v of _PM_VARS)m[v]=h[v];return m;
+    }catch(e){err=e}
+  }
+  throw err||new Error('meteogram unavailable');
+}
+function maybeFetchMeteogram(){
+  if(typeof S==='undefined'||S.lat==null||S._pmRunning)return;
+  const m=S._pmet;if(m&&Date.now()-m.fetchedAt<_PG_TTL_MS&&Math.abs(m.lat-S.lat)<0.05&&Math.abs(m.lon-S.lon)<0.05)return;
+  S._pmRunning=true;const lat=S.lat,lon=S.lon;
+  fetchPointMeteogram(lat,lon).then(m=>{if(S.lat===lat&&S.lon===lon){S._pmet=m;console.log('[Fronts] meteogram '+m.times.length+' h')}})
+    .catch(e=>console.log('[Fronts] meteogram failed: '+(e&&e.message))).finally(()=>{S._pmRunning=false});
+}
+if(typeof window!=='undefined'){window.maybeFetchMeteogram=maybeFetchMeteogram}

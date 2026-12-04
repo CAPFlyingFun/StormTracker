@@ -4,11 +4,12 @@
 // sees in pieces, so find them in the PRESSURE field instead — a front lies in
 // a pressure trough with a wind shift — and track how that trough moves.
 //
-// Stage 1 fetches one Open-Meteo request for a 15x15 grid (~40 mi spacing,
-// ~±280 mi) around the user: MSL pressure, 2 m temperature and dew point, 10 m
+// One Open-Meteo request for a 17x17 grid (~55 mi spacing, ~±440 mi) around
+// the user. (The first live pull used 15x15 at ~40 mi / ±280 mi and the cold
+// front was simply outside it — southerly flow everywhere, no wind shift.): MSL pressure, 2 m temperature and dew point, 10 m
 // wind, for the past 3 h and the next 7 h. Open-Meteo accepts many coordinates
 // in one call and returns one result per point. Cached 30 min per location.
-const _PG_N=15,_PG_STEP_LAT=0.6,_PG_TTL_MS=30*60000,_PG_PAST_H=3,_PG_FC_H=7;
+const _PG_N=17,_PG_STEP_LAT=0.8,_PG_TTL_MS=30*60000,_PG_PAST_H=3,_PG_FC_H=7;
 const _PG_VARS=['pressure_msl','temperature_2m','dew_point_2m','wind_speed_10m','wind_direction_10m'];
 async function fetchPressureGrid(lat,lon){
   const h=(_PG_N-1)/2,stepLon=_PG_STEP_LAT/Math.max(0.3,Math.cos(lat*Math.PI/180));
@@ -50,3 +51,60 @@ function maybeFetchPressureGrid(){
   }).catch(e=>console.log('[Fronts] pressure grid failed: '+(e&&e.message))).finally(()=>{S._pgRunning=false});
 }
 if(typeof window!=='undefined'){window.fetchPressureGrid=fetchPressureGrid;window.maybeFetchPressureGrid=maybeFetchPressureGrid}
+
+// ── Stage 2: isobars on the Storm Scope ──────────────────────────────────────
+// Pressure at the current hour, bilinearly upsampled x4 and contoured with
+// marching squares, then projected with the echoes' own azimuthal projection.
+// Interval 2 hPa, or 1 hPa when the dial spans less than 6 hPa. Cached as
+// Path2D per (grid, hour, location, zoom, size), like the borders.
+const _ISO_UP=4;
+function _pgNowIndex(g){let k=0;const now=Date.now();for(let i=0;i<g.times.length;i++)if(g.times[i]<=now)k=i;return k}
+function _pgLatLon(g,fi,fj){const h=(g.N-1)/2;return[g.lat+(h-fj)*g.stepLat,g.lon+(fi-h)*g.stepLon]}
+let _isoCache={key:'',paths:null,labels:null};
+function _isoBuild(g,k,cx,cy,maxR,viewR){
+  const N=g.N,U=_ISO_UP,M=(N-1)*U+1,P=g.pressure_msl[k],f=new Float32Array(M*M);
+  for(let j=0;j<M;j++)for(let i=0;i<M;i++){
+    const x=i/U,y=j/U,i0=Math.min(N-2,Math.floor(x)),j0=Math.min(N-2,Math.floor(y)),tx=x-i0,ty=y-j0;
+    const a=P[j0*N+i0],b=P[j0*N+i0+1],c=P[(j0+1)*N+i0],d=P[(j0+1)*N+i0+1];
+    f[j*M+i]=(a*(1-tx)+b*tx)*(1-ty)+(c*(1-tx)+d*tx)*ty;
+  }
+  // projection of fractional grid coordinates onto the dial
+  const R=3959,la1=S.lat*Math.PI/180,cl1=Math.cos(la1),sl1=Math.sin(la1),sc=maxR/viewR;
+  const proj=(fi,fj)=>{const [la,lo]=_pgLatLon(g,fi/U,fj/U),la2=la*Math.PI/180,dl=(lo-S.lon)*Math.PI/180,cl2=Math.cos(la2),sl2=Math.sin(la2);
+    const hh=Math.sin((la2-la1)/2)**2+cl1*cl2*Math.sin(dl/2)**2,dist=R*2*Math.atan2(Math.sqrt(hh),Math.sqrt(1-hh));
+    const brg=Math.atan2(Math.sin(dl)*cl2,cl1*sl2-sl1*cl2*Math.cos(dl));return[cx+Math.sin(brg)*dist*sc,cy-Math.cos(brg)*dist*sc,dist]};
+  // pressure range inside the dial picks the interval
+  let lo=1e9,hi=-1e9;
+  for(let j=0;j<M;j++)for(let i=0;i<M;i++){const q=proj(i,j);if(q[2]<=viewR){const v=f[j*M+i];if(v<lo)lo=v;if(v>hi)hi=v}}
+  if(!(hi>lo))return{path:new Path2D(),labels:[],step:2};
+  const step=(hi-lo)<6?1:2,path=new Path2D(),labels=[];
+  for(let L=Math.ceil(lo/step)*step;L<=hi;L+=step){
+    let best=null;
+    for(let j=0;j<M-1;j++)for(let i=0;i<M-1;i++){
+      const v0=f[j*M+i],v1=f[j*M+i+1],v2=f[(j+1)*M+i+1],v3=f[(j+1)*M+i];
+      const c=(v0>L?1:0)|(v1>L?2:0)|(v2>L?4:0)|(v3>L?8:0);if(c===0||c===15)continue;
+      const e=[[i+(L-v0)/(v1-v0),j],[i+1,j+(L-v1)/(v2-v1)],[i+(L-v3)/(v2-v3),j+1],[i,j+(L-v0)/(v3-v0)]];
+      const segs={1:[[3,0]],2:[[0,1]],3:[[3,1]],4:[[1,2]],5:[[3,0],[1,2]],6:[[0,2]],7:[[3,2]],8:[[2,3]],9:[[0,2]],10:[[0,1],[2,3]],11:[[1,2]],12:[[1,3]],13:[[0,1]],14:[[0,3]]}[c];
+      for(const [a,b] of segs){const A=proj(e[a][0],e[a][1]),B=proj(e[b][0],e[b][1]);path.moveTo(A[0],A[1]);path.lineTo(B[0],B[1]);
+        // label where the contour is ~70% of the way out, so it sits clear of the centre
+        const sc2=Math.abs(A[2]-viewR*0.7);if(A[2]<viewR*0.92&&(!best||sc2<best.s))best={s:sc2,x:A[0],y:A[1]}}
+    }
+    if(best)labels.push({x:best.x,y:best.y,t:String(Math.round(L))});
+  }
+  return{path,labels,step};
+}
+function drawSonarIsobars(ctx,cx,cy,maxR,viewR){
+  const cfg=(typeof _sonarCfg==='object'&&_sonarCfg)||{};
+  const g=S._pgrid;if(cfg.showIsobars===false||!g||typeof Path2D!=='function')return;
+  if(Math.abs(g.lat-S.lat)>0.2||Math.abs(g.lon-S.lon)>0.2)return;
+  const k=_pgNowIndex(g);
+  const key=[g.fetchedAt,k,S.lat.toFixed(3),S.lon.toFixed(3),viewR,maxR.toFixed(1),cx.toFixed(1)].join('|');
+  if(key!==_isoCache.key){_isoCache={key,..._isoBuild(g,k,cx,cy,maxR,viewR)}}
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,maxR,0,Math.PI*2);ctx.clip();
+  // solid warm amber: must not read as the dashed grey state lines
+  ctx.strokeStyle='rgba(255,190,110,0.42)';ctx.lineWidth=1.2;ctx.lineJoin='round';ctx.stroke(_isoCache.path);
+  ctx.font=`600 ${Math.max(8,maxR*0.05)}px Inter,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const l of _isoCache.labels){ctx.lineWidth=3;ctx.strokeStyle='rgba(7,11,18,0.9)';ctx.strokeText(l.t,l.x,l.y);ctx.fillStyle='rgba(255,200,130,0.9)';ctx.fillText(l.t,l.x,l.y)}
+  ctx.restore();
+}
+if(typeof window!=='undefined')window.drawSonarIsobars=drawSonarIsobars;

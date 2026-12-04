@@ -5649,6 +5649,9 @@ function _renderStormsCore(){
   for(const s of _fUniq){const k=_tierOf(s);(_grouped[k]||_grouped.distant).push(s);}
   const tierSecs=XTRK_TIERS.map(_t=>({key:_t.key,items:_grouped[_t.key].sort(_byXtk),label:`${_t.emoji} ${_t.plain}`,color:_t.color}));
   const gDirect=_grouped.direct;
+  // v7.66: keep the tier groups so the Rain Clock strip and the play-test log
+  // read the SAME storm set the Storm Points tabs show (not a parallel list).
+  S._stormTiers=_grouped;
   // v5.76: header pill / Rain Clock "inbound" set = the Direct tier (cells whose
   // track threads within 1.5 mi of you), so the badge matches the Direct tab
   // instead of showing 0 (the old inbound set used a different approach calc).

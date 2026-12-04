@@ -43,7 +43,7 @@ function serveDocs(){
   const report={target,url:URL_,startedUtc:new Date().toISOString(),note:req.note||'',runs:[]};
   // Optional raw API checks from the runner's network: {"fetch":["url",...]}
   report.fetch=[];
-  for(const u of (req.fetch||[])){try{const r=await fetch(u);const t=(await r.text()).replace(/\s+/g,' ');
+  let _fi=0;for(const u of (req.fetch||[])){try{const r=await fetch(u,{headers:{'User-Agent':'StormTracker-playtest','Accept':'application/geo+json, application/json;q=0.9, */*;q=0.5'}});const raw=await r.text();if(req.fetchSave)fs.writeFileSync(path.join(OUT,'fetch-'+(_fi++)+'.json'),raw);const t=raw.replace(/\s+/g,' ');
     const cnt=(req.fetchCount||[]).map(k=>k+'×'+(t.split(k).length-1)).join(' ');report.fetch.push({url:u,status:r.status,body:(cnt?'['+cnt+'] ':'')+t.slice(0,300)})}catch(e){report.fetch.push({url:u,error:e.message})}}
   const b=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{});
   for(const sizeName of (req.sizes||['phone'])){
@@ -110,6 +110,13 @@ function serveDocs(){
             return{lat:st.lat,lng:st.lng||st.lon,dbz:st.dbz||st.maxDbz,dist:st.distance,bearing:st.bearing,
               cls:b&&b.classification,etaMin:b&&b.etaMin,closingMph:b&&b.closingMph,missMi:b&&b.perpMissMi,side:b&&b.sideBearing,
               movDir:b&&b.movDirDeg,movMph:b&&b.movSpdMph,src:b&&b.source}})}catch(e){return{error:e.message}}})(),
+        // v7.66: the Storm Points tiers exactly as the Storms tab groups them (same storm
+        // set + X-TRK tiers), so logged DIRECT/NEARBY counts match the screen
+        tiers:(()=>{try{const g=S._stormTiers||{};const o={};for(const k of Object.keys(g)){const a=g[k]||[];
+          o[k]={n:a.length,top:a.slice(0,6).map(st=>{const b=st._brief||{},e=st._eta||{};
+            return{dist:st.distance,bearing:st.bearing,dbz:st.dbz,missMi:b.perpMissMi,cls:b.classification,
+              etaMin:e._targetMs?Math.round((e._targetMs-Date.now())/60000):(e.eta!=null?Math.round(e.eta):null)}})}}
+          return o}catch(e){return{error:e.message}}})(),
         counts:(()=>{const a=S._topStormAnalysis||{};return{inbound:(a.inbound||[]).length,overhead:(a.overhead||[]).length,nearby:(a.nearby||[]).length,storms:(S.storms||[]).length}})(),
         strip:((document.getElementById('mini-sonar-rc-info')||{}).innerText||'').replace(/\n+/g,' | ').slice(0,900),
         aloft:S._aloftData,w300:S._w300||null,

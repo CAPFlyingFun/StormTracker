@@ -3776,6 +3776,35 @@ function _rcWindowOrigin(w){
   return {mi:best.dist,brg:best.bearing,forecast:false,
           dir:(typeof degToDir==='function')?degToDir(best.bearing):''};
 }
+// v7.66: LOCAL PRIORITY. The overnight accuracy watch (Dec 4) caught the strip
+// timing a band 40-100 mi away while rain was already within 3-5 mi (3:37, 8:08)
+// or while a cell 21 mi out was on a 3 mi pass with a 3:45 ETA (3:08) — the dial
+// only carries Direct-tier (<=1.5 mi) cells, and rain-over-you only fires within
+// OVERHEAD_MI. What is close comes first; the far band stays as a second clause.
+const RC_NEAR_RAIN_MI=5;     // radar echo this close = "rain nearby"
+const RC_LOCAL_CELL_MI=25;
+const RC_LOCAL_HIT_MI=3;       // path this close = rain possible at you (else "cell passing")   // a Nearby-tier cell this close can headline its own ETA
+function _rcLocalCell(){
+  const g=S._stormTiers;if(!g)return null;
+  const now=Date.now();const cands=[];
+  for(const s of [].concat(g.direct||[],g.nearby||[])){
+    if(!s||s.distance==null||s.distance>RC_LOCAL_CELL_MI)continue;
+    let b=s._brief;try{if(!b)b=s._brief=calcStormETAForBriefing(s)}catch(e){b=null}
+    if(!b||b.classification==='moving_away'||!(b.closingMph>0)||b.perpMissMi==null)continue;
+    const e=s._eta;let m=null;
+    if(e&&e._targetMs)m=(e._targetMs-now)/60000;
+    else if(e&&e.eta!=null)m=e.eta-((typeof radarAgeMin==='function')?radarAgeMin():0);
+    else if(b.etaMin!=null)m=b.etaMin;
+    if(m==null||!isFinite(m))continue;
+    m=Math.max(0,m);
+    cands.push({etaMin:m,mi:s.distance,dir:degToDir(s.bearing),missMi:b.perpMissMi,dbz:s.dbz});
+  }
+  if(!cands.length)return null;
+  // soonest arrival sets the time; among cells due within 15 min of it, report
+  // the one whose path comes closest to you
+  const e0=Math.min(...cands.map(c=>c.etaMin));
+  return cands.filter(c=>c.etaMin<=e0+15).sort((a,b)=>a.missMi-b.missMi)[0];
+}
 function _scopeNowWindow(d){
   if(!d||!d.windows)return null;
   return d.windows.find(w=>w.startMin<=0&&w.endMin>=0)||null;
@@ -3792,6 +3821,16 @@ function _scopeStatusStrip(){
     ?((S.radarMetric?Math.round(d.nearest.mi*1.609)+' KM':Math.round(d.nearest.mi)+' MI')+' '+d.nearest.dir)
     :'';
   let icon,main,rest,warm;
+  const _mi=(v,dp)=>S.radarMetric?(v*1.609).toFixed(dp||0)+' KM':(+v).toFixed(dp||0)+' MI';
+  const _nearMi=(d.nearest&&d.radarReady!==false)?d.nearest.mi:null;
+  const _w0=(d.windows&&d.windows.length)?d.windows[0]:null;
+  const _lc=(typeof _rcLocalCell==='function')?_rcLocalCell():null;
+  // the far band, kept visible as a second clause under a local headline
+  const _nextBand=()=>{
+    if(!_w0||_w0.startMin<=0)return '';
+    const org=_rcWindowOrigin(_w0);
+    return ' · THEN RAIN '+_clock(_w0.startMin)+((org&&!org.forecast&&org.mi!=null)?' FROM '+_mi(org.mi)+' '+org.dir:'');
+  };
   if(d.awaitingMotion){
     icon='📡';main='DETERMINING STORM MOTION';rest='';warm=false;
   }else if(d.rainingNow){
@@ -3809,6 +3848,20 @@ function _scopeStatusStrip(){
     }else{
       rest=nearTxt?'· NEAREST '+nearTxt:'';
     }
+  }else if(_nearMi!=null&&_nearMi<=RC_NEAR_RAIN_MI){
+    // v7.66: radar rain within a few miles beats any far-off arrival time
+    const _rel=_rcNearestRelation(d.nearest);
+    icon='🌧';main='RAIN NEARBY';warm=true;
+    rest='· '+nearTxt+(_rel?(_rel.receding?', MOVING AWAY':(_rel.closing?', CLOSING':', SLIDING PAST')):'')+_nextBand();
+  }else if(_lc&&(!_w0||_lc.etaMin<_w0.startMin-10)){
+    // v7.66: a close cell on a near pass arrives before the band on the dial
+    // An arrival time only when the track runs over you (within ~3 mi, a cell's
+    // own rain shield); a wider pass is reported as a pass, not as rain.
+    const lm=Math.max(1,Math.round(_lc.etaMin));
+    const _hit=_lc.missMi<=RC_LOCAL_HIT_MI;
+    icon='🌦';main=(_hit?'RAIN POSSIBLE ~':'CELL PASSING ~')+_clock(_lc.etaMin);warm=_hit;
+    rest='· IN '+(lm<60?lm+' MIN':_fmtRingOffset(lm).replace('+','').toUpperCase())
+      +' · '+_mi(_lc.mi)+' '+_lc.dir+' · PATH ~'+_mi(_lc.missMi)+' OFF'+_nextBand();
   }else if(d.windows&&d.windows.length){
     const w0=d.windows[0];
     const mins=Math.max(1,Math.round(w0.startMin));
@@ -3849,7 +3902,7 @@ function _scopeStatusStrip(){
     const _la=(typeof lineArrivalEstimate==='function')?lineArrivalEstimate():null;
     // cells steering past you while the LINE advances onto you: the headline
     // must not say "no rain inbound" beside a line arrival time
-    if(_la&&_la.arrival){bits.push('LINE ≈ '+_clock(_la.arrival.etaMin)+' (EST.)');main='LINE APPROACHING'}
+    if(_la&&_la.arrival){bits.push(_la.arrival.etaMin<=5?'LINE ARRIVING NOW (EST.)':'LINE ≈ '+_clock(_la.arrival.etaMin)+' (EST.)');main='LINE APPROACHING'}
     else{
       // v7.57: a clearly linear band gets the Magellan-style front ETA instead
       const _fe=(typeof lineFrontEta==='function')?lineFrontEta():null;
@@ -3858,8 +3911,8 @@ function _scopeStatusStrip(){
     }
     if(d.fcFirstMin!=null){
       const fm=Math.max(1,Math.round(d.fcFirstMin));
-      bits.push('FORECAST '+_clock(d.fcFirstMin)
-        +' ('+(fm<60?fm+' MIN':_fmtRingOffset(fm).replace('+','').toUpperCase())+')');
+      bits.push(fm<=5?'FORECAST: RAIN THIS HOUR':('FORECAST '+_clock(d.fcFirstMin)
+        +' ('+(fm<60?fm+' MIN':_fmtRingOffset(fm).replace('+','').toUpperCase())+')'));
     }
     icon=(main==='LINE APPROACHING')?'🌦':(d.fcFirstMin!=null)?'🌤':'☀️';
     rest=bits.length?'· '+bits.join(' · '):'';

@@ -95,8 +95,17 @@ function _isoBuild(g,k,cx,cy,maxR,viewR){
       const e=[[i+(L-v0)/(v1-v0),j],[i+1,j+(L-v1)/(v2-v1)],[i+(L-v3)/(v2-v3),j+1],[i,j+(L-v0)/(v3-v0)]];
       const segs={1:[[3,0]],2:[[0,1]],3:[[3,1]],4:[[1,2]],5:[[3,0],[1,2]],6:[[0,2]],7:[[3,2]],8:[[2,3]],9:[[0,2]],10:[[0,1],[2,3]],11:[[1,2]],12:[[1,3]],13:[[0,1]],14:[[0,3]]}[c];
       for(const [a,b] of segs){const A=proj(e[a][0],e[a][1]),B=proj(e[b][0],e[b][1]);path.moveTo(A[0],A[1]);path.lineTo(B[0],B[1]);
-        // label where the contour is ~70% of the way out, so it sits clear of the centre
-        const sc2=Math.abs(A[2]-viewR*0.7);if(A[2]<viewR*0.92&&(!best||sc2<best.s))best={s:sc2,x:A[0],y:A[1]}}
+        // label ~60% of the way out, and never on the range-ring labels (they run
+        // up the N line), the compass letters, or near the rim where it clips
+        const fsL=Math.max(8,maxR*0.05);
+        if(A[2]<viewR*0.82){
+          const dx=A[0]-cx,dy=A[1]-cy,r=Math.hypot(dx,dy);
+          let pen=Math.abs(A[2]-viewR*0.6);
+          if(dy<0&&Math.abs(dx)<fsL*3.2)pen+=viewR;                       // ring labels column
+          const cr=maxR*0.88;for(const [qx,qy] of [[0,-cr],[0,cr],[-cr,0],[cr,0]])if(Math.hypot(dx-qx,dy-qy)<fsL*2.5)pen+=viewR;   // N/S/W/E letters
+          if(r<fsL*2.5)pen+=viewR;                                           // the user's dot
+          if(!best||pen<best.s)best={s:pen,x:A[0],y:A[1]};
+        }}
     }
     if(best)labels.push({x:best.x,y:best.y,t:lblTxt});
   }

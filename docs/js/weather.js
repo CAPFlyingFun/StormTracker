@@ -1767,8 +1767,10 @@ function drawMiniSonar(){
       if(sf&&sf.rawMs!=null&&sf.dir!=null){
         // v7.59: third line — the wind the isobar spacing implies, with its trend
         const pw=(typeof pressureWindNow==='function')?pressureWindNow():null;
-        const gtxt=pw?('Gradient '+(S.radarMetric?Math.round(pw.mph*1.60934)+' km/h':pw.mph+' mph')+(pw.trend==='up'?' ↑':pw.trend==='down'?' ↓':'')):null;
-        _mKey.push({lbl:'surface',dir:(sf.dir+180)%360,mph:sf.rawMs*2.23694,col:'#5eead4',extra:'',from:sf.dir,third:gtxt});
+        // trend as a WORD on its own line — an arrow here read as a wind direction (owner)
+        const gtxt=pw?('Gradient '+(S.radarMetric?Math.round(pw.mph*1.60934)+' km/h':pw.mph+' mph')):null;
+        const gtrend=pw&&pw.trend!=='steady'?(pw.trend==='up'?'building':'easing'):null;
+        _mKey.push({lbl:'surface',dir:(sf.dir+180)%360,mph:sf.rawMs*2.23694,col:'#5eead4',extra:'',from:sf.dir,third:gtxt,fourth:gtrend});
       }
     }
     // v7.59: four corners ALWAYS (owner) — an enabled motion with no data yet
@@ -1796,7 +1798,7 @@ function drawMiniSonar(){
         // text from the top edge down, arrow BELOW it. Bottom corners: arrow on
         // top, text down to the bottom edge. Nothing reaches in toward the dial
         // (the SURFACE label used to sit beside its arrow and cross the bezel).
-        const rows=[{t:k.lbl.toUpperCase()+(k.tag?' '+k.tag:''),lbl:true},{t:val}].concat(sub?[{t:sub,dim:true}]:[]).concat(k.third?[{t:k.third,dim:true}]:[]);
+        const rows=[{t:k.lbl.toUpperCase()+(k.tag?' '+k.tag:''),lbl:true},{t:val}].concat(sub?[{t:sub,dim:true}]:[]).concat(k.third?[{t:k.third,dim:true}]:[]).concat(k.fourth?[{t:k.fourth,dim:true}]:[]);
         const rowH=fs*1.25,arrH=aw*2.1,blockH=arrH+rows.length*rowH;
         const top=bottom?size-pad-blockH:pad;
         const textTop=bottom?top+arrH:top;                     // first text row

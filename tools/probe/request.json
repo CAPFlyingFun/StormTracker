@@ -9,7 +9,8 @@
   ],
   "tabs": [
     "weather",
-    "radar"
+    "radar",
+    "storms"
   ],
   "sizes": [
     "phone"

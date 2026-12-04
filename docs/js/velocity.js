@@ -28,7 +28,7 @@ function _velLegend(){
 function _velPanes(hide){
   const m=S.map;if(!m)return;
   for(const n of ['zone-pane','radar-grid-pane']){const p=m.getPane(n);if(p)p.style.display=hide?'none':''}
-  const lg=document.querySelector('#radar-map .map-legend');if(lg)lg.style.display=hide?'none':'';
+  const lg=document.querySelector('#page-radar .map-legend');if(lg)lg.style.display=hide?'none':'';
 }
 function _velDim(on){
   _velPanes(on);

@@ -3458,8 +3458,12 @@ function buildRelMotionLayers(map){
       S._relMotionLayers.push(tick);
       const missMi=S.radarMetric?(b.perpMissMi*1.60934).toFixed(1)+' km':b.perpMissMi.toFixed(0)+' mi';
       const missLbl=`miss ${missMi} ${degToDir(b.sideBearing)}`;
-      const missTag=L.marker(cp,{pane,interactive:false,icon:L.divIcon({className:'',html:`<div style="font-size:9px;font-weight:600;color:${col};text-shadow:0 0 3px #000;white-space:nowrap;transform:translate(8px,-50%)">${missLbl}</div>`,iconSize:[1,1],iconAnchor:[0,0]})}).addTo(map);
-      S._relMotionLayers.push(missTag);
+      const _mp=map.latLngToContainerPoint(cp),_mw=missLbl.length*5;
+      if(!_relLblBoxes.some(q=>_mp.x<q.x+q.w+4&&_mp.x+_mw+4>q.x&&Math.abs(_mp.y-q.y)<12)){
+        _relLblBoxes.push({x:_mp.x,y:_mp.y,w:_mw});
+        const missTag=L.marker(cp,{pane,interactive:false,icon:L.divIcon({className:'',html:`<div style="font-size:9px;font-weight:600;color:${col};text-shadow:0 0 3px #000;white-space:nowrap;transform:translate(8px,-50%)">${missLbl}</div>`,iconSize:[1,1],iconAnchor:[0,0]})}).addTo(map);
+        S._relMotionLayers.push(missTag);
+      }
     }
   });
 }

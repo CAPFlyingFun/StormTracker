@@ -1391,9 +1391,17 @@ function _drawScopeCompass(ctx,cx,cy,G,size){
   }
   ctx.restore();
 }
+// v7.64: a custom Background colour paints the whole sonar card, so the area
+// around the dial matches the dial face
+function _applySonarCardColor(){
+  const c=document.getElementById('mini-sonar-card');if(!c)return;
+  const v=(typeof _sonarCfg==='object'&&_sonarCfg.colFace)||'';
+  if(c.dataset.bg!==v){c.style.background=v;c.dataset.bg=v}
+}
 function drawMiniSonar(){
   const canvas=document.getElementById('mini-sonar-canvas');
   if(!canvas||!S.lat)return;
+  _applySonarCardColor();
   const wrap=document.getElementById('mini-sonar-wrap');
   if(!wrap)return;
   const dpr=window.devicePixelRatio||1;
@@ -1410,14 +1418,14 @@ function drawMiniSonar(){
   const cx=size/2,cy=size/2;
   const _G=_scopeGeom(size,_tr);
   const maxR=_G.maxR;
-  ctx.fillStyle='#0a0e14';
+  ctx.fillStyle=_sonarCfg.colFace||'#0a0e14';
   ctx.beginPath();ctx.arc(cx,cy,_tr?size/2:maxR+10,0,Math.PI*2);ctx.fill();
   const scanR=S.scanRadius||80;
   const viewR=_sonarZoomMi;
   if(_tr){
     // radar disc sits a shade darker than the bezels so the three layers read
     // as three instruments rather than one flat circle
-    ctx.beginPath();ctx.arc(cx,cy,maxR,0,Math.PI*2);ctx.fillStyle='#070b12';ctx.fill();
+    ctx.beginPath();ctx.arc(cx,cy,maxR,0,Math.PI*2);ctx.fillStyle=_sonarCfg.colDisc||'#070b12';ctx.fill();
     _drawScopeBezel(ctx,cx,cy,_G,size);
     _drawScopeCompass(ctx,cx,cy,_G,size);
   }

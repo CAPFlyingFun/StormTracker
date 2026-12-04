@@ -22,7 +22,7 @@ const _borders={data:{},loading:{},failed:{},cacheKey:'',paths:null};
 function _bordersLoad(name){
   if(_borders.data[name]||_borders.loading[name]||_borders.failed[name])return;
   _borders.loading[name]=true;
-  fetch(_BORDER_FILES[name]+'?v=861').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{
+  fetch(_BORDER_FILES[name]+'?v=862').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{
     const q=j.q||1000,lines=[];
     for(const l of j.lines){
       const n=(l.length-1)>>1,lon=new Float32Array(n),lat=new Float32Array(n);
@@ -88,9 +88,12 @@ function drawSonarBorders(ctx,cx,cy,maxR,viewR){
   ctx.save();
   ctx.beginPath();ctx.arc(cx,cy,maxR,0,Math.PI*2);ctx.clip();
   ctx.lineJoin='round';ctx.lineCap='round';
-  ctx.strokeStyle=`rgba(170,190,215,${(0.13*gB).toFixed(3)})`;ctx.lineWidth=0.7;ctx.stroke(P.county);
-  ctx.strokeStyle=`rgba(120,190,255,${(0.30*gB).toFixed(3)})`;ctx.lineWidth=1;ctx.stroke(P.coast);
-  ctx.strokeStyle=`rgba(215,225,240,${(0.42*gB).toFixed(3)})`;ctx.lineWidth=1.1;ctx.setLineDash([5,3]);ctx.stroke(P.state);
-  ctx.strokeStyle=`rgba(255,214,140,${(0.50*gB).toFixed(3)})`;ctx.lineWidth=1.3;ctx.setLineDash([]);ctx.stroke(P.country);
+  const cc=cfg.colBorder;   // v7.64: one custom colour; kinds keep their weight via alpha / width
+  const rgb=cc?(()=>{const n=parseInt(cc.replace('#',''),16);return[n>>16&255,n>>8&255,n&255]})():null;
+  const col=(def,a)=>rgb?`rgba(${rgb[0]},${rgb[1]},${rgb[2]},${(a*gB).toFixed(3)})`:`rgba(${def},${(a*gB).toFixed(3)})`;
+  ctx.strokeStyle=col('170,190,215',rgb?0.22:0.13);ctx.lineWidth=0.7;ctx.stroke(P.county);
+  ctx.strokeStyle=col('120,190,255',rgb?0.45:0.30);ctx.lineWidth=1;ctx.stroke(P.coast);
+  ctx.strokeStyle=col('215,225,240',rgb?0.6:0.42);ctx.lineWidth=1.1;ctx.setLineDash([5,3]);ctx.stroke(P.state);
+  ctx.strokeStyle=col('255,214,140',rgb?0.75:0.50);ctx.lineWidth=1.3;ctx.setLineDash([]);ctx.stroke(P.country);
   ctx.restore();
 }

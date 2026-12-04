@@ -13,7 +13,7 @@ const _SONAR_DBZ_BINS=DBZ_SCALE.filter(e=>e.min>=20);
 const _SONAR_DBZ_CLASSES=_SONAR_DBZ_BINS.map(e=>e.cls);
 const _SONAR_DBZ_LABELS=Object.fromEntries(_SONAR_DBZ_BINS.map((e,i,a)=>{const nx=a[i+1];const rng=nx?`${e.min}-${nx.min-1}`:`${e.min}+`;return[e.cls,`${e.label} (${rng})`]}));
 const _SONAR_DBZ_COLORS=Object.fromEntries(_SONAR_DBZ_BINS.map(e=>[e.cls,e.color]));
-const _SONAR_DEFAULTS={dbzScale:{},sweepSpeed:40,fadeDur:2,alwaysOn:false,dotOpacity:100,glowInt:1,gridBright:100,dbzFloor:0,showStormArrows:true,showAloft:true,showLightning:true,showRelMotion:true,showTimeRing:true,showWatchWedge:true,showBorders:true,showCounties:true,showLineMotion:true,arrowPlace:'key',showSurfaceWind:true,showIsobars:true};
+const _SONAR_DEFAULTS={dbzScale:{},sweepSpeed:40,fadeDur:2,alwaysOn:false,dotOpacity:100,glowInt:1,gridBright:100,dbzFloor:0,showStormArrows:true,showAloft:true,showLightning:true,showRelMotion:true,showTimeRing:true,showWatchWedge:true,showBorders:true,showCounties:true,showLineMotion:true,arrowPlace:'key',showSurfaceWind:true,showIsobars:true,colFace:null,colDisc:null,colIso:null,colBorder:null};
 let _sonarCfg=(function(){try{const s=JSON.parse(localStorage.getItem('st_sonarCfg'));if(s&&typeof s==='object')return Object.assign({},_SONAR_DEFAULTS,s)}catch(e){}return Object.assign({},_SONAR_DEFAULTS)})();
 function _saveSonarCfg(){localStorage.setItem('st_sonarCfg',JSON.stringify(_sonarCfg))}
 function _getDbzScale(cls){return _sonarCfg.dbzScale[cls]!=null?_sonarCfg.dbzScale[cls]:1}
@@ -62,6 +62,14 @@ function _toggleSonarSettings(){
     html+=`<div class="flex-between-mb3"><span style="${lb}">${lbl}</span><button onclick="_setSonarOpt('${key}',!_sonarCfg.${key})" id="ss-${key}" style="font-size:0.45em;padding:2px 8px;border-radius:3px;cursor:pointer;border:1px solid ${on?'#00ff88':'rgba(0,220,255,0.3)'};background:${on?'rgba(0,255,136,0.2)':'none'};color:${on?'#00ff88':'rgba(255,255,255,0.5)'}">${on?'ON':'OFF'}</button></div>`;
   }
   html+='</div>';
+  // v7.64: owner — custom colours for the scope's background, disc, isobars and borders
+  html+='<div class="sub-section-sep">';
+  html+='<div style="'+tl+';margin-bottom:4px">Colors</div>';
+  for(const [key,lbl,def] of _SONAR_COLOR_ROWS){
+    const v=sw[key]||def;
+    html+=`<div class="flex-between-mb3"><span style="${lb}">${lbl}</span><span style="display:flex;align-items:center;gap:6px"><input type="color" value="${v}" oninput="_setSonarColor('${key}',this.value)" style="width:34px;height:20px;padding:0;border:1px solid rgba(0,220,255,0.3);border-radius:4px;background:none;cursor:pointer"><button onclick="_setSonarColor('${key}',null);this.previousElementSibling.value='${def}'" title="Default" style="font-size:0.5em;padding:1px 6px;border-radius:3px;cursor:pointer;border:1px solid rgba(0,220,255,0.3);background:none;color:rgba(255,255,255,0.6)">↺</button></span></div>`;
+  }
+  html+='</div>';
   html+='<div style="margin-bottom:6px">';
   html+='<div style="'+tl+';margin-bottom:4px">Dot Size by dBZ</div>';
   for(const cls of _SONAR_DBZ_CLASSES){
@@ -75,6 +83,9 @@ function _toggleSonarSettings(){
   wrap.style.position='relative';wrap.appendChild(p);
 }
 function _setSonarOpt(key,val){_sonarCfg[key]=val;_saveSonarCfg();const p=document.getElementById('sonar-settings-panel');if(p)p.remove();drawMiniSonar();if(key==='showTimeRing'&&typeof _syncStormScope==='function'){try{_syncStormScope()}catch(e){}}setTimeout(()=>_toggleSonarSettings(),50)}
+// colour pickers update live without rebuilding the panel (rebuilding would close the picker)
+const _SONAR_COLOR_ROWS=[['colFace','Background','#0a0e14'],['colDisc','Radar disc','#070b12'],['colIso','Isobars','#ffbe6e'],['colBorder','Borders','#d7e1f0']];
+function _setSonarColor(key,val){_sonarCfg[key]=val||null;_saveSonarCfg();if(typeof _applySonarCardColor==='function')_applySonarCardColor();drawMiniSonar()}
 function _setSonarSlider(key,val,elId,suffix){_sonarCfg[key]=Number(val);_saveSonarCfg();const el=document.getElementById(elId);if(el)el.textContent=val+suffix;drawMiniSonar()}
 function _onDbzSlider(cls,val){
   _setDbzScale(cls,val/100);

@@ -114,6 +114,7 @@ function _isoBuild(g,k,cx,cy,maxR,viewR){
   }
   return{path,labels,step};
 }
+function _isoRgba(a){const h=((typeof _sonarCfg==='object'&&_sonarCfg.colIso)||'#ffbe6e').replace('#','');const n=parseInt(h.length===3?h.split('').map(c=>c+c).join(''):h,16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
 function drawSonarIsobars(ctx,cx,cy,maxR,viewR){
   const cfg=(typeof _sonarCfg==='object'&&_sonarCfg)||{};
   const g=S._pgrid;if(cfg.showIsobars===false||!g||typeof Path2D!=='function')return;
@@ -123,7 +124,7 @@ function drawSonarIsobars(ctx,cx,cy,maxR,viewR){
   if(key!==_isoCache.key){_isoCache={key,..._isoBuild(g,k,cx,cy,maxR,viewR)}}
   ctx.save();ctx.beginPath();ctx.arc(cx,cy,maxR,0,Math.PI*2);ctx.clip();
   // solid warm amber: must not read as the dashed grey state lines
-  ctx.strokeStyle='rgba(255,190,110,0.42)';ctx.lineWidth=1.2;ctx.lineJoin='round';ctx.stroke(_isoCache.path);
+  ctx.strokeStyle=_isoRgba(0.42);ctx.lineWidth=1.2;ctx.lineJoin='round';ctx.stroke(_isoCache.path);
   _isoCache.maxR=maxR;
   ctx.restore();
 }
@@ -168,7 +169,7 @@ function drawSonarIsobarLabels(ctx,occ,extra){
   for(const l of _isoLblCache.placed){
     if(l.plate){ctx.fillStyle='rgba(7,11,18,0.78)';ctx.beginPath();
       if(ctx.roundRect)ctx.roundRect(l.x-l.w/2,l.y-l.h/2,l.w,l.h,4);else ctx.rect(l.x-l.w/2,l.y-l.h/2,l.w,l.h);ctx.fill()}
-    ctx.lineWidth=3;ctx.strokeStyle='rgba(7,11,18,0.9)';ctx.strokeText(l.t,l.x,l.y);ctx.fillStyle='rgba(255,200,130,0.95)';ctx.fillText(l.t,l.x,l.y);
+    ctx.lineWidth=3;ctx.strokeStyle='rgba(7,11,18,0.9)';ctx.strokeText(l.t,l.x,l.y);ctx.fillStyle=_isoRgba(0.95);ctx.fillText(l.t,l.x,l.y);
   }
   ctx.restore();
 }

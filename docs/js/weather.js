@@ -3802,7 +3802,12 @@ function _scopeStatusStrip(){
     // cells steering past you while the LINE advances onto you: the headline
     // must not say "no rain inbound" beside a line arrival time
     if(_la&&_la.arrival){bits.push('LINE ≈ '+_clock(_la.arrival.etaMin)+' (EST.)');main='LINE APPROACHING'}
-    else if(_la&&_la.pass)bits.push('LINE PASSES ~'+(S.radarMetric?Math.round(_la.pass.mi*1.609)+' KM':_la.pass.mi+' MI')+' '+_la.pass.dir);
+    else{
+      // v7.57: a clearly linear band gets the Magellan-style front ETA instead
+      const _fe=(typeof lineFrontEta==='function')?lineFrontEta():null;
+      if(_fe&&_fe.etaMin!=null)bits.push('LINE ETA '+_fmtEtaLong(_fe.etaMin)+' (EST.)');
+      else if(_la&&_la.pass)bits.push('LINE PASSES ~'+(S.radarMetric?Math.round(_la.pass.mi*1.609)+' KM':_la.pass.mi+' MI')+' '+_la.pass.dir);
+    }
     if(d.fcFirstMin!=null){
       const fm=Math.max(1,Math.round(d.fcFirstMin));
       bits.push('FORECAST '+_clock(d.fcFirstMin)
@@ -3901,6 +3906,12 @@ function _scopeLegend(){
         :''))
     +`</div>`;
 }
+// long ETA, Magellan style: minutes, then h, then days+h
+function _fmtEtaLong(min){
+  if(min<60)return '~'+min+' MIN';
+  const h=Math.round(min/60);
+  return h<48?'~'+h+' H':'~'+Math.floor(h/24)+' D '+(h%24)+' H';
+}
 // v7.55: one plain sentence on where the line goes relative to you
 function _lineArrivalTxt(){
   const la=(typeof lineArrivalEstimate==='function')?lineArrivalEstimate():null;
@@ -3916,8 +3927,13 @@ function _lineArrivalTxt(){
   if(la.arrival){
     const a=la.arrival,cls=(typeof DBZ_SCALE!=='undefined')?DBZ_SCALE.filter(e=>a.peakDbz>=e.min).pop():null;
     t+=` At this pace the line reaches you around ${_clock(a.etaMin)} from the ${a.fromDir}`+(cls?`, leading with ${cls.label.toLowerCase()}`:'')+` — an estimate: storms can grow, fade or pop up ahead of it.`;
-  }else if(la.pass){
-    t+=` At this pace the line passes ~${mi(la.pass.mi)} to your ${la.pass.dir} — an estimate, not a forecast.`;
+  }else{
+    const fe=(typeof lineFrontEta==='function')?lineFrontEta():null;
+    if(fe&&fe.isLine&&fe.etaMin!=null){
+      t+=` Treated as one long line (it runs ${degToDir(fe.axis)}–${degToDir((fe.axis+180)%360)}), its leading edge is ~${mi(fe.leadMi)} away and edging toward you at ~${fe.closingMph} mph while sliding ${fe.alongMph} mph along itself — about ${_fmtEtaLong(fe.etaMin).toLowerCase().replace('~','')} at this pace. Fronts often speed up or stall, so treat it as a rough estimate.`;
+    }else if(la.pass){
+      t+=` At this pace the line passes ~${mi(la.pass.mi)} to your ${la.pass.dir} — an estimate, not a forecast.`;
+    }
   }
   return t;
 }

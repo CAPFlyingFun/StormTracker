@@ -14,5 +14,5 @@
   ],
   "logMatch": "LineMotion",
   "dumpScan": true,
-  "note": "run 10: v7.56 line arrival / pass estimate, real weather, Central time"
+  "note": "run 11: v7.57 front-style (VMG) ETA, real weather"
 }

@@ -4252,6 +4252,59 @@ function lineArrivalEstimate(){
   return out;
 }
 if(typeof window!=='undefined')window.lineArrivalEstimate=lineArrivalEstimate;
+// v7.57: FRONT-style ETA — the owner's Magellan "VMG" idea. A squall line /
+// front is effectively an endless line, so it reaches you unless it moves
+// exactly parallel to itself. What matters is (a) your perpendicular distance
+// to the line and (b) the component of the line's motion NORMAL to it:
+//   ETA = distance-to-leading-edge / (V · n̂)
+// Motion ALONG the line (cells riding up the band) never brings it closer.
+// The line is the largest connected >=30 dBZ band (8-mi cells), its axis the
+// rain-weighted principal axis. Radar alone can only call it a line when the
+// band is clearly elongated: live data (2026-12-04) showed a broad shield at
+// 1.3-1.7:1 whose axis swung 160°->25° in an hour and ETA 8 h->39 h, so the
+// estimate is only offered at >=2:1 and >=60 mi long. The pressure trough
+// (frontal analysis) is the better source for long fronts. Gates are app tuning.
+const _FE_MIN_DBZ=30,_FE_CELL=8,_FE_MIN_ELONG=2.0,_FE_MIN_LEN=60,_FE_MIN_VN=0.5,_FE_MAX_H=72;
+function lineFrontEta(){
+  const lm=lineMotionBest();
+  const pts=S._rawScanPts;
+  if(!lm||!(lm.speed>=3)||!pts||!pts.length||S.lat==null)return null;
+  const lat0=S.lat,lon0=S.lon,kx=69.17*Math.cos(lat0*Math.PI/180),ky=69.0;
+  const cells=new Map();
+  for(const p of pts){if(p.dbz<_FE_MIN_DBZ)continue;const x=(p.lng-lon0)*kx,y=(p.lat-lat0)*ky;
+    const k=Math.floor(x/_FE_CELL)+','+Math.floor(y/_FE_CELL);let c=cells.get(k);if(!c)cells.set(k,c=[]);c.push({x,y,w:p.dbz-_FE_MIN_DBZ+1})}
+  // largest connected band (8-neighbour flood fill over occupied cells)
+  const seen=new Set();let best=null;
+  for(const k of cells.keys()){
+    if(seen.has(k))continue;const comp=[],st=[k];seen.add(k);let w=0;
+    while(st.length){const c=st.pop();comp.push(c);for(const p of cells.get(c))w+=p.w;
+      const ij=c.split(','),i=+ij[0],j=+ij[1];
+      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const n=(i+a)+','+(j+b);if(cells.has(n)&&!seen.has(n)){seen.add(n);st.push(n)}}}
+    if(!best||w>best.w)best={comp,w};
+  }
+  if(!best)return null;
+  const P=[];for(const c of best.comp)for(const p of cells.get(c))P.push(p);
+  if(P.length<100)return null;
+  let W=0,mx=0,my=0;for(const p of P){W+=p.w;mx+=p.w*p.x;my+=p.w*p.y}mx/=W;my/=W;
+  let sxx=0,syy=0,sxy=0;for(const p of P){const dx=p.x-mx,dy=p.y-my;sxx+=p.w*dx*dx;syy+=p.w*dy*dy;sxy+=p.w*dx*dy}
+  const h=Math.sqrt(((sxx-syy)/2)**2+sxy*sxy),l1=(sxx+syy)/2+h,l2=Math.max(1e-9,(sxx+syy)/2-h);
+  const elong=Math.sqrt(l1/l2),lenMi=4*Math.sqrt(l1/W);   // ±2σ along the axis
+  const ang=0.5*Math.atan2(2*sxy,sxx-syy);
+  const axis=Math.round(((90-ang*180/Math.PI)%180+180)%180);
+  const out={axis,elong:+elong.toFixed(1),lenMi:Math.round(lenMi),isLine:elong>=_FE_MIN_ELONG&&lenMi>=_FE_MIN_LEN,source:lm.source};
+  if(!out.isLine)return out;
+  // unit normal pointing from the band toward the user
+  let nx=-Math.sin(ang),ny=Math.cos(ang);if(-mx*nx-my*ny<0){nx=-nx;ny=-ny}
+  const th=lm.direction*Math.PI/180,vn=lm.speed*(Math.sin(th)*nx+Math.cos(th)*ny);
+  const d=P.map(p=>-p.x*nx-p.y*ny).filter(v=>v>0).sort((a,b)=>a-b);
+  out.closingMph=+vn.toFixed(1);
+  out.alongMph=Math.round(Math.sqrt(Math.max(0,lm.speed*lm.speed-vn*vn)));
+  if(d.length<P.length*0.5){out.over=true;return out}       // you are inside / under the band
+  out.leadMi=Math.round(d[Math.floor(0.05*(d.length-1))]);  // leading edge, 5th percentile
+  if(vn>_FE_MIN_VN){const eh=out.leadMi/vn-(S._radarAgeMs||0)/3.6e6;if(eh<=_FE_MAX_H)out.etaMin=Math.max(0,Math.round(eh*60))}
+  return out;
+}
+if(typeof window!=='undefined')window.lineFrontEta=lineFrontEta;
 function computeShearProfile(){
   const a = S._aloftData;
   if(!a || a.length < 2) return null;

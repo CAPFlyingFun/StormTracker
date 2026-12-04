@@ -102,6 +102,7 @@ function serveDocs(){
         corfidi:(typeof corfidiVectors==='function')?corfidiVectors():null,
         line:(typeof lineMotionBest==='function')?lineMotionBest():null,
         arrival:(typeof lineArrivalEstimate==='function')?lineArrivalEstimate():null,
+        front:(typeof lineFrontEta==='function')?lineFrontEta():null,
         strip:((document.getElementById('mini-sonar-rc-info')||{}).innerText||'').replace(/\n+/g,' | ').slice(0,900),
         aloft:S._aloftData,w300:S._w300||null,
         pts:(S._rawScanPts||[]).map(p=>[+p.lat.toFixed(4),+p.lng.toFixed(4),p.dbz])}));

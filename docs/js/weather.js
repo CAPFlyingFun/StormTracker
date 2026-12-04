@@ -1787,10 +1787,10 @@ function drawMiniSonar(){
         const c=slot[k.lbl];if(c==null)continue;
         const right=c===1||c===3,bottom=c>=2;
         const spd=k.mph==null?'':S.radarMetric?Math.round(k.mph*1.60934)+' km/h':Math.round(k.mph)+' mph';
-        const val=k.missing?'—':k.still?'Stationary'+(k.extra||''):degToDir(k.dir)+' '+spd+(k.extra||'');
+        const val=k.missing?'Calculating…':k.still?'Stalled':degToDir(k.dir)+' '+spd+(k.extra||'');   // owner: short words
         // owner: every corner gets the surface-wind look — heading + speed, then
         // 'From X' (the arrow already says where it is going)
-        const sub=k.missing?'waiting for data':k.still?'under 2 mph':'From '+degToDir(k.from!=null?k.from:(k.dir+180)%360);
+        const sub=k.missing?null:k.still?(k.extra?'Training risk':'under 2 mph'):'From '+degToDir(k.from!=null?k.from:(k.dir+180)%360);
         // v7.60 (owner's markup): each corner is ONE column hugging its edge —
         // left corners left-aligned, right corners right-aligned. Top corners:
         // text from the top edge down, arrow BELOW it. Bottom corners: arrow on

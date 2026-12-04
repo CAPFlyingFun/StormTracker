@@ -3805,6 +3805,21 @@ function _rcLocalCell(){
   const e0=Math.min(...cands.map(c=>c.etaMin));
   return cands.filter(c=>c.etaMin<=e0+15).sort((a,b)=>a.missMi-b.missMi)[0];
 }
+const RC_HOLD_LATER_MIN=20;   // a later retime bigger than this waits one scan
+const RC_HOLD_AGREE_MIN=15;   // the confirming scan must land within this of it
+function _rcHoldHeadline(newMs,from){
+  const now=Date.now(),scan=S.scanTime||0,loc=(S.lat||0).toFixed(3)+','+(S.lon||0).toFixed(3);
+  let h=S._rcHold;
+  if(!h||h.loc!==loc||!(h.ms>now)){S._rcHold={ms:newMs,from,scan,loc,pend:null};return {ms:newMs,from,pendingMs:null}}
+  if(newMs<=h.ms+RC_HOLD_LATER_MIN*60000){h.ms=newMs;h.from=from;h.scan=scan;h.pend=null;return {ms:newMs,from,pendingMs:null}}
+  // later by more than the threshold
+  if(h.pend&&h.pend.scan!==scan&&Math.abs(h.pend.ms-newMs)<=RC_HOLD_AGREE_MIN*60000){
+    S._rcHold={ms:newMs,from,scan,loc,pend:null};return {ms:newMs,from,pendingMs:null};
+  }
+  if(scan===h.scan){h.ms=newMs;h.from=from;h.pend=null;return {ms:newMs,from,pendingMs:null}}   // same scan re-render: nothing to hold against
+  h.pend={ms:newMs,scan};   // first scan with the later time: hold the old one
+  return {ms:h.ms,from:h.from,pendingMs:newMs};
+}
 function _scopeNowWindow(d){
   if(!d||!d.windows)return null;
   return d.windows.find(w=>w.startMin<=0&&w.endMin>=0)||null;
@@ -3868,9 +3883,9 @@ function _scopeStatusStrip(){
     // not the edge of the rain window (that stays in the Arrival window tile)
     const _o0=_rcWindowOrigin(w0);
     const _t0=(_o0&&!_o0.forecast&&_o0.centerMin!=null)?_o0.centerMin:w0.startMin;
-    const mins=Math.max(1,Math.round(_t0));
-    icon=d.forecast?'🌦':'🌧';
-    main='RAIN '+_clock(_t0);
+    // v7.68: steady headline. A SOONER arrival shows at once (never delay a
+    // warning); a jump more than RC_HOLD_LATER_MIN later is held for one radar
+    // scan, marked UPDATING, and taken only if the next scan agrees.
     // v7.41: this line used to append `nearTxt` — the nearest radar pixel — to an
     // arrival time that frequently came from somewhere else entirely. On a
     // forecast-sourced dial the time is an hourly precipitation forecast while
@@ -3879,11 +3894,16 @@ function _scopeStatusStrip(){
     // AWAY at 317 degrees — two unrelated facts welded into one false sentence,
     // contradicting the Watch tile beside it. Ask the window where ITS rain
     // comes from instead.
-    const org=_rcWindowOrigin(w0);
+    const org=_o0;
     const fromTxt=(org&&!org.forecast&&org.mi!=null)
       ?' · CELL '+(S.radarMetric?Math.round(org.mi*1.609)+' KM':Math.round(org.mi)+' MI')+' '+org.dir
       :((org&&org.forecast)||d.forecast?' · AREA FORECAST':'');
-    rest='· IN '+(mins<60?mins+' MIN':_fmtRingOffset(mins).replace('+','').toUpperCase())+fromTxt;
+    const _h=(org&&!org.forecast)?_rcHoldHeadline(now+_t0*60000,fromTxt):{ms:now+_t0*60000,from:fromTxt,pendingMs:null};
+    const _ts=(_h.ms-now)/60000,mins=Math.max(1,Math.round(_ts));
+    icon=d.forecast?'🌦':'🌧';
+    main='RAIN '+_clock(_ts);
+    rest='· IN '+(mins<60?mins+' MIN':_fmtRingOffset(mins).replace('+','').toUpperCase())+_h.from
+      +(_h.pendingMs?' · UPDATING… NEW SCAN SAYS '+_clock((_h.pendingMs-now)/60000):'');
     warm=true;
   }else{
     // v7.43: "NO RAIN ON RADAR" (v7.42) was plainly false — the dial can be

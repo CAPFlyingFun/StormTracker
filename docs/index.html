@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
-<title>StormTracker v7.64</title>
+<title>StormTracker v7.65</title>
 <meta name="description" content="Real-time storm detection with live radar, weather alerts, and storm tracking. No account required.">
 <meta name="theme-color" content="#0a1020">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -23,7 +23,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<link rel="stylesheet" href="css/style.css?v=862">
+<link rel="stylesheet" href="css/style.css?v=863">
 </head>
 <body>
 <div class="toast-container" id="toast-container"></div>
@@ -34,7 +34,7 @@
     <span class="storm-count-badge" id="header-storm-count" onclick="switchPage('storms')"></span>
   </div>
   <div class="header-center">
-    <h1><span id="header-lightning">⚡</span> StormTracker <span style="font-size:0.45em;font-weight:500;color:var(--text-muted);vertical-align:middle">v7.64</span></h1>
+    <h1><span id="header-lightning">⚡</span> StormTracker <span style="font-size:0.45em;font-weight:500;color:var(--text-muted);vertical-align:middle">v7.65</span></h1>
     <div class="header-status">
       <span class="status-dot" id="status-dot"></span>
       <span id="status-text">Initializing...</span>
@@ -82,6 +82,22 @@
         </div>
         <div class="setting-hint" style="margin-top:6px">NEXRAD covers US locations only. Anywhere outside the US always uses RainViewer, even with NEXRAD picked here.</div>
         <div class="setting-hint" id="usr-status"></div>
+      </div>
+      <div style="margin-bottom:14px">
+        <div class="setting-heading">🎨 App background</div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <select id="appbg-scope" onchange="syncAppBgUI()" style="flex:1;padding:6px;font-size:0.75em;border-radius:6px;border:1px solid var(--border-subtle);background:rgba(255,255,255,0.04);color:var(--text-primary)">
+            <option value="all">All tabs</option><option value="weather">Weather</option><option value="radar">Radar</option><option value="storms">Storms</option><option value="3d">3D</option><option value="alerts">Alerts</option>
+          </select>
+          <input type="color" id="appbg-color" oninput="setAppBg(document.getElementById('appbg-scope').value,this.value)" style="width:44px;height:30px;padding:0;border:1px solid var(--border-subtle);border-radius:6px;background:none;cursor:pointer">
+          <button onclick="setAppBg(document.getElementById('appbg-scope').value,null)" title="Default" style="padding:6px 10px;font-size:0.75em;border-radius:6px;cursor:pointer;border:1px solid var(--border-subtle);background:rgba(255,255,255,0.04);color:var(--text-muted)">↺</button>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:6px">
+          <button onclick="setAppBg('all','#05080f')" style="flex:1;padding:5px 4px;font-size:0.68em;border-radius:6px;cursor:pointer;border:1px solid var(--border-subtle);background:#05080f;color:var(--text-muted)">Navy (default)</button>
+          <button onclick="setAppBg('all','#020306')" style="flex:1;padding:5px 4px;font-size:0.68em;border-radius:6px;cursor:pointer;border:1px solid var(--border-subtle);background:#020306;color:var(--text-muted)">Deeper</button>
+          <button onclick="setAppBg('all','#000000')" style="flex:1;padding:5px 4px;font-size:0.68em;border-radius:6px;cursor:pointer;border:1px solid var(--border-subtle);background:#000;color:var(--text-muted)">Black</button>
+        </div>
+        <div class="setting-hint" style="margin-top:6px">"All tabs" sets every tab; picking a single tab overrides just that one. ↺ clears the chosen setting.</div>
       </div>
       <div style="margin-bottom:14px">
         <div class="setting-heading">📐 Units</div>
@@ -799,29 +815,29 @@
   </div>
 </div>
 
-<script src="js/radar-shared.js?v=862" defer></script>
-<script src="js/core.js?v=862" defer></script>
-<script src="js/gauges.js?v=862" defer></script>
-<script src="js/icons.js?v=862" defer></script>
-<script src="js/geo.js?v=862" defer></script>
-<script src="js/settings.js?v=862" defer></script>
-<script src="js/thresholds.js?v=862" defer></script>
-<script src="js/borders.js?v=862" defer></script>
-<script src="js/weather.js?v=862" defer></script>
-<script src="js/radar.js?v=862" defer></script>
-<script src="js/tropical-model.js?v=862" defer></script>
-<script src="js/motion.js?v=862" defer></script>
-<script src="js/linemotion.js?v=862" defer></script>
-<script src="js/fronts.js?v=862" defer></script>
-<script src="js/storms.js?v=862" defer></script>
-<script src="js/station.js?v=862" defer></script>
-<script src="js/alerts.js?v=862" defer></script>
-<script src="js/briefingEngine.js?v=862" defer></script>
-<script src="js/ai.js?v=862" defer></script>
-<script src="js/push.js?v=862" defer></script>
-<script src="js/qrcode.js?v=862" defer></script>
-<script src="js/devicelink.js?v=862" defer></script>
-<script src="js/init.js?v=862" defer></script>
+<script src="js/radar-shared.js?v=863" defer></script>
+<script src="js/core.js?v=863" defer></script>
+<script src="js/gauges.js?v=863" defer></script>
+<script src="js/icons.js?v=863" defer></script>
+<script src="js/geo.js?v=863" defer></script>
+<script src="js/settings.js?v=863" defer></script>
+<script src="js/thresholds.js?v=863" defer></script>
+<script src="js/borders.js?v=863" defer></script>
+<script src="js/weather.js?v=863" defer></script>
+<script src="js/radar.js?v=863" defer></script>
+<script src="js/tropical-model.js?v=863" defer></script>
+<script src="js/motion.js?v=863" defer></script>
+<script src="js/linemotion.js?v=863" defer></script>
+<script src="js/fronts.js?v=863" defer></script>
+<script src="js/storms.js?v=863" defer></script>
+<script src="js/station.js?v=863" defer></script>
+<script src="js/alerts.js?v=863" defer></script>
+<script src="js/briefingEngine.js?v=863" defer></script>
+<script src="js/ai.js?v=863" defer></script>
+<script src="js/push.js?v=863" defer></script>
+<script src="js/qrcode.js?v=863" defer></script>
+<script src="js/devicelink.js?v=863" defer></script>
+<script src="js/init.js?v=863" defer></script>
 <script>
 // Clean service-worker registration. sw.js calls skipWaiting() on install and
 // clients.claim() on activate (and its activate handler prunes old caches), so a
@@ -831,7 +847,7 @@
 // background-notification connection on each app open and forced a fragile rebuild.
 if('serviceWorker' in navigator){
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('sw.js?v=862')
+    navigator.serviceWorker.register('sw.js?v=863')
       .then(function(reg){try{reg.update();}catch(e){}})
       .catch(function(e){console.log('SW register failed:',e);});
   });

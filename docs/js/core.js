@@ -1074,6 +1074,7 @@ function _ensure3DLoaded(){
   });
 }
 function switchPage(page){
+  S.activePage=page;if(typeof applyAppBg==='function')try{applyAppBg()}catch(e){}
   if(_isDesktop()){
     const target=document.getElementById('page-'+page);
     if(target)target.scrollIntoView({behavior:'smooth',block:'start'});

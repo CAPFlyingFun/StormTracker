@@ -508,6 +508,7 @@ function setScanRange(v){
 }
 function syncSettingsPanel(){
   try{if(typeof syncUsRadarBtns==='function')syncUsRadarBtns()}catch(e){}
+  try{if(typeof syncAppBgUI==='function')syncAppBgUI()}catch(e){}
   syncAISettings();
   syncUnitSelects();
   syncGaugeStyleBtns();
@@ -696,3 +697,32 @@ function rebootStartup(){
   S._windCache=null;S._aloftData=null;
   Promise.resolve(setLoc(S.lat,S.lon,S.locName)).finally(()=>{S._rebooting=false});
 }
+// v7.65: App background — one colour for every tab, or per-tab overrides (owner).
+// Stored as {all, weather, radar, storms, 3d, alerts}; a tab's own colour beats
+// "all". Painted via an injected stylesheet so every page and the body follow,
+// and the body takes the ACTIVE tab's colour so the area below short pages
+// matches on phones (desktop shows all pages stacked, each with its own).
+const _APPBG_DEFAULT='#05080f',_APPBG_TABS=['weather','radar','storms','3d','alerts'];
+function appBgGet(){try{const j=JSON.parse(localStorage.getItem('st_appBg'));return(j&&typeof j==='object')?j:{}}catch(e){return{}}}
+function applyAppBg(){
+  const c=appBgGet(),pick=t=>c[t]||c.all||null;
+  let css='';
+  if(c.all)css+='body{background:'+c.all+'!important}#radar-map{background:'+c.all+'}';
+  for(const t of _APPBG_TABS){const v=c[t];if(v)css+='#page-'+t+'{background:'+v+'}'}
+  let st=document.getElementById('app-bg-style');
+  if(!st){st=document.createElement('style');st.id='app-bg-style';document.head.appendChild(st)}
+  st.textContent=css;
+  const act=(typeof S!=='undefined'&&S.activePage)||'weather';
+  const b=pick(act);document.body.style.background=b||'';
+}
+function setAppBg(scope,val){
+  const c=appBgGet();if(val)c[scope]=val;else delete c[scope];
+  if(scope==='all'&&!val){/* ↺ on "All tabs" keeps per-tab picks */}
+  try{localStorage.setItem('st_appBg',JSON.stringify(c))}catch(e){}
+  applyAppBg();syncAppBgUI();
+}
+function syncAppBgUI(){
+  const sc=document.getElementById('appbg-scope'),ip=document.getElementById('appbg-color');if(!sc||!ip)return;
+  const c=appBgGet();ip.value=c[sc.value]||c.all||_APPBG_DEFAULT;
+}
+try{applyAppBg()}catch(e){}

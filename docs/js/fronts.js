@@ -104,7 +104,7 @@ function _isoBuild(g,k,cx,cy,maxR,viewR){
           const dx=A[0]-cx,dy=A[1]-cy,r=Math.hypot(dx,dy);
           let pen=Math.abs(A[2]-viewR*0.6)/viewR;
           if(dy<0&&Math.abs(dx)<fsL*3.2)pen+=10;
-          const cr=maxR*0.88;for(const [qx,qy] of [[0,-cr],[0,cr],[-cr,0],[cr,0]])if(Math.hypot(dx-qx,dy-qy)<fsL*2.5)pen+=10;
+          const cr=maxR*0.95;for(const [qx,qy] of [[0,-cr],[0,cr],[-cr,0],[cr,0]])if(Math.hypot(dx-qx,dy-qy)<fsL*4)pen+=10;   // compass letters ride ~95% out (measured on a live render)
           if(r<fsL*2.5)pen+=10;
           cands.push({x:A[0],y:A[1],base:pen});
         }}

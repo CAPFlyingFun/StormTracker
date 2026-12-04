@@ -1,5 +1,5 @@
 // Version: v6.73 (display) | cache-bust counter: 771 (used in ?v= query strings and SW cache name)
-const CACHE_NAME = 'stormtracker-v864';
+const CACHE_NAME = 'stormtracker-v865';
 const STATIC_ASSETS = [
   '/StormTracker/',
   '/StormTracker/index.html',

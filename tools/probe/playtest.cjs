@@ -10,6 +10,8 @@
 //   zooms   sonar zoom levels to step to with the ＋/ー buttons
 //   tabs    weather | radar | storms | alerts | ...
 //   sizes   phone | phone-land | tablet | desktop
+//   timezone IANA zone for the browser clock (default America/Chicago) —
+//            runners are UTC, which put 2 AM on the Rain Clock at 8 PM local
 // Nothing here talks to a mock: every byte of weather is real and current.
 const fs=require('fs'),path=require('path'),http=require('http');
 const {chromium}=require(process.env.PW_DIR?path.join(process.env.PW_DIR,'node_modules/playwright'):'playwright');
@@ -53,7 +55,7 @@ function serveDocs(){
       const shot=async(name,el)=>{const f=`${tag}-${name}.png`;try{
         if(el){const e=await p.$(el);if(!e){step('no element '+el);return}await e.scrollIntoViewIfNeeded();await e.screenshot({path:path.join(OUT,f)})}
         else await p.screenshot({path:path.join(OUT,f)});run.shots.push(f)}catch(e){step('shot '+name+' failed: '+e.message)}};
-      const ctx=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:dpr,isMobile:touch,hasTouch:touch,serviceWorkers:'block',
+      const ctx=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:dpr,isMobile:touch,hasTouch:touch,serviceWorkers:'block',timezoneId:req.timezone||'America/Chicago',
         userAgent:touch?'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1':undefined});
       // A first-time visitor who has already said "no thanks" to GPS and the
       // tour, with the scan range opened up far enough for the widest zoom.

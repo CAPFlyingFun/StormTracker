@@ -18,9 +18,11 @@
 // Scans are dated by when the RADAR IMAGE was valid (now − radar age), not by
 // when the app scanned, so two scans of the same radar frame are not mistaken
 // for "nothing moved" — they are simply not paired.
-// Tuning below is app tuning, not published values.
+// Tuning below is app tuning, not published values. The 20-min minimum pair
+// gap comes from the live run: 10-min pairs moved ~1 bin (4 mi), and their
+// speeds scattered 14-28 mph around a 23 mph 30-min truth.
 const _LM_BIN=4,_LM_BLUR=2,_LM_R=220,_LM_MIN_DBZ=20,_LM_MAX_MPH=80;
-const _LM_MIN_DT_MIN=6,_LM_MAX_DT_MIN=75,_LM_MIN_BINS=20,_LM_MIN_R=0.5,_LM_STALE_MS=90*60000;
+const _LM_MIN_DT_MIN=20,_LM_MAX_DT_MIN=75,_LM_MIN_BINS=20,_LM_MIN_R=0.5,_LM_STALE_MS=90*60000;
 const _LM={prev:null,result:null};
 function _lmGrid(snap,refLat,refLon){
   const N=Math.ceil(2*_LM_R/_LM_BIN),g=new Float32Array(N*N);

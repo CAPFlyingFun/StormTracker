@@ -935,6 +935,7 @@ async function _omAloftTry(host,params,timeoutMs){
     if(c.wind_speed_300hPa!=null&&c.wind_direction_300hPa!=null){
       S._w300={rawMs:c.wind_speed_300hPa,dir:c.wind_direction_300hPa,ts:Date.now(),
         lat:+params.get('latitude'),lon:+params.get('longitude')};
+      try{localStorage.setItem('st_w300',JSON.stringify(S._w300))}catch(e){}
     }
     const levels=[
       {p:1013,sk:'wind_speed_10m',dk:'wind_direction_10m',w:0.5,isSfc:true},
@@ -4167,6 +4168,9 @@ function corfidiVectors(){
   const l850=at(850),l700=at(700),l500=at(500);
   if(!l850||!l700||!l500)return null;
   const cl=[l850,l700,l500];let has300=false;
+  // v7.55: a relaunch restores the saved profile without 300 hPa — read the
+  // saved 300 hPa too, or the same winds give two different LINE answers
+  if(!S._w300){try{const j=JSON.parse(localStorage.getItem('st_w300'));if(j&&j.ts)S._w300=j}catch(e){}}
   const w=S._w300;
   if(w&&Date.now()-w.ts<90*60000&&S.lat!=null&&haversine(S.lat,S.lon,w.lat,w.lon)<60){cl.push(w);has300=true}
   let u=0,v=0;for(const x of cl){const t=_windToward(x.rawMs,x.dir);u+=t.u;v+=t.v}
@@ -4178,6 +4182,16 @@ function corfidiVectors(){
     training:Math.hypot(up.u,up.v)*1.94384<10};
 }
 if(typeof window!=='undefined')window.corfidiVectors=corfidiVectors;
+// v7.55: the LINE motion the app shows — MEASURED from the last two radar
+// scans when available (linemotion.js), Corfidi downwind vector otherwise.
+function lineMotionBest(){
+  const cv=corfidiVectors();
+  const m=(typeof lineMotionNow==='function')?lineMotionNow():null;
+  if(m)return{direction:m.direction,speed:m.speed,source:'radar',r:m.r,dtMin:m.dtMin,training:cv?cv.training:false};
+  if(cv&&cv.downwind.speed>=2)return{direction:cv.downwind.direction,speed:cv.downwind.speed,source:'corfidi',training:cv.training};
+  return null;
+}
+if(typeof window!=='undefined')window.lineMotionBest=lineMotionBest;
 function computeShearProfile(){
   const a = S._aloftData;
   if(!a || a.length < 2) return null;

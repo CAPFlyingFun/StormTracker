@@ -98,6 +98,7 @@ function serveDocs(){
       const dump=async(lbl)=>{const d=await p.evaluate(()=>({t:Date.now(),lat:S.lat,lon:S.lon,
         steering:(typeof steeringNow==='function')?steeringNow():null,
         corfidi:(typeof corfidiVectors==='function')?corfidiVectors():null,
+        line:(typeof lineMotionBest==='function')?lineMotionBest():null,
         aloft:S._aloftData,w300:S._w300||null,
         pts:(S._rawScanPts||[]).map(p=>[+p.lat.toFixed(4),+p.lng.toFixed(4),p.dbz])}));
         fs.writeFileSync(path.join(OUT,`${tag}-scan-${lbl}.json`),JSON.stringify(d));step(`scan dump ${lbl}: ${d.pts.length} pts`)};
@@ -108,6 +109,9 @@ function serveDocs(){
         try{await p.waitForFunction(()=>S.lat&&S._rawScanPts&&S._rawScanPts.length,null,{timeout:90000})}catch(e){}
         try{await p.waitForFunction(()=>{const a=document.getElementById('app-loading');return !a||getComputedStyle(a).display==='none'},null,{timeout:60000})}catch(e){}
         await sleep(10000);await dump('b');
+        await p.evaluate(()=>{switchPage('weather');window.scrollTo(0,0)}).catch(()=>{});await sleep(2000);
+        for(const z of zooms.slice(0,1)){await shot('30-sonar-after-'+z+'mi','#mini-sonar-wrap')}
+        await shot('31-weather-after');
       }
       for(const t of tabs){
         if(t!=='weather'){await p.evaluate(x=>switchPage(x),t).catch(e=>step('switchPage '+t+' failed'));await sleep(t==='radar'?9000:3000)}

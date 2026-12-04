@@ -1421,6 +1421,9 @@ async function commitScanResults(rawPoints,opts){
   }
   S.scanTime=Date.now();S.lastScanMs=Date.now();S._lastScanWasHiRes=!!opts.hiRes;
   S._radarAgeMs=(opts.radarAgeMs!=null)?opts.radarAgeMs:((typeof computeRadarAgeMs==='function')?computeRadarAgeMs(!!opts.useNexrad):RADAR_LATENCY_MS);
+  // v7.55: feed the measured LINE motion (linemotion.js), dated by radar valid time
+  if(typeof lineMotionOnScan==='function'&&S.lat!=null){try{lineMotionOnScan(rawPoints,{vt:Date.now()-(S._radarAgeMs||0),
+    src:S.radarSource||(opts.useNexrad?'nexrad':'rv'),hiRes:!!opts.hiRes,refLat:S.lat,refLon:S.lon})}catch(e){console.warn('[LineMotion]',e.message)}}
   computeTopStorms();
   recordScanSnapshot();
   if(opts.plotLabel)scanStep(3,opts.plotLabel(S.storms.length));

@@ -4,18 +4,16 @@
     "Pensacola, FL"
   ],
   "zooms": [
-    200,
-    120
+    200
   ],
   "tabs": [
-    "weather",
-    "radar"
+    "weather"
   ],
   "sizes": [
     "phone"
   ],
-  "logMatch": "Corfidi|\\[WindsAloft\\] Steering",
+  "logMatch": "LineMotion|Corfidi",
   "dumpScan": true,
   "repeatAfterMin": 30,
-  "note": "run 7: v7.55 Corfidi LINE arrow + 30-min scan pair to measure real line motion"
+  "note": "run 8: v7.55 measured LINE motion + corner key, real weather; reload after 30 min must measure from the saved baseline"
 }

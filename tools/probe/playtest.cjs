@@ -39,6 +39,10 @@ function serveDocs(){
   const zooms=(req.zooms||[80]).map(Number);
   const tabs=req.tabs||['weather'];
   const report={target,url:URL_,startedUtc:new Date().toISOString(),note:req.note||'',runs:[]};
+  // Optional raw API checks from the runner's network: {"fetch":["url",...]}
+  report.fetch=[];
+  for(const u of (req.fetch||[])){try{const r=await fetch(u);const t=(await r.text()).replace(/\s+/g,' ');
+    report.fetch.push({url:u,status:r.status,body:t.slice(0,300)})}catch(e){report.fetch.push({url:u,error:e.message})}}
   const b=await chromium.launch();
   for(const sizeName of (req.sizes||['phone'])){
     const [w,h,dpr,touch]=SIZES[sizeName]||SIZES.phone;
@@ -111,6 +115,7 @@ function serveDocs(){
   report.finishedUtc=new Date().toISOString();
   fs.writeFileSync(path.join(OUT,'report.json'),JSON.stringify(report,null,2));
   let md=`# StormTracker play-test\n\n- target: **${target}** (${URL_})\n- started: ${report.startedUtc}\n- note: ${report.note}\n`;
+  if(report.fetch.length)md+='\n## API checks\n\n'+report.fetch.map(f=>`- **${f.status||'ERR'}** \`${f.url}\`\n  → \`${f.body||f.error}\``).join('\n')+'\n';
   for(const r of report.runs){
     md+=`\n## ${r.place} · ${r.size}\n\n- state: \`${JSON.stringify(r.state)}\`\n- seconds to data: ${r.secondsToData}\n`;
     md+=r.steps.map(s=>`- ${s}`).join('\n')+'\n';

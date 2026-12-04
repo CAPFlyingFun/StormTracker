@@ -1,8 +1,26 @@
 {
   "target": "live",
-  "places": ["Pensacola, FL"],
-  "zooms": [200, 80, 30],
-  "tabs": ["weather", "radar", "storms", "alerts"],
-  "sizes": ["phone"],
-  "note": "run 2: wait for startup screen, capture 4xx reasons"
+  "places": [],
+  "zooms": [
+    200,
+    80,
+    30
+  ],
+  "tabs": [
+    "weather",
+    "radar",
+    "storms",
+    "alerts"
+  ],
+  "sizes": [
+    "phone"
+  ],
+  "note": "run 3: find the current Open-Meteo HRRR model id",
+  "fetch": [
+    "https://api.open-meteo.com/v1/forecast?latitude=30.42&longitude=-87.22&current=temperature_2m&hourly=temperature_2m&forecast_days=1&models=hrrr_conus",
+    "https://api.open-meteo.com/v1/forecast?latitude=30.42&longitude=-87.22&current=temperature_2m&hourly=temperature_2m&forecast_days=1&models=gfs_hrrr",
+    "https://api.open-meteo.com/v1/forecast?latitude=30.42&longitude=-87.22&current=temperature_2m&hourly=temperature_2m&forecast_days=1&models=ncep_hrrr_conus",
+    "https://api.open-meteo.com/v1/forecast?latitude=30.42&longitude=-87.22&current=temperature_2m&hourly=temperature_2m&forecast_days=1&models=ncep_hrrr_conus_15min",
+    "https://api.open-meteo.com/v1/forecast?latitude=30.42&longitude=-87.22&current=temperature_2m&hourly=temperature_2m&forecast_days=1&models=gfs_seamless"
+  ]
 }

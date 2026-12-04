@@ -28,6 +28,8 @@ function _velLegend(){
 function _velPanes(hide){
   const m=S.map;if(!m)return;
   for(const n of ['zone-pane','radar-grid-pane']){const p=m.getPane(n);if(p)p.style.display=hide?'none':''}
+  // fade the storm-cell glows / icons that sit right on top of the couplet
+  try{m.getContainer().classList.toggle('vel-on',!!hide)}catch(e){}
   const lg=document.querySelector('#page-radar .map-legend');if(lg)lg.style.display=hide?'none':'';
 }
 function _velDim(on){
@@ -72,7 +74,7 @@ async function refreshVelocity(){
       const age=Math.max(0,Math.round((Date.now()-Date.parse(ts))/60000));
       lg.style.display='block';
       lg.innerHTML='<b>K'+site+' storm-relative velocity</b> · '+t+' ('+age+' min ago)'
-        +'<div class="vel-key"><span class="vel-g"></span>toward radar<span class="vel-r"></span>away</div>'
+        +'<div class="vel-key"><span class="vel-g"></span>toward radar<span class="vel-r"></span>away<span class="vel-p"></span>no reading</div>'
         +'<div class="vel-note">Bright red beside bright green = rotation. Only near the radar site; NWS warnings rule.</div>';
     }
     if(!_VEL.timer)_VEL.timer=setInterval(()=>{if(S.activePage==='radar'||!S.activePage)refreshVelocity()},_VEL_REFRESH_MS);

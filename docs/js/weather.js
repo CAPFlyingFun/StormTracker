@@ -4031,7 +4031,7 @@ function _lineArrivalTxt(){
   }
   if(la.arrival){
     const a=la.arrival,cls=(typeof DBZ_SCALE!=='undefined')?DBZ_SCALE.filter(e=>a.peakDbz>=e.min).pop():null;
-    t+=` At this pace the line reaches you around ${_clock(a.etaMin)} from the ${a.fromDir}`+(cls?`, leading with ${cls.label.toLowerCase()}`:'')+` — an estimate: storms can grow, fade or pop up ahead of it.`;
+    t+=` At this pace the line's leading edge reaches you around ${_clock(a.etaMin)} from the ${a.fromDir}`+(cls?`, leading with ${cls.label.toLowerCase()}`:'')+` — an estimate: storms can grow, fade or pop up ahead of it.`;
   }else{
     const fe=(typeof lineFrontEta==='function')?lineFrontEta():null;
     if(fe&&fe.isLine&&fe.etaMin!=null){

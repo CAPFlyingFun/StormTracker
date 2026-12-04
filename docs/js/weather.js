@@ -1791,35 +1791,36 @@ function drawMiniSonar(){
         // owner: every corner gets the surface-wind look — heading + speed, then
         // 'From X' (the arrow already says where it is going)
         const sub=k.missing?'waiting for data':k.still?'under 2 mph':'From '+degToDir(k.from!=null?k.from:(k.dir+180)%360);
-        // row 1: arrow + LABEL, row 2: value, (row 3: "from X" for surface)
-        const lines=[val].concat(sub?[sub]:[]).concat(k.third?[k.third]:[]);
-        const rowH=fs*1.3,blockH=aw*2+lines.length*rowH;
+        // v7.60 (owner's markup): each corner is ONE column hugging its edge —
+        // left corners left-aligned, right corners right-aligned. Top corners:
+        // text from the top edge down, arrow BELOW it. Bottom corners: arrow on
+        // top, text down to the bottom edge. Nothing reaches in toward the dial
+        // (the SURFACE label used to sit beside its arrow and cross the bezel).
+        const rows=[{t:k.lbl.toUpperCase()+(k.tag?' '+k.tag:''),lbl:true},{t:val}].concat(sub?[{t:sub,dim:true}]:[]).concat(k.third?[{t:k.third,dim:true}]:[]);
+        const rowH=fs*1.25,arrH=aw*2.1,blockH=arrH+rows.length*rowH;
         const top=bottom?size-pad-blockH:pad;
-        const ax=right?size-pad-aw:pad+aw,ay=top+aw;
+        const textTop=bottom?top+arrH:top;                     // first text row
+        const ax=right?size-pad-aw:pad+aw,ay=bottom?top+arrH/2:top+rows.length*rowH+arrH/2;
+        const tx0=right?size-pad:pad,fade=k.missing?0.45:1;
+        ctx.shadowColor='rgba(0,0,0,0.95)';ctx.shadowBlur=5;ctx.strokeStyle=k.col;ctx.fillStyle=k.col;ctx.lineCap='round';
         if(k.dir==null){   // stationary / no data: a ring instead of an arrow
-          ctx.shadowColor='rgba(0,0,0,0.95)';ctx.shadowBlur=5;ctx.strokeStyle=k.col;ctx.globalAlpha=k.missing?0.45:1;ctx.lineWidth=2.2;
-          ctx.beginPath();ctx.arc(ax,ay,aw*0.5,0,Math.PI*2);ctx.stroke();if(k.still){ctx.fillStyle=k.col;ctx.beginPath();ctx.arc(ax,ay,aw*0.18,0,Math.PI*2);ctx.fill()}
-          ctx.textBaseline='middle';ctx.textAlign=right?'right':'left';ctx.fillStyle=k.col;
-          ctx.font=`800 ${fs*0.82}px Inter,sans-serif`;ctx.fillText(k.lbl.toUpperCase()+(k.tag?' '+k.tag:''),right?ax-aw-5:ax+aw+5,ay);
-          ctx.font=`600 ${fs}px Inter,sans-serif`;const vx0=right?size-pad:pad;
-          lines.forEach((t,i)=>{ctx.globalAlpha=(k.missing?0.45:1)*(i?0.75:1);ctx.fillText(t,vx0,top+aw*2+rowH*(i+0.5))});
-          ctx.globalAlpha=1;continue;
+          ctx.globalAlpha=fade;ctx.lineWidth=2.2;
+          ctx.beginPath();ctx.arc(ax,ay,aw*0.5,0,Math.PI*2);ctx.stroke();
+          if(k.still){ctx.beginPath();ctx.arc(ax,ay,aw*0.18,0,Math.PI*2);ctx.fill()}
+          ctx.globalAlpha=1;
+        }else{
+          const ang=(k.dir-90)*Math.PI/180,L=aw*0.9;
+          const tx=ax+Math.cos(ang)*L,ty=ay+Math.sin(ang)*L,bx=ax-Math.cos(ang)*L,by=ay-Math.sin(ang)*L;
+          ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(tx,ty);
+          ctx.moveTo(tx,ty);ctx.lineTo(tx+Math.cos(ang+Math.PI-0.55)*L*0.7,ty+Math.sin(ang+Math.PI-0.55)*L*0.7);
+          ctx.moveTo(tx,ty);ctx.lineTo(tx+Math.cos(ang+Math.PI+0.55)*L*0.7,ty+Math.sin(ang+Math.PI+0.55)*L*0.7);
+          ctx.stroke();
         }
-        const ang=(k.dir-90)*Math.PI/180,L=aw*0.9;
-        const tx=ax+Math.cos(ang)*L,ty=ay+Math.sin(ang)*L,bx=ax-Math.cos(ang)*L,by=ay-Math.sin(ang)*L;
-        ctx.shadowColor='rgba(0,0,0,0.95)';ctx.shadowBlur=5;
-        ctx.strokeStyle=k.col;ctx.lineWidth=2.4;ctx.lineCap='round';
-        ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(tx,ty);
-        ctx.moveTo(tx,ty);ctx.lineTo(tx+Math.cos(ang+Math.PI-0.55)*L*0.7,ty+Math.sin(ang+Math.PI-0.55)*L*0.7);
-        ctx.moveTo(tx,ty);ctx.lineTo(tx+Math.cos(ang+Math.PI+0.55)*L*0.7,ty+Math.sin(ang+Math.PI+0.55)*L*0.7);
-        ctx.stroke();
-        ctx.textBaseline='middle';ctx.textAlign=right?'right':'left';ctx.fillStyle=k.col;
-        ctx.font=`800 ${fs*0.82}px Inter,sans-serif`;
-        const lx=right?ax-aw-5:ax+aw+5;
-        ctx.fillText(k.lbl.toUpperCase()+(k.tag?' '+k.tag:''),lx,ay);
-        ctx.font=`600 ${fs}px Inter,sans-serif`;
-        const vx=right?size-pad:pad;
-        lines.forEach((t,i)=>{ctx.globalAlpha=i?0.75:1;ctx.fillText(t,vx,top+aw*2+rowH*(i+0.5))});
+        ctx.textBaseline='middle';ctx.textAlign=right?'right':'left';
+        rows.forEach((r,i)=>{
+          ctx.font=r.lbl?`800 ${fs*0.82}px Inter,sans-serif`:`600 ${fs}px Inter,sans-serif`;
+          ctx.globalAlpha=fade*(r.dim?0.75:1);ctx.fillText(r.t,tx0,textTop+rowH*(i+0.5));
+        });
         ctx.globalAlpha=1;
       }
       ctx.restore();

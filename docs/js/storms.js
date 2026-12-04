@@ -4196,6 +4196,62 @@ function lineMotionBest(){
   return null;
 }
 if(typeof window!=='undefined')window.lineMotionBest=lineMotionBest;
+// v7.55: WHEN (or whether) the line reaches you — owner's right-angle idea.
+// Every rain point is carried along the LINE vector V. Relative to the user,
+// its offset splits into ALONG-track (how far it must travel to draw level with
+// you) and CROSS-track (how far to the side it passes then):
+//   along = (user - p) · V̂      cross = |(user - p) × V̂|
+// A point with along > 0 and cross <= 3 mi will pass over you after along/|V|.
+// The earliest such point is the line's arrival; if none qualifies, the point
+// with the smallest cross-track says how far the line passes, and on which side.
+// It is an ESTIMATE: it assumes the rain area keeps its shape and speed. Storms
+// that grow, fade or pop up ahead of the line are not predicted.
+// Hit radius / horizon / rain floor are app tuning.
+const _LA_HIT_MI=3,_LA_MAX_H=6,_LA_MIN_DBZ=20;
+function lineArrivalEstimate(){
+  const lm=lineMotionBest();
+  const pts=S._rawScanPts;
+  if(!lm||!(lm.speed>=3)||!pts||!pts.length||S.lat==null)return null;
+  const lat0=S.lat,lon0=S.lon,kx=69.17*Math.cos(lat0*Math.PI/180),ky=69.0;
+  const th=lm.direction*Math.PI/180,vx=Math.sin(th),vy=Math.cos(th);
+  let best=null,pass=null,near=null;
+  for(const p of pts){
+    if(p.dbz<_LA_MIN_DBZ)continue;
+    const rx=-(p.lng-lon0)*kx,ry=-(p.lat-lat0)*ky;          // user minus point, miles
+    const d=Math.hypot(rx,ry);
+    if(!near||d<near.d)near={d,rx,ry,dbz:p.dbz};
+    const along=rx*vx+ry*vy,cross=Math.abs(rx*vy-ry*vx);
+    if(along<=0)continue;                                   // already level with / past you
+    const tH=along/lm.speed;
+    if(tH>_LA_MAX_H)continue;
+    if(cross<=_LA_HIT_MI){
+      if(!best||tH<best.tH)best={tH,dbz:p.dbz,fromDeg:(Math.atan2(-rx,-ry)*180/Math.PI+360)%360,mi:d};
+    }else if(!pass||cross<pass.cross){
+      // closest-approach point, as seen from the user
+      const cxp=-(rx-vx*along),cyp=-(ry-vy*along);
+      pass={cross,dirDeg:(Math.atan2(cxp,cyp)*180/Math.PI+360)%360,tH};
+    }
+  }
+  const ageMin=(S._radarAgeMs||0)/60000;
+  const out={speed:lm.speed,direction:lm.direction,source:lm.source};
+  if(near){
+    // closing speed of the NEAREST rain: V · (unit vector from it to you)
+    out.nearestMi=near.d;
+    out.closingMph=Math.round(lm.speed*((near.rx*vx+near.ry*vy)/(near.d||1)));
+  }
+  if(best){
+    // strongest rain in the first 15 min of the arrival, so "storms with it" is honest
+    let peak=best.dbz;
+    for(const p of pts){if(p.dbz<=peak)continue;
+      const rx=-(p.lng-lon0)*kx,ry=-(p.lat-lat0)*ky,along=rx*vx+ry*vy,cross=Math.abs(rx*vy-ry*vx);
+      if(along>0&&cross<=_LA_HIT_MI&&along/lm.speed<=best.tH+0.25)peak=p.dbz}
+    out.arrival={etaMin:Math.max(0,Math.round(best.tH*60-ageMin)),fromDir:degToDir(best.fromDeg),mi:best.mi,peakDbz:peak};
+  }else if(pass){
+    out.pass={mi:Math.round(pass.cross),dir:degToDir(pass.dirDeg),inMin:Math.max(0,Math.round(pass.tH*60-ageMin))};
+  }
+  return out;
+}
+if(typeof window!=='undefined')window.lineArrivalEstimate=lineArrivalEstimate;
 function computeShearProfile(){
   const a = S._aloftData;
   if(!a || a.length < 2) return null;

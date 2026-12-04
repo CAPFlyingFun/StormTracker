@@ -3797,12 +3797,18 @@ function _scopeStatusStrip(){
     const bits=[];
     if(nearTxt)bits.push('NEAREST '+nearTxt+_relTxt);
     else if(_scope)bits.push('NOTHING ON RADAR WITHIN '+_scope);
+    // v7.55: where the LINE itself is headed relative to you (estimate)
+    const _la=(typeof lineArrivalEstimate==='function')?lineArrivalEstimate():null;
+    // cells steering past you while the LINE advances onto you: the headline
+    // must not say "no rain inbound" beside a line arrival time
+    if(_la&&_la.arrival){bits.push('LINE ≈ '+_clock(_la.arrival.etaMin)+' (EST.)');main='LINE APPROACHING'}
+    else if(_la&&_la.pass)bits.push('LINE PASSES ~'+(S.radarMetric?Math.round(_la.pass.mi*1.609)+' KM':_la.pass.mi+' MI')+' '+_la.pass.dir);
     if(d.fcFirstMin!=null){
       const fm=Math.max(1,Math.round(d.fcFirstMin));
       bits.push('FORECAST '+_clock(d.fcFirstMin)
         +' ('+(fm<60?fm+' MIN':_fmtRingOffset(fm).replace('+','').toUpperCase())+')');
     }
-    icon=(d.fcFirstMin!=null)?'🌤':'☀️';
+    icon=(main==='LINE APPROACHING')?'🌦':(d.fcFirstMin!=null)?'🌤':'☀️';
     rest=bits.length?'· '+bits.join(' · '):'';
     warm=false;
   }
@@ -3895,6 +3901,26 @@ function _scopeLegend(){
         :''))
     +`</div>`;
 }
+// v7.55: one plain sentence on where the line goes relative to you
+function _lineArrivalTxt(){
+  const la=(typeof lineArrivalEstimate==='function')?lineArrivalEstimate():null;
+  if(!la)return '';
+  const mi=v=>S.radarMetric?Math.round(v*1.609)+' km':Math.round(v)+' mi';
+  const _clock=off=>(typeof fmtClock==='function')?fmtClock(new Date(Date.now()+off*60000)):'+'+off+' min';
+  let t='';
+  if(la.closingMph!=null&&la.nearestMi!=null){
+    t+=la.closingMph>=1?` The nearest rain (${mi(la.nearestMi)}) is closing on you at ~${la.closingMph} mph.`
+      :la.closingMph<=-1?` The nearest rain (${mi(la.nearestMi)}) is drifting away at ~${-la.closingMph} mph.`
+      :` The nearest rain (${mi(la.nearestMi)}) is sliding past rather than toward you.`;
+  }
+  if(la.arrival){
+    const a=la.arrival,cls=(typeof DBZ_SCALE!=='undefined')?DBZ_SCALE.filter(e=>a.peakDbz>=e.min).pop():null;
+    t+=` At this pace the line reaches you around ${_clock(a.etaMin)} from the ${a.fromDir}`+(cls?`, leading with ${cls.label.toLowerCase()}`:'')+` — an estimate: storms can grow, fade or pop up ahead of it.`;
+  }else if(la.pass){
+    t+=` At this pace the line passes ~${mi(la.pass.mi)} to your ${la.pass.dir} — an estimate, not a forecast.`;
+  }
+  return t;
+}
 function _scopeWatchLine(){
   if(typeof watchDirHint!=='function')return '';
   const wd=watchDirHint((typeof getSteeringMv==='function')?getSteeringMv():null);
@@ -3903,8 +3929,8 @@ function _scopeWatchLine(){
   const cv=(_sonarCfg.showLineMotion!==false&&typeof lineMotionBest==='function')?lineMotionBest():null;
   if(cv&&cv.speed>=2){
     line=cv.source==='radar'
-      ?` <span style="color:#a78bfa">The rain area as a whole is moving ${degToDir(cv.direction)} at ~${cv.speed} mph (measured from the last two radar scans).</span>`
-      :` <span style="color:#a78bfa">Storm lines can move differently from the cells inside them: estimated ${degToDir(cv.direction)} at ~${cv.speed} mph until two radar scans can measure it.</span>`;
+      ?` <span style="color:#a78bfa">The rain area as a whole is moving ${degToDir(cv.direction)} at ~${cv.speed} mph (measured from radar).${_lineArrivalTxt()}</span>`
+      :` <span style="color:#a78bfa">Storm lines can move differently from the cells inside them: estimated ${degToDir(cv.direction)} at ~${cv.speed} mph until radar can measure it.${_lineArrivalTxt()}</span>`;
     if(cv.training)line+=` <span style="color:#fbbf24">\u26A0\uFE0F Training risk — new cells may keep forming over the same ground.</span>`;
   }
   return `<div style="font-size:0.62em;color:var(--text-secondary);text-align:center;margin-top:7px;line-height:1.45">\uD83D\uDC40 ${wd.text}${line}</div>`;

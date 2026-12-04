@@ -101,6 +101,8 @@ function serveDocs(){
         steering:(typeof steeringNow==='function')?steeringNow():null,
         corfidi:(typeof corfidiVectors==='function')?corfidiVectors():null,
         line:(typeof lineMotionBest==='function')?lineMotionBest():null,
+        arrival:(typeof lineArrivalEstimate==='function')?lineArrivalEstimate():null,
+        strip:((document.getElementById('mini-sonar-rc-info')||{}).innerText||'').replace(/\n+/g,' | ').slice(0,900),
         aloft:S._aloftData,w300:S._w300||null,
         pts:(S._rawScanPts||[]).map(p=>[+p.lat.toFixed(4),+p.lng.toFixed(4),p.dbz])}));
         fs.writeFileSync(path.join(OUT,`${tag}-scan-${lbl}.json`),JSON.stringify(d));step(`scan dump ${lbl}: ${d.pts.length} pts`)};

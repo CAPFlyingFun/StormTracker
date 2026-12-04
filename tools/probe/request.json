@@ -12,7 +12,7 @@
   "sizes": [
     "phone"
   ],
-  "logMatch": "LineMotion|Corfidi",
+  "logMatch": "LineMotion",
   "dumpScan": true,
-  "note": "run 9: LINE measured from radar animation frames at launch (no wait)"
+  "note": "run 10: v7.56 line arrival / pass estimate, real weather, Central time"
 }

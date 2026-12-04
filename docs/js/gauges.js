@@ -13,7 +13,7 @@ const _SONAR_DBZ_BINS=DBZ_SCALE.filter(e=>e.min>=20);
 const _SONAR_DBZ_CLASSES=_SONAR_DBZ_BINS.map(e=>e.cls);
 const _SONAR_DBZ_LABELS=Object.fromEntries(_SONAR_DBZ_BINS.map((e,i,a)=>{const nx=a[i+1];const rng=nx?`${e.min}-${nx.min-1}`:`${e.min}+`;return[e.cls,`${e.label} (${rng})`]}));
 const _SONAR_DBZ_COLORS=Object.fromEntries(_SONAR_DBZ_BINS.map(e=>[e.cls,e.color]));
-const _SONAR_DEFAULTS={dbzScale:{},sweepSpeed:40,fadeDur:2,alwaysOn:false,dotOpacity:100,glowInt:1,gridBright:100,dbzFloor:0,showStormArrows:true,showAloft:true,showLightning:true,showRelMotion:true,showTimeRing:true,showWatchWedge:true,showBorders:true,showCounties:true,showLineMotion:true,arrowPlace:'key'};
+const _SONAR_DEFAULTS={dbzScale:{},sweepSpeed:40,fadeDur:2,alwaysOn:false,dotOpacity:100,glowInt:1,gridBright:100,dbzFloor:0,showStormArrows:true,showAloft:true,showLightning:true,showRelMotion:true,showTimeRing:true,showWatchWedge:true,showBorders:true,showCounties:true,showLineMotion:true,arrowPlace:'key',showSurfaceWind:true};
 let _sonarCfg=(function(){try{const s=JSON.parse(localStorage.getItem('st_sonarCfg'));if(s&&typeof s==='object')return Object.assign({},_SONAR_DEFAULTS,s)}catch(e){}return Object.assign({},_SONAR_DEFAULTS)})();
 function _saveSonarCfg(){localStorage.setItem('st_sonarCfg',JSON.stringify(_sonarCfg))}
 function _getDbzScale(cls){return _sonarCfg.dbzScale[cls]!=null?_sonarCfg.dbzScale[cls]:1}
@@ -53,10 +53,10 @@ function _toggleSonarSettings(){
   // v7.55: where the motion arrows go — a key at the foot of the dial (default),
   // across the dial (classic), or hidden entirely (just the radar)
   html+='<div class="flex-between-mb3"><span style="'+lb+'">Motion Arrows</span><div class="flex-gap-3">';
-  for(const[v,n]of [['key','Key'],['dial','Dial'],['off','Off']]){const on=(sw.arrowPlace||'key')===v;
+  for(const[v,n]of [['key','Corners'],['dial','Dial'],['off','Off']]){const on=(sw.arrowPlace||'key')===v;
     html+=`<button onclick="_setSonarOpt('arrowPlace','${v}')" id="ss-arr-${v}" style="font-size:0.45em;padding:2px 6px;border-radius:3px;cursor:pointer;border:1px solid ${on?'#00eeff':'rgba(0,220,255,0.3)'};background:${on?'rgba(0,220,255,0.2)':'none'};color:${on?'#00eeff':'rgba(255,255,255,0.5)'}">${n}</button>`}
   html+='</div></div>';
-  const togs=[['showStormArrows','Cell Arrows'],['showAloft','Upper Wind (~18k ft)'],['showLineMotion','Line Motion (Corfidi)'],['showRelMotion','Relative Motion (AI)'],['showLightning','⚡ Lightning (≥48 dBZ)'],['showTimeRing','🕐 Rain Clock Ring'],['showWatchWedge','👀 Watch Sector'],['showBorders','🗺️ State / Country Lines'],['showCounties','County Lines (≤80 mi zoom)']];
+  const togs=[['showStormArrows','Cell Arrows'],['showAloft','Upper Wind (~18k ft)'],['showLineMotion','Line Motion (Corfidi)'],['showSurfaceWind','Surface Wind (corner)'],['showRelMotion','Relative Motion (AI)'],['showLightning','⚡ Lightning (≥48 dBZ)'],['showTimeRing','🕐 Rain Clock Ring'],['showWatchWedge','👀 Watch Sector'],['showBorders','🗺️ State / Country Lines'],['showCounties','County Lines (≤80 mi zoom)']];
   for(const[key,lbl]of togs){
     const on=sw[key];
     html+=`<div class="flex-between-mb3"><span style="${lb}">${lbl}</span><button onclick="_setSonarOpt('${key}',!_sonarCfg.${key})" id="ss-${key}" style="font-size:0.45em;padding:2px 8px;border-radius:3px;cursor:pointer;border:1px solid ${on?'#00ff88':'rgba(0,220,255,0.3)'};background:${on?'rgba(0,255,136,0.2)':'none'};color:${on?'#00ff88':'rgba(255,255,255,0.5)'}">${on?'ON':'OFF'}</button></div>`;

@@ -1429,7 +1429,7 @@ function drawMiniSonar(){
   // straight over the eyes — the cone peeking out from behind the storms is the
   // charm, the eyes being buried is not — so the label is deferred to the very
   // end of the frame (see _watchLbl below) and drawn on top of everything.
-  let _watchLbl=null,_keyRect=null;   // v7.55: key box, so the 👀 label can dodge it
+  let _watchLbl=null,_keyRect=null;   // v7.55: (unused while the key lives in the corners)
   if(_sonarCfg.showWatchWedge!==false&&typeof watchDirHint==='function'){
     // v7.33: draw from the SAME steering the Watch tile prints. This is the
     // bug the owner hit under the Kaua'i hurricane: tile populated, wedge absent.
@@ -1755,31 +1755,46 @@ function drawMiniSonar(){
       }
       _mKey.push({lbl:'line',dir:_cv.downwind.direction,mph:_cv.downwind.speed,col:lc,extra:_cv.training?' · training':''});
     }
-    // ── motion key: one row per motion, mini arrow pointing where it is GOING ──
-    if(_mKey.length&&_sonarCfg.arrowPlace!=='off'){
-      const fs=Math.max(8,size*0.024),rowH=fs*1.45,aw=fs*0.8;
-      ctx.save();ctx.font=`600 ${fs}px Inter,sans-serif`;ctx.textBaseline='middle';
-      const rows=_mKey.map(k=>({k,txt:`${k.lbl} → ${degToDir(k.dir)} ${S.radarMetric?Math.round(k.mph*1.60934)+'km/h':Math.round(k.mph)+'mph'}${k.extra}`}));
-      const wMax=Math.max(...rows.map(r=>ctx.measureText(r.txt).width))+aw*2+6;
-      // bottom of the radar disc, rows stacked upward; top-left when no time ring
-      const x0=_tr?cx-wMax/2:8;
-      let y=_tr?cy+maxR*0.9-rowH*(rows.length-1)-fs*0.5:8+fs*0.6;
-      ctx.fillStyle='rgba(7,11,18,0.62)';
-      const pad=4;ctx.beginPath();
-      if(ctx.roundRect)ctx.roundRect(x0-pad,y-rowH/2-pad/2,wMax+pad*2,rowH*rows.length+pad,6);else ctx.rect(x0-pad,y-rowH/2-pad/2,wMax+pad*2,rowH*rows.length+pad);
-      ctx.fill();
-      _keyRect={x:x0-pad,y:y-rowH/2-pad/2,w:wMax+pad*2,h:rowH*rows.length+pad};
-      for(const r of rows){
-        const ax=x0+aw,ay=y,ang=(r.k.dir-90)*Math.PI/180,L=aw*0.95;
+    // ── v7.55: motion key in the four CORNERS of the canvas (owner's sketch) ──
+    // Corners are dead space outside the round scope, so the radar stays clear.
+    // TL cells · TR line · BL upper · BR surface. Every mini arrow points the way
+    // that motion is GOING; surface also says where the wind comes FROM, since
+    // that is how surface wind is normally spoken.
+    if(_sonarCfg.arrowPlace!=='off'&&_sonarCfg.showSurfaceWind!==false&&S._aloftData){
+      const sf=S._aloftData.find(x=>x.isSfc);
+      if(sf&&sf.rawMs!=null&&sf.dir!=null)_mKey.push({lbl:'surface',dir:(sf.dir+180)%360,mph:sf.rawMs*2.23694,col:'#5eead4',extra:'',from:sf.dir});
+    }
+    if(_mKey.length&&_sonarCfg.arrowPlace!=='off'&&!_arrDial){
+      const slot={cells:0,storm:0,hybrid:0,line:1,upper:2,surface:3};
+      const fs=Math.max(8,size*0.026),aw=fs*0.95,pad=Math.max(5,size*0.016);
+      ctx.save();
+      for(const k of _mKey){
+        const c=slot[k.lbl];if(c==null)continue;
+        const right=c===1||c===3,bottom=c>=2;
+        const spd=S.radarMetric?Math.round(k.mph*1.60934)+' km/h':Math.round(k.mph)+' mph';
+        const val=degToDir(k.dir)+' '+spd+(k.extra||'');
+        const sub=k.from!=null?'from '+degToDir(k.from):null;
+        // row 1: arrow + LABEL, row 2: value, (row 3: "from X" for surface)
+        const lines=[val].concat(sub?[sub]:[]);
+        const rowH=fs*1.3,blockH=aw*2+lines.length*rowH;
+        const top=bottom?size-pad-blockH:pad;
+        const ax=right?size-pad-aw:pad+aw,ay=top+aw;
+        const ang=(k.dir-90)*Math.PI/180,L=aw*0.9;
         const tx=ax+Math.cos(ang)*L,ty=ay+Math.sin(ang)*L,bx=ax-Math.cos(ang)*L,by=ay-Math.sin(ang)*L;
-        ctx.strokeStyle=r.k.col;ctx.lineWidth=2;ctx.lineCap='round';
+        ctx.shadowColor='rgba(0,0,0,0.95)';ctx.shadowBlur=5;
+        ctx.strokeStyle=k.col;ctx.lineWidth=2.4;ctx.lineCap='round';
         ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(tx,ty);
-        ctx.moveTo(tx,ty);ctx.lineTo(tx+Math.cos(ang+Math.PI-0.55)*L*0.75,ty+Math.sin(ang+Math.PI-0.55)*L*0.75);
-        ctx.moveTo(tx,ty);ctx.lineTo(tx+Math.cos(ang+Math.PI+0.55)*L*0.75,ty+Math.sin(ang+Math.PI+0.55)*L*0.75);
+        ctx.moveTo(tx,ty);ctx.lineTo(tx+Math.cos(ang+Math.PI-0.55)*L*0.7,ty+Math.sin(ang+Math.PI-0.55)*L*0.7);
+        ctx.moveTo(tx,ty);ctx.lineTo(tx+Math.cos(ang+Math.PI+0.55)*L*0.7,ty+Math.sin(ang+Math.PI+0.55)*L*0.7);
         ctx.stroke();
-        ctx.fillStyle=r.k.col;ctx.textAlign='left';ctx.shadowColor='rgba(0,0,0,0.95)';ctx.shadowBlur=4;
-        ctx.fillText(r.txt,x0+aw*2+6,y);ctx.shadowBlur=0;
-        y+=rowH;
+        ctx.textBaseline='middle';ctx.textAlign=right?'right':'left';ctx.fillStyle=k.col;
+        ctx.font=`800 ${fs*0.82}px Inter,sans-serif`;
+        const lx=right?ax-aw-5:ax+aw+5;
+        ctx.fillText(k.lbl.toUpperCase(),lx,ay);
+        ctx.font=`600 ${fs}px Inter,sans-serif`;
+        const vx=right?size-pad:pad;
+        lines.forEach((t,i)=>{ctx.globalAlpha=i?0.75:1;ctx.fillText(t,vx,top+aw*2+rowH*(i+0.5))});
+        ctx.globalAlpha=1;
       }
       ctx.restore();
     }

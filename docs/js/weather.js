@@ -103,7 +103,9 @@ async function _fetchOMModels(host,omPath,isUS){
   const base='https://'+host+'/v1/forecast'+omPath;
   const [_gfsRes,_hrrrRes]=await Promise.allSettled([
     _getJSON(base+'&models=gfs_seamless'),
-    isUS?_getJSON(base+'&models=hrrr_conus'):Promise.resolve(null)
+    // v7.54: Open-Meteo retired the 'hrrr_conus' id (400 Invalid value), which
+    // silently left US users on GFS alone. 'ncep_hrrr_conus' is the current id.
+    isUS?_getJSON(base+'&models=ncep_hrrr_conus'):Promise.resolve(null)
   ]);
   const g=_gfsRes.status==='fulfilled'?_gfsRes.value:null;
   const h=_hrrrRes.status==='fulfilled'?_hrrrRes.value:null;

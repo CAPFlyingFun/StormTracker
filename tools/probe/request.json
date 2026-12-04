@@ -1,10 +1,11 @@
 {
-  "target": "live",
-  "places": [],
+  "target": "branch",
+  "places": [
+    "Pensacola, FL"
+  ],
   "zooms": [
     200,
-    80,
-    30
+    80
   ],
   "tabs": [
     "weather",
@@ -15,12 +16,11 @@
   "sizes": [
     "phone"
   ],
-  "note": "run 3: find the current Open-Meteo HRRR model id",
+  "note": "run 4: v7.54 HRRR id fix on the branch build; GDACS param check",
   "fetch": [
-    "https://api.open-meteo.com/v1/forecast?latitude=30.42&longitude=-87.22&current=temperature_2m&hourly=temperature_2m&forecast_days=1&models=hrrr_conus",
-    "https://api.open-meteo.com/v1/forecast?latitude=30.42&longitude=-87.22&current=temperature_2m&hourly=temperature_2m&forecast_days=1&models=gfs_hrrr",
-    "https://api.open-meteo.com/v1/forecast?latitude=30.42&longitude=-87.22&current=temperature_2m&hourly=temperature_2m&forecast_days=1&models=ncep_hrrr_conus",
-    "https://api.open-meteo.com/v1/forecast?latitude=30.42&longitude=-87.22&current=temperature_2m&hourly=temperature_2m&forecast_days=1&models=ncep_hrrr_conus_15min",
-    "https://api.open-meteo.com/v1/forecast?latitude=30.42&longitude=-87.22&current=temperature_2m&hourly=temperature_2m&forecast_days=1&models=gfs_seamless"
-  ]
+    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventlist=TC",
+    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtypes=TC&alertlevel=",
+    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=TC"
+  ],
+  "logMatch": "OM models"
 }

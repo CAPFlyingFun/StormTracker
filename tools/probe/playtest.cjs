@@ -61,7 +61,7 @@ function serveDocs(){
       await ctx.addInitScript(r=>{try{localStorage.setItem('st_skipTutorial','1');localStorage.setItem('st_tutorialSeen','1');localStorage.setItem('st_autoGps','0');
         if(r>80)localStorage.setItem('st_scanRadius',String(Math.min(200,Math.ceil(r/20)*20)))}catch(e){}},maxZ);
       const p=await ctx.newPage();
-      p.on('console',m=>{if(m.type()==='error')run.consoleErrors.push(m.text().slice(0,300))});
+      p.on('console',m=>{const t=m.text();if(m.type()==='error')run.consoleErrors.push(t.slice(0,300));else if((req.logMatch&&new RegExp(req.logMatch).test(t)))run.steps.push('log: '+t.slice(0,240))});
       p.on('pageerror',e=>run.consoleErrors.push('PAGEERROR '+e.message.slice(0,300)));
       p.on('response',async r=>{if(r.status()<400)return;let why='';
         try{if(r.status()<500&&/json|text/.test(r.headers()['content-type']||''))why=' → '+(await r.text()).replace(/\s+/g,' ').slice(0,240)}catch(e){}

@@ -4,8 +4,7 @@
     "Pensacola, FL"
   ],
   "zooms": [
-    200,
-    80
+    200
   ],
   "tabs": [
     "weather"
@@ -13,7 +12,7 @@
   "sizes": [
     "phone"
   ],
-  "logMatch": "Fronts|isobars",
+  "logMatch": "Fronts",
   "dumpGrid": true,
-  "note": "run 13: fronts stage 2 \u2014 17x17 grid + isobars on the sonar, real weather"
+  "note": "run 14: 19x19 (\u00b1690 mi) grid for front detection + gradient wind corner"
 }

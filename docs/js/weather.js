@@ -1763,7 +1763,12 @@ function drawMiniSonar(){
     // that is how surface wind is normally spoken.
     if(_sonarCfg.arrowPlace!=='off'&&_sonarCfg.showSurfaceWind!==false&&S._aloftData){
       const sf=S._aloftData.find(x=>x.isSfc);
-      if(sf&&sf.rawMs!=null&&sf.dir!=null)_mKey.push({lbl:'surface',dir:(sf.dir+180)%360,mph:sf.rawMs*2.23694,col:'#5eead4',extra:'',from:sf.dir});
+      if(sf&&sf.rawMs!=null&&sf.dir!=null){
+        // v7.59: third line — the wind the isobar spacing implies, with its trend
+        const pw=(typeof pressureWindNow==='function')?pressureWindNow():null;
+        const gtxt=pw?('Gradient '+(S.radarMetric?Math.round(pw.mph*1.60934)+' km/h':pw.mph+' mph')+(pw.trend==='up'?' ↑':pw.trend==='down'?' ↓':'')):null;
+        _mKey.push({lbl:'surface',dir:(sf.dir+180)%360,mph:sf.rawMs*2.23694,col:'#5eead4',extra:'',from:sf.dir,third:gtxt});
+      }
     }
     if(_mKey.length&&_sonarCfg.arrowPlace!=='off'&&!_arrDial){
       const slot={cells:0,storm:0,hybrid:0,line:1,upper:2,surface:3};
@@ -1778,7 +1783,7 @@ function drawMiniSonar(){
         // 'From X' (the arrow already says where it is going)
         const sub='From '+degToDir(k.from!=null?k.from:(k.dir+180)%360);
         // row 1: arrow + LABEL, row 2: value, (row 3: "from X" for surface)
-        const lines=[val].concat(sub?[sub]:[]);
+        const lines=[val].concat(sub?[sub]:[]).concat(k.third?[k.third]:[]);
         const rowH=fs*1.3,blockH=aw*2+lines.length*rowH;
         const top=bottom?size-pad-blockH:pad;
         const ax=right?size-pad-aw:pad+aw,ay=top+aw;

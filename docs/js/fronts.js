@@ -4,12 +4,13 @@
 // sees in pieces, so find them in the PRESSURE field instead — a front lies in
 // a pressure trough with a wind shift — and track how that trough moves.
 //
-// One Open-Meteo request for a 17x17 grid (~55 mi spacing, ~±440 mi) around
-// the user. (The first live pull used 15x15 at ~40 mi / ±280 mi and the cold
+// One Open-Meteo request for a 19x19 grid (~76 mi spacing, ~±690 mi) around
+// the user — wide enough to hold a front still back in Texas/Oklahoma, and
+// still one URL of ~6 KB. (The first live pull used 15x15 at ~40 mi / ±280 mi and the cold
 // front was simply outside it — southerly flow everywhere, no wind shift.): MSL pressure, 2 m temperature and dew point, 10 m
 // wind, for the past 3 h and the next 7 h. Open-Meteo accepts many coordinates
 // in one call and returns one result per point. Cached 30 min per location.
-const _PG_N=17,_PG_STEP_LAT=0.8,_PG_TTL_MS=30*60000,_PG_PAST_H=3,_PG_FC_H=7;
+const _PG_N=19,_PG_STEP_LAT=1.1,_PG_TTL_MS=30*60000,_PG_PAST_H=3,_PG_FC_H=7;
 const _PG_VARS=['pressure_msl','temperature_2m','dew_point_2m','wind_speed_10m','wind_direction_10m'];
 async function fetchPressureGrid(lat,lon){
   const h=(_PG_N-1)/2,stepLon=_PG_STEP_LAT/Math.max(0.3,Math.cos(lat*Math.PI/180));
@@ -114,3 +115,33 @@ function drawSonarIsobars(ctx,cx,cy,maxR,viewR){
   ctx.restore();
 }
 if(typeof window!=='undefined')window.drawSonarIsobars=drawSonarIsobars;
+
+// ── Geostrophic wind: how tight the isobars are, as a wind speed ─────────────
+//   V_g = |∇p| / (ρ f),  f = 2Ω sin φ,  blowing ALONG the isobars, low on the left
+// Surface wind runs ~50-70% of V_g and is turned 20-40° toward low pressure by
+// friction (first live grid, Pensacola 2026-12-04: V_g 25 mph from 164°, model
+// 10 m wind 15 mph from 127° — ratio 0.61, turned 37°). Undefined near the
+// equator (f -> 0), so nothing is reported equatorward of 15°.
+function pgGeostrophic(g,k,i,j){
+  const N=g.N;if(i<1||j<1||i>N-2||j>N-2)return null;
+  const lat=g.lat+((N-1)/2-j)*g.stepLat;if(Math.abs(lat)<15)return null;
+  const P=g.pressure_msl[k],at=(a,b)=>P[b*N+a]*100;
+  const dx=g.stepLon*111320*Math.cos(lat*Math.PI/180),dy=g.stepLat*111320;
+  const dpdx=(at(i+1,j)-at(i-1,j))/(2*dx),dpdy=-(at(i,j+1)-at(i,j-1))/(2*dy);   // row index grows southward
+  if(![dpdx,dpdy].every(isFinite))return null;
+  const f=2*7.2921e-5*Math.sin(lat*Math.PI/180),rho=1.2;
+  const ug=-dpdy/(rho*f),vg=dpdx/(rho*f);
+  return{mph:Math.hypot(ug,vg)*2.23694,fromDeg:(Math.atan2(-ug,-vg)*180/Math.PI+360)%360};
+}
+// At the user, now and the model's next hours: is the gradient tightening?
+function pressureWindNow(){
+  const g=S._pgrid;if(!g||Math.abs(g.lat-S.lat)>0.2||Math.abs(g.lon-S.lon)>0.2)return null;
+  const c=(g.N-1)/2,k=_pgNowIndex(g),now=pgGeostrophic(g,k,c,c);if(!now)return null;
+  let peak=now.mph,peakH=0;
+  for(let kk=k+1;kk<g.times.length;kk++){const v=pgGeostrophic(g,kk,c,c);if(v&&v.mph>peak){peak=v.mph;peakH=Math.round((g.times[kk]-g.times[k])/3.6e6)}}
+  const last=pgGeostrophic(g,g.times.length-1,c,c);
+  // trend over the model hours ahead (app tuning: ±25% and ±5 mph)
+  const d=last?last.mph-now.mph:0,trend=(last&&d>=5&&d>=0.25*now.mph)?'up':(last&&-d>=5&&-d>=0.25*now.mph)?'down':'steady';
+  return{mph:Math.round(now.mph),fromDeg:now.fromDeg,trend,laterMph:last?Math.round(last.mph):null,peakMph:Math.round(peak),peakH};
+}
+if(typeof window!=='undefined'){window.pgGeostrophic=pgGeostrophic;window.pressureWindNow=pressureWindNow}

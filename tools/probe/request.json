@@ -12,8 +12,8 @@
   "sizes": [
     "phone"
   ],
+  "dumpScan": true,
   "dumpMet": true,
-  "dumpGrid": true,
   "logMatch": "Fronts",
-  "note": "run 17: dump the 84-h meteogram + 36-h grid for front-passage development"
+  "note": "run 18: v7.62 front passage from the 72-h meteogram, real weather"
 }

@@ -3822,6 +3822,8 @@ function _scopeStatusStrip(){
     const bits=[];
     if(nearTxt)bits.push('NEAREST '+nearTxt+_relTxt);
     else if(_scope)bits.push('NOTHING ON RADAR WITHIN '+_scope);
+    {const _fp=(typeof frontPassages==='function'&&S._pmet)?frontPassages(S._pmet):null,_fe=_fp&&_fp.events.find(e=>e.type!=='weak');
+     if(_fe&&_fe.t-Date.now()<=24*3.6e6)bits.push((_fe.type==='cold'?'COLD':'WARM')+' FRONT ≈ '+_frontWhen(_fe.t).toUpperCase());}
     // v7.55: where the LINE itself is headed relative to you (estimate)
     const _la=(typeof lineArrivalEstimate==='function')?lineArrivalEstimate():null;
     // cells steering past you while the LINE advances onto you: the headline
@@ -3962,6 +3964,22 @@ function _lineArrivalTxt(){
   }
   return t;
 }
+// v7.62: front passage at the user, from the 72-h meteogram (fronts.js)
+function _frontWhen(t){
+  const d=new Date(t),now=new Date(),clk=(typeof fmtClock==='function')?fmtClock(d):d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  const sameDay=d.toDateString()===now.toDateString(),tmr=new Date(now.getTime()+864e5).toDateString()===d.toDateString();
+  return (sameDay?'':tmr?'tomorrow ':d.toLocaleDateString([],{weekday:'short'})+' ')+clk;
+}
+function _frontTxt(){
+  const fp=(typeof frontPassages==='function'&&S._pmet)?frontPassages(S._pmet):null;
+  if(!fp)return '';
+  const strong=fp.events.find(e=>e.type!=='weak'),weak=fp.events.find(e=>e.type==='weak');
+  const days=Math.max(1,Math.round(fp.horizonH/24));
+  if(strong&&strong.type==='cold')return ` <span style="color:#93c5fd">❄️ Cold front ≈ ${_frontWhen(strong.t)} (model): winds turn ${degToDir(strong.windTo)}${strong.windAfterMph?' '+strong.windAfterMph+' mph':''}, dew points drop ~${Math.abs(strong.dTdF)}°F.</span>`;
+  if(strong&&strong.type==='warm')return ` <span style="color:#fca5a5">Warm front ≈ ${_frontWhen(strong.t)} (model): winds back to ${degToDir(strong.windTo)}, dew points up ~${strong.dTdF}°F.</span>`;
+  if(weak)return ` <span style="color:var(--text-muted)">Only a weak wind shift ≈ ${_frontWhen(weak.t)} — no real change of air mass in the next ${days} days (model).</span>`;
+  return ` <span style="color:var(--text-muted)">No front reaches you in the next ${days} days (model).</span>`;
+}
 function _scopeWatchLine(){
   if(typeof watchDirHint!=='function')return '';
   const wd=watchDirHint((typeof getSteeringMv==='function')?getSteeringMv():null);
@@ -3974,7 +3992,7 @@ function _scopeWatchLine(){
       :` <span style="color:#a78bfa">Storm lines can move differently from the cells inside them: estimated ${degToDir(cv.direction)} at ~${cv.speed} mph until radar can measure it.${_lineArrivalTxt()}</span>`;
     if(cv.training)line+=` <span style="color:#fbbf24">\u26A0\uFE0F Training risk — new cells may keep forming over the same ground.</span>`;
   }
-  return `<div style="font-size:0.62em;color:var(--text-secondary);text-align:center;margin-top:7px;line-height:1.45">\uD83D\uDC40 ${wd.text}${line}</div>`;
+  return `<div style="font-size:0.62em;color:var(--text-secondary);text-align:center;margin-top:7px;line-height:1.45">\uD83D\uDC40 ${wd.text}${line}${_frontTxt()}</div>`;
 }
 function _syncStormScope(){
   const rc=document.getElementById('rain-clock');

@@ -373,3 +373,51 @@ function maybeFetchMeteogram(){
     .catch(e=>console.log('[Fronts] meteogram failed: '+(e&&e.message))).finally(()=>{S._pmRunning=false});
 }
 if(typeof window!=='undefined'){window.maybeFetchMeteogram=maybeFetchMeteogram}
+// Classify frontal passages in the user's meteogram. Signatures (app tuning,
+// after the standard surface-analysis cues):
+//   COLD   θe falls >= 6 K within 6 h AND the wind veers into W..N (from) at
+//          >= 6 mph, with the pressure trough within ±3 h of the drop
+//   WARM   θe rises >= 6 K within 6 h AND the wind backs into SE..SW AND the
+//          dew point rises >= 5°F (morning sun alone raises θe; a warm front
+//          brings moisture — the first live series showed exactly that trap)
+//   WEAK   a veer into W..N with only a 3-6 K θe fall, or winds under 6 mph —
+//          a boundary washing out: a wind shift, not a change of air mass
+// Times are when θe changes fastest. Only the future part of the series counts.
+function _wfrom(d,a,b){d=(d+360)%360;return a<=b?d>=a&&d<=b:d>=a||d<=b}
+function frontPassages(m){
+  if(!m||!m.times)return null;
+  const n=m.times.length,now=Date.now(),te=[];
+  for(let i=0;i<n;i++)te.push(_thetaE(m.temperature_2m[i],m.dew_point_2m[i],m.pressure_msl[i]));
+  let i0=0;while(i0<n-1&&m.times[i0+1]<=now)i0++;
+  const cand=[];
+  for(let i=i0;i<n-3;i++){
+    // largest θe change from i within 6 h
+    let best=0,bj=i;for(let j=i+1;j<=Math.min(n-1,i+6);j++){const d=te[j]-te[i];if(Math.abs(d)>Math.abs(best)){best=d;bj=j}}
+    const pre=m.wind_direction_10m[i];
+    let veer=null,back=null;
+    for(let j=i+1;j<=Math.min(n-1,i+6);j++){const d=m.wind_direction_10m[j];
+      if(veer==null&&_wfrom(pre,90,250)&&_wfrom(d,250,30))veer=j;
+      if(back==null&&_wfrom(pre,330,120)&&_wfrom(d,120,250))back=j;}
+    let kind=null;
+    if(best<=-3&&veer!=null){
+      let pmin=i;for(let j=Math.max(0,i-3);j<=Math.min(n-1,bj+3);j++)if(m.pressure_msl[j]<m.pressure_msl[pmin])pmin=j;
+      const after=Math.max(...m.wind_speed_10m.slice(veer,Math.min(n,veer+4)));
+      kind=(best<=-6&&after>=6)?'cold':'weak';
+      // steepest hour of the change = passage time
+      let st=i,sd=0;for(let j=i;j<bj;j++){const d=te[j+1]-te[j];if(d<sd){sd=d;st=j}}
+      cand.push({type:kind,t:m.times[st]+1800000,dTheta:+best.toFixed(1),dTdF:Math.round((m.dew_point_2m[bj]-m.dew_point_2m[i])*1.8),
+        windFrom:Math.round(pre),windTo:Math.round(m.wind_direction_10m[veer]),windAfterMph:Math.round(after),pTroughAt:m.times[pmin]});
+    }else if(best>=6&&back!=null&&(m.dew_point_2m[bj]-m.dew_point_2m[i])*1.8>=5){
+      let st=i,sd=0;for(let j=i;j<bj;j++){const d=te[j+1]-te[j];if(d>sd){sd=d;st=j}}
+      kind='warm';cand.push({type:'warm',t:m.times[st]+1800000,dTheta:+best.toFixed(1),dTdF:Math.round((m.dew_point_2m[bj]-m.dew_point_2m[i])*1.8),windFrom:Math.round(pre),windTo:Math.round(m.wind_direction_10m[back])});
+    }
+  }
+  // one event per change: strongest first, nothing else within 6 h of it
+  const rank=e=>(e.type==='weak'?0:10)+Math.abs(e.dTheta);
+  cand.sort((a,b)=>rank(b)-rank(a));
+  const out=[];for(const e of cand)if(!out.some(o=>Math.abs(o.t-e.t)<6*3.6e6))out.push(e);
+  out.sort((a,b)=>a.t-b.t);
+  return{events:out,horizonH:Math.round((m.times[n-1]-now)/3.6e6)};
+}
+if(typeof window!=='undefined')window.frontPassages=frontPassages;
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{frontPassages});

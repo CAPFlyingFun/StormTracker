@@ -1006,6 +1006,7 @@ async function fetchWindsAloft(overrideLat,overrideLon){
   // the winds — it only needs the location, not a finished scan, so the
   // measured answer can land about as fast as the Corfidi estimate.
   if(lat===S.lat&&lon===S.lon&&typeof maybeLineMotionFromFrames==='function')try{maybeLineMotionFromFrames()}catch(e){}
+  if(lat===S.lat&&lon===S.lon&&typeof maybeFetchPressureGrid==='function')try{maybeFetchPressureGrid()}catch(e){}
   const cache=S._windCache;
   if(cache&&(Date.now()-cache.ts<30*60000)){
     const d=haversine(lat,lon,cache.lat,cache.lon);

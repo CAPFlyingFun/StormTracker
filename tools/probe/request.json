@@ -12,7 +12,7 @@
   "sizes": [
     "phone"
   ],
-  "logMatch": "LineMotion",
-  "dumpScan": true,
-  "note": "run 11: v7.57 front-style (VMG) ETA, real weather"
+  "logMatch": "Fronts",
+  "dumpGrid": true,
+  "note": "run 12: fronts stage 1 \u2014 fetch + dump real pressure grid"
 }

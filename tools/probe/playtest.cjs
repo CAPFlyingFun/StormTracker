@@ -107,6 +107,9 @@ function serveDocs(){
         aloft:S._aloftData,w300:S._w300||null,
         pts:(S._rawScanPts||[]).map(p=>[+p.lat.toFixed(4),+p.lng.toFixed(4),p.dbz])}));
         fs.writeFileSync(path.join(OUT,`${tag}-scan-${lbl}.json`),JSON.stringify(d));step(`scan dump ${lbl}: ${d.pts.length} pts`)};
+      if(req.dumpGrid){try{await p.waitForFunction(()=>S._pgrid,null,{timeout:30000})}catch(e){}
+        const g=await p.evaluate(()=>{const g=S._pgrid;if(!g)return null;const o={};for(const k in g)o[k]=Array.isArray(g[k])&&g[k][0]&&g[k][0].length?g[k].map(a=>Array.from(a)):g[k];return o});
+        if(g){fs.writeFileSync(path.join(OUT,`${tag}-pgrid.json`),JSON.stringify(g));step('pressure grid dumped: '+g.times.length+' h')}else step('no pressure grid')}
       if(req.dumpScan)await dump('a');
       if(req.dumpScan&&req.repeatAfterMin){
         step(`waiting ${req.repeatAfterMin} min for a second scan`);await sleep(req.repeatAfterMin*60000);

@@ -21,6 +21,7 @@ const STATIC_ASSETS = [
   '/StormTracker/js/tropical-model.js',
   '/StormTracker/js/motion.js',
   '/StormTracker/js/linemotion.js',
+  '/StormTracker/js/fronts.js',
   '/StormTracker/js/storms.js',
   '/StormTracker/js/station.js',
   '/StormTracker/js/alerts.js',

@@ -1,8 +1,6 @@
 {
   "target": "branch",
-  "places": [
-    "Pensacola, FL"
-  ],
+  "places": [],
   "zooms": [
     200,
     80
@@ -16,11 +14,14 @@
   "sizes": [
     "phone"
   ],
-  "note": "run 4: v7.54 HRRR id fix on the branch build; GDACS param check",
+  "note": "run 5: GDACS MAP parameter spelling",
   "fetch": [
-    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventlist=TC",
-    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtypes=TC&alertlevel=",
-    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=TC"
+    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtype=TC",
+    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventType=TC",
+    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?EventType=TC",
+    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventlist=TC&eventtype=TC",
+    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtypes=TC&eventtype=TC",
+    "https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtypes=TC&iscurrent=true"
   ],
   "logMatch": "OM models"
 }

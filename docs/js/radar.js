@@ -42,6 +42,7 @@ function initRadar(){
         <div class="map-ctrl-btn" id="btn-mping" title="mPING reports" onclick="toggleMping()" style="opacity:${S._mpingVisible?1:0.4}">${_ri('mping')}</div>
         <div class="map-ctrl-btn" id="btn-alert-polys" title="NWS alert areas" onclick="toggleAlertPolygons()" style="opacity:0.4">${_ri('alert-polys')}</div>
         <div class="map-ctrl-btn" id="btn-iso-3d" title="3D Storm Terrain" onclick="show3DView()">${_ri('terrain-3d')}</div>
+        <div class="map-ctrl-btn" id="btn-isobars" title="Pressure isobars (animated)" onclick="toggleMapIsobars()" style="opacity:${(()=>{try{return localStorage.getItem('st_mapIsobars')==='1'}catch(e){return false}})()?1:0.4}">${_ri('isobars')}</div>
         <div class="map-ctrl-btn" id="btn-nhc-tracks" title="Hurricane tracks on/off" onclick="toggleNHCTracks(!S._showNHCTracks)" style="opacity:${S._showNHCTracks?1:0.4};font-size:16px;display:flex;align-items:center;justify-content:center">🌀</div>
         <div class="map-ctrl-btn" id="radar-clear-cone" title="Clear track" style="display:none" onclick="clearStormCone()">${_ri('clear')}</div>
         <div class="map-ctrl-btn" id="clutter-toggle" title="Clutter hidden (tap to show)" style="display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.5);border-color:#555" onclick="toggleClutter()">${_ri('clutter')}</div>
@@ -81,6 +82,7 @@ function initRadar(){
     S._rangeCircle=L.circle([S.lat,S.lon],{radius:S.scanRadius*1609.34,color:'#3b82f6',fill:false,weight:1,dashArray:'6 4'}).addTo(map);
     S._userMarker=L.circleMarker([S.lat,S.lon],{radius:5,color:'#3b82f6',fillColor:'#3b82f6',fillOpacity:1}).addTo(map);
     S.map=map;
+    if(typeof refreshMapIsobars==='function')setTimeout(()=>{try{refreshMapIsobars()}catch(e){}},0);
     // v6.25: floating AUTO-DISTANCE readout — live distance + direction from YOUR
     // location to the map center (the crosshair). Pan the map so the crosshair sits
     // over any rainband/cell and read exactly how far out it is (great for the far

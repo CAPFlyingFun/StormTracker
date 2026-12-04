@@ -123,6 +123,12 @@ function serveDocs(){
       }
       for(const t of tabs){
         if(t!=='weather'){await p.evaluate(x=>switchPage(x),t).catch(e=>step('switchPage '+t+' failed'));await sleep(t==='radar'?9000:3000)}
+        if(t==='radar'&&req.mapIsobars){await p.evaluate(()=>{if(typeof toggleMapIsobars==='function')toggleMapIsobars()}).catch(()=>{});await sleep(1500);
+          step('map isobars: '+await p.evaluate(()=>{const e=document.getElementById('pres-anim-time');return (e?e.textContent:'no bar')+' · '+document.querySelectorAll('.iso-lbl').length+' labels · '+[...document.querySelectorAll('.iso-hl')].map(x=>x.textContent).join('')}));
+          await shot('11-radar-isobars-now');
+          await p.evaluate(()=>{const s=document.getElementById('pres-anim-slider');if(s){s.value=String(+s.max);s.dispatchEvent(new Event('input'))}}).catch(()=>{});await sleep(1200);
+          step('map isobars last frame: '+await p.evaluate(()=>(document.getElementById('pres-anim-time')||{}).textContent));
+          await shot('12-radar-isobars-plus24');}
         else{await p.evaluate(()=>switchPage('weather')).catch(()=>{});await sleep(1500)}
         await shot('10-'+t);
         if(t==='weather'){

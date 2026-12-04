@@ -7,11 +7,13 @@
     200
   ],
   "tabs": [
-    "weather"
+    "weather",
+    "radar"
   ],
   "sizes": [
     "phone"
   ],
-  "logMatch": "Fronts|LineMotion",
-  "note": "run 15: v7.59 four corners always + gradient wind, real weather"
+  "mapIsobars": true,
+  "logMatch": "Fronts",
+  "note": "run 16: v7.61 animated isobars on the Radar tab, \u221212h/+24h grid"
 }

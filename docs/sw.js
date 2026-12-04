@@ -1,5 +1,5 @@
 // Version: v6.73 (display) | cache-bust counter: 771 (used in ?v= query strings and SW cache name)
-const CACHE_NAME = 'stormtracker-v858';
+const CACHE_NAME = 'stormtracker-v859';
 const STATIC_ASSETS = [
   '/StormTracker/',
   '/StormTracker/index.html',
@@ -46,6 +46,7 @@ const STATIC_ASSETS = [
   '/StormTracker/img/radar/stop.svg',
   '/StormTracker/img/radar/anim-loading.svg',
   '/StormTracker/img/radar/zones.svg',
+  '/StormTracker/img/radar/isobars.svg',
   '/StormTracker/img/radar/path-arrows.svg',
   '/StormTracker/img/radar/points.svg',
   '/StormTracker/img/radar/points-12.svg',

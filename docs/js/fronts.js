@@ -8,9 +8,10 @@
 // the user — wide enough to hold a front still back in Texas/Oklahoma, and
 // still one URL of ~6 KB. (The first live pull used 15x15 at ~40 mi / ±280 mi and the cold
 // front was simply outside it — southerly flow everywhere, no wind shift.): MSL pressure, 2 m temperature and dew point, 10 m
-// wind, for the past 3 h and the next 7 h. Open-Meteo accepts many coordinates
+// wind, for the past 12 h and the next 24 h (one request; the hours cost
+// response size, not URL length). Open-Meteo accepts many coordinates
 // in one call and returns one result per point. Cached 30 min per location.
-const _PG_N=19,_PG_STEP_LAT=1.1,_PG_TTL_MS=30*60000,_PG_PAST_H=3,_PG_FC_H=7;
+const _PG_N=19,_PG_STEP_LAT=1.1,_PG_TTL_MS=30*60000,_PG_PAST_H=12,_PG_FC_H=24;
 const _PG_VARS=['pressure_msl','temperature_2m','dew_point_2m','wind_speed_10m','wind_direction_10m'];
 async function fetchPressureGrid(lat,lon){
   const h=(_PG_N-1)/2,stepLon=_PG_STEP_LAT/Math.max(0.3,Math.cos(lat*Math.PI/180));
@@ -46,7 +47,8 @@ function maybeFetchPressureGrid(){
   S._pgRunning=true;const lat=S.lat,lon=S.lon;
   fetchPressureGrid(lat,lon).then(g=>{
     if(S.lat!==lat||S.lon!==lon)return;
-    S._pgrid=g;
+    S._pgrid=g;_MI.k=null;
+    if(typeof refreshMapIsobars==='function')try{refreshMapIsobars()}catch(e){}
     console.log('[Fronts] pressure grid '+g.N+'x'+g.N+' · '+g.times.length+' h · via '+g.host);
     if(typeof drawMiniSonar==='function')try{drawMiniSonar()}catch(e){}
   }).catch(e=>console.log('[Fronts] pressure grid failed: '+(e&&e.message))).finally(()=>{S._pgRunning=false});
@@ -247,4 +249,99 @@ function analyseFronts(g){
   return{at:g.times[k0],fronts:tracks};
 }
 if(typeof window!=='undefined')window.analyseFronts=analyseFronts;
+
+// ── Radar tab: animated isobars (owner: animate on the map, keep the sonar static)
+// Contours are traced in grid space and emitted as lat/lon polylines, one
+// MultiPolyline per level, plus H / L at interior pressure extremes. A small
+// time bar (▶, slider, "−12h … Now … +24h") steps through the grid hours.
+// Levels are round values in the user's pressure unit; wider spacing than the
+// sonar because the map shows far more of the field.
+const _MI={on:false,layer:null,k:null,timer:null,playing:false};
+try{_MI.on=localStorage.getItem('st_mapIsobars')==='1'}catch(e){}
+function _miLevels(g,k){
+  const P=g.pressure_msl[k];let lo=1e9,hi=-1e9;for(const v of P)if(isFinite(v)){if(v<lo)lo=v;if(v>hi)hi=v}
+  const U_=[[0.02953,0.05,0.1,2],[1,2,4,0],[0.75006,2,3,0],[0.1,0.2,0.4,1]][(S.presUnit>=0&&S.presUnit<=3)?S.presUnit:1];
+  const fu=U_[0],step=(hi-lo)*fu<20*U_[1]?U_[1]:U_[2],out=[];   // fine spacing unless the field spans >20 lines
+  for(let n=Math.ceil(lo*fu/step-1e-9);n*step<=hi*fu+1e-9;n++)out.push({mb:n*step/fu,txt:(n*step).toFixed(U_[3])});
+  return out;
+}
+function _miBuild(g,k){
+  const N=g.N,P=g.pressure_msl[k],grp=L.layerGroup();
+  const ll=(fi,fj)=>_pgLatLon(g,fi,fj);
+  for(const lev of _miLevels(g,k)){
+    const L0=lev.mb,segs=[];let lab=null;
+    for(let j=0;j<N-1;j++)for(let i=0;i<N-1;i++){
+      const v0=P[j*N+i],v1=P[j*N+i+1],v2=P[(j+1)*N+i+1],v3=P[(j+1)*N+i];
+      const c=(v0>L0?1:0)|(v1>L0?2:0)|(v2>L0?4:0)|(v3>L0?8:0);if(c===0||c===15)continue;
+      const e=[[i+(L0-v0)/(v1-v0),j],[i+1,j+(L0-v1)/(v2-v1)],[i+(L0-v3)/(v2-v3),j+1],[i,j+(L0-v0)/(v3-v0)]];
+      const tab={1:[[3,0]],2:[[0,1]],3:[[3,1]],4:[[1,2]],5:[[3,0],[1,2]],6:[[0,2]],7:[[3,2]],8:[[2,3]],9:[[0,2]],10:[[0,1],[2,3]],11:[[1,2]],12:[[1,3]],13:[[0,1]],14:[[0,3]]}[c];
+      for(const [a,b] of tab){const A=ll(e[a][0],e[a][1]),B=ll(e[b][0],e[b][1]);segs.push([A,B]);
+        const d=Math.abs(j-(N-1)/2)+Math.abs(i-(N-1)/2);if(!lab||d<lab.d)lab={d,at:A}}
+    }
+    if(!segs.length)continue;
+    L.polyline(segs,{color:'#ffbe6e',weight:1.6,opacity:0.75,interactive:false}).addTo(grp);
+    if(lab)L.marker(lab.at,{interactive:false,icon:L.divIcon({className:'iso-lbl',html:lev.txt,iconSize:null})}).addTo(grp);
+  }
+  // H / L: strict 3x3 extremes in the interior
+  for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){
+    const v=P[j*N+i];let mx=true,mn=true;
+    for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){if(!a&&!b)continue;const w=P[(j+b)*N+i+a];if(w>=v)mx=false;if(w<=v)mn=false}
+    if(mx||mn)L.marker(ll(i,j),{interactive:false,icon:L.divIcon({className:'iso-hl '+(mx?'iso-h':'iso-l'),html:mx?'H':'L',iconSize:null})}).addTo(grp);
+  }
+  return grp;
+}
+function _miFmtHour(g,k){
+  const k0=_pgNowIndex(g),dh=Math.round((g.times[k]-g.times[k0])/3.6e6);
+  const clk=(typeof fmtClock==='function')?fmtClock(new Date(g.times[k])):new Date(g.times[k]).toLocaleTimeString([],{hour:'numeric'});
+  return dh===0?'Now · '+clk:(dh>0?'+':'−')+Math.abs(dh)+'h · '+clk+(dh>0?' (fcst)':'');
+}
+function _miBar(){
+  let bar=document.getElementById('pres-anim-bar');const host=S.map&&S.map.getContainer();
+  if(!bar&&host){
+    bar=document.createElement('div');bar.id='pres-anim-bar';bar.className='radar-anim-bar pres-anim-bar';
+    bar.innerHTML='<button id="pres-anim-play" class="pres-play" aria-label="Play pressure loop">▶</button>'
+      +'<input type="range" id="pres-anim-slider" min="0" max="0" value="0" class="flex-1">'
+      +'<span id="pres-anim-time" class="pres-time"></span>';
+    host.appendChild(bar);
+    ['click','dblclick','mousedown','touchstart','pointerdown','wheel'].forEach(ev=>bar.addEventListener(ev,e=>e.stopPropagation(),{passive:ev!=='click'}));
+    bar.querySelector('#pres-anim-play').onclick=()=>{_MI.playing?_miStop():_miPlay()};
+    bar.querySelector('#pres-anim-slider').oninput=e=>{_miStop();_miShow(+e.target.value)};
+  }
+  return bar;
+}
+function _miShow(k){
+  const g=S._pgrid;if(!g||!S.map)return;
+  k=Math.max(0,Math.min(g.times.length-1,k));_MI.k=k;
+  if(_MI.layer){S.map.removeLayer(_MI.layer);_MI.layer=null}
+  _MI.layer=_miBuild(g,k).addTo(S.map);
+  const bar=_miBar();if(!bar)return;
+  const sl=bar.querySelector('#pres-anim-slider');sl.max=g.times.length-1;sl.value=k;sl.style.setProperty('--pct',(k/(g.times.length-1)).toFixed(3));
+  bar.querySelector('#pres-anim-time').textContent=_miFmtHour(g,k);
+  // sit above the radar loop's bar when both are open
+  const rb=document.getElementById('radar-anim-bar');bar.style.bottom=(rb&&rb.style.display!=='none')?'76px':'36px';
+}
+function _miPlay(){
+  const g=S._pgrid;if(!g)return;_MI.playing=true;
+  const b=document.getElementById('pres-anim-play');if(b)b.textContent='❚❚';
+  clearInterval(_MI.timer);
+  _MI.timer=setInterval(()=>{const n=g.times.length;let k=(_MI.k==null?0:_MI.k)+1;if(k>=n)k=0;_miShow(k)},650);
+}
+function _miStop(){_MI.playing=false;clearInterval(_MI.timer);_MI.timer=null;const b=document.getElementById('pres-anim-play');if(b)b.textContent='▶'}
+function refreshMapIsobars(){
+  const btn=document.getElementById('btn-isobars');if(btn)btn.style.opacity=_MI.on?1:0.4;
+  const bar=document.getElementById('pres-anim-bar');
+  if(!_MI.on||!S.map||!S._pgrid){
+    _miStop();if(_MI.layer&&S.map){S.map.removeLayer(_MI.layer)}_MI.layer=null;if(bar)bar.style.display='none';
+    if(_MI.on&&!S._pgrid)maybeFetchPressureGrid();
+    return;
+  }
+  _miBar().style.display='flex';
+  _miShow(_MI.k==null||_MI.k>=S._pgrid.times.length?_pgNowIndex(S._pgrid):_MI.k);
+}
+function toggleMapIsobars(){
+  _MI.on=!_MI.on;try{localStorage.setItem('st_mapIsobars',_MI.on?'1':'0')}catch(e){}
+  if(!_MI.on)_MI.k=null;
+  refreshMapIsobars();
+}
+if(typeof window!=='undefined'){window.toggleMapIsobars=toggleMapIsobars;window.refreshMapIsobars=refreshMapIsobars}
 if(typeof module!=='undefined'&&module.exports)module.exports={analyseFronts,pgGeostrophic,_frFields,_frLines,_pgNowIndex,fetchPressureGrid};

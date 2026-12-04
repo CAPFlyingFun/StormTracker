@@ -920,3 +920,13 @@ canvas.offscreen{display:none}
   #page-alerts > *{break-inside:avoid;-webkit-column-break-inside:avoid;margin-bottom:10px}
   #page-alerts > .card[data-alert-sec="nws"]{column-span:all}
 }
+
+/* v7.61: animated pressure isobars on the Radar tab */
+.iso-lbl{color:#ffcf8f;font:700 11px/1 Inter,system-ui,sans-serif;text-shadow:0 0 3px #000,0 0 6px #000;white-space:nowrap;transform:translate(-50%,-50%)}
+.iso-hl{font:900 20px/1 Inter,system-ui,sans-serif;text-shadow:0 0 4px #000,0 0 8px #000;transform:translate(-50%,-50%)}
+.iso-h{color:#60a5fa}.iso-l{color:#f87171}
+.pres-anim-bar{border-color:rgba(255,190,110,0.35)}
+.pres-anim-bar input[type=range]{background:linear-gradient(to right,#ffbe6e calc(var(--pct,0)*100%),rgba(255,255,255,0.15) calc(var(--pct,0)*100%))}
+.pres-anim-bar input[type=range]::-webkit-slider-thumb{background:#ffbe6e}
+.pres-play{background:none;border:1px solid rgba(255,190,110,0.6);color:#ffbe6e;border-radius:6px;width:30px;height:26px;font-size:12px;cursor:pointer;flex:0 0 auto}
+.pres-time{font-size:0.65em;color:#ffcf8f;min-width:118px;text-align:right;white-space:nowrap}

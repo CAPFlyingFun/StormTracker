@@ -4008,8 +4008,9 @@ function _scopeSummaryCells(){
     // tile for what it is so it reads differently from a radar arrival.
     const fm=Math.max(1,Math.round(d.fcFirstMin));
     arrLab='Forecast rain';
-    arrVal=_clock(d.fcFirstMin);
-    arrSub=(fm<60?fm+' min':_fmtRingOffset(fm).replace('+',''))+' · inner ring';
+    // v7.71: the forecast hour has already started → say so, not "10:49 · 1 min"
+    if(fm<=5){arrVal='This hour';arrSub='model forecast · inner ring'}
+    else{arrVal=_clock(d.fcFirstMin);arrSub=(fm<60?fm+' min':_fmtRingOffset(fm).replace('+',''))+' · inner ring'}
     arrCol='#7dd3fc';
   }
   let wVal='—',wSub='steering unknown',wCol='var(--text-muted)';
@@ -4063,7 +4064,7 @@ function _lineArrivalTxt(){
   const _rel=_nr?_rcNearestRelation(_nr):null;
   if(_nr&&_rel){
     t+=_rel.receding?` The nearest rain (${mi(_nr.mi)}) is moving away.`
-      :_rel.closing?` The nearest rain (${mi(_nr.mi)}) is closing on you at ~${Math.max(1,Math.round(_rel.speedToward))} mph.`
+      :_rel.closing?` The cells in the nearest rain (${mi(_nr.mi)}) are heading your way at ~${Math.max(1,Math.round(_rel.speedToward))} mph.`
       :` The nearest rain (${mi(_nr.mi)}) is sliding past rather than toward you.`;
   }else if(la.closingMph!=null&&la.nearestMi!=null){
     t+=la.closingMph>=1?` The nearest rain (${mi(la.nearestMi)}) is closing on you at ~${la.closingMph} mph.`
@@ -4072,7 +4073,7 @@ function _lineArrivalTxt(){
   }
   if(la.arrival){
     const a=la.arrival,cls=(typeof DBZ_SCALE!=='undefined')?DBZ_SCALE.filter(e=>a.peakDbz>=e.min).pop():null;
-    t+=` At this pace the line's leading edge reaches you around ${_clock(a.etaMin)} from the ${a.fromDir}`+(cls?`, leading with ${cls.label.toLowerCase()}`:'')+` — an estimate: storms can grow, fade or pop up ahead of it.`;
+    t+=` At the line's own pace${la.speed?' (~'+la.speed+' mph)':''}, its leading edge reaches you around ${_clock(a.etaMin)} from the ${a.fromDir}`+(cls?`, leading with ${cls.label.toLowerCase()}`:'')+` — an estimate: storms can grow, fade or pop up ahead of it.`;
   }else{
     const fe=(typeof lineFrontEta==='function')?lineFrontEta():null;
     if(fe&&fe.isLine&&fe.etaMin!=null){

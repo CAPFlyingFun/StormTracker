@@ -4285,7 +4285,7 @@ if(typeof window!=='undefined')window.lineArrivalEstimate=lineArrivalEstimate;
 // 1.3-1.7:1 whose axis swung 160°->25° in an hour and ETA 8 h->39 h, so the
 // estimate is only offered at >=2:1 and >=60 mi long. The pressure trough
 // (frontal analysis) is the better source for long fronts. Gates are app tuning.
-const _FE_MIN_DBZ=30,_FE_CELL=8,_FE_MIN_ELONG=2.0,_FE_MIN_LEN=60,_FE_MIN_VN=0.5,_FE_MAX_H=72;
+const _FE_MIN_DBZ=30,_FE_CELL=8,_FE_MIN_ELONG=2.0,_FE_MIN_LEN=60,_FE_MIN_VN=0.5,_FE_MAX_H=12,_FE_STALL_MPH=5;   // v7.72: no countdown past 12 h — a band does not hold its pace for days
 function lineFrontEta(){
   const lm=lineMotionBest();
   const pts=S._rawScanPts;
@@ -4319,6 +4319,8 @@ function lineFrontEta(){
   const th=lm.direction*Math.PI/180,vn=lm.speed*(Math.sin(th)*nx+Math.cos(th)*ny);
   const d=P.map(p=>-p.x*nx-p.y*ny).filter(v=>v>0).sort((a,b)=>a-b);
   out.closingMph=+vn.toFixed(1);
+  out.dir=(typeof degToDir==='function')?degToDir((Math.atan2(-nx,-ny)*180/Math.PI+360)%360):'';   // which way the band lies from you
+  out.stalled=vn<_FE_STALL_MPH;
   out.alongMph=Math.round(Math.sqrt(Math.max(0,lm.speed*lm.speed-vn*vn)));
   if(d.length<P.length*0.5){out.over=true;return out}       // you are inside / under the band
   out.leadMi=Math.round(d[Math.floor(0.05*(d.length-1))]);  // leading edge, 5th percentile

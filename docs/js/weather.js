@@ -3832,6 +3832,12 @@ function _rcHoldHeadline(newMs,from){
   h.pend={ms:newMs,scan};   // first scan with the later time: hold the old one
   return {ms:h.ms,from:h.from,pendingMs:newMs};
 }
+// v7.72: the model forecast is hourly — show the hour (~02:00), not a radar-age
+// shifted minute (01:59) that looks more precise than it is
+function _rcFcHour(offMin){
+  const t=new Date(Date.now()+offMin*60000);t.setMinutes(t.getMinutes()+30,0,0);t.setMinutes(0);
+  return (typeof fmtClock==='function')?fmtClock(t):t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+}
 function _scopeNowWindow(d){
   if(!d||!d.windows)return null;
   return d.windows.find(w=>w.startMin<=0&&w.endMin>=0)||null;
@@ -3943,11 +3949,13 @@ function _scopeStatusStrip(){
       // v7.57: a clearly linear band gets the Magellan-style front ETA instead
       const _fe=(typeof lineFrontEta==='function')?lineFrontEta():null;
       if(_fe&&_fe.etaMin!=null)bits.push('LINE EDGE '+_fmtEtaLong(_fe.etaMin)+' (EST.)');
+      // v7.72: a band too slow or too far to time gets described, not counted down
+      else if(_fe&&_fe.isLine&&!_fe.over&&_fe.leadMi!=null)bits.push('LINE '+(S.radarMetric?Math.round(_fe.leadMi*1.609)+' KM':_fe.leadMi+' MI')+' '+(_fe.dir||'')+', '+(_fe.stalled?'NEARLY STALLED':'12+ H AWAY'));
       else if(_la&&_la.pass)bits.push('LINE CLOSEST PASS ~'+(S.radarMetric?Math.round(_la.pass.mi*1.609)+' KM':_la.pass.mi+' MI')+' '+_la.pass.dir);
     }
     if(d.fcFirstMin!=null){
       const fm=Math.max(1,Math.round(d.fcFirstMin));
-      bits.push(fm<=5?'FORECAST: RAIN THIS HOUR':('FORECAST '+_clock(d.fcFirstMin)
+      bits.push(fm<=5?'FORECAST: RAIN THIS HOUR':('FORECAST ~'+_rcFcHour(d.fcFirstMin)
         +' ('+(fm<60?fm+' MIN':_fmtRingOffset(fm).replace('+','').toUpperCase())+')'));
     }
     icon=(main==='LINE APPROACHING')?'🌦':(d.fcFirstMin!=null)?'🌤':'☀️';
@@ -4010,7 +4018,7 @@ function _scopeSummaryCells(){
     arrLab='Forecast rain';
     // v7.71: the forecast hour has already started → say so, not "10:49 · 1 min"
     if(fm<=5){arrVal='This hour';arrSub='model forecast · inner ring'}
-    else{arrVal=_clock(d.fcFirstMin);arrSub=(fm<60?fm+' min':_fmtRingOffset(fm).replace('+',''))+' · inner ring'}
+    else{arrVal='~'+_rcFcHour(d.fcFirstMin);arrSub=(fm<60?fm+' min':_fmtRingOffset(fm).replace('+',''))+' · inner ring'}
     arrCol='#7dd3fc';
   }
   let wVal='—',wSub='steering unknown',wCol='var(--text-muted)';
@@ -4078,6 +4086,10 @@ function _lineArrivalTxt(){
     const fe=(typeof lineFrontEta==='function')?lineFrontEta():null;
     if(fe&&fe.isLine&&fe.etaMin!=null){
       t+=` Treated as one long line (it runs ${degToDir(fe.axis)}–${degToDir((fe.axis+180)%360)}), its leading edge is ~${mi(fe.leadMi)} away and edging toward you at ~${fe.closingMph} mph while sliding ${fe.alongMph} mph along itself — about ${_fmtEtaLong(fe.etaMin).toLowerCase().replace('~','')} at this pace. Fronts often speed up or stall, so treat it as a rough estimate.`;
+    }else if(fe&&fe.isLine&&!fe.over&&fe.leadMi!=null){
+      t+=` Treated as one long line (it runs ${degToDir(fe.axis)}–${degToDir((fe.axis+180)%360)}), its leading edge is ~${mi(fe.leadMi)} to your ${fe.dir}, `
+        +(fe.stalled?`nearly stalled (edging toward you at only ~${Math.max(0,fe.closingMph)} mph) while the cells inside it keep moving.`:`more than 12 hours away at this pace.`)
+        +` Too slow or far to put a time on — the forecast below is the better guide.`;
     }else if(la.pass){
       t+=` At this pace the line passes ~${mi(la.pass.mi)} to your ${la.pass.dir} — an estimate, not a forecast.`;
     }

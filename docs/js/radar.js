@@ -604,8 +604,10 @@ function showRadarLayer(map){
       if(el)el.textContent=fmtClock(new Date());
     }
   }else if(S.radarSource==='nexrad'){
+    const request=_radarRequestContext(S.lat,S.lon);
+    _startRadarWatchdog(S.lat,S.lon);
     S.radarLayer=L.tileLayer(`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png?t=${Date.now()}`,{opacity:0.7,maxZoom:11,maxNativeZoom:radarMaxNative('nexrad')}).addTo(map);
-    S.radarLayer.on('load',()=>_radarSourceProved('nexrad'));   // v7.23: overlay imagery also disarms the watchdog
+    S.radarLayer.on('tileload',()=>_radarSourceProved('nexrad',request));
     // v7.44: try a zoom step shallower before writing NEXRAD off. v7.40 raised
     // this layer from z8 to z10 on reasoning I could not verify from here — if
     // the cache refuses z10 for n0q, the old handler read that as "NEXRAD is
@@ -668,6 +670,7 @@ function toggleRadarSource(map){
     S.radarSource='nexrad';
     toast('Switched to NEXRAD (US)');
   }
+  if(typeof armRadarWatchdog==='function')armRadarWatchdog(S.lat,S.lon);
   clearStormCone();
   clearStormZones();
   S.storms=[];if(typeof bumpStormScanId==='function')bumpStormScanId();S._topStorms=[];S._topStormAnalysis={inbound:[],overhead:[],nearby:[],allWithEta:[]};S._rawScanPts=[];S._sonarClusteredPts=[];S._approachData=null;S._arrowCells=[];
@@ -946,33 +949,29 @@ function nexradBenched(){return Date.now()<_nexradBadUntil}
 function clearRadarSourceBench(){_nexradBadUntil=0;S._nexradProvenAt=0}
 
 // ==========================================================================
-// v7.23: RADAR WATCHDOG, anchored to the location fix rather than to the tiles.
-// v7.22's bench only tripped when NEXRAD tiles FAILED. Two real outages slip
-// past that: a composite that answers 200 with nothing decodable in it (zero
-// failures, zero echoes), and one that answers so slowly the 15 s per-tile
-// timeout outlives the user's patience — both leave the map blank with only
-// lightning on it. So: the moment a US location is set, start a 10 s clock. If
-// no NEXRAD imagery has proven itself by then, force RainViewer and rescan.
-// "Proven" means at least one NEXRAD tile actually decoded (or the map overlay
-// finished a tile batch) — NOT that it found rain, because a genuinely clear
-// sky must not look like an outage.
-const RADAR_WATCHDOG_MS=10000;
-// v7.24: NEXRAD normally proves itself in a second or two, so the NOAA probe is
-// only started at 6 s — and only if NEXRAD still has nothing to show. A healthy
-// boot therefore never touches NOAA at all, and a struggling one still has 4 s
-// to have a verified third source ready before the 10 s deadline. The fire path
-// never waits on the probe: whatever is proven at 10 s is what gets used.
+// Give NEXRAD 20 seconds from the FIRST actual radar request, not the location
+// fix: weather loading must not consume its budget. A single usable tile is
+// proof of life, even if a large-area scan is still waiting on other tiles.
+const RADAR_WATCHDOG_MS=20000;
+// Probe NOAA in parallel after 6 seconds; never block fallback on the probe.
 const RADAR_PROBE_AT_MS=6000;
 let _radarWatchdogTimer=null,_radarProbeTimer=null;
+let _radarWatchdogEpoch=0,_radarWatchdogTarget=null;
+function _radarRequestContext(lat,lon){return{lat,lon,epoch:_radarWatchdogEpoch}}
+function _radarRequestCurrent(request){
+  return !request||(request.epoch===_radarWatchdogEpoch
+    &&Math.abs(request.lat-S.lat)<0.00001&&Math.abs(request.lon-S.lon)<0.00001);
+}
 function _clearRadarWatchdog(){
   if(_radarWatchdogTimer){clearTimeout(_radarWatchdogTimer);_radarWatchdogTimer=null}
   if(_radarProbeTimer){clearTimeout(_radarProbeTimer);_radarProbeTimer=null}
 }
 function radarWatchdogPending(){return !!_radarWatchdogTimer}
-function _radarSourceProved(src){
+function _radarSourceProved(src,request){
+  if(!_radarRequestCurrent(request))return;
   // v7.25: imagery loading is not proof of life while live lightning says the
   // field it drew is wrong. Without this the map overlay's own 'load' event
-  // disarms the watchdog a second into the boot and the 10 s clock never runs.
+  // disarms the watchdog even when the complete field is contradicted.
   if(S._radarContradictedSrc===src&&Date.now()-(S._radarContradictedAt||0)<LTG_CONTRADICT_HOLD_MS)return;
   if(src==='nexrad'){S._nexradProvenAt=Date.now();_clearRadarWatchdog()}
   else if(src==='noaa'){S._noaaProvenAt=Date.now();_clearRadarWatchdog()}
@@ -993,34 +992,53 @@ function radarUnavailable(){
 }
 function armRadarWatchdog(lat,lon){
   _clearRadarWatchdog();
+  _radarWatchdogEpoch++;
+  _radarWatchdogTarget=null;
   S._nexradProvenAt=0;
   S._radarLocAt=Date.now();
+  S._radarRequestAt=0;
   // Outside CONUS the app is already on RainViewer, which has no second source
   // to fail over to — the unavailable state below covers that case instead.
   if(typeof isUSLocation==='function'&&!isUSLocation(lat,lon))return;
   if(S.radarSource!=='nexrad')return;
-  _radarWatchdogTimer=setTimeout(_radarWatchdogFire,RADAR_WATCHDOG_MS);
+  _radarWatchdogTarget={lat,lon};
+}
+function _startRadarWatchdog(lat,lon){
+  if(!_radarWatchdogTarget||S.radarSource!=='nexrad'||S._nexradProvenAt||S._radarRequestAt)return;
+  if(Math.abs(lat-_radarWatchdogTarget.lat)>0.00001||Math.abs(lon-_radarWatchdogTarget.lon)>0.00001)return;
+  const request=_radarRequestContext(lat,lon);
+  if(!_radarRequestCurrent(request))return;
+  S._radarRequestAt=Date.now();
+  _radarWatchdogTimer=setTimeout(()=>{
+    if(_radarRequestCurrent(request))_radarWatchdogFire(request);
+  },RADAR_WATCHDOG_MS);
   _radarProbeTimer=setTimeout(()=>{
     _radarProbeTimer=null;
-    if(S.radarSource!=='nexrad'||S._nexradProvenAt)return;   // NEXRAD is fine — never bother NOAA
+    if(!_radarRequestCurrent(request)||S.radarSource!=='nexrad'||S._nexradProvenAt)return;
     if(typeof probeNoaaRadar==='function')probeNoaaRadar().catch(()=>{});
   },RADAR_PROBE_AT_MS);
 }
-function _radarWatchdogFire(){
+function _radarWatchdogFire(request){
   _radarWatchdogTimer=null;
+  if(request&&!_radarRequestCurrent(request))return;
   if(S.radarSource!=='nexrad'||S._nexradProvenAt)return;
   _markNexradBad();
+  // Ignore completions from the timed-out attempt; a late old tile must not
+  // prove NEXRAD after RainViewer has already taken over.
+  _radarWatchdogEpoch++;
+  _radarWatchdogTarget=null;
+  S._radarRequestAt=0;
   // v7.24: NOAA only gets picked here if its probe actually passed; otherwise
   // this is exactly the v7.23 behaviour and RainViewer takes over.
   const next=(typeof noaaReady==='function'&&noaaReady())?'noaa':'rainviewer';
-  console.warn('[RADAR] no NEXRAD imagery '+(RADAR_WATCHDOG_MS/1000)+' s after the location fix \u2014 forcing '+radarSrcLabel(next));
+  console.warn('[RADAR] no usable NEXRAD imagery '+(RADAR_WATCHDOG_MS/1000)+' s after radar requests began \u2014 forcing '+radarSrcLabel(next));
   S.radarSource=next;S._radarSrcSwitchedAt=Date.now();
   if(typeof toast==='function')toast('\uD83D\uDCE1 NEXRAD not responding \u2014 switched to '+radarSrcLabel(next));
   if(S.map&&typeof showRadarLayer==='function')showRadarLayer(S.map);
   _rescanWhenIdle(0);
 }
-// A NEXRAD scan may still be in flight when the watchdog fires (its tiles each
-// wait up to 15 s). Let it finish rather than racing it, then rescan on RV.
+// A NEXRAD scan may still be finishing when the watchdog fires. Let it finish
+// rather than racing it, then rescan on RV.
 function _rescanWhenIdle(tries){
   if(S._fullScanActive&&tries<40){setTimeout(()=>_rescanWhenIdle(tries+1),500);return}
   if(typeof scanRadarForStorms==='function')scanRadarForStorms();
@@ -1239,6 +1257,7 @@ async function runRadarScan(opts){
   // short grace window when the scan finishes (below).
   S._netBusyUntil=Date.now()+120000;
   const lat=opts.lat,lon=opts.lon;
+  const request=_radarRequestContext(lat,lon);
   const radiusMi=opts.radiusMi!=null?opts.radiusMi:80;
   const source=opts.source||'nexrad';
   const useNexrad=source==='nexrad'&&!nexradBenched();   // v7.22: a benched NEXRAD routes onward
@@ -1250,7 +1269,9 @@ async function runRadarScan(opts){
   const step=opts.step; // undefined => scanTileForPoints falls back to S._scanStep
   const forceRVRefresh=!!opts.forceRVRefresh;
   const keepStaleTilePath=!!opts.keepStaleTilePath;
-  const cacheBustNexrad=!!opts.cacheBustNexrad;
+  // The IEM N0Q tile URL can be served stale by an intermediary cache when
+  // reused. Bust by default for each scan; callers may explicitly opt out.
+  const cacheBustNexrad=useNexrad&&opts.cacheBustNexrad!==false;
   // Zoom: explicit (fixed) when provided; otherwise auto from radius, then the
   // >48-tile guard walks it down — the guard only runs in the auto path so it
   // matches storms/view exactly while hi-res/overhead keep their fixed zoom.
@@ -1284,9 +1305,13 @@ async function runRadarScan(opts){
   }
   const colorFn=useHiPal?nexradToDbz:rvToDbz;
   const _noaaEp=useNoaa?noaaEndpoint():null;
-  const ts=Date.now();
+  const ts=cacheBustNexrad
+    ?Math.max(Date.now(),(S._lastNexradScanCacheBust||0)+1)
+    :Date.now();
+  if(cacheBustNexrad)S._lastNexradScanCacheBust=ts;
   S._corruptTiles=0;   // v6.83: scanTileForPoints bumps this per garbled tile
   const tilePromises=[];
+  if(useNexrad)_startRadarWatchdog(lat,lon);
   for(let tx=minTX;tx<=maxTX;tx++){
     for(let ty=minTY;ty<=maxTY;ty++){
       const url=useNoaa
@@ -1294,7 +1319,12 @@ async function runRadarScan(opts){
         :useNexrad
         ?`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/${zoom}/${tx}/${ty}.png${cacheBustNexrad?`?t=${ts}`:''}`
         :`https://tilecache.rainviewer.com${tilePath}/256/${zoom}/${tx}/${ty}/2/1_1.png`;
-      tilePromises.push(scanTileForPoints(url,tx,ty,zoom,colorFn,minDbz,radiusMi,step,lat,lon));
+      tilePromises.push(scanTileForPoints(url,tx,ty,zoom,colorFn,minDbz,radiusMi,step,lat,lon).then(points=>{
+        // Do not wait for Promise.all: one decoded (possibly dry) tile proves
+        // reachability while the rest of a 200-mile scan is still loading.
+        if(useNexrad&&points!==null)_radarSourceProved('nexrad',request);
+        return points;
+      }));
     }
   }
   const tileResults=await Promise.all(tilePromises);
@@ -1317,7 +1347,7 @@ async function runRadarScan(opts){
     S._radarContradictedSrc=_srcNow;S._radarContradictedAt=Date.now();
     console.warn('[SCAN] '+radarSrcLabel(_srcNow)+' returned an empty field while '+_ltgSays+' observed strikes are inside '+radiusMi+' mi — treating the radar as wrong');
   }else if(S._radarContradictedSrc===_srcNow&&points.length){S._radarContradictedSrc=null}
-  if(tileResults.length&&failedTiles<tileResults.length&&!_ltgSays)_radarSourceProved(_srcNow);
+  if(tileResults.length&&failedTiles<tileResults.length&&!_ltgSays)_radarSourceProved(_srcNow,request);
   else if(!useHiPal&&tileResults.length&&failedTiles>=tileResults.length&&(nexradBenched()||opts._srcLevel||(typeof isUSLocation==='function'&&!isUSLocation(lat,lon))))radarUnavailable();
   // v7.22: NEXRAD produced nothing usable — every tile failed (each waits up to
   // 15 s), or they resolved with no data at all. Bench it and run the SAME scan

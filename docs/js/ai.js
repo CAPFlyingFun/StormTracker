@@ -61,7 +61,7 @@ function toggleAIKeyVis(id){
 }
 function updateAIFab(){
   const fab=document.getElementById('ai-fab');
-  if(fab)fab.style.display='block';
+  if(fab)fab.style.display=document.getElementById('nav-ai')?'none':'block';
 }
 function syncAISettings(){
   const prov=document.getElementById('settings-ai-provider');
@@ -133,6 +133,12 @@ function toggleAIChat(){
   if(_aiChatOpen){
     _applyAIPanelMode();
   }
+  const aiTab=document.getElementById('nav-ai');
+  if(aiTab)aiTab.setAttribute('aria-pressed',String(_aiChatOpen));
+  const returnPage=S.activePage&&S.activePage!=='ai'?S.activePage:'weather';
+  document.querySelectorAll('.bottom-nav .nav-item').forEach(btn=>{
+    btn.classList.toggle('active',_aiChatOpen?btn===aiTab:btn.dataset.page===returnPage);
+  });
 }
 // v4.60: panel has two distinct modes driven entirely by the presence
 // (or absence) of an OpenAI API key. When there's no key the chat input,
@@ -1290,6 +1296,7 @@ RULES:
 - Reference specific numbers from the data whenever possible
 - TROPICAL SYSTEMS — VITALS + TORNADO THREAT: for any tropical storm/hurricane affecting or approaching the user, (1) report its max sustained wind, PEAK GUSTS, and MIN CENTRAL PRESSURE from the TROPICAL SYSTEMS data — and if a value is "not published", say so rather than omitting it or guessing; and (2) ALWAYS address the tornado threat — tropical systems commonly spawn brief tornadoes in their outer rain bands, with the risk highest in the RIGHT-FRONT quadrant relative to motion. Use the precomputed "USER QUADRANT" from the TROPICAL SYSTEMS data to say which quadrant the user is in — do NOT infer the quadrant yourself, and do NOT assume "right-front" by default; if the computed quadrant is left-front/rear or "uncertain", say that plainly (the tornado risk is correspondingly lower or indeterminate). If a Tornado Watch/Warning is in the alerts, lead with it; otherwise state the potential in plain terms (usually low but non-zero in the outer bands, and lower still outside the right-front quadrant) and what to do if a warning is issued. If the risk is genuinely negligible, say "tornadoes are not expected" — never leave tornadoes out of a tropical briefing entirely, and include a tornado line in any Risk Assessment summary.
 - Work with the data you have; briefly disclose a missing, stale, or unavailable source ONLY when it materially changes your confidence or the conclusion (e.g. "the nearest weather station is 60 mi away, so overhead conditions are estimated"). Don't clutter a calm briefing with caveats that don't matter.
+- ONE COMBINED RAIN OUTLOOK: When the same rain event appears in the Rain Clock / inline weather summary and the briefing, explain it once in one concise paragraph. Combine the nearest-rain location and motion, first rain time, and any related frontal passage; add distinct wind or dew-point changes there only once. Do not stack separate "Where to watch", "Rain-band motion", or "Air-mass forecast" paragraphs that repeat those facts. If a fact is already visible in the inline summary, point to that summary instead of repeating its number or time. Keep safety guidance, but do not repeat the rain ETA there.
 - GEOGRAPHY YOU CAN'T VERIFY: you are given the USER's coordinates, but NOT coordinates for the cities/highways/counties named inside alerts or the AFD. So you may state a distance/direction to such a landmark ONLY when the data explicitly provides that relationship. Otherwise, relay the official place name as written and describe its position in general terms you can support (e.g. "to your west, inland") — never fabricate a specific mileage or precise bearing to a landmark you haven't been given coordinates for.
 - ONE COMBINED RAIN OUTLOOK: When the same rain event appears in the Rain Clock / inline weather summary and the briefing, explain it once in one concise paragraph. Combine the nearest-rain location and motion, first rain time, and any related frontal passage; add distinct wind or dew-point changes there only once. Do not stack separate "Where to watch", "Rain-band motion", or "Air-mass forecast" paragraphs that repeat those facts. If a fact is already visible in the inline summary, point to that summary instead of repeating its number or time. Keep safety guidance, but do not repeat the rain ETA there.
 - LENGTH & NO REPETITION: aim for 700–1000 words for standard detail (hard cap ~1000), under 400 for minimal, under 2000 for technical. State each safety action and each fact ONCE — do not repeat "secure loose items", "stay indoors", "avoid the water", or the rain timing across multiple sections. The Risk Assessment table SUMMARIZES the briefing in one row per hazard; it must NOT restate the full paragraphs above it.

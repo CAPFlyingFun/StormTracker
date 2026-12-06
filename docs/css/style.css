@@ -303,6 +303,7 @@ details.card>summary{list-style:none}
 .nav-item.active{color:var(--accent-cyan);text-shadow:0 0 10px rgba(0,229,255,0.5)}
 .nav-item .nav-icon{font-size:1.3em}
 .nav-item .nav-label{font-size:0.6em;font-weight:600;text-transform:uppercase;letter-spacing:0.04em}
+html:not([data-layout="ts"]) #nav-ai.active{color:#c084fc;text-shadow:0 0 10px rgba(168,85,247,.45)}
 .nav-badge{position:absolute;top:2px;right:4px;background:#6b7280;color:#fff;font-size:0.55em;font-weight:700;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 4px}
 .skeleton{background:linear-gradient(90deg,var(--bg-surface) 25%,var(--bg-elevated) 50%,var(--bg-surface) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:var(--radius-sm)}
 @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
@@ -1019,4 +1020,137 @@ html[data-layout="ts"] #page-radar:not(.ts-tools-open) .map-controls {display:no
   html[data-layout="ts"] .bottom-nav {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:start;gap:0;height:calc(62px + env(safe-area-inset-bottom,0px));padding:4px 0 env(safe-area-inset-bottom,0px)}
   html[data-layout="ts"] .bottom-nav .nav-item {position:relative;width:100%;max-width:none;padding:3px 0;gap:2px}
   html[data-layout="ts"] .container {padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+}
+
+/* Weather tab: a quiet, legible field-console treatment for the TS layout.
+   Keep the existing markup, controls, chart geometry and Classic presentation. */
+html[data-layout="ts"] #page-weather {
+  color:#e5edf8;
+  column-count:1;
+  column-gap:0;
+}
+html[data-layout="ts"] #page-weather > .weather-hero {
+  background:linear-gradient(145deg,#1d2e49 0%,#192941 58%,#17263c 100%);
+  border:1px solid #3a506e;
+  border-radius:14px;
+  box-shadow:0 8px 22px rgba(5,12,25,.2);
+  padding:16px 14px 14px;
+  margin:0 0 12px;
+}
+html[data-layout="ts"] #page-weather .hero-stats-grid {
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px;
+  padding:8px 0 2px;
+}
+html[data-layout="ts"] #page-weather .hero-stat-cell {
+  background:rgba(10,20,36,.32);
+  border:1px solid rgba(125,153,187,.2);
+  border-radius:8px;
+  padding:8px 5px;
+}
+html[data-layout="ts"] #page-weather .hero-side-label {
+  color:#aabbd0;
+  letter-spacing:.045em;
+}
+html[data-layout="ts"] #page-weather .hero-side-val {
+  color:#f0f5fb;
+  text-shadow:none;
+}
+html[data-layout="ts"] #page-weather .weather-section,
+html[data-layout="ts"] #page-weather #mini-sonar-card {
+  background:#182943;
+  border:1px solid #354b68;
+  border-radius:12px;
+  box-shadow:0 4px 12px rgba(5,12,25,.16);
+}
+html[data-layout="ts"] #page-weather .weather-section {
+  padding:13px;
+  margin-bottom:11px;
+}
+html[data-layout="ts"] #page-weather #mini-sonar-card {
+  padding:10px!important;
+  margin:0 0 11px;
+  width:100%;
+  max-width:100%;
+}
+@media(min-width:768px) {
+  html[data-layout="ts"] #page-weather #mini-sonar-card {
+    max-width:min(100%,720px);
+    margin-left:auto;
+    margin-right:auto;
+  }
+}
+html[data-layout="ts"] #page-weather .card-title {
+  color:#e1ebf8;
+  font-size:.94rem;
+  font-weight:700;
+  letter-spacing:.01em;
+}
+html[data-layout="ts"] #page-weather .sec-header {
+  margin-bottom:8px;
+  padding-bottom:7px;
+  border-bottom:1px solid rgba(137,160,190,.18);
+}
+html[data-layout="ts"] #page-weather .sec-btns button {
+  background:#223753;
+  border-color:#405673;
+  color:#b9c9dc;
+}
+html[data-layout="ts"] #page-weather .sec-btns button:hover,
+html[data-layout="ts"] #page-weather .sec-btns button:focus-visible {
+  background:#2b4669;
+  border-color:#7193bb;
+  color:#f1f6fc;
+}
+html[data-layout="ts"] #page-weather .weather-tile,
+html[data-layout="ts"] #page-weather .station-tile,
+html[data-layout="ts"] #page-weather .forecast-item,
+html[data-layout="ts"] #page-weather .fc-day-card,
+html[data-layout="ts"] #page-weather .wind-stat-cell {
+  background:#20334e;
+  border-color:#394f6b;
+}
+html[data-layout="ts"] #page-weather .tile-label,
+html[data-layout="ts"] #page-weather .station-label,
+html[data-layout="ts"] #page-weather .forecast-time,
+html[data-layout="ts"] #page-weather .hourly-time,
+html[data-layout="ts"] #page-weather .dbar-day-date {
+  color:#adbed2;
+}
+html[data-layout="ts"] #page-weather .hourly-item,
+html[data-layout="ts"] #page-weather .dbar-row {
+  border-bottom-color:rgba(150,174,204,.13);
+}
+html[data-layout="ts"] #page-weather .hourly-day-label {
+  background:#182943;
+  color:#c6d8ef;
+  border-bottom-color:rgba(150,174,204,.2);
+}
+html[data-layout="ts"] #page-weather .fc-col,
+html[data-layout="ts"] #page-weather .storm-detail,
+html[data-layout="ts"] #page-weather .storm-group-header {
+  background:rgba(8,18,33,.24);
+  border-color:rgba(137,160,190,.2);
+}
+html[data-layout="ts"] #page-weather .storm-cell-card {
+  background:#1d304a;
+  border-color:#3b526f;
+}
+html[data-layout="ts"] #page-weather #rain-clock > .weather-section {
+  padding:12px 10px!important;
+}
+html[data-layout="ts"] #page-weather .alert-banner,
+html[data-layout="ts"] #page-weather .nws-alert,
+html[data-layout="ts"] #page-weather .spc-watch-card {
+  box-shadow:none;
+}
+html[data-layout="ts"] #page-weather button:focus-visible,
+html[data-layout="ts"] #page-weather [role="button"]:focus-visible {
+  outline:2px solid #8db8e8;
+  outline-offset:2px;
+}
+@media(max-width:440px) {
+  html[data-layout="ts"] #page-weather .hero-stats-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
 }

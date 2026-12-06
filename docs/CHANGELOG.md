@@ -3,6 +3,75 @@
 This file tracks per-version changes for the static site under `docs/`.
 Newest first. Service-worker cache name follows the version (e.g., `stormtracker-v542` for v4.46).
 
+  ## v7.79
+
+  **Refresh NEXRAD storm scans with a fresh tile URL.**
+
+  - Ordinary NEXRAD scans now add a unique cache-busting token to IEM tile
+    requests, avoiding stale reflectivity from intermediary caches.
+  - A manual retry starts a fresh 20-second startup window; late tiles from a
+    timed-out attempt cannot mark the fallback attempt healthy.
+
+  Cache `?v=877`, SW `stormtracker-v877`.
+
+  ## v7.78
+
+  **Give slow NEXRAD imagery time to load before switching sources.**
+
+  - The no-imagery fallback waits 20 seconds from the first actual radar
+    request, rather than 10 seconds from selecting a location.
+  - NEXRAD tile loads also allow 20 seconds instead of 15.
+  - The first usable tile stops the startup fallback timer without waiting
+    for the entire scan. Clear decoded tiles count as success.
+  - Late NEXRAD tile completions from an old location cannot stop the new
+    location's timer. RainViewer fallback remains available on failure.
+
+  Cache `?v=876`, SW `stormtracker-v876`.
+
+  ## v7.77
+
+  **Keep the rain-arrival and clock badges readable on the sonar.**
+
+  - Rain-arrival badges now find a clear position using measured label sizes,
+    with a pointer to the exact arrival time on the ring.
+  - Clock badges stay within the canvas, including wider 12-hour times.
+  - NEXRAD requests and the existing automatic radar fallback are unchanged.
+
+  Cache `?v=875`, SW `stormtracker-v875`.
+
+  ## v7.76
+
+  **Weather directions now include their compass bearing.**
+
+  - Direction labels in the Weather dashboard and radar sonar pair the compass
+    direction with its degree bearing, including wind, nearest rain, watch, and
+    rain-band motion.
+  - Front outlook wording now spells out “about” for dew-point changes.
+
+  Cache `?v=874`, SW `stormtracker-v874`.
+
+  ## v7.75
+
+  **The AI assistant now has a place in the default bottom navigation.**
+
+  - The default layout opens AI from a labeled navigation tab instead of a
+    floating button.
+  - The TypeScript-style layout keeps its existing AI tab and behavior.
+
+  Cache `?v=873`, SW `stormtracker-v873`.
+
+  ## v7.74
+
+  **The TypeScript-style Weather dashboard gets a closer visual match.**
+
+  - Weather cards now use clearer slate-blue surfaces, consistent borders,
+    calmer section headers, and more legible metric tiles in the TypeScript-style
+    layout.
+  - The Weather tab stays in a predictable single-column flow on desktop, while
+    the existing large condition icon and all radar/weather behavior remain.
+
+  Cache `?v=872`, SW `stormtracker-v872`.
+
   ## v7.73
 
   **Rain, movement, and front details now share one weather outlook.**

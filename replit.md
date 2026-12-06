@@ -2,7 +2,7 @@
 
 ## Overview
 
-StormTracker is a real-time storm detection web application providing live weather radar maps, storm tracking, and weather alerts. It uses GPS or manual location input to monitor storm activity within a customizable radius. The application is enhanced with AI-powered weather analysis, integrating National Weather Service Area Forecast Discussions for comprehensive meteorological assessments. The project aims to deliver a professional, reliable, and user-friendly tool for anticipating and reacting to severe weather, with a vision to become a leading platform for public safety and meteorological insight. Current version: **v7.73** (cache bust ?v=871, SW cache stormtracker-v871).
+StormTracker is a real-time storm detection web application providing live weather radar maps, storm tracking, and weather alerts. It uses GPS or manual location input to monitor storm activity within a customizable radius. The application is enhanced with AI-powered weather analysis, integrating National Weather Service Area Forecast Discussions for comprehensive meteorological assessments. The project aims to deliver a professional, reliable, and user-friendly tool for anticipating and reacting to severe weather, with a vision to become a leading platform for public safety and meteorological insight. Current version: **v7.79** (cache bust ?v=877, SW cache stormtracker-v877).
 
 For a full per-version changelog, see [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 
@@ -16,6 +16,12 @@ This repository contains the **live StormTracker app**: a static, vanilla-JavaSc
 - `scripts/`, `.github/workflows/` — asset generation and automation.
 
 The Windy plugin lives in its own repo (CAPFlyingFun/StormTracker-Windy-Plugin); the windy-plugin-stormtracker folder here is just a pointer README. The older **React + Express + TypeScript** version (which rendered "v1.50") has been moved to its own private repository, `CAPFlyingFun/StormTracker-TS`, to keep the two projects from being confused. Nothing in this repo depends on it. The local Replit preview serves `docs/` directly (static file server on port 5000).
+
+## Source-of-truth and sync
+
+- Before changing StormTracker, compare this checkout with `CAPFlyingFun/StormTracker` on GitHub `main`, checking both the visible app version in `docs/index.html` and the service-worker cache in `docs/sw.js`. Do not rely on this file's version line alone.
+- If GitHub `main` is newer, sync the working copy to that baseline before editing. Preserve local changes and stop to resolve conflicts rather than silently overwriting them.
+- The user prefers direct pushes to `main` over pull requests when publishing a requested change.
 
 ## User Preferences
 

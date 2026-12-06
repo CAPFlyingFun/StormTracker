@@ -976,12 +976,13 @@ if (tsLayout) {
   panel.querySelector('.overlay-close-btn').remove();
 
   const nav = document.querySelector('.bottom-nav');
-  const aiTab = document.createElement('button');
+  const aiTab = nav.querySelector('#nav-ai') || document.createElement('button');
+  aiTab.id = 'nav-ai';
   aiTab.className = 'nav-item';
   aiTab.dataset.page = 'ai';
   aiTab.setAttribute('aria-label', 'AI assistant');
   aiTab.innerHTML = '<span class="nav-icon">🤖</span><span class="nav-label">AI</span>';
-  nav.querySelector('[data-page="alerts"]').before(aiTab);
+  if (!aiTab.parentElement) nav.querySelector('[data-page="alerts"]').before(aiTab);
   const tabs = ['radar','weather','station','storms','ai','alerts'];
   const glyphs = ['📡','🌤️','🏠','🌩️','🤖','🚨'];
   tabs.forEach((page,i) => {
@@ -1154,6 +1155,7 @@ function _ensure3DLoaded(){
   });
 }
 function switchPage(page){
+  if(!tsLayout&&page==='ai'){toggleAIChat();return}
   if(tsLayout){
     updateTsLocation();
     document.documentElement.classList.toggle('ai-tab-open',page==='ai');

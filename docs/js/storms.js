@@ -60,16 +60,16 @@ function isNWSCoverage(lat,lon){
   return false;
 }
 
-function loadTileImage(url){
+function loadTileImage(url,timeoutMs=15000){
   return new Promise((resolve)=>{
     const img=new Image();
     img.crossOrigin='anonymous';
     // v5.29: bound the tile load so one stalled image on a slow/flaky link
     // can't hang the whole Promise.all scan forever. A stuck tile resolves null
-    // (treated as "no returns here") after 15s instead of blocking the scan.
+    // (FAILED, not clear skies). NEXRAD gets the same 20s as its watchdog.
     let done=false;
     const finish=(v)=>{if(done)return;done=true;clearTimeout(to);resolve(v)};
-    const to=setTimeout(()=>{try{img.src=''}catch(e){}finish(null)},15000);
+    const to=setTimeout(()=>{try{img.src=''}catch(e){}finish(null)},timeoutMs);
     img.onload=()=>finish(img);
     img.onerror=()=>finish(null);
     img.src=url;
@@ -175,8 +175,8 @@ async function scanTileForPoints(url,tx,ty,zoom,colorFn,minDbz,scanRadius,stepOv
       return pts;
     }catch(e){return null}   // timeout/network/decode — FAILED, not dry
   }
-  const img=await loadTileImage(url);
-  if(!img)return null;       // load error or 15s timeout — FAILED, not dry
+  const img=await loadTileImage(url,url.includes('/nexrad-')?RADAR_WATCHDOG_MS:15000);
+  if(!img)return null;       // load error or timeout — FAILED, not dry
   const c=document.createElement('canvas');c.width=tileSize;c.height=tileSize;
   const ctx=c.getContext('2d',{willReadFrequently:true});
   // v7.38: a null 2d context is a FAILED tile, not a dry one. iOS Safari hands
@@ -4266,7 +4266,7 @@ function lineArrivalEstimate(){
     for(const p of pts){if(p.dbz<=peak)continue;
       const rx=-(p.lng-lon0)*kx,ry=-(p.lat-lat0)*ky,along=rx*vx+ry*vy,cross=Math.abs(rx*vy-ry*vx);
       if(along>0&&cross<=_LA_HIT_MI&&along/lm.speed<=best.tH+0.25)peak=p.dbz}
-    out.arrival={etaMin:Math.max(0,Math.round(best.tH*60-ageMin)),fromDir:degToDir(best.fromDeg),mi:best.mi,peakDbz:peak};
+    out.arrival={etaMin:Math.max(0,Math.round(best.tH*60-ageMin)),fromDir:degToDir(best.fromDeg),fromDeg:best.fromDeg,mi:best.mi,peakDbz:peak};
   }else if(pass){
     out.pass={mi:Math.round(pass.cross),distanceMi:pass.cross,bearing:pass.dirDeg,dir:degToDir(pass.dirDeg),inMin:Math.max(0,Math.round(pass.tH*60-ageMin))};
   }

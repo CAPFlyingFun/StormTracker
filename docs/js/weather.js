@@ -96,18 +96,7 @@ async function _fetchOMModels(host,omPath,isUS){
   // (edge/challenge/maintenance page) is a provider failure with a readable
   // reason, not Safari's opaque "string did not match the expected pattern"
   const _getJSON=url=>fetch(url,{signal:AbortSignal.timeout(12000)}).then(async r=>{
-    if(!r.ok){
-      const err=new Error('HTTP '+r.status);err.status=r.status;
-      try{
-        const value=r.headers&&r.headers.get('Retry-After');
-        if(value){
-          const seconds=Number(value),date=Date.parse(value);
-          err.retryAfterMs=Number.isFinite(seconds)&&seconds>0?seconds*1000
-            :Number.isFinite(date)?Math.max(0,date-Date.now()):0;
-        }
-      }catch(e){}
-      throw err;
-    }
+    if(!r.ok)throw new Error('HTTP '+r.status);
     const txt=await r.text();
     try{return JSON.parse(txt)}catch(e){console.warn('OM non-JSON body (HTTP '+r.status+'): '+JSON.stringify(String(txt).slice(0,120)));throw new Error('non-JSON body (HTTP '+r.status+')')}
   });
@@ -120,39 +109,29 @@ async function _fetchOMModels(host,omPath,isUS){
   ]);
   const g=_gfsRes.status==='fulfilled'?_gfsRes.value:null;
   const h=_hrrrRes.status==='fulfilled'?_hrrrRes.value:null;
-  const rejected=[_gfsRes,_hrrrRes].filter(r=>r.status==='rejected').map(r=>r.reason);
-  return{gfs:g,hrrr:h,blended:_blendOMModels(g,h)||g||h,
-    _statuses:rejected.map(e=>e&&e.status).filter(Number.isFinite),
-    _retryAfterMs:Math.max(0,...rejected.map(e=>e&&e.retryAfterMs||0))};
+  return{gfs:g,hrrr:h,blended:_blendOMModels(g,h)||g||h};
 }
-function _omModelRetryMs(status,retryAfterMs,count){
-  const base=status===429?Math.min(30*60000,5*60000*Math.pow(2,Math.min(3,Math.max(0,count-1))))
-    :(status===401||status===403)?15*60000:60000;
-  return Math.min(60*60000,Math.max(base,retryAfterMs||0));
-}
-// The customer endpoint returns HTTP 401 without customer authorization. Use
-// the public host once, then let MET Norway/NWS/AWC carry the display during
-// rate limits instead of repeating requests or trying the unauthorized sibling.
+// v7.81: Restore the v7.73 main-weather recovery sequence: retry the public
+// host once, then try the customer host if both models still fail.
 async function _fetchOMSequence(omPath,isUS,reqId){
-  if(reqId!=null&&reqId!==S._locReqId)return null;
-  if(Date.now()<(S._omModelsRetryAt||0))return null;
-  const host='api.open-meteo.com';
-  try{
-    const r=await _fetchOMModels(host,omPath,isUS);
-    if(r.blended){
-      S._omModelsRetryAt=0;S._omModels429Count=0;r.host='api';
-      console.log('OM models: '+host+' ✓ '+(r.gfs?'GFS✓':'GFS✗')+' '+(r.hrrr?'HRRR✓':'HRRR✗')+(isUS?'':' (non-US, HRRR skipped)'));
-      return reqId!=null&&reqId!==S._locReqId?null:r;
+  const hosts=['api','customer-api'];
+  for(let i=0;i<hosts.length;i++){
+    if(reqId!=null&&reqId!==S._locReqId)return null;
+    const host=hosts[i]+'.open-meteo.com';
+    try{
+      const r=await _fetchOMModels(host,omPath,isUS);
+      if(r.blended){r.host=hosts[i];console.log('OM models: '+host+(i>0?' (sibling fallback)':'')+' ✓ '+(r.gfs?'GFS✓':'GFS✗')+' '+(r.hrrr?'HRRR✓':'HRRR✗')+(isUS?'':' (non-US, HRRR skipped)'));return r}
+      console.log('OM models: '+host+' returned no blend');
+    }catch(e){console.log('OM models: '+host+' failed: '+e.message)}
+    if(i===0){
+      if(reqId!=null&&reqId!==S._locReqId)return null;
+      await new Promise(r=>setTimeout(r,2500));
+      if(reqId!=null&&reqId!==S._locReqId)return null;
+      try{
+        const r=await _fetchOMModels(host,omPath,isUS);
+        if(r.blended){r.host=hosts[i];console.log('OM models: '+host+' retry ✓');return r}
+      }catch(e){console.log('OM models: '+host+' retry failed: '+e.message+' — falling through to customer-api')}
     }
-    const status=r._statuses.includes(429)?429:r._statuses.find(s=>s===401||s===403)||0;
-    if(status===429)S._omModels429Count=(S._omModels429Count||0)+1;
-    S._omModelsRetryAt=Date.now()+_omModelRetryMs(status,r._retryAfterMs,S._omModels429Count||0);
-    console.log('OM models: '+host+' unavailable ('+(status?'HTTP '+status:'no usable model')+') — background retry cooled down');
-  }catch(e){
-    const status=e&&e.status||0;
-    if(status===429)S._omModels429Count=(S._omModels429Count||0)+1;
-    S._omModelsRetryAt=Date.now()+_omModelRetryMs(status,e&&e.retryAfterMs,S._omModels429Count||0);
-    console.log('OM models: '+host+' failed: '+e.message+' — background retry cooled down');
   }
   return null;
 }

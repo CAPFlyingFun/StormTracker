@@ -3,6 +3,16 @@
 This file tracks per-version changes for the static site under `docs/`.
 Newest first. Service-worker cache name follows the version (e.g., `stormtracker-v542` for v4.46).
 
+  ## v7.81
+
+  **Restore the v7.73 Open-Meteo main-weather recovery path while keeping the v7.80 fixes.**
+
+  - Retry the public Open-Meteo models once, then try the sibling customer host
+    as v7.73 did; this restores the main-weather path reported as working.
+  - Keep the v7.80 Air Mass fallback, radar loading/status fixes, and layout changes.
+
+  Cache `?v=879`, SW `stormtracker-v879`.
+
   ## v7.80
 
   **Keep the air-mass forecast useful through provider outages and prevent radar status from sticking.**

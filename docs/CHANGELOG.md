@@ -3,6 +3,19 @@
 This file tracks per-version changes for the static site under `docs/`.
 Newest first. Service-worker cache name follows the version (e.g., `stormtracker-v542` for v4.46).
 
+  ## v7.73
+
+  **Rain, movement, and front details now share one weather outlook.**
+
+  - The Weather page folds radar location/motion, forecast timing, and the
+    air-mass/front outlook into the single Line Approaching card. The separate
+    Where to watch / Rain-band motion / Air-mass forecast block is removed.
+  - The third front/air-mass part remains visible when model guidance is
+    unavailable, with an explicit notice instead of silently disappearing.
+  - Line movement no longer repeats the arrival estimate already shown above.
+
+  Cache `?v=871`, SW `stormtracker-v871`.
+
   ## v7.72
 
   **Weather briefings reduce repeated rain and front details.**

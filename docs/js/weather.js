@@ -3976,22 +3976,19 @@ function _scopeStatusStrip(_la,_feLine){
       if(_fe&&_fe.etaMin!=null){bits.push('LINE EDGE '+_fmtEtaLong(_fe.etaMin)+' (EST.)');main='LINE APPROACHING'}
       else if(_la&&_la.pass)bits.push(`If the band stays on this track, its closest pass will be about ${_passDistance(_la.pass.distanceMi??_la.pass.mi)} ${_scopeDirection(_la.pass.dir)} of you.`);
     }
+    if(main==='LINE APPROACHING'){const motion=_scopeLineMotion();if(motion)bits.push(motion)}
     rest=_scopeGroup('Rain on radar',bits.join('<br>'));
     if(d.fcFirstMin!=null){
       const fm=Math.max(1,Math.round(d.fcFirstMin));
       rest+=_scopeGroup('Rain forecast',fm<=5?'The model suggests rain this hour.':'The model suggests rain around '+_clock(d.fcFirstMin)+'.');
     }
-    const fronts=(typeof frontPassages==='function'&&S._pmet)?frontPassages(S._pmet):null;
-    const front=fronts?.events.find(e=>e.type!=='weak'&&e.t>=now&&e.t-now<=24*3.6e6);
-    if(front){
-      const name=front.type==='cold'?'Cold front':'Warm front';
-      rest+=_scopeGroup(name+' at your location','Model estimates passage around '+_frontWhen(front.t)+'.');
-    }
+    rest+=_scopeFrontGroup(now,main==='LINE APPROACHING');
     grouped=true;
     icon=(main==='LINE APPROACHING')?'🌦':(d.fcFirstMin!=null)?'🌤':'☀️';
 
     warm=false;
   }
+  S._scopeLineApproaching=(main==='LINE APPROACHING');
   const bg=warm?'rgba(250,204,21,0.07)':'rgba(0,229,255,0.06)';
   const bd=warm?'rgba(250,204,21,0.28)':'rgba(0,229,255,0.22)';
   const fg=warm?'#facc15':'var(--accent-cyan)';
@@ -4126,7 +4123,36 @@ function _frontWhen(t){
   const sameDay=d.toDateString()===now.toDateString();
   return (sameDay?'today':d.toLocaleDateString([],{weekday:'long'}))+' at '+clk;
 }
-function _frontTxt(){
+function _scopeLineMotion(){
+      const parts=[];
+      const wd=typeof watchDirHint==='function'?watchDirHint((typeof getSteeringMv==='function')?getSteeringMv():null):null;
+      if(wd?.text)parts.push(wd.text);
+      const cv=(_sonarCfg.showLineMotion!==false&&typeof lineMotionBest==='function')?lineMotionBest():null;
+      if(cv&&cv.speed>=2){
+        const dir=_scopeDirection(degToDir(cv.direction));
+        let text=cv.source==='radar'
+          ?'The band itself is moving '+dir+' at '+cv.speed+' mph by radar.'
+          :'Estimated band motion is '+dir+' at '+cv.speed+' mph.';
+        if(cv.training)text+=' New cells may keep forming over the same ground.';
+        parts.push('<span style="color:#a78bfa">'+text+'</span>');
+      }
+      return parts.join(' ');
+    }
+    function _scopeFrontGroup(now,force){
+      const fronts=(typeof frontPassages==='function'&&S._pmet)?frontPassages(S._pmet):null;
+      const front=fronts?.events.find(e=>e.type!=='weak'&&e.t>=now&&e.t-now<=24*3.6e6);
+      if(front){
+        const name=front.type==='cold'?'Cold front':front.type==='warm'?'Warm front':'Front';
+        let body='Model estimates passage around '+_frontWhen(front.t)+'.';
+        if(front.windTo!=null)body+=' Winds turn '+degToDir(front.windTo)+(front.windAfterMph?' '+front.windAfterMph+' mph':'')+'.';
+        if(front.dTdF!=null)body+=' Dew points '+(front.dTdF<0?'drop':'rise')+' ~'+Math.abs(front.dTdF)+'°F.';
+        return _scopeGroup(name+' at your location',body);
+      }
+      if(!force)return '';
+      const outlook=_frontTxt();
+      return _scopeGroup('Air-mass forecast',outlook||'<span style="color:var(--text-muted)">Model air-mass outlook is unavailable right now.</span>');
+    }
+    function _frontTxt(){
   const fp=(typeof frontPassages==='function'&&S._pmet)?frontPassages(S._pmet):null;
   if(!fp)return '';
   const strong=fp.events.find(e=>e.type!=='weak'),weak=fp.events.find(e=>e.type==='weak');
@@ -4174,7 +4200,7 @@ function _syncStormScope(){
       // v6.88: the headline is now the status strip; the summary cells carry
       // nearest precip / arrival window / watch, and only the notes below them
       // are mirrored from the Rain Clock's footer.
-      const head=_scopeStatusStrip(la,fe)+_scopeSummaryCells()+_scopeLegend()+_scopeWatchLine(la,fe);
+      const status=_scopeStatusStrip(la,fe);const details=S._scopeLineApproaching?'':_scopeWatchLine(la,fe);const head=status+_scopeSummaryCells()+_scopeLegend()+details;
       const fb=document.getElementById('rc-foot-block');
       // v6.86: tap-through text view. Tapping the radar flips between the
       // compact summary and the Rain Clock's plain-language arrival details

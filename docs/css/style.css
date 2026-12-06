@@ -942,3 +942,43 @@ canvas.offscreen{display:none}
 .vel-p{background:#9333ea;margin-left:8px}
 .vel-on .leaflet-marker-pane,.vel-on .leaflet-storm-arrow-pane-pane{opacity:0.3;transition:opacity .2s}
 .vel-on .leaflet-rel-motion-pane-pane{opacity:0.45}
+
+/* Optional TypeScript-style shell on the HTML tracker. */
+#interface-layout {
+  display:block;width:100%;margin:6px 0;padding:8px;
+  color:var(--text-primary);background:var(--bg-elevated);
+  border:1px solid var(--border-subtle);border-radius:7px;
+}
+:where(html[data-layout="ts"]):root {
+  --bg-card:#18273d;--bg-surface:#203148;--bg-elevated:#25364b;
+  --border-subtle:#364960;--accent-cyan:#93c5fd;
+}
+html[data-layout="ts"] body {background:linear-gradient(145deg,#101a2c,#172f51 65%,#111e31)}
+html[data-layout="ts"] .app-header {background:#14243a;border-bottom:1px solid #354b68}
+html[data-layout="ts"] .header-center {text-align:left}
+html[data-layout="ts"] .header-status {justify-content:flex-start}
+html[data-layout="ts"] .app-header h1 {color:#e5efff;background:none;-webkit-text-fill-color:currentColor}
+html[data-layout="ts"] .card {border-radius:14px;box-shadow:0 4px 12px #07112140}
+html[data-layout="ts"] .card-title {color:#d9e8ff;text-shadow:none;letter-spacing:.025em}
+html[data-layout="ts"] .bottom-nav {background:#122035;border-color:#344960}
+html[data-layout="ts"] .nav-item {min-width:0;color:#aabbd0;text-shadow:none}
+html[data-layout="ts"] .nav-item .nav-label {text-transform:none;letter-spacing:0}
+html[data-layout="ts"] .nav-item.active {background:#23456b;color:#d7ecff;box-shadow:inset 0 0 0 1px #416c98}
+html[data-layout="ts"] #ai-fab {display:none!important}
+html[data-layout="ts"] .ts-assistant {
+  position:relative!important;max-height:none!important;
+  margin:10px 0;padding-bottom:4px;border:1px solid var(--border-subtle)!important;border-radius:14px!important;
+}
+@media(min-width:1024px) {
+  html[data-layout="ts"]:not(.ai-tab-open) #page-ai {display:none!important}
+}
+@media(max-width:700px) and (orientation:portrait) {
+  html[data-layout="ts"] .bottom-nav {padding-inline:4px;gap:1px}
+  html[data-layout="ts"] .nav-item {flex:1 1 0;padding-inline:1px}
+  html[data-layout="ts"] body:not(.v3d-immersive) .app-header {
+    display:grid;grid-template-columns:1fr repeat(5,auto);gap:6px 8px;
+    padding:10px max(12px,env(safe-area-inset-right)) 30px max(12px,env(safe-area-inset-left));
+  }
+  html[data-layout="ts"] body:not(.v3d-immersive) .header-center {grid-column:1 / -1;grid-row:1}
+  html[data-layout="ts"] body:not(.v3d-immersive) .header-left {grid-column:1;grid-row:2}
+}

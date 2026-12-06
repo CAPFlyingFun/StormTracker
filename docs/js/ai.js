@@ -125,6 +125,7 @@ function clearAIChat(){
   addAIMsg('system','🤖 AI Weather Assistant ready. Ask me anything about the current weather, storms, or conditions at your location.');
 }
 function toggleAIChat(){
+  if(tsLayout){switchPage('ai');return;}
   const o=document.getElementById('ai-chat-overlay');
   if(!o)return;
   _aiChatOpen=!_aiChatOpen;

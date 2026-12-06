@@ -23,7 +23,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<link rel="stylesheet" href="css/style.css?v=869">
+<script>
+try {
+  document.documentElement.dataset.layout = localStorage.getItem('st_interfaceLayout') === 'ts' ? 'ts' : 'html';
+} catch (_) { document.documentElement.dataset.layout = 'html'; }
+</script>
+<link rel="stylesheet" href="css/style.css?v=869-layout1">
 </head>
 <body>
 <div class="toast-container" id="toast-container"></div>
@@ -74,6 +79,14 @@
       <button onclick="toggleSettingsPanel()" style="width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,0.06);border:1px solid var(--border-subtle);color:var(--text-muted);font-size:1.1em;cursor:pointer;display:flex;align-items:center;justify-content:center">✕</button>
     </div>
     <div id="settings-scroll-area" style="flex:1;overflow-y:auto;overflow-x:hidden;padding:16px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain">
+      <div style="margin-bottom:14px">
+        <label class="setting-heading" for="interface-layout">Interface layout</label>
+        <select id="interface-layout" aria-describedby="layout-hint">
+          <option value="html">HTML Classic</option>
+          <option value="ts">TypeScript-style layout</option>
+        </select>
+        <div class="setting-hint" id="layout-hint">Switching layouts reloads this tracker. The TS layout puts the assistant in the tab bar.</div>
+      </div>
       <div style="margin-bottom:14px">
         <div class="setting-heading">📡 US location weather radar override</div>
         <div style="display:flex;gap:6px">
@@ -822,7 +835,7 @@
 </div>
 
 <script src="js/radar-shared.js?v=869-pass1" defer></script>
-<script src="js/core.js?v=869" defer></script>
+<script src="js/core.js?v=869-layout1" defer></script>
 <script src="js/gauges.js?v=869" defer></script>
 <script src="js/icons.js?v=869" defer></script>
 <script src="js/geo.js?v=869-loc1" defer></script>
@@ -840,7 +853,7 @@
 <script src="js/station.js?v=869" defer></script>
 <script src="js/alerts.js?v=869" defer></script>
 <script src="js/briefingEngine.js?v=869" defer></script>
-<script src="js/ai.js?v=869" defer></script>
+<script src="js/ai.js?v=869-layout1" defer></script>
 <script src="js/push.js?v=869" defer></script>
 <script src="js/qrcode.js?v=869" defer></script>
 <script src="js/devicelink.js?v=869" defer></script>

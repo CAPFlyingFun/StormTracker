@@ -948,6 +948,43 @@ function calcDewC(tc,rh){const a=17.27,b=237.7,g=(a*tc)/(b+tc)+Math.log(Math.min
 // ==========================================
 function _isDesktop(){return window.innerWidth>=1024}
 
+const tsLayout = document.documentElement.dataset.layout === 'ts';
+const layoutPicker = document.getElementById('interface-layout');
+layoutPicker.value = tsLayout ? 'ts' : 'html';
+layoutPicker.addEventListener('change', () => {
+  try {
+    localStorage.setItem('st_interfaceLayout', layoutPicker.value);
+  } catch (_) {
+    layoutPicker.value = tsLayout ? 'ts' : 'html';
+    toast('Unable to save this layout on this device.');
+    return;
+  }
+  window.location.reload();
+});
+
+if (tsLayout) {
+  const alertsPage = document.getElementById('page-alerts');
+  const aiPage = document.createElement('section');
+  aiPage.id = 'page-ai';
+  aiPage.className = 'section-page';
+  aiPage.setAttribute('aria-label', 'AI weather assistant');
+  alertsPage.before(aiPage);
+  const overlay = document.getElementById('ai-chat-overlay');
+  const panel = overlay.firstElementChild;
+  panel.classList.add('ts-assistant');
+  aiPage.append(panel);
+  panel.querySelector('.overlay-close-btn').remove();
+
+  const nav = document.querySelector('.bottom-nav');
+  const aiTab = document.createElement('button');
+  aiTab.className = 'nav-item';
+  aiTab.dataset.page = 'ai';
+  aiTab.setAttribute('aria-label', 'AI assistant');
+  aiTab.innerHTML = '<span class="nav-icon">🤖</span><span class="nav-label">AI</span>';
+  nav.querySelector('[data-page="alerts"]').before(aiTab);
+  nav.prepend(nav.querySelector('[data-page="radar"]'));
+}
+
 document.querySelectorAll('.nav-item').forEach(btn=>{
   btn.addEventListener('click',()=>{
     const page=btn.dataset.page;
@@ -1074,6 +1111,10 @@ function _ensure3DLoaded(){
   });
 }
 function switchPage(page){
+  if(tsLayout){
+    document.documentElement.classList.toggle('ai-tab-open',page==='ai');
+    if(page==='ai')_applyAIPanelMode();
+  }
   S.activePage=page;if(typeof applyAppBg==='function')try{applyAppBg()}catch(e){}
   if(_isDesktop()){
     const target=document.getElementById('page-'+page);

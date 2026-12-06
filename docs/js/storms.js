@@ -4268,7 +4268,7 @@ function lineArrivalEstimate(){
       if(along>0&&cross<=_LA_HIT_MI&&along/lm.speed<=best.tH+0.25)peak=p.dbz}
     out.arrival={etaMin:Math.max(0,Math.round(best.tH*60-ageMin)),fromDir:degToDir(best.fromDeg),mi:best.mi,peakDbz:peak};
   }else if(pass){
-    out.pass={mi:Math.round(pass.cross),dir:degToDir(pass.dirDeg),inMin:Math.max(0,Math.round(pass.tH*60-ageMin))};
+    out.pass={mi:Math.round(pass.cross),distanceMi:pass.cross,bearing:pass.dirDeg,dir:degToDir(pass.dirDeg),inMin:Math.max(0,Math.round(pass.tH*60-ageMin))};
   }
   return out;
 }

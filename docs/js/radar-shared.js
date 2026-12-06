@@ -38,8 +38,8 @@ function watchDirHint(mv){
   const spd=Math.round(mv.speed);
   return {
     fromDeg, from, toward, speed:spd,
-    text:`Keep an eye to the ${from} — storms are steering ${toward} (${Math.round(mv.direction)}\u00B0) at ~${spd} mph, so that's the side new development would arrive from.`,
-    short:`\uD83D\uDC40 Watch the ${from} — storms track ${toward} ~${spd} mph`
+    text:`Keep an eye to the ${from} — storms are steering ${toward} (${Math.round(mv.direction)}\u00B0) @ ${spd} mph, so that's the side new development would arrive from.`,
+    short:`\uD83D\uDC40 Watch the ${from} — storms track ${toward} @ ${spd} mph`
   };
 }
 

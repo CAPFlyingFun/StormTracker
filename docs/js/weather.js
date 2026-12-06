@@ -1153,7 +1153,7 @@ function renderWeather(data){
         </div>
       </div>
       <div id="mini-sonar-wrap" style="width:100%;position:relative">
-        <canvas id="mini-sonar-canvas" onclick="_scopeToggleText()" style="width:100%;display:block;border-radius:8px;cursor:pointer"></canvas>
+        <canvas id="mini-sonar-canvas" onclick="_scopeTap(event)" style="width:100%;display:block;border-radius:8px;cursor:pointer"></canvas>
       </div>
       <div id="mini-sonar-rc-info" style="display:none;margin-top:6px"></div>
       <div id="mini-sonar-info" style="font-size:0.6em;color:var(--text-muted);text-align:center;margin-top:4px"></div>
@@ -1398,6 +1398,44 @@ function _applySonarCardColor(){
   const v=(typeof _sonarCfg==='object'&&_sonarCfg.colFace)||'';
   if(c.dataset.bg!==v){c.style.background=v;c.dataset.bg=v}
 }
+function _passDistance(mi){
+  return S.radarMetric?Math.round(mi*1.609344)+' km':Math.round(mi)+' mi';
+}
+function _scopeDirection(dir){
+  return ({N:'North',S:'South',E:'East',W:'West'})[dir]||dir;
+}
+function _drawBandPass(ctx,pass,cx,cy,maxR,viewR){
+  const miles=pass.distanceMi??pass.mi;
+  if(miles>viewR||!Number.isFinite(pass.bearing))return;
+  const angle=(pass.bearing-90)*Math.PI/180;
+  const x=cx+Math.cos(angle)*maxR*miles/viewR;
+  const y=cy+Math.sin(angle)*maxR*miles/viewR;
+  const label='Band passes '+_passDistance(miles)+' '+pass.dir;
+  ctx.save();
+  ctx.font='bold '+Math.max(11,Math.round(cx*0.059))+'px Inter,sans-serif';
+  const width=ctx.measureText(label).width+10;
+  const left=Math.max(3,Math.min(2*cx-width-3,x-width/2));
+  const top=y>cy?y-32:y+13;
+  ctx.fillStyle='#a78bfa';
+  ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#a78bfa';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,top>y?top:top+19);ctx.stroke();
+  ctx.fillStyle='#101322';ctx.fillRect(left,top,width,19);
+  ctx.fillStyle='#dbcfff';ctx.textAlign='left';ctx.textBaseline='middle';
+  ctx.fillText(label,left+5,top+10);
+  ctx.restore();
+}
+function _scopeTap(event){
+  const canvas=event.currentTarget,rect=canvas.getBoundingClientRect();
+  const scale=canvas.clientWidth/rect.width;
+  const x=(event.clientX-rect.left)*scale,y=(event.clientY-rect.top)*scale;
+  let nearest=null,bestDistance=18;
+  for(const cell of canvas._cellPassTargets||[]){
+    const distance=Math.hypot(x-cell.x,y-cell.y);
+    if(distance<=bestDistance){nearest=cell;bestDistance=distance}
+  }
+  if(nearest){toast('Cell passes '+_passDistance(nearest.mi)+' '+nearest.dir,4000);return}
+  _scopeToggleText();
+}
 function drawMiniSonar(){
   const canvas=document.getElementById('mini-sonar-canvas');
   if(!canvas||!S.lat)return;
@@ -1422,6 +1460,7 @@ function drawMiniSonar(){
   ctx.beginPath();ctx.arc(cx,cy,_tr?size/2:maxR+10,0,Math.PI*2);ctx.fill();
   const scanR=S.scanRadius||80;
   const viewR=_sonarZoomMi;
+  canvas._cellPassTargets=[];
   if(_tr){
     // radar disc sits a shade darker than the bezels so the three layers read
     // as three instruments rather than one flat circle
@@ -1698,7 +1737,7 @@ function drawMiniSonar(){
           // of an opaque sub-% ("list how close to the user").
           const _xd=(typeof XTRK_DIRECT_MI!=='undefined')?XTRK_DIRECT_MI:1.5;
           const pctStr=sc.showPct?((b.classification==='direct'&&b.perpMissMi!=null&&b.perpMissMi<=_xd)?` ${Math.round(100-(b.perpMissMi/_xd)*50)}%`:(b.perpMissMi!=null?` ${b.perpMissMi}mi`:'')):'';
-          const lbl=b.classification==='direct'?`${sc.badge}${pctStr} ≈${b.closingMph}mph`
+          const lbl=b.classification==='direct'?`${sc.badge}${pctStr} @ ${b.closingMph} mph`
                    :b.classification==='near_miss'?`${sc.badge}${pctStr}`
                    :b.classification==='passing'?sc.badge:'';
           if(lbl){
@@ -1717,21 +1756,8 @@ function drawMiniSonar(){
             }
           }
         }
-        if(b.perpMissMi!=null&&b.perpMissMi>0&&b.classification!=='direct'){
-          const missR=Math.min(maxR-4,maxR*(b.perpMissMi/viewR));
-          if(b.sideBearing!=null&&missR>3){
-            const sAng=(b.sideBearing-90)*Math.PI/180;
-            const tx=cx+Math.cos(sAng)*missR,ty=cy+Math.sin(sAng)*missR;
-            const perp=sAng+Math.PI/2;const tickL=5;
-            ctx.beginPath();
-            ctx.moveTo(tx+Math.cos(perp)*tickL,ty+Math.sin(perp)*tickL);
-            ctx.lineTo(tx-Math.cos(perp)*tickL,ty-Math.sin(perp)*tickL);
-            ctx.strokeStyle=col;ctx.lineWidth=1.8;ctx.stroke();
-            const missMi=S.radarMetric?(b.perpMissMi*1.60934).toFixed(1)+' km':b.perpMissMi.toFixed(0)+' mi';
-            const missLbl=`miss ${missMi} ${degToDir(b.sideBearing)}`;
-            ctx.fillStyle=col;ctx.textAlign='left';ctx.textBaseline='middle';
-            ctx.fillText(missLbl,tx+tickL+3,ty);
-          }
+        if(b.perpMissMi>0&&b.sideBearing!=null&&b.classification!=='direct'){
+          canvas._cellPassTargets.push({x:sx,y:sy,mi:b.perpMissMi,dir:degToDir(b.sideBearing)});
         }
       }
       ctx.restore();
@@ -1972,6 +1998,9 @@ function drawMiniSonar(){
     ctx.fillText(from,lx,ly);
     ctx.restore();
   }
+  if(_sonarCfg.showLineMotion!==false&&S._scopeBandPass){
+    _drawBandPass(ctx,S._scopeBandPass,cx,cy,maxR,viewR);
+  }
   const infoEl=document.getElementById('mini-sonar-info');
   if(infoEl){
     const base=zoneCount>0
@@ -1997,7 +2026,7 @@ function drawMiniSonar(){
     // working. Only write when the caption actually changed (≈ once per
     // scan/zoom change instead of 60 Hz).
     const _hint=(_tr&&S._rainClockData&&S._rainClockData.ready)
-      ?`<br><span style="font-style:italic">⇄ tap the radar ${S._scopeTextView?'to hide':'for'} arrival details</span>`
+      ?`<br><span style="font-style:italic">${canvas._cellPassTargets.length?'Tap a cell for its pass · ':''}Tap open radar ${S._scopeTextView?'to hide':'for'} arrival details</span>`
       :'';
     const _infoHtml=base+attrib+_hint;
     if(infoEl._lastHtml!==_infoHtml){infoEl._lastHtml=_infoHtml;infoEl.innerHTML=_infoHtml}
@@ -3839,7 +3868,7 @@ function _scopeNowWindow(d){
 // v6.88: the "answer" line, promoted out of the mirrored Rain Clock headline
 // into a compact dashboard strip directly under the dial — the thing people
 // actually came to the card for, in one glance.
-function _scopeStatusStrip(){
+function _scopeStatusStrip(_la,_feLine){
   const d=S._rainClockData;
   if(!d||!d.ready)return '';
   const now=Date.now();
@@ -3935,15 +3964,15 @@ function _scopeStatusStrip(){
     {const _fp=(typeof frontPassages==='function'&&S._pmet)?frontPassages(S._pmet):null,_fe=_fp&&_fp.events.find(e=>e.type!=='weak');
      if(_fe&&_fe.t-Date.now()<=24*3.6e6)bits.push((_fe.type==='cold'?'COLD':'WARM')+' FRONT ≈ '+_frontWhen(_fe.t).toUpperCase());}
     // v7.55: where the LINE itself is headed relative to you (estimate)
-    const _la=(typeof lineArrivalEstimate==='function')?lineArrivalEstimate():null;
+
     // cells steering past you while the LINE advances onto you: the headline
     // must not say "no rain inbound" beside a line arrival time
     if(_la&&_la.arrival){bits.push(_la.arrival.etaMin<=5?'LINE EDGE ARRIVING NOW (EST.)':'LINE EDGE ≈ '+_clock(_la.arrival.etaMin)+' (EST.)');main='LINE APPROACHING'}
     else{
       // v7.57: a clearly linear band gets the Magellan-style front ETA instead
-      const _fe=(typeof lineFrontEta==='function')?lineFrontEta():null;
+      const _fe=_feLine;
       if(_fe&&_fe.etaMin!=null){bits.push('LINE EDGE '+_fmtEtaLong(_fe.etaMin)+' (EST.)');main='LINE APPROACHING'}
-      else if(_la&&_la.pass)bits.push(`On its current track, the rain band will pass about ${_mi(_la.pass.mi).toLowerCase()} to your ${_la.pass.dir}.`);
+      else if(_la&&_la.pass)bits.push(`On its current track, the rain band will pass about ${_passDistance(_la.pass.distanceMi??_la.pass.mi)} to your ${_scopeDirection(_la.pass.dir)}.`);
     }
     if(d.fcFirstMin!=null){
       const fm=Math.max(1,Math.round(d.fcFirstMin));
@@ -4051,8 +4080,7 @@ function _fmtEtaLong(min){
   return h<48?'~'+h+' H':'~'+Math.floor(h/24)+' D '+(h%24)+' H';
 }
 // v7.55: one plain sentence on where the line goes relative to you
-function _lineArrivalTxt(){
-  const la=(typeof lineArrivalEstimate==='function')?lineArrivalEstimate():null;
+function _lineArrivalTxt(la,fe){
   if(!la)return '';
   const mi=v=>S.radarMetric?Math.round(v*1.609)+' km':Math.round(v)+' mi';
   const _clock=off=>(typeof fmtClock==='function')?fmtClock(new Date(Date.now()+off*60000)):'+'+off+' min';
@@ -4064,22 +4092,21 @@ function _lineArrivalTxt(){
   const _rel=_nr?_rcNearestRelation(_nr):null;
   if(_nr&&_rel){
     t+=_rel.receding?` The nearest rain (${mi(_nr.mi)}) is moving away.`
-      :_rel.closing?` The cells in the nearest rain (${mi(_nr.mi)}) are moving closer at ~${Math.max(1,Math.round(_rel.speedToward))} mph.`
+      :_rel.closing?` The cells in the nearest rain (${mi(_nr.mi)}) are moving closer @ ${Math.max(1,Math.round(_rel.speedToward))} mph.`
       :` The nearest rain (${mi(_nr.mi)}) is sliding past rather than toward you.`;
   }else if(la.closingMph!=null&&la.nearestMi!=null){
-    t+=la.closingMph>=1?` The nearest rain (${mi(la.nearestMi)}) is moving closer at ~${la.closingMph} mph.`
-      :la.closingMph<=-1?` The nearest rain (${mi(la.nearestMi)}) is drifting away at ~${-la.closingMph} mph.`
+    t+=la.closingMph>=1?` The nearest rain (${mi(la.nearestMi)}) is moving closer @ ${la.closingMph} mph.`
+      :la.closingMph<=-1?` The nearest rain (${mi(la.nearestMi)}) is drifting away @ ${-la.closingMph} mph.`
       :` The nearest rain (${mi(la.nearestMi)}) is sliding past rather than toward you.`;
   }
   if(la.arrival){
     const a=la.arrival,cls=(typeof DBZ_SCALE!=='undefined')?DBZ_SCALE.filter(e=>a.peakDbz>=e.min).pop():null;
-    t+=` At the line's own pace${la.speed?' (~'+la.speed+' mph)':''}, its leading edge reaches you around ${_clock(a.etaMin)} from the ${a.fromDir}`+(cls?`, leading with ${cls.label.toLowerCase()}`:'')+` — an estimate: storms can grow, fade or pop up ahead of it.`;
+    t+=` At the line's own pace${la.speed?' ('+la.speed+' mph)':''}, its leading edge reaches you around ${_clock(a.etaMin)} from the ${a.fromDir}`+(cls?`, leading with ${cls.label.toLowerCase()}`:'')+` — an estimate: storms can grow, fade or pop up ahead of it.`;
   }else{
-    const fe=(typeof lineFrontEta==='function')?lineFrontEta():null;
     if(fe&&fe.isLine&&fe.etaMin!=null){
-      t+=` Treated as one long line (it runs ${degToDir(fe.axis)}–${degToDir((fe.axis+180)%360)}), its leading edge is ~${mi(fe.leadMi)} away and edging toward you at ~${fe.closingMph} mph while sliding ${fe.alongMph} mph along itself — about ${_fmtEtaLong(fe.etaMin).toLowerCase().replace('~','')} at this pace. Fronts often speed up or stall, so treat it as a rough estimate.`;
+      t+=` Treated as one long line (it runs ${degToDir(fe.axis)}–${degToDir((fe.axis+180)%360)}), its leading edge is ~${mi(fe.leadMi)} away and edging toward you @ ${fe.closingMph} mph while sliding @ ${fe.alongMph} mph along itself — about ${_fmtEtaLong(fe.etaMin).toLowerCase().replace('~','')} at this pace. Fronts often speed up or stall, so treat it as a rough estimate.`;
     }else if(la.pass){
-      t+=` On its current track, the rain band will pass about ${mi(la.pass.mi)} to your ${la.pass.dir}.`;
+      t+=` On its current track, the rain band will pass about ${_passDistance(la.pass.distanceMi??la.pass.mi)} to your ${_scopeDirection(la.pass.dir)}.`;
     }
   }
   return t;
@@ -4100,7 +4127,7 @@ function _frontTxt(){
   if(weak)return ` <span style="color:var(--text-muted)">Only a weak wind shift ≈ ${_frontWhen(weak.t)} — no real change of air mass in the next ${days} days (model).</span>`;
   return ` <span style="color:var(--text-muted)">No front reaches you in the next ${days} days (model).</span>`;
 }
-function _scopeWatchLine(){
+function _scopeWatchLine(la,fe){
   if(typeof watchDirHint!=='function')return '';
   const wd=watchDirHint((typeof getSteeringMv==='function')?getSteeringMv():null);
   if(!wd)return '';
@@ -4108,8 +4135,8 @@ function _scopeWatchLine(){
   const cv=(_sonarCfg.showLineMotion!==false&&typeof lineMotionBest==='function')?lineMotionBest():null;
   if(cv&&cv.speed>=2){
     line=cv.source==='radar'
-      ?` <span style="color:#a78bfa">The rain area as a whole is moving ${degToDir(cv.direction)} at ~${cv.speed} mph (measured from radar).${_lineArrivalTxt()}</span>`
-      :` <span style="color:#a78bfa">Storm lines can move differently from the cells inside them: estimated ${degToDir(cv.direction)} at ~${cv.speed} mph until radar can measure it.${_lineArrivalTxt()}</span>`;
+      ?` <span style="color:#a78bfa">The rain band is moving ${_scopeDirection(degToDir(cv.direction))} @ ${cv.speed} mph (measured from radar).${_lineArrivalTxt(la,fe)}</span>`
+      :` <span style="color:#a78bfa">Storm lines can move differently from the cells inside them: estimated ${_scopeDirection(degToDir(cv.direction))} @ ${cv.speed} mph until radar can measure it.${_lineArrivalTxt(la,fe)}</span>`;
     if(cv.training)line+=` <span style="color:#fbbf24">\u26A0\uFE0F Training risk — new cells may keep forming over the same ground.</span>`;
   }
   return `<div style="font-size:0.62em;color:var(--text-secondary);text-align:center;margin-top:7px;line-height:1.45">\uD83D\uDC40 ${wd.text}${line}${_frontTxt()}</div>`;
@@ -4118,6 +4145,9 @@ function _syncStormScope(){
   const rc=document.getElementById('rain-clock');
   const ms=document.getElementById('mini-sonar-card');
   if(!rc||!ms)return;
+  const la=typeof lineArrivalEstimate==='function'?lineArrivalEstimate():null;
+  const fe=(!la||!la.arrival)&&typeof lineFrontEta==='function'?lineFrontEta():null;
+  S._scopeBandPass=la&&la.pass&&!(fe&&fe.etaMin!=null)?la.pass:null;
   const combined=_sonarCfg.showTimeRing!==false;
   rc.style.display=combined?'none':'';
   const info=document.getElementById('mini-sonar-rc-info');
@@ -4135,7 +4165,7 @@ function _syncStormScope(){
       // v6.88: the headline is now the status strip; the summary cells carry
       // nearest precip / arrival window / watch, and only the notes below them
       // are mirrored from the Rain Clock's footer.
-      const head=_scopeStatusStrip()+_scopeSummaryCells()+_scopeLegend()+_scopeWatchLine();
+      const head=_scopeStatusStrip(la,fe)+_scopeSummaryCells()+_scopeLegend()+_scopeWatchLine(la,fe);
       const fb=document.getElementById('rc-foot-block');
       // v6.86: tap-through text view. Tapping the radar flips between the
       // compact summary and the Rain Clock's plain-language arrival details

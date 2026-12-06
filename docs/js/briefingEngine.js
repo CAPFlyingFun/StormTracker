@@ -371,11 +371,7 @@
     }else if(hasSevere||peak>=52){
       lines.push('[!orange]Strong storms are active.[/!] Move indoors, secure outdoor items, avoid open areas, and delay outdoor activity until the cells pass.');
     }else if(c.inbound.length){
-      const top=c.inbound[0];
-      const eta=top.b&&top.b.etaMin;
-      const _adjEta=eta!=null?Math.max(0,eta-((typeof radarAgeMin==='function')?radarAgeMin():5)):null;
-      const etaStr=_adjEta!=null?` (~__${Math.round(_adjEta)} min__ away — arrives __${(typeof fmtClock==='function')?fmtClock(new Date(Date.now()+_adjEta*60000)):''}__)`:'';
-      lines.push(`[!yellow]Light to moderate rain is approaching${etaStr}.[/!] Plan around the cell — bring an umbrella, expect a brief downpour, then clearing.`);
+      lines.push('[!yellow]Rain is approaching. Keep an umbrella handy; the storm summary above has the timing.[/!]');
     }else{
       lines.push('[!green]Conditions are quiet.[/!] Outdoor activity is fine; no storm-related restrictions.');
       // v6.61: even when quiet, point out which side of the sky to watch,

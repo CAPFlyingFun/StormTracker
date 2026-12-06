@@ -3,6 +3,17 @@
 This file tracks per-version changes for the static site under `docs/`.
 Newest first. Service-worker cache name follows the version (e.g., `stormtracker-v542` for v4.46).
 
+  ## v7.72
+
+  **Weather briefings reduce repeated rain and front details.**
+
+  - The System Briefing no longer repeats the storm ETA in its safety paragraph;
+    it keeps practical advice and points back to the storm summary for timing.
+  - AI briefings are instructed to combine overlapping rain location, movement,
+    timing, and frontal details into one outlook instead of repeating stacked sections.
+
+  Cache `?v=870`, SW `stormtracker-v870`.
+
   ## v6.74
 
   **Header buttons unresponsive on the Weather tab — fixed.**

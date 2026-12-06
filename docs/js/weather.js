@@ -3924,14 +3924,14 @@ function _scopeStatusStrip(){
     // echo with which way it is going, or the radius we can honestly speak for
     // when there is no echo at all.
     const _rel=_rcNearestRelation(d.nearest);
-    const _relTxt=_rel?(_rel.receding?', MOVING AWAY':(_rel.closing?', CLOSING':', SLIDING PAST')):'';
+    const _relTxt=_rel?(_rel.receding?' and moving away':(_rel.closing?' and moving closer':' and sliding past')):'';
     const _scope=(S.scanRadius!=null)
       ? (S.radarMetric?Math.round(S.scanRadius*1.609)+' KM':S.scanRadius+' MI')
       : null;
-    main='NO RAIN INBOUND';
+    main=d.radarReady===false?'RADAR DATA UNAVAILABLE':'NO RAIN TRACKED TO YOUR LOCATION';
     const bits=[];
-    if(nearTxt)bits.push('NEAREST '+nearTxt+_relTxt);
-    else if(_scope)bits.push('NOTHING ON RADAR WITHIN '+_scope);
+    if(nearTxt)bits.push(`Nearest rain is ${_mi(d.nearest.mi).toLowerCase()} ${d.nearest.dir}${_relTxt}.`);
+    else if(_scope&&d.radarReady!==false)bits.push('NOTHING ON RADAR WITHIN '+_scope);
     {const _fp=(typeof frontPassages==='function'&&S._pmet)?frontPassages(S._pmet):null,_fe=_fp&&_fp.events.find(e=>e.type!=='weak');
      if(_fe&&_fe.t-Date.now()<=24*3.6e6)bits.push((_fe.type==='cold'?'COLD':'WARM')+' FRONT ≈ '+_frontWhen(_fe.t).toUpperCase());}
     // v7.55: where the LINE itself is headed relative to you (estimate)
@@ -3942,16 +3942,16 @@ function _scopeStatusStrip(){
     else{
       // v7.57: a clearly linear band gets the Magellan-style front ETA instead
       const _fe=(typeof lineFrontEta==='function')?lineFrontEta():null;
-      if(_fe&&_fe.etaMin!=null)bits.push('LINE EDGE '+_fmtEtaLong(_fe.etaMin)+' (EST.)');
-      else if(_la&&_la.pass)bits.push('LINE CLOSEST PASS ~'+(S.radarMetric?Math.round(_la.pass.mi*1.609)+' KM':_la.pass.mi+' MI')+' '+_la.pass.dir);
+      if(_fe&&_fe.etaMin!=null){bits.push('LINE EDGE '+_fmtEtaLong(_fe.etaMin)+' (EST.)');main='LINE APPROACHING'}
+      else if(_la&&_la.pass)bits.push(`On its current track, the rain band will pass about ${_mi(_la.pass.mi).toLowerCase()} to your ${_la.pass.dir}.`);
     }
     if(d.fcFirstMin!=null){
       const fm=Math.max(1,Math.round(d.fcFirstMin));
-      bits.push(fm<=5?'FORECAST: RAIN THIS HOUR':('FORECAST '+_clock(d.fcFirstMin)
+      bits.push(fm<=5?'Model forecast suggests rain this hour.':('Model forecast suggests rain around '+_clock(d.fcFirstMin)
         +' ('+(fm<60?fm+' MIN':_fmtRingOffset(fm).replace('+','').toUpperCase())+')'));
     }
     icon=(main==='LINE APPROACHING')?'🌦':(d.fcFirstMin!=null)?'🌤':'☀️';
-    rest=bits.length?'· '+bits.join(' · '):'';
+    rest=bits.join('<br>');
     warm=false;
   }
   const bg=warm?'rgba(250,204,21,0.07)':'rgba(0,229,255,0.06)';
@@ -4064,10 +4064,10 @@ function _lineArrivalTxt(){
   const _rel=_nr?_rcNearestRelation(_nr):null;
   if(_nr&&_rel){
     t+=_rel.receding?` The nearest rain (${mi(_nr.mi)}) is moving away.`
-      :_rel.closing?` The cells in the nearest rain (${mi(_nr.mi)}) are heading your way at ~${Math.max(1,Math.round(_rel.speedToward))} mph.`
+      :_rel.closing?` The cells in the nearest rain (${mi(_nr.mi)}) are moving closer at ~${Math.max(1,Math.round(_rel.speedToward))} mph.`
       :` The nearest rain (${mi(_nr.mi)}) is sliding past rather than toward you.`;
   }else if(la.closingMph!=null&&la.nearestMi!=null){
-    t+=la.closingMph>=1?` The nearest rain (${mi(la.nearestMi)}) is closing on you at ~${la.closingMph} mph.`
+    t+=la.closingMph>=1?` The nearest rain (${mi(la.nearestMi)}) is moving closer at ~${la.closingMph} mph.`
       :la.closingMph<=-1?` The nearest rain (${mi(la.nearestMi)}) is drifting away at ~${-la.closingMph} mph.`
       :` The nearest rain (${mi(la.nearestMi)}) is sliding past rather than toward you.`;
   }
@@ -4079,7 +4079,7 @@ function _lineArrivalTxt(){
     if(fe&&fe.isLine&&fe.etaMin!=null){
       t+=` Treated as one long line (it runs ${degToDir(fe.axis)}–${degToDir((fe.axis+180)%360)}), its leading edge is ~${mi(fe.leadMi)} away and edging toward you at ~${fe.closingMph} mph while sliding ${fe.alongMph} mph along itself — about ${_fmtEtaLong(fe.etaMin).toLowerCase().replace('~','')} at this pace. Fronts often speed up or stall, so treat it as a rough estimate.`;
     }else if(la.pass){
-      t+=` At this pace the line passes ~${mi(la.pass.mi)} to your ${la.pass.dir} — an estimate, not a forecast.`;
+      t+=` On its current track, the rain band will pass about ${mi(la.pass.mi)} to your ${la.pass.dir}.`;
     }
   }
   return t;

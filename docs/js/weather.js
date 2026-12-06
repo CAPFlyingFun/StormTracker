@@ -1410,7 +1410,7 @@ function _drawBandPass(ctx,pass,cx,cy,maxR,viewR){
   const angle=(pass.bearing-90)*Math.PI/180;
   const x=cx+Math.cos(angle)*maxR*miles/viewR;
   const y=cy+Math.sin(angle)*maxR*miles/viewR;
-  const label='Band passes '+_passDistance(miles)+' '+pass.dir;
+  const label='Rain band passes '+_passDistance(miles)+' '+pass.dir;
   ctx.save();
   ctx.font='bold '+Math.max(11,Math.round(cx*0.059))+'px Inter,sans-serif';
   const width=ctx.measureText(label).width+10;
@@ -3868,6 +3868,10 @@ function _scopeNowWindow(d){
 // v6.88: the "answer" line, promoted out of the mirrored Rain Clock headline
 // into a compact dashboard strip directly under the dial — the thing people
 // actually came to the card for, in one glance.
+function _scopeGroup(label, body){
+  if(!body)return '';
+  return `<div style="padding:6px 0;text-align:left;line-height:1.4"><strong style="display:block;color:var(--text-primary)">${label}</strong>${body}</div>`;
+}
 function _scopeStatusStrip(_la,_feLine){
   const d=S._rainClockData;
   if(!d||!d.ready)return '';
@@ -3876,7 +3880,7 @@ function _scopeStatusStrip(_la,_feLine){
   const nearTxt=d.nearest
     ?((S.radarMetric?Math.round(d.nearest.mi*1.609)+' KM':Math.round(d.nearest.mi)+' MI')+' '+d.nearest.dir)
     :'';
-  let icon,main,rest,warm;
+  let icon,main,rest,warm,grouped=false;
   const _mi=(v,dp)=>S.radarMetric?(v*1.609).toFixed(dp||0)+' KM':(+v).toFixed(dp||0)+' MI';
   const _nearMi=(d.nearest&&d.radarReady!==false)?d.nearest.mi:null;
   const _w0=(d.windows&&d.windows.length)?d.windows[0]:null;
@@ -3961,8 +3965,6 @@ function _scopeStatusStrip(_la,_feLine){
     const bits=[];
     if(nearTxt)bits.push(`Nearest rain is ${_mi(d.nearest.mi).toLowerCase()} ${d.nearest.dir}${_relTxt}.`);
     else if(_scope&&d.radarReady!==false)bits.push('NOTHING ON RADAR WITHIN '+_scope);
-    {const _fp=(typeof frontPassages==='function'&&S._pmet)?frontPassages(S._pmet):null,_fe=_fp&&_fp.events.find(e=>e.type!=='weak');
-     if(_fe&&_fe.t-Date.now()<=24*3.6e6)bits.push((_fe.type==='cold'?'COLD':'WARM')+' FRONT ≈ '+_frontWhen(_fe.t).toUpperCase());}
     // v7.55: where the LINE itself is headed relative to you (estimate)
 
     // cells steering past you while the LINE advances onto you: the headline
@@ -3972,15 +3974,22 @@ function _scopeStatusStrip(_la,_feLine){
       // v7.57: a clearly linear band gets the Magellan-style front ETA instead
       const _fe=_feLine;
       if(_fe&&_fe.etaMin!=null){bits.push('LINE EDGE '+_fmtEtaLong(_fe.etaMin)+' (EST.)');main='LINE APPROACHING'}
-      else if(_la&&_la.pass)bits.push(`On its current track, the rain band will pass about ${_passDistance(_la.pass.distanceMi??_la.pass.mi)} to your ${_scopeDirection(_la.pass.dir)}.`);
+      else if(_la&&_la.pass)bits.push(`If the band stays on this track, its closest pass will be about ${_passDistance(_la.pass.distanceMi??_la.pass.mi)} ${_scopeDirection(_la.pass.dir)} of you.`);
     }
+    rest=_scopeGroup('Rain on radar',bits.join('<br>'));
     if(d.fcFirstMin!=null){
       const fm=Math.max(1,Math.round(d.fcFirstMin));
-      bits.push(fm<=5?'Model forecast suggests rain this hour.':('Model forecast suggests rain around '+_clock(d.fcFirstMin)
-        +' ('+(fm<60?fm+' MIN':_fmtRingOffset(fm).replace('+','').toUpperCase())+')'));
+      rest+=_scopeGroup('Rain forecast',fm<=5?'The model suggests rain this hour.':'The model suggests rain around '+_clock(d.fcFirstMin)+'.');
     }
+    const fronts=(typeof frontPassages==='function'&&S._pmet)?frontPassages(S._pmet):null;
+    const front=fronts?.events.find(e=>e.type!=='weak'&&e.t>=now&&e.t-now<=24*3.6e6);
+    if(front){
+      const name=front.type==='cold'?'Cold front':'Warm front';
+      rest+=_scopeGroup(name+' at your location','Model estimates passage around '+_frontWhen(front.t)+'.');
+    }
+    grouped=true;
     icon=(main==='LINE APPROACHING')?'🌦':(d.fcFirstMin!=null)?'🌤':'☀️';
-    rest=bits.join('<br>');
+
     warm=false;
   }
   const bg=warm?'rgba(250,204,21,0.07)':'rgba(0,229,255,0.06)';
@@ -3989,7 +3998,7 @@ function _scopeStatusStrip(_la,_feLine){
   return `<div style="display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;background:${bg};border:1px solid ${bd};border-radius:10px;padding:7px 10px">`
     +`<span style="font-size:0.9em">${icon}</span>`
     +`<span style="font-family:var(--font-mono);font-weight:800;font-size:0.8em;color:${fg};white-space:nowrap">${main}</span>`
-    +(rest?`<span style="font-size:0.55em;color:var(--text-secondary);font-weight:600;letter-spacing:0.04em">${rest}</span>`:'')
+    +(grouped?`<div style="flex-basis:100%;font-size:0.68em;color:var(--text-secondary)">${rest}</div>`:rest?`<span style="font-size:0.55em;color:var(--text-secondary);font-weight:600;letter-spacing:0.04em">${rest}</span>`:'')
     +`</div>`;
 }
 // v6.88: three columns of the numbers people ask for — nearest precip, the
@@ -4104,7 +4113,7 @@ function _lineArrivalTxt(la,fe){
     t+=` At the line's own pace${la.speed?' ('+la.speed+' mph)':''}, its leading edge reaches you around ${_clock(a.etaMin)} from the ${a.fromDir}`+(cls?`, leading with ${cls.label.toLowerCase()}`:'')+` — an estimate: storms can grow, fade or pop up ahead of it.`;
   }else{
     if(fe&&fe.isLine&&fe.etaMin!=null){
-      t+=` Treated as one long line (it runs ${degToDir(fe.axis)}–${degToDir((fe.axis+180)%360)}), its leading edge is ~${mi(fe.leadMi)} away and edging toward you @ ${fe.closingMph} mph while sliding @ ${fe.alongMph} mph along itself — about ${_fmtEtaLong(fe.etaMin).toLowerCase().replace('~','')} at this pace. Fronts often speed up or stall, so treat it as a rough estimate.`;
+      t+=` Treated as one long line (it runs ${degToDir(fe.axis)}–${degToDir((fe.axis+180)%360)}), its leading edge is ~${mi(fe.leadMi)} away and edging toward you @ ${fe.closingMph} mph while sliding @ ${fe.alongMph} mph along itself — about ${_fmtEtaLong(fe.etaMin).toLowerCase().replace('~','')} at this pace. Rain bands can speed up or slow down, so treat it as a rough estimate.`;
     }else if(la.pass){
       t+=` On its current track, the rain band will pass about ${_passDistance(la.pass.distanceMi??la.pass.mi)} to your ${_scopeDirection(la.pass.dir)}.`;
     }
@@ -4114,23 +4123,21 @@ function _lineArrivalTxt(la,fe){
 // v7.62: front passage at the user, from the 72-h meteogram (fronts.js)
 function _frontWhen(t){
   const d=new Date(t),now=new Date(),clk=(typeof fmtClock==='function')?fmtClock(d):d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-  const sameDay=d.toDateString()===now.toDateString(),tmr=new Date(now.getTime()+864e5).toDateString()===d.toDateString();
-  return (sameDay?'':tmr?'tomorrow ':d.toLocaleDateString([],{weekday:'short'})+' ')+clk;
+  const sameDay=d.toDateString()===now.toDateString();
+  return (sameDay?'today':d.toLocaleDateString([],{weekday:'long'}))+' at '+clk;
 }
 function _frontTxt(){
   const fp=(typeof frontPassages==='function'&&S._pmet)?frontPassages(S._pmet):null;
   if(!fp)return '';
   const strong=fp.events.find(e=>e.type!=='weak'),weak=fp.events.find(e=>e.type==='weak');
   const days=Math.max(1,Math.round(fp.horizonH/24));
-  if(strong&&strong.type==='cold')return ` <span style="color:#93c5fd">❄️ Cold front ≈ ${_frontWhen(strong.t)} (model): winds turn ${degToDir(strong.windTo)}${strong.windAfterMph?' '+strong.windAfterMph+' mph':''}, dew points drop ~${Math.abs(strong.dTdF)}°F.</span>`;
-  if(strong&&strong.type==='warm')return ` <span style="color:#fca5a5">Warm front ≈ ${_frontWhen(strong.t)} (model): winds back to ${degToDir(strong.windTo)}, dew points up ~${strong.dTdF}°F.</span>`;
+  if(strong&&strong.type==='cold')return ` <span style="color:#93c5fd">❄️ Cold front passage at your location, ${_frontWhen(strong.t)} (model estimate). Winds turn ${degToDir(strong.windTo)}${strong.windAfterMph?' '+strong.windAfterMph+' mph':''}, dew points drop ~${Math.abs(strong.dTdF)}°F.</span>`;
+  if(strong&&strong.type==='warm')return ` <span style="color:#fca5a5">Warm front passage at your location, ${_frontWhen(strong.t)} (model estimate). Winds back to ${degToDir(strong.windTo)}, dew points up ~${strong.dTdF}°F.</span>`;
   if(weak)return ` <span style="color:var(--text-muted)">Only a weak wind shift ≈ ${_frontWhen(weak.t)} — no real change of air mass in the next ${days} days (model).</span>`;
   return ` <span style="color:var(--text-muted)">No front reaches you in the next ${days} days (model).</span>`;
 }
 function _scopeWatchLine(la,fe){
-  if(typeof watchDirHint!=='function')return '';
-  const wd=watchDirHint((typeof getSteeringMv==='function')?getSteeringMv():null);
-  if(!wd)return '';
+  const wd=typeof watchDirHint==='function'?watchDirHint((typeof getSteeringMv==='function')?getSteeringMv():null):null;
   let line='';
   const cv=(_sonarCfg.showLineMotion!==false&&typeof lineMotionBest==='function')?lineMotionBest():null;
   if(cv&&cv.speed>=2){
@@ -4139,7 +4146,9 @@ function _scopeWatchLine(la,fe){
       :` <span style="color:#a78bfa">Storm lines can move differently from the cells inside them: estimated ${_scopeDirection(degToDir(cv.direction))} @ ${cv.speed} mph until radar can measure it.${_lineArrivalTxt(la,fe)}</span>`;
     if(cv.training)line+=` <span style="color:#fbbf24">\u26A0\uFE0F Training risk — new cells may keep forming over the same ground.</span>`;
   }
-  return `<div style="font-size:0.62em;color:var(--text-secondary);text-align:center;margin-top:7px;line-height:1.45">\uD83D\uDC40 ${wd.text}${line}${_frontTxt()}</div>`;
+  const details=_scopeGroup('Where to watch',wd?.text)+_scopeGroup('Rain-band motion',line)+_scopeGroup('Air-mass forecast',_frontTxt());
+  return details?`<div style="font-size:0.65em;color:var(--text-secondary);margin-top:7px">${details}</div>`:'';
+
 }
 function _syncStormScope(){
   const rc=document.getElementById('rain-clock');

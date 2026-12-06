@@ -66,7 +66,7 @@ function loadTileImage(url,timeoutMs=15000){
     img.crossOrigin='anonymous';
     // v5.29: bound the tile load so one stalled image on a slow/flaky link
     // can't hang the whole Promise.all scan forever. A stuck tile resolves null
-    // (FAILED, not clear skies). NEXRAD gets the same 20s as its watchdog.
+    // (FAILED, not clear skies). NEXRAD gets the same 30s as its watchdog.
     let done=false;
     const finish=(v)=>{if(done)return;done=true;clearTimeout(to);resolve(v)};
     const to=setTimeout(()=>{try{img.src=''}catch(e){}finish(null)},timeoutMs);
@@ -896,29 +896,43 @@ function _steeringAt(field, lat, lon) {
 }
 
 // ==========================================================================
-// v7.26: WINDS-ALOFT PROVIDERS RUN IN PARALLEL AFTER THE FIRST FAILURE.
-//
-// The chain was strictly sequential inside one fetch: api.open-meteo.com (5 s)
-// → 500 ms → customer-api (6 s) → NOAA GFS (8 s). So the alternate provider was
-// not asked for anything until ~11.5 s in — long past the first-paint grace and
-// often past the gate budget. The alternate existed, but it was almost never
-// the reason winds actually appeared, which is exactly what it looked like from
-// the outside.
-//
-// Now the primary host is tried alone (the happy path still costs one request),
-// and the moment it fails BOTH the sibling host and NOAA GFS run together, with
-// whichever returns usable levels first winning the race.
-//
-// The other half of the problem was reporting: the old code did
-// `lastErr = lastErr || e` for the alternate's error, so NOAA's failure reason
-// was discarded whenever Open-Meteo had also failed — which is the only case in
-// which NOAA ever ran. Every toast the user could ever see named Open-Meteo
-// alone. Errors are now collected per provider and reported together.
+// v7.80: Open-Meteo rate limits now have a provider cooldown, and the
+// unauthenticated customer endpoint is no longer retried after its HTTP 401.
+// NOAA GFS remains the alternate source; provider errors remain visible together.
+function _omAloftRetryDelay(rr,status){
+  const base=status===429
+    ?Math.min(30*60000,5*60000*Math.pow(2,Math.min(3,S._omAloft429Count||0)))
+    :(status===401||status===403)?15*60000:60000;
+  let headerMs=0;
+  try{
+    const value=rr&&rr.headers&&rr.headers.get('Retry-After');
+    if(value){
+      const seconds=Number(value),date=Date.parse(value);
+      headerMs=Number.isFinite(seconds)&&seconds>0?seconds*1000
+        :Number.isFinite(date)?Math.max(0,date-Date.now()):0;
+    }
+  }catch(e){}
+  return Math.min(60*60000,Math.max(base,headerMs));
+}
 async function _omAloftTry(host,params,timeoutMs){
+  const backoffUntil=S._omAloftRetryAt||0;
+  if(Date.now()<backoffUntil){
+    const status=S._omAloftRetryStatus||503;
+    return{err:new Error(host.fqdn+' cooling down after HTTP '+status),status};
+  }
   const url='https://'+host.fqdn+'/v1/forecast?'+params;
   try{
     const rr=await fetch(url,{signal:AbortSignal.timeout(timeoutMs)});
-    if(!rr.ok)return{err:new Error(host.fqdn+' HTTP '+rr.status),status:rr.status};
+    if(!rr.ok){
+      const status=rr.status;
+      if(status===429)S._omAloft429Count=(S._omAloft429Count||0)+1;
+      if(status===429||status===401||status===403||status>=500){
+        S._omAloftRetryStatus=status;
+        S._omAloftRetryAt=Date.now()+_omAloftRetryDelay(rr,status);
+      }
+      return{err:new Error(host.fqdn+' HTTP '+status),status};
+    }
+    S._omAloftRetryAt=0;S._omAloftRetryStatus=0;S._omAloft429Count=0;
     // v7.12: parse HERE. A 200 with a non-JSON body (edge challenge page,
     // truncated reply) has to be THIS host's failure — thrown from below, it
     // escaped past every remaining provider and killed the whole chain.
@@ -1035,8 +1049,8 @@ async function fetchWindsAloft(overrideLat,overrideLon){
   }
   if(typeof _bootStep==='function')_bootStep('wind','Getting winds aloft…');
   // v4.44: Skylink (RapidAPI) opt-in upgrade. When the user has saved a key,
-  // try Skylink first; on any error fall through to the existing free chain
-  // (Open-Meteo main → customer-api → NOMADS GFS for US).
+  // try Skylink first; on any error fall through to the free chain
+  // (Open-Meteo with rate-limit cooldown → global NOAA NOMADS GFS).
   if(getSkylinkKey()){
     if(typeof _bootStep==='function')_bootStep('wind','Getting winds aloft… (Skylink)');
     try{
@@ -1059,7 +1073,9 @@ async function fetchWindsAloft(overrideLat,overrideLon){
         'wind_speed_300hPa','wind_direction_300hPa'].join(','),
       wind_speed_unit:'ms',forecast_days:'1',timezone:'auto'
     });
-    const _hosts=[{tag:'api',fqdn:'api.open-meteo.com'},{tag:'customer-api',fqdn:'customer-api.open-meteo.com'}];
+    // The customer host now rejects unauthenticated requests (HTTP 401); this
+    // app has no customer credential, so NOMADS is the only useful alternate.
+    const _hosts=[{tag:'api',fqdn:'api.open-meteo.com'}];
     const errs=[];
     let aloftSpeeds=null,provInfo=null;
     // 1) Primary host alone. When Open-Meteo is healthy this is still exactly
@@ -1070,34 +1086,14 @@ async function fetchWindsAloft(overrideLat,overrideLon){
       provInfo={provider:'open-meteo',host:first.host,label:'Open-Meteo'};
     }else{
       errs.push('Open-Meteo: '+first.err.message);
-      // v7.19's edge/request-error split still holds. 5xx, 401, 403, 408 and 429
-      // are EDGE answers — a WAF challenge, a per-IP limit, an auth hiccup at one
-      // point of presence — and say nothing about the request, so the sibling is
-      // worth asking. A genuine request error (400/404/410/422…) would be
-      // rejected identically by the sibling, so don't waste the call on it; the
-      // alternate still runs, alone.
-      const _st=first.status;
-      const _edge=!_st||(_st>=500&&_st<600)||_st===401||_st===403||_st===408||_st===429;
-      console.log('Winds aloft: '+first.err.message+' — starting NOMADS GFS'+(_edge?' alongside the retry':' (sibling skipped: request error)'));
+      console.log('Winds aloft: '+first.err.message+' — trying NOMADS GFS');
       _aloftAltNotice(first.err.message);
-      if(typeof _bootStep==='function')_bootStep('wind','Winds aloft: '+(_edge?'retrying + NOMADS GFS…':'NOMADS GFS…'));
-      // 2) FIRST FAILURE => both remaining providers run TOGETHER. The sibling
-      //    host keeps its 500 ms courtesy pause; NOAA starts immediately.
-      //    v7.10: GFS is global and rucsoundings takes any lat/lon, so this is
-      //    not US-only — the old gate left non-US users with no alternate.
-      // If the alternate answers inside the sibling's courtesy pause we already
-      // have winds, so don't send Open-Meteo a request nobody will read.
-      let raceDone=false;
-      const sibP=_edge?(async()=>{
-        await new Promise(w=>setTimeout(w,500));
-        if(raceDone)return{err:new Error('skipped — another provider answered first')};
-        return _omAloftTry(_hosts[1],params,6000);
-      })():null;
+      if(typeof _bootStep==='function')_bootStep('wind','Winds aloft: trying NOMADS GFS…');
+      // On a primary failure, try the global NOAA GFS source. Open-Meteo
+      // rate-limit/auth failures are cooled down instead of being repeated
+      // on every 8-second background retry.
       const altP=fetchWindsAloftNOMADS(lat,lon).then(l=>({levels:l}),e=>({err:e}));
-      const _tasks=[{label:'NOMADS GFS',p:altP,prov:{provider:'nomads-gfs',host:null,label:'NOMADS GFS'}}];
-      if(_edge)_tasks.unshift({label:'Open-Meteo (customer-api)',p:sibP,prov:{provider:'open-meteo',host:'customer-api',label:'Open-Meteo (customer-api)'}});
-      const race=await _firstUsableAloft(_tasks);
-      raceDone=true;
+      const race=await _firstUsableAloft([{label:'NOMADS GFS',p:altP,prov:{provider:'nomads-gfs',host:null,label:'NOMADS GFS'}}]);
       if(race.win){
         aloftSpeeds=race.res.levels;provInfo=race.win.prov;
         console.log('Winds aloft: '+race.win.label+' \u2713 ('+aloftSpeeds.length+' levels)');
@@ -1135,7 +1131,7 @@ async function fetchWindsAloft(overrideLat,overrideLon){
 // 6/15/30/60 s ladder gave up after four tries (~2 min) and then only the
 // 10-min watchdog remained — during an Open-Meteo outage that meant storm
 // motion stayed empty for most of the outage. Each attempt still walks the
-// full provider chain (Open-Meteo → sibling → NOMADS GFS), so "8 s" is the gap
+// provider chain (Open-Meteo, with 429 backoff → NOMADS GFS), so "8 s" is the gap
 // AFTER an attempt settles. Pauses while the app is hidden; defers to the boot
 // gate while it is driving attempts (re-arms so the loop never dies).
 const _ALOFT_RETRY_MS=8000;
@@ -2191,7 +2187,7 @@ async function scanRadarForStorms(){
   clearViewScanCircle();
   const useNexrad=S.radarSource!=='rainviewer';   // v7.24: 'nexrad' or the probed 'noaa'
   showScanOverlay();
-  if(reqId!==S._locReqId){hideScanOverlay();return}
+  if(reqId!==S._locReqId){hideScanOverlay('cancelled',reqId);return}
   S._fullScanActive=true;
   // v7.36: pinned to measured motion → re-measure alongside each scan so it
   // stays current (the internal 5-minute gap guard keeps it cheap).
@@ -2221,9 +2217,9 @@ async function scanRadarForStorms(){
       minDbz:(typeof STORM_MIN_DBZ!=='undefined')?STORM_MIN_DBZ:15,
       source:useNexrad?S.radarSource:'rainviewer'
     });
-    if(reqId!==S._locReqId){hideScanOverlay();return}
+    if(reqId!==S._locReqId){hideScanOverlay('cancelled',reqId);return}
     const _waOk=await _waitWindsBounded(_waGateP,_waFirstPaintGrace());
-    if(reqId!==S._locReqId){hideScanOverlay();return}
+    if(reqId!==S._locReqId){hideScanOverlay('cancelled',reqId);return}
     if(_waOk==='pending'){
       toast('⏳ Winds aloft still loading — storm motion & ETAs will fill in');
       _waGateP.then(ok=>{
@@ -2242,6 +2238,7 @@ async function scanRadarForStorms(){
       }else{
         toast('No radar data available');
       }
+      hideScanOverlay('failed',reqId);
       return;
     }
     if(!useNexrad)S.radarFrames=result.frames;
@@ -2260,14 +2257,14 @@ async function scanRadarForStorms(){
       plotLabel:n=>`Plotting ${n} storm points...`,
       abortCheck:()=>reqId===S._locReqId
     });
-    if(!committed){hideScanOverlay();return}
+    if(!committed){hideScanOverlay(reqId===S._locReqId?'failed':'cancelled',reqId);return}
     const srcLabel=radarSrcLabel(result.fellBackTo||S.radarSource);
     if(S.map){plotSPCWatchPolygons(S.map);plotNWSWarningPolygons(S.map);plotSPCReports(S.map);plotNHCTracks(S.map)}
     // v6.23 (Stage 2): fire-and-forget the outer 80–200 mi awareness scan (gated to
     // tropical systems in range + zones on; throttled internally). Fully additive —
     // it can't affect the inner scan / storm cards / ETA above.
     if(typeof maybeRunOuterScan==='function')maybeRunOuterScan();
-    hideScanOverlay();
+    hideScanOverlay('done',reqId);
     toast(`${S.storms.length} cell${S.storms.length!==1?'s':''} found (${srcLabel})`);
     if(typeof _bootStepDone==='function')_bootStepDone('scan',`Radar scan: ${S.storms.length} cell${S.storms.length!==1?'s':''}`);
     if(S.map&&S._showPathArrows)setTimeout(()=>buildPathArrows(S.map),150);
@@ -2277,7 +2274,7 @@ async function scanRadarForStorms(){
     // v6.58: the one-shot 4-s winds retry that lived here was redundant —
     // fetchWindsAloft already chains _scheduleWindsAloftRetry (backoff + mutual
     // exclusion) on every failure path, and the 10-min watchdog covers staleness.
-  }catch(e){hideScanOverlay();toast('Radar scan failed: '+e.message);console.error('Scan error:',e);if(typeof _bootStepFail==='function')_bootStepFail('scan','Radar scan failed')}
+  }catch(e){hideScanOverlay('failed',reqId);toast('Radar scan failed: '+e.message);console.error('Scan error:',e);if(typeof _bootStepFail==='function')_bootStepFail('scan','Radar scan failed')}
   finally{S._fullScanActive=false}
 }
 

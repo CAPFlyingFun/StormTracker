@@ -683,6 +683,7 @@ function toggleRadarSource(map){
 
 function showScanOverlay(skipIfNoMap){
   if(skipIfNoMap&&!S.map)return;
+  S._scanOverlayReqId=S._locReqId;
   for(let i=1;i<=3;i++){
     const d=document.getElementById('scan-dot'+i);if(d)d.style.display='inline';
     const c=document.getElementById('scan-dot'+i+'-c');if(c)c.textContent='🔴';
@@ -700,8 +701,22 @@ function scanStep(step,text){
   const txt=document.getElementById('scan-dot'+step+'-t');
   if(txt&&text)txt.textContent=text;
 }
-function hideScanOverlay(){
-  const c3=document.getElementById('scan-dot3-c');if(c3)c3.textContent='🟢';
+function hideScanOverlay(outcome,requestId){
+  if(requestId==null)requestId=S._scanOverlayReqId;
+  if(requestId!=null&&requestId!==S._scanOverlayReqId)return;
+  if(requestId!=null&&requestId!==S._locReqId)outcome='cancelled';
+  const labels=['Winds','Radar','Storms'];
+  for(let i=1;i<=3;i++){
+    const c=document.getElementById('scan-dot'+i+'-c');
+    const t=document.getElementById('scan-dot'+i+'-t');
+    if(t)t.textContent=labels[i-1];
+    if(c)c.textContent=outcome==='failed'&&(i===2||i===3)?'🔴':outcome==='cancelled'?'⚫':'🟢';
+  }
+  if(outcome==='failed'){
+    const radar=document.getElementById('scan-dot2-t');if(radar)radar.textContent='Radar scan failed';
+    const storms=document.getElementById('scan-dot3-t');if(storms)storms.textContent='Not plotted';
+  }
+  S._scanOverlayReqId=null;
   if(!S.travelMode)scheduleAutoRefresh();
 }
 function startScanRefreshTimer(){
@@ -949,10 +964,10 @@ function nexradBenched(){return Date.now()<_nexradBadUntil}
 function clearRadarSourceBench(){_nexradBadUntil=0;S._nexradProvenAt=0}
 
 // ==========================================================================
-// Give NEXRAD 20 seconds from the FIRST actual radar request, not the location
+// Give NEXRAD 30 seconds from the FIRST actual radar request, not the location
 // fix: weather loading must not consume its budget. A single usable tile is
 // proof of life, even if a large-area scan is still waiting on other tiles.
-const RADAR_WATCHDOG_MS=20000;
+const RADAR_WATCHDOG_MS=30000;
 // Probe NOAA in parallel after 6 seconds; never block fallback on the probe.
 const RADAR_PROBE_AT_MS=6000;
 let _radarWatchdogTimer=null,_radarProbeTimer=null;
@@ -1642,7 +1657,7 @@ async function scanRadarForView(){
   const _vReqId=S._locReqId;
   // v7.09: bounded — the boot gate may still be running; points must not wait on it
   const _waOk=await _waitWindsBounded(ensureWindsAloft(cLat,cLng,_vReqId),_waFirstPaintGrace());
-  if(_vReqId!==S._locReqId){hideScanOverlay();return}
+  if(_vReqId!==S._locReqId){hideScanOverlay('cancelled',_vReqId);return}
   if(_waOk==='pending')toast('⏳ Winds aloft still loading — storm motion & ETAs will fill in');
   else if(!_waOk)toast('⚠️ Winds aloft unavailable — storm motion & ETAs may be limited');
   scanStep(2,'Scanning radar tiles...');
@@ -1655,7 +1670,7 @@ async function scanRadarForView(){
       minDbz:15,
       source:useNexrad?S.radarSource:'rainviewer'
     });
-    if(!result){hideScanOverlay();toast('No radar data');return}
+    if(!result){hideScanOverlay('failed',_vReqId);toast('No radar data');return}
     if(!useNexrad)S.radarFrames=result.frames;
     const rawPoints=result.points;
 
@@ -1671,7 +1686,7 @@ async function scanRadarForView(){
     const srcLabel=radarSrcLabel(result.fellBackTo||S.radarSource);
     if(S.map)showViewScanCircle(S.map,cLat,cLng,radius,S.storms.length);
     if(typeof maybeRunOuterScan==='function')maybeRunOuterScan(); // v6.24: outer awareness on radar-tab scans too
-    hideScanOverlay();
+    hideScanOverlay('done',_vReqId);
     toast(`${S.storms.length.toLocaleString()} cells in ${radius} mi radius (${srcLabel})`);
     scheduleAutoScan();
     setTimeout(()=>{checkStormCellAlerts()},600);
@@ -1685,7 +1700,7 @@ async function scanRadarForView(){
         }
       },4000);
     }
-  }catch(e){hideScanOverlay();toast('View scan failed: '+e.message);console.error('ViewScan error:',e)}
+  }catch(e){hideScanOverlay('failed',_vReqId);toast('View scan failed: '+e.message);console.error('ViewScan error:',e)}
 }
 
 async function scanRadarHiRes(map,fromHome){
@@ -1702,7 +1717,7 @@ async function scanRadarHiRes(map,fromHome){
   const _hReqId=S._locReqId;
   // v7.09: bounded — same rule as the storms scan
   const _waOk=await _waitWindsBounded(ensureWindsAloft(cLat,cLng,_hReqId),_waFirstPaintGrace());
-  if(_hReqId!==S._locReqId){hideScanOverlay();return}
+  if(_hReqId!==S._locReqId){hideScanOverlay('cancelled',_hReqId);return}
   if(_waOk==='pending')toast('⏳ Winds aloft still loading — storm motion & ETAs will fill in');
   else if(!_waOk)toast('⚠️ Winds aloft unavailable — storm motion & ETAs may be limited');
   scanStep(2,'Hi-Res scanning (step=1)...');
@@ -1717,7 +1732,7 @@ async function scanRadarHiRes(map,fromHome){
       minDbz:10,
       source:useNexrad?S.radarSource:'rainviewer'
     });
-    if(!result){hideScanOverlay();toast('No radar data');return}
+    if(!result){hideScanOverlay('failed',_hReqId);toast('No radar data');return}
     if(!useNexrad)S.radarFrames=result.frames;
     const rawPoints=result.points;
 
@@ -1738,7 +1753,7 @@ async function scanRadarHiRes(map,fromHome){
     showViewScanCircle(map,cLat,cLng,HIRES_RADIUS,S.storms.length);
     if(S.map&&S._showPathArrows)setTimeout(()=>buildPathArrows(S.map),150);
     map.setView([cLat,cLng],11,{animate:true,duration:0.5});
-    hideScanOverlay();
+    hideScanOverlay('done',_hReqId);
     toast(`Hi-Res: ${S.storms.length.toLocaleString()} cells in ${HIRES_RADIUS} mi (${srcLabel})`);
     scheduleAutoScan();
     setTimeout(()=>{checkStormCellAlerts()},600);
@@ -1752,7 +1767,7 @@ async function scanRadarHiRes(map,fromHome){
         }
       },4000);
     }
-  }catch(e){hideScanOverlay();toast('Hi-Res scan failed: '+e.message);console.error('HiRes error:',e)}
+  }catch(e){hideScanOverlay('failed',_hReqId);toast('Hi-Res scan failed: '+e.message);console.error('HiRes error:',e)}
 }
 
 function stormArrowSvg(deg,color,size){

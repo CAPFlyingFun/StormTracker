@@ -3,6 +3,19 @@
 This file tracks per-version changes for the static site under `docs/`.
 Newest first. Service-worker cache name follows the version (e.g., `stormtracker-v542` for v4.46).
 
+  ## v7.80
+
+  **Keep the air-mass forecast useful through provider outages and prevent radar status from sticking.**
+
+  - Stop retrying the unauthenticated Open-Meteo customer endpoint; cool down
+    rate-limited weather and wind requests, and reuse current hourly,
+    same-location cached, or pressure-grid forecast data when available.
+  - Keep the upper wind arrows out of the centered NOW clock label on narrow screens.
+  - Let NEXRAD tiles load for 30 seconds, keep the radar step active through that
+    window, and clear or label the scan status when the scan ends.
+
+  Cache `?v=878`, SW `stormtracker-v878`.
+
   ## v7.79
 
   **Refresh NEXRAD storm scans with a fresh tile URL.**

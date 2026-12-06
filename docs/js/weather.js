@@ -96,7 +96,18 @@ async function _fetchOMModels(host,omPath,isUS){
   // (edge/challenge/maintenance page) is a provider failure with a readable
   // reason, not Safari's opaque "string did not match the expected pattern"
   const _getJSON=url=>fetch(url,{signal:AbortSignal.timeout(12000)}).then(async r=>{
-    if(!r.ok)throw new Error('HTTP '+r.status);
+    if(!r.ok){
+      const err=new Error('HTTP '+r.status);err.status=r.status;
+      try{
+        const value=r.headers&&r.headers.get('Retry-After');
+        if(value){
+          const seconds=Number(value),date=Date.parse(value);
+          err.retryAfterMs=Number.isFinite(seconds)&&seconds>0?seconds*1000
+            :Number.isFinite(date)?Math.max(0,date-Date.now()):0;
+        }
+      }catch(e){}
+      throw err;
+    }
     const txt=await r.text();
     try{return JSON.parse(txt)}catch(e){console.warn('OM non-JSON body (HTTP '+r.status+'): '+JSON.stringify(String(txt).slice(0,120)));throw new Error('non-JSON body (HTTP '+r.status+')')}
   });
@@ -109,30 +120,39 @@ async function _fetchOMModels(host,omPath,isUS){
   ]);
   const g=_gfsRes.status==='fulfilled'?_gfsRes.value:null;
   const h=_hrrrRes.status==='fulfilled'?_hrrrRes.value:null;
-  return{gfs:g,hrrr:h,blended:_blendOMModels(g,h)||g||h};
+  const rejected=[_gfsRes,_hrrrRes].filter(r=>r.status==='rejected').map(r=>r.reason);
+  return{gfs:g,hrrr:h,blended:_blendOMModels(g,h)||g||h,
+    _statuses:rejected.map(e=>e&&e.status).filter(Number.isFinite),
+    _retryAfterMs:Math.max(0,...rejected.map(e=>e&&e.retryAfterMs||0))};
 }
-// v4.45: Try api.open-meteo.com, on host failure (both models fail) fall
-// through to customer-api.open-meteo.com (the operationally-independent
-// customer subdomain — mirrors v4.42 winds-aloft sibling fallback).
+function _omModelRetryMs(status,retryAfterMs,count){
+  const base=status===429?Math.min(30*60000,5*60000*Math.pow(2,Math.min(3,Math.max(0,count-1))))
+    :(status===401||status===403)?15*60000:60000;
+  return Math.min(60*60000,Math.max(base,retryAfterMs||0));
+}
+// The customer endpoint returns HTTP 401 without customer authorization. Use
+// the public host once, then let MET Norway/NWS/AWC carry the display during
+// rate limits instead of repeating requests or trying the unauthorized sibling.
 async function _fetchOMSequence(omPath,isUS,reqId){
-  const hosts=['api','customer-api'];
-  for(let i=0;i<hosts.length;i++){
-    if(reqId!=null&&reqId!==S._locReqId)return null;
-    const host=hosts[i]+'.open-meteo.com';
-    try{
-      const r=await _fetchOMModels(host,omPath,isUS);
-      if(r.blended){r.host=hosts[i];console.log('OM models: '+host+(i>0?' (sibling fallback)':'')+' ✓ '+(r.gfs?'GFS✓':'GFS✗')+' '+(r.hrrr?'HRRR✓':'HRRR✗')+(isUS?'':' (non-US, HRRR skipped)'));return r}
-      console.log('OM models: '+host+' returned no blend');
-    }catch(e){console.log('OM models: '+host+' failed: '+e.message)}
-    if(i===0){
-      if(reqId!=null&&reqId!==S._locReqId)return null;
-      await new Promise(r=>setTimeout(r,2500));
-      if(reqId!=null&&reqId!==S._locReqId)return null;
-      try{
-        const r=await _fetchOMModels(host,omPath,isUS);
-        if(r.blended){r.host=hosts[i];console.log('OM models: '+host+' retry ✓');return r}
-      }catch(e){console.log('OM models: '+host+' retry failed: '+e.message+' — falling through to customer-api')}
+  if(reqId!=null&&reqId!==S._locReqId)return null;
+  if(Date.now()<(S._omModelsRetryAt||0))return null;
+  const host='api.open-meteo.com';
+  try{
+    const r=await _fetchOMModels(host,omPath,isUS);
+    if(r.blended){
+      S._omModelsRetryAt=0;S._omModels429Count=0;r.host='api';
+      console.log('OM models: '+host+' ✓ '+(r.gfs?'GFS✓':'GFS✗')+' '+(r.hrrr?'HRRR✓':'HRRR✗')+(isUS?'':' (non-US, HRRR skipped)'));
+      return reqId!=null&&reqId!==S._locReqId?null:r;
     }
+    const status=r._statuses.includes(429)?429:r._statuses.find(s=>s===401||s===403)||0;
+    if(status===429)S._omModels429Count=(S._omModels429Count||0)+1;
+    S._omModelsRetryAt=Date.now()+_omModelRetryMs(status,r._retryAfterMs,S._omModels429Count||0);
+    console.log('OM models: '+host+' unavailable ('+(status?'HTTP '+status:'no usable model')+') — background retry cooled down');
+  }catch(e){
+    const status=e&&e.status||0;
+    if(status===429)S._omModels429Count=(S._omModels429Count||0)+1;
+    S._omModelsRetryAt=Date.now()+_omModelRetryMs(status,e&&e.retryAfterMs,S._omModels429Count||0);
+    console.log('OM models: '+host+' failed: '+e.message+' — background retry cooled down');
   }
   return null;
 }
@@ -170,6 +190,8 @@ function _hydrateLastWeather(){
     const c=JSON.parse(localStorage.getItem('st_lastWeather')||'null');
     if(c&&c.data&&c.ts&&Date.now()-c.ts<86400000){
       S._lastWeatherData=c.data;S._lastWeatherFetch=c.ts;
+      S._lastWeatherLat=c.lat!=null&&Number.isFinite(+c.lat)?+c.lat:null;
+      S._lastWeatherLon=c.lon!=null&&Number.isFinite(+c.lon)?+c.lon:null;
       if(c.data.current)S.weather=c.data.current;
       return true;
     }
@@ -491,7 +513,10 @@ async function fetchWeather(){
     if(!omData.current._nwsDesc&&_finalCC!=null){
       omData.current._nwsDesc=cloudCategory(_finalCC);
     }
-    S.weather=omData.current;S._lastWeatherFetch=Date.now();S._lastWeatherData=omData;try{localStorage.setItem('st_lastWeather',JSON.stringify({ts:S._lastWeatherFetch,data:omData}))}catch(e){}_resetMinMax();renderWeather(omData);if(typeof updateThreatTicker==='function')updateThreatTicker();if(_curLang!=='en')setTimeout(quickTranslate,300);setTimeout(checkWeatherThresholds,500);if(typeof V3D!=='undefined'&&V3D.active&&typeof refreshSky3D==='function')refreshSky3D();
+    S.weather=omData.current;S._lastWeatherFetch=Date.now();S._lastWeatherData=omData;
+    S._lastWeatherLat=S.lat;S._lastWeatherLon=S.lon;
+    try{localStorage.setItem('st_lastWeather',JSON.stringify({ts:S._lastWeatherFetch,lat:S.lat,lon:S.lon,data:omData}))}catch(e){}
+    _resetMinMax();renderWeather(omData);if(typeof updateThreatTicker==='function')updateThreatTicker();if(_curLang!=='en')setTimeout(quickTranslate,300);setTimeout(checkWeatherThresholds,500);if(typeof V3D!=='undefined'&&V3D.active&&typeof refreshSky3D==='function')refreshSky3D();
     if(typeof _bootStepDone==='function')_bootStepDone('wx',isPartial?'Weather partial (waiting on Open-Meteo)':'Weather data received');
     if(isPartial){
       if(!omData._omPartialSince)omData._omPartialSince=Date.now();
@@ -572,7 +597,8 @@ function _applyOMBackfill(r,why){
   else { S._omPartialWasFor=wasPartial&&cached._omPartialSince?Date.now()-cached._omPartialSince:0; delete cached._omPartialSince; }
   S.forecast=cached;
   S._lastWeatherFetch=Date.now();
-  try{localStorage.setItem('st_lastWeather',JSON.stringify({ts:S._lastWeatherFetch,data:cached}))}catch(e){}
+  S._lastWeatherLat=S.lat;S._lastWeatherLon=S.lon;
+  try{localStorage.setItem('st_lastWeather',JSON.stringify({ts:S._lastWeatherFetch,lat:S.lat,lon:S.lon,data:cached}))}catch(e){}
   try{renderWeather(cached)}catch(e){console.log('partial-retry render failed:',e.message)}
   if(typeof refreshRainClock==='function')refreshRainClock(true);
   if(typeof updateThreatTicker==='function')try{updateThreatTicker()}catch(e){}
@@ -1259,6 +1285,13 @@ function _scopeMarkerBounds(ctx,x,y,txt,sub,size,measured=null){
   y=Math.max(h/2+2,Math.min(size-h/2-2,y));
   return{x,y,left:x-w/2,top:y-h/2,w,h,f1,f2};
 }
+function _scopeArrowClip(size,right,marker,pad){
+  if(!marker)return{left:pad,right:size-pad};
+  const gap=Math.max(5,size*0.018);
+  return right
+    ?{left:Math.min(size-pad,marker.left+marker.w+gap),right:size-pad}
+    :{left:pad,right:Math.max(pad,marker.left-gap)};
+}
 function _scopeRainMarkerLayout(ctx,cx,cy,r,a,txt,size,occupied){
   let best=null;
   const measured=_scopeMarkerBounds(ctx,0,0,txt,'💧 RAIN',size);
@@ -1394,6 +1427,7 @@ function _drawScopeBezel(ctx,cx,cy,G,size){
     ctx.restore();
   }
   ctx.restore();
+  return markerBoxes;
 }
 // v6.88: the compass gets its own thin bezel immediately outside the radar
 // disc, so geographic labels and time labels never share a radius again.
@@ -1497,11 +1531,12 @@ function drawMiniSonar(){
   const scanR=S.scanRadius||80;
   const viewR=_sonarZoomMi;
   canvas._cellPassTargets=[];
+  let _scopeClockBoxes=[];
   if(_tr){
     // radar disc sits a shade darker than the bezels so the three layers read
     // as three instruments rather than one flat circle
     ctx.beginPath();ctx.arc(cx,cy,maxR,0,Math.PI*2);ctx.fillStyle=_sonarCfg.colDisc||'#070b12';ctx.fill();
-    _drawScopeBezel(ctx,cx,cy,_G,size);
+    _scopeClockBoxes=_drawScopeBezel(ctx,cx,cy,_G,size)||[];
     _drawScopeCompass(ctx,cx,cy,_G,size);
   }
   // v7.53: state / county / country lines, under everything else on the dial
@@ -1892,6 +1927,13 @@ function drawMiniSonar(){
         const textTop=bottom?top+arrH:top;                     // first text row
         const ax=right?size-pad-aw:pad+aw,ay=bottom?top+arrH/2:top+rows.length*rowH+arrH/2;
         const tx0=right?size-pad:pad,fade=k.missing?0.45:1;
+        // Keep the two upper direction blocks out of the centered NOW label's
+        // horizontal lane. This clips both their text and arrows on narrow phones.
+        const clip=!bottom?_scopeArrowClip(size,right,_scopeClockBoxes[0],pad):null;
+        ctx.save();
+        if(clip&&clip.right>clip.left){
+          ctx.beginPath();ctx.rect(clip.left,0,clip.right-clip.left,size);ctx.clip();
+        }
         ctx.shadowColor='rgba(0,0,0,0.95)';ctx.shadowBlur=5;ctx.strokeStyle=k.col;ctx.fillStyle=k.col;ctx.lineCap='round';
         if(k.dir==null){   // stationary / no data: a ring instead of an arrow
           ctx.globalAlpha=fade;ctx.lineWidth=2.2;
@@ -1912,6 +1954,7 @@ function drawMiniSonar(){
           ctx.globalAlpha=fade*(r.dim?0.75:1);ctx.fillText(r.t,tx0,textTop+rowH*(i+0.5));
         });
         ctx.globalAlpha=1;
+        ctx.restore();
       }
       ctx.restore();
     }
@@ -4160,6 +4203,21 @@ function _frontWhen(t){
   const sameDay=d.toDateString()===now.toDateString();
   return (sameDay?'today':d.toLocaleDateString([],{weekday:'long'}))+' at '+clk;
 }
+function _frontModelData(){
+  return typeof frontMeteogramForLocation==='function'?frontMeteogramForLocation():S._pmet;
+}
+function _frontModelAgeNote(m){
+  if(!m)return '';
+  const notes=[];
+  if(m._fromGrid)notes.push('Using the nearby model grid.');
+  const age=m._ageMs!=null?m._ageMs:(m.fetchedAt?Date.now()-m.fetchedAt:0);
+  if(age>30*60000){
+    const n=age>=3600000?Math.max(1,Math.round(age/3600000))+' hour'+(Math.round(age/3600000)===1?'':'s')
+      :Math.max(1,Math.round(age/60000))+' minutes';
+    notes.push('Last model update was about '+n+' ago.');
+  }
+  return notes.length?`<span style="color:var(--text-muted)">${notes.join(' ')}</span> `:'';
+}
 function _scopeLineMotion(){
       const parts=[];
       const wd=typeof watchDirHint==='function'?watchDirHint((typeof getSteeringMv==='function')?getSteeringMv():null):null;
@@ -4176,11 +4234,12 @@ function _scopeLineMotion(){
       return parts.join(' ');
     }
     function _scopeFrontGroup(now,force){
-      const fronts=(typeof frontPassages==='function'&&S._pmet)?frontPassages(S._pmet):null;
+      const model=_frontModelData();
+      const fronts=(typeof frontPassages==='function'&&model)?frontPassages(model):null;
       const front=fronts?.events.find(e=>e.type!=='weak'&&e.t>=now&&e.t-now<=24*3.6e6);
       if(front){
         const name=front.type==='cold'?'Cold front':front.type==='warm'?'Warm front':'Front';
-        let body='Model estimates passage around '+_frontWhen(front.t)+'.';
+        let body=_frontModelAgeNote(model)+'Model estimates passage around '+_frontWhen(front.t)+'.';
         if(front.windTo!=null)body+=' Winds turn '+_dirWithDegrees(front.windTo)+(front.windAfterMph?' '+front.windAfterMph+' mph':'')+'.';
         if(front.dTdF!=null)body+=' Dew points '+(front.dTdF<0?'drop':'rise')+' about '+Math.abs(front.dTdF)+'°F.';
         return _scopeGroup(name+' at your location',body);
@@ -4190,14 +4249,16 @@ function _scopeLineMotion(){
       return _scopeGroup('Air-mass forecast',outlook||'<span style="color:var(--text-muted)">Model air-mass outlook is unavailable right now.</span>');
     }
     function _frontTxt(){
-  const fp=(typeof frontPassages==='function'&&S._pmet)?frontPassages(S._pmet):null;
+  const model=_frontModelData();
+  const fp=(typeof frontPassages==='function'&&model)?frontPassages(model):null;
   if(!fp)return '';
+  const ageNote=_frontModelAgeNote(model);
   const strong=fp.events.find(e=>e.type!=='weak'),weak=fp.events.find(e=>e.type==='weak');
   const days=Math.max(1,Math.round(fp.horizonH/24));
-  if(strong&&strong.type==='cold')return ` <span style="color:#93c5fd">❄️ Cold front passage at your location, ${_frontWhen(strong.t)} (model estimate). Winds turn ${_dirWithDegrees(strong.windTo)}${strong.windAfterMph?' '+strong.windAfterMph+' mph':''}, dew points drop about ${Math.abs(strong.dTdF)}°F.</span>`;
-  if(strong&&strong.type==='warm')return ` <span style="color:#fca5a5">Warm front passage at your location, ${_frontWhen(strong.t)} (model estimate). Winds back to ${_dirWithDegrees(strong.windTo)}, dew points rise about ${Math.abs(strong.dTdF)}°F.</span>`;
-  if(weak)return ` <span style="color:var(--text-muted)">Only a weak wind shift ≈ ${_frontWhen(weak.t)} — no real change of air mass in the next ${days} days (model).</span>`;
-  return ` <span style="color:var(--text-muted)">No front reaches you in the next ${days} days (model).</span>`;
+  if(strong&&strong.type==='cold')return `${ageNote}<span style="color:#93c5fd">❄️ Cold front passage at your location, ${_frontWhen(strong.t)} (model estimate). Winds turn ${_dirWithDegrees(strong.windTo)}${strong.windAfterMph?' '+strong.windAfterMph+' mph':''}, dew points drop about ${Math.abs(strong.dTdF)}°F.</span>`;
+  if(strong&&strong.type==='warm')return `${ageNote}<span style="color:#fca5a5">Warm front passage at your location, ${_frontWhen(strong.t)} (model estimate). Winds back to ${_dirWithDegrees(strong.windTo)}, dew points rise about ${Math.abs(strong.dTdF)}°F.</span>`;
+  if(weak)return `${ageNote}<span style="color:var(--text-muted)">Only a weak wind shift ≈ ${_frontWhen(weak.t)} — no real change of air mass in the next ${days} days (model).</span>`;
+  return `${ageNote}<span style="color:var(--text-muted)">No front reaches you in the next ${days} days (model).</span>`;
 }
 function _scopeWatchLine(la,fe){
   const wd=typeof watchDirHint==='function'?watchDirHint((typeof getSteeringMv==='function')?getSteeringMv():null):null;

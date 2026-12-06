@@ -52,6 +52,35 @@ function setup() {
   };
 }
 
+function testScanStatus() {
+  const nodes = new Map();
+  for (let i = 1; i <= 3; i++) {
+    nodes.set(`scan-dot${i}-c`, { textContent: '🟡' });
+    nodes.set(`scan-dot${i}-t`, { textContent: 'Scanning…' });
+  }
+  const c = vm.createContext({
+    S: { _scanOverlayReqId: 11, _locReqId: 12, travelMode: false },
+    document: { getElementById: id => nodes.get(id) || null },
+    scheduleAutoRefresh() {},
+  });
+  vm.runInContext(radar.slice(radar.indexOf('function hideScanOverlay(outcome'),
+    radar.indexOf('function startScanRefreshTimer()')), c);
+  c.hideScanOverlay('cancelled', 11);
+  assert.equal(nodes.get('scan-dot2-c').textContent, '⚫');
+  assert.equal(nodes.get('scan-dot2-t').textContent, 'Radar');
+  c.S._scanOverlayReqId = 12;
+  nodes.get('scan-dot2-c').textContent = '🟡';
+  nodes.get('scan-dot2-t').textContent = 'Scanning radar tiles...';
+  c.hideScanOverlay('failed', 11);
+  assert.equal(nodes.get('scan-dot2-t').textContent, 'Scanning radar tiles...',
+    'an older scan cannot overwrite the current scan status');
+  c.hideScanOverlay('done', 12);
+  assert.equal(nodes.get('scan-dot2-c').textContent, '🟢');
+  assert.equal(nodes.get('scan-dot2-t').textContent, 'Radar');
+}
+
+testScanStatus();
+
 (async () => {
   // Slow weather startup must not consume any radar request time.
   let t = setup(), c = t.c;
@@ -60,7 +89,7 @@ function setup() {
   assert.equal(c.S.radarSource, 'nexrad');
   assert.equal(c.radarWatchdogPending(), false);
   c._startRadarWatchdog(30, -87);
-  await t.advance(19999);
+  await t.advance(29999);
   assert.equal(c.S.radarSource, 'nexrad');
   await t.advance(1);
   assert.equal(c.S.radarSource, 'rainviewer');
@@ -103,7 +132,7 @@ function setup() {
   t = setup(); c = t.c; c.armRadarWatchdog(30, -87);
   c.scanTileForPoints = async () => [];
   await c.runRadarScan({ lat: 30, lon: -87, zoom: 8 });
-  await t.advance(21000);
+  await t.advance(31000);
   assert.equal(c.S.radarSource, 'nexrad');
   assert.equal(t.messages.length, 0);
 
@@ -114,22 +143,22 @@ function setup() {
   c.S.lat = 31; c.armRadarWatchdog(31, -87); c._startRadarWatchdog(31, -87);
   c._radarSourceProved('nexrad', old);
   assert.equal(c.S._nexradProvenAt, 0);
-  await t.advance(20000);
+  await t.advance(30000);
   assert.equal(c.S.radarSource, 'rainviewer');
 
   // Repeated scans cannot restart the budget; a manual RV choice is respected.
   t = setup(); c = t.c; c.armRadarWatchdog(30, -87); c._startRadarWatchdog(30, -87);
   await t.advance(12000); c._startRadarWatchdog(30, -87);
-  await t.advance(8000);
+  await t.advance(18000);
   assert.equal(c.S.radarSource, 'rainviewer');
   t = setup(); c = t.c; c.armRadarWatchdog(30, -87); c._startRadarWatchdog(30, -87);
   c.S.radarSource = 'rainviewer';
-  await t.advance(20000);
+  await t.advance(30000);
   assert.equal(t.messages.length, 0);
   c.S.radarSource = 'nexrad';
   c.armRadarWatchdog(30, -87);
   c._startRadarWatchdog(30, -87);
-  await t.advance(20000);
+  await t.advance(30000);
   assert.equal(c.S.radarSource, 'rainviewer');
 
   // The image loader must allow a NEXRAD tile to succeed after the old 15s cap.
@@ -139,11 +168,11 @@ function setup() {
   vm.runInContext(storms.slice(storms.indexOf('function loadTileImage('),
     storms.indexOf('async function decodeRvRgba(')), c);
   let loaded = false;
-  const loading = c.loadTileImage('nexrad-test', 20000).then(r => { loaded = true; return r; });
-  await t.advance(18000);
+  const loading = c.loadTileImage('nexrad-test', 30000).then(r => { loaded = true; return r; });
+  await t.advance(28000);
   assert.equal(loaded, false);
   image.onload();
   assert.equal(await loading, image);
   assert.match(storms, /loadTileImage\(url,url\.includes\('\/nexrad-'\)\?RADAR_WATCHDOG_MS:15000\)/);
-  console.log('PASS radar: request-based 20s watchdog, first-tile proof, fresh scan cache-busters, slow scans, dry tiles, stale locations, manual retry, tile timeout');
+  console.log('PASS radar: 30s watchdog, tile proof/timeout, scan-status lifecycle, location safety, cache-busters, dry scans, manual retry');
 })().catch(e => { console.error(e); process.exitCode = 1; });

@@ -13,6 +13,26 @@
 // in one call and returns one result per point. Cached 30 min per location.
 const _PG_N=19,_PG_STEP_LAT=1.1,_PG_TTL_MS=30*60000,_PG_PAST_H=12,_PG_FC_H=24;
 const _PG_VARS=['pressure_msl','temperature_2m','dew_point_2m','wind_speed_10m','wind_direction_10m'];
+const _FRONT_MAX_STALE_MS=6*60*60*1000,_PM_CACHE_KEY='st_frontMeteogram';
+function _frontRetryDelay(err){
+  const base=err&&err.status===429?5*60000
+    :err&&(err.status===401||err.status===403)?15*60000:60000;
+  return Math.min(60*60000,Math.max(base,err&&err.retryAfterMs||0));
+}
+function _frontApiError(response,host){
+  const err=new Error(host+' HTTP '+response.status);
+  err.status=response.status;
+  try{
+    const value=response.headers&&response.headers.get('Retry-After');
+    if(value){
+      const seconds=Number(value);
+      const date=Date.parse(value);
+      err.retryAfterMs=Number.isFinite(seconds)&&seconds>0?seconds*1000
+        :Number.isFinite(date)?Math.max(0,date-Date.now()):0;
+    }
+  }catch(e){}
+  return err;
+}
 async function fetchPressureGrid(lat,lon){
   const h=(_PG_N-1)/2,stepLon=_PG_STEP_LAT/Math.max(0.3,Math.cos(lat*Math.PI/180));
   const lats=[],lons=[];
@@ -23,10 +43,12 @@ async function fetchPressureGrid(lat,lon){
   const q='latitude='+lats.join(',')+'&longitude='+lons.join(',')+'&hourly='+_PG_VARS.join(',')
     +'&past_hours='+_PG_PAST_H+'&forecast_hours='+_PG_FC_H+'&wind_speed_unit=mph&timezone=GMT&cell_selection=nearest';
   let lastErr=null;
-  for(const host of ['api.open-meteo.com','customer-api.open-meteo.com']){
+  // The customer endpoint now requires authorization (HTTP 401 without it);
+  // this app has no Open-Meteo customer credential, so don't waste a retry there.
+  for(const host of ['api.open-meteo.com']){
     try{
       const r=await fetch('https://'+host+'/v1/forecast?'+q,{signal:AbortSignal.timeout(15000)});
-      if(!r.ok){lastErr=new Error(host+' HTTP '+r.status);if(r.status>=400&&r.status<500&&r.status!==429&&r.status!==401&&r.status!==403)break;continue}
+      if(!r.ok){lastErr=_frontApiError(r,host);break}
       const arr=await r.json();
       const list=Array.isArray(arr)?arr:[arr];
       if(list.length!==_PG_N*_PG_N||!list[0].hourly)throw new Error('expected '+(_PG_N*_PG_N)+' points, got '+list.length);
@@ -44,14 +66,15 @@ function maybeFetchPressureGrid(){
   if(typeof S==='undefined'||S.lat==null||S._pgRunning)return;
   const g=S._pgrid;
   if(g&&Date.now()-g.fetchedAt<_PG_TTL_MS&&Math.abs(g.lat-S.lat)<0.2&&Math.abs(g.lon-S.lon)<0.2)return;
+  if(Date.now()<(S._pgRetryAt||0))return;
   S._pgRunning=true;const lat=S.lat,lon=S.lon;
   fetchPressureGrid(lat,lon).then(g=>{
     if(S.lat!==lat||S.lon!==lon)return;
-    S._pgrid=g;_MI.k=null;
+    S._pgrid=g;S._pgRetryAt=0;_MI.k=null;
     if(typeof refreshMapIsobars==='function')try{refreshMapIsobars()}catch(e){}
     console.log('[Fronts] pressure grid '+g.N+'x'+g.N+' · '+g.times.length+' h · via '+g.host);
     if(typeof drawMiniSonar==='function')try{drawMiniSonar()}catch(e){}
-  }).catch(e=>console.log('[Fronts] pressure grid failed: '+(e&&e.message))).finally(()=>{S._pgRunning=false});
+  }).catch(e=>{S._pgRetryAt=Date.now()+_frontRetryDelay(e);console.log('[Fronts] pressure grid failed: '+(e&&e.message)+'; retry delayed')}).finally(()=>{S._pgRunning=false});
 }
 if(typeof window!=='undefined'){window.fetchPressureGrid=fetchPressureGrid;window.maybeFetchPressureGrid=maybeFetchPressureGrid}
 
@@ -410,26 +433,114 @@ if(typeof module!=='undefined'&&module.exports)module.exports={analyseFronts,pgG
 // frontal passage shows up as a sharp θe change, a wind shift and a pressure
 // trough within a few hours of each other. One tiny request, 12 h back + 72 h.
 const _PM_VARS=['temperature_2m','dew_point_2m','pressure_msl','wind_speed_10m','wind_direction_10m','precipitation'];
+function _frontPointMatches(m,lat,lon){
+  return !!m&&Number.isFinite(+m.lat)&&Number.isFinite(+m.lon)
+    &&Math.abs(m.lat-lat)<0.05&&Math.abs(m.lon-lon)<0.05;
+}
+function _frontMeteogramValid(m){
+  return !!m&&Array.isArray(m.times)&&m.times.length>3
+    &&m.times.every(t=>Number.isFinite(+t))
+    &&['temperature_2m','dew_point_2m','pressure_msl','wind_speed_10m','wind_direction_10m']
+      .every(k=>Array.isArray(m[k])&&m[k].length===m.times.length
+        &&m[k].some(v=>v!=null&&Number.isFinite(+v)));
+}
+function _frontTimestamp(value,timeZone){
+  const text=String(value);
+  if(/[zZ]$|[+-]\d{2}:?\d{2}$/.test(text))return Date.parse(text);
+  if(!timeZone||timeZone==='auto')return Date.parse(text);
+  const wall=Date.parse(text+'Z');if(!Number.isFinite(wall))return NaN;
+  try{
+    let stamp=wall;
+    const fmt=new Intl.DateTimeFormat('en-US',{timeZone,timeZoneName:'longOffset'});
+    for(let i=0;i<2;i++){
+      const zone=fmt.formatToParts(new Date(stamp)).find(p=>p.type==='timeZoneName')?.value||'GMT';
+      const match=/^GMT(?:([+-])(\d{1,2})(?::?(\d{2}))?)?$/.exec(zone);
+      if(!match)return Date.parse(text);
+      const offset=(match[1]==='-'?-1:1)*((+match[2]||0)*60+(+match[3]||0))*60000;
+      stamp=wall-offset;
+    }
+    return stamp;
+  }catch(e){return Date.parse(text)}
+}
+function _frontWeatherMeteogram(){
+  if(typeof S==='undefined'||S.lat==null||S.lon==null
+    ||S._lastWeatherLat==null||S._lastWeatherLon==null
+    ||Math.abs(S._lastWeatherLat-S.lat)>=0.05||Math.abs(S._lastWeatherLon-S.lon)>=0.05)return null;
+  const data=S._lastWeatherData||{},h=S._hourlyData||data.hourly;
+  const fetchedAt=S._lastWeatherFetch||0;
+  if(!h||!Array.isArray(h.time)||!fetchedAt)return null;
+  const m={lat:S._lastWeatherLat,lon:S._lastWeatherLon,fetchedAt,times:h.time.map(t=>_frontTimestamp(t,data.timezone)),_fromWeather:true};
+  for(const key of ['temperature_2m','dew_point_2m','pressure_msl','wind_speed_10m','wind_direction_10m']){
+    if(!Array.isArray(h[key]))return null;
+    // Storm-front thresholds use mph; the main weather request uses km/h.
+    m[key]=key==='wind_speed_10m'?h[key].map(v=>v==null?null:+v*0.621371):h[key];
+  }
+  return _frontMeteogramValid(m)?m:null;
+}
+function _readFrontMeteogramCache(lat,lon){
+  try{
+    const m=JSON.parse(localStorage.getItem(_PM_CACHE_KEY)||'null');
+    if(_frontMeteogramValid(m)&&_frontPointMatches(m,lat,lon)
+      &&Date.now()-m.fetchedAt>=0&&Date.now()-m.fetchedAt<=_FRONT_MAX_STALE_MS)return m;
+  }catch(e){}
+  return null;
+}
 async function fetchPointMeteogram(lat,lon){
   const q='latitude='+lat.toFixed(3)+'&longitude='+lon.toFixed(3)+'&hourly='+_PM_VARS.join(',')+'&past_hours=12&forecast_hours=72&wind_speed_unit=mph&timezone=GMT';
-  let err=null;
-  for(const host of ['api.open-meteo.com','customer-api.open-meteo.com']){
-    try{const r=await fetch('https://'+host+'/v1/forecast?'+q,{signal:AbortSignal.timeout(12000)});
-      if(!r.ok){err=new Error(host+' HTTP '+r.status);continue}
-      const j=await r.json(),h=j.hourly;if(!h||!h.time)throw new Error('no hourly block');
-      const m={lat,lon,fetchedAt:Date.now(),times:h.time.map(t=>Date.parse(t+'Z'))};for(const v of _PM_VARS)m[v]=h[v];return m;
-    }catch(e){err=e}
+  const host='api.open-meteo.com';
+  const r=await fetch('https://'+host+'/v1/forecast?'+q,{signal:AbortSignal.timeout(12000)});
+  if(!r.ok)throw _frontApiError(r,host);
+  const j=await r.json(),h=j.hourly;if(!h||!h.time)throw new Error('Open-Meteo returned no hourly block');
+  const m={lat,lon,fetchedAt:Date.now(),times:h.time.map(t=>Date.parse(t+'Z'))};
+  for(const v of _PM_VARS)m[v]=h[v];
+  return m;
+}
+function frontMeteogramForLocation(){
+  if(typeof S==='undefined'||S.lat==null||S.lon==null)return null;
+  const now=Date.now();
+  const candidates=[];
+  const add=(m,source,locTol=0.05)=>{
+    if(!_frontMeteogramValid(m)||Math.abs(m.lat-S.lat)>=locTol||Math.abs(m.lon-S.lon)>=locTol)return;
+    const age=now-m.fetchedAt;
+    if(age<0||age>_FRONT_MAX_STALE_MS)return;
+    candidates.push(Object.assign({},m,{_ageMs:age,_fromGrid:source==='grid',_fromWeather:source==='weather'}));
+  };
+  add(S._pmet,'point');
+  add(_readFrontMeteogramCache(S.lat,S.lon),'point');
+  add(_frontWeatherMeteogram(),'weather');
+  const g=S._pgrid;
+  if(g&&g.times&&Number.isInteger(g.N)&&g.N>=1){
+    const center=Math.floor(g.N/2)*g.N+Math.floor(g.N/2);
+    const fallback={lat:g.lat,lon:g.lon,fetchedAt:g.fetchedAt,times:g.times};
+    for(const key of ['temperature_2m','dew_point_2m','pressure_msl','wind_speed_10m','wind_direction_10m']){
+      if(!Array.isArray(g[key])){fallback[key]=null;break}
+      fallback[key]=g[key].map(row=>row&&Number.isFinite(row[center])?row[center]:null);
+    }
+    add(fallback,'grid',0.2);
   }
-  throw err||new Error('meteogram unavailable');
+  candidates.sort((a,b)=>a._ageMs-b._ageMs);
+  return candidates[0]||null;
 }
 function maybeFetchMeteogram(){
   if(typeof S==='undefined'||S.lat==null||S._pmRunning)return;
-  const m=S._pmet;if(m&&Date.now()-m.fetchedAt<_PG_TTL_MS&&Math.abs(m.lat-S.lat)<0.05&&Math.abs(m.lon-S.lon)<0.05)return;
+  if(!_frontMeteogramValid(S._pmet)||!_frontPointMatches(S._pmet,S.lat,S.lon)){
+    const cached=_readFrontMeteogramCache(S.lat,S.lon);if(cached)S._pmet=cached;
+  }
+  const m=S._pmet;
+  if(m&&Date.now()-m.fetchedAt<_PG_TTL_MS&&_frontPointMatches(m,S.lat,S.lon))return;
+  const weatherModel=_frontWeatherMeteogram();
+  if(weatherModel&&Date.now()-weatherModel.fetchedAt<_PG_TTL_MS)return;
+  if(Date.now()<(S._pmRetryAt||0))return;
   S._pmRunning=true;const lat=S.lat,lon=S.lon;
-  fetchPointMeteogram(lat,lon).then(m=>{if(S.lat===lat&&S.lon===lon){S._pmet=m;console.log('[Fronts] meteogram '+m.times.length+' h')}})
-    .catch(e=>console.log('[Fronts] meteogram failed: '+(e&&e.message))).finally(()=>{S._pmRunning=false});
+  fetchPointMeteogram(lat,lon).then(m=>{if(S.lat===lat&&S.lon===lon){
+    S._pmet=m;S._pmRetryAt=0;
+    try{localStorage.setItem(_PM_CACHE_KEY,JSON.stringify(m))}catch(e){}
+    console.log('[Fronts] meteogram '+m.times.length+' h')
+  }})
+    .catch(e=>{S._pmRetryAt=Date.now()+_frontRetryDelay(e);console.log('[Fronts] meteogram failed: '+(e&&e.message)+'; retry delayed')})
+    .finally(()=>{S._pmRunning=false});
 }
-if(typeof window!=='undefined'){window.maybeFetchMeteogram=maybeFetchMeteogram}
+if(typeof window!=='undefined'){window.maybeFetchMeteogram=maybeFetchMeteogram;window.frontMeteogramForLocation=frontMeteogramForLocation}
 // Classify frontal passages in the user's meteogram. Signatures (app tuning,
 // after the standard surface-analysis cues):
 //   COLD   θe falls >= 6 K within 6 h AND the wind veers into W..N (from) at

@@ -3873,6 +3873,7 @@ function _scopeGroup(label, body){
   return `<div style="padding:6px 0;text-align:left;line-height:1.4"><strong style="display:block;color:var(--text-primary)">${label}</strong>${body}</div>`;
 }
 function _scopeStatusStrip(_la,_feLine){
+  S._scopeLineApproaching=false;
   const d=S._rainClockData;
   if(!d||!d.ready)return '';
   const now=Date.now();

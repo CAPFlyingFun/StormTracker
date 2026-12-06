@@ -982,9 +982,52 @@ if (tsLayout) {
   aiTab.setAttribute('aria-label', 'AI assistant');
   aiTab.innerHTML = '<span class="nav-icon">🤖</span><span class="nav-label">AI</span>';
   nav.querySelector('[data-page="alerts"]').before(aiTab);
-  nav.prepend(nav.querySelector('[data-page="radar"]'));
+  const tabs = ['radar','weather','station','storms','ai','alerts'];
+  const glyphs = ['📡','🌤️','🏠','🌩️','🤖','🚨'];
+  tabs.forEach((page,i) => {
+    const tab = nav.querySelector('[data-page="'+page+'"]');
+    tab.dataset.glyph = glyphs[i];
+    nav.append(tab);
+  });
+  nav.querySelector('[data-page="3d"]').remove();
+  const locationCard = document.createElement('details');
+  locationCard.className = 'ts-location';
+  locationCard.innerHTML = '<summary><span>📍</span><span class="ts-place"><strong id="ts-place"></strong><small id="ts-radius"></small></span></summary><div class="ts-location-actions"></div>';
+  document.querySelector('.container').prepend(locationCard);
+  const actions = locationCard.lastElementChild;
+  for (const [id,label] of [['btn-loc-open','Location'],['btn-travel','Travel'],['btn-notif','Notifications']]) {
+    const control = document.getElementById(id);
+    control.append(document.createTextNode(' '+label));
+    actions.append(control);
+  }
+  const status = document.querySelector('.header-status');
+  actions.prepend(status);
+  const title = document.querySelector('.header-center');
+  title.insertAdjacentHTML('beforeend','<small>Real-Time Storm Detection</small>');
+  const keys = document.createElement('button');
+  keys.className = 'header-loc-btn';
+  keys.textContent = '🔑';
+  keys.setAttribute('aria-label','AI provider settings');
+  keys.onclick = () => {
+    toggleSettingsPanel();
+    document.getElementById('settings-ai-provider')?.scrollIntoView({block:'center'});
+  };
+  document.getElementById('btn-settings').before(keys);
+  new MutationObserver(updateTsLocation).observe(status,{childList:true,subtree:true,characterData:true});
+  updateTsLocation();
 }
 
+function updateTsLocation(){
+  if(!tsLayout)return;
+  const place=document.getElementById('ts-place');
+  if(!place)return;
+  place.textContent=S.locName || (Number.isFinite(S.lat)&&Number.isFinite(S.lon)?S.lat.toFixed(4)+', '+S.lon.toFixed(4):'Choose location');
+  const range=Math.round(S.scanRadius*(S.radarMetric?1.60934:1))+(S.radarMetric?' km':' mi');
+  const source=typeof radarSrcLabel==='function'?radarSrcLabel():S.radarSource;
+  document.getElementById('ts-radius').textContent=range+' Detection Radius · '+source;
+  const meta=document.getElementById('ts-radar-meta');
+  if(meta)meta.textContent='Range: '+range+' · Radar source: '+source;
+}
 document.querySelectorAll('.nav-item').forEach(btn=>{
   btn.addEventListener('click',()=>{
     const page=btn.dataset.page;
@@ -1112,6 +1155,7 @@ function _ensure3DLoaded(){
 }
 function switchPage(page){
   if(tsLayout){
+    updateTsLocation();
     document.documentElement.classList.toggle('ai-tab-open',page==='ai');
     if(page==='ai')_applyAIPanelMode();
   }
@@ -1136,13 +1180,14 @@ function switchPage(page){
     else{initRadar()}
   }
   if(page==='weather'){startSonarSweep();if(typeof refreshRainClock==='function')refreshRainClock(true)}else{stopSonarSweep()}
-  if(page==='station'){const navBtn=document.getElementById('nav-station');if(navBtn&&navBtn.style.display==='none'){switchPage('weather');return}if(S.lat&&(!S.station||S._stationLocKey!==S.lat+','+S.lon))fetchStation()}
+  if(page==='station'){const navBtn=document.getElementById('nav-station');if(!tsLayout&&navBtn&&navBtn.style.display==='none'){switchPage('weather');return}if(S.lat&&(!S.station||S._stationLocKey!==S.lat+','+S.lon))fetchStation()}
   if(page==='alerts'&&S.lat){fetchAlerts();fetchHazards()}
   if(page==='storms'&&S.lat)renderStorms();
   if(page==='3d'){_ensure3DLoaded();}else{if(typeof deactivate3DView==='function')deactivate3DView();}
   if(_curLang!=='en'){setTimeout(()=>quickTranslate(),200);setTimeout(()=>quickTranslate(),800)}
 }
 function updateStormBadges(){
+  if(tsLayout)updateTsLocation();
   // v4.67: the pill mirrors the Storms-tab "inbound" cards (S._inboundShown,
   // the filtered+capped inbound set) so the header number matches the cards and
   // honors the user's active storm filter. Falls back to the unfiltered

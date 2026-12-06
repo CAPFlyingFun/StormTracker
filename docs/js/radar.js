@@ -9,7 +9,14 @@ function initRadar(){
   if(!S.lat)return;
   const el=document.getElementById('page-radar');
   el.innerHTML=`
-    <div class="card-title"><span class="icon">📡</span> ${tStr('Live Radar')}<span id="radar-title-refresh" style="margin-left:8px;font-size:0.62em;font-weight:600;color:var(--accent-cyan);font-family:var(--font-mono)"></span></div>
+    <div class="card-title"><span class="icon">📡</span> ${tsLayout?'Storm Tracker':tStr('Live Radar')}<span id="radar-title-refresh" style="margin-left:8px;font-size:0.62em;font-weight:600;color:var(--accent-cyan);font-family:var(--font-mono)"></span></div>
+    ${tsLayout?`<p id="ts-radar-meta"></p>
+    <div class="ts-map-actions">
+      <button onclick="document.getElementById('radar-toggle-src').click();updateTsLocation()">Switch source</button>
+      <button onclick="switchPage('3d')">3D view</button>
+      <button onclick="document.getElementById('radar-anim-btn').click()">Animate</button>
+      <button aria-expanded="false" onclick="this.setAttribute('aria-expanded',String(document.getElementById('page-radar').classList.toggle('ts-tools-open')))">Map tools</button>
+    </div>`:''}
     <div class="map-container">
       <div id="radar-map"></div>
       <div class="radar-crosshair">
@@ -74,6 +81,7 @@ function initRadar(){
     </div>
     <div id="radar-source-label" style="font-size:0.7em;color:var(--text-muted);text-align:left;padding:0 84px 0 12px"></div>
     <div id="basemap-attrib" style="font-size:0.6em;color:var(--text-muted);text-align:left;padding:2px 84px 0 12px;opacity:0.75"></div>`;
+  if(tsLayout){el.classList.remove("ts-tools-open");updateTsLocation()}
   setTimeout(async()=>{
     S._radarAnimPlaying=false;S._radarAnimPaused=false;
     clearInterval(S._radarAnimTimer);S._radarAnimFrames=[];

@@ -5402,6 +5402,16 @@ function updateStormFilter(action){
   },150);
 }
 S._stormFilter=_loadStormFilter();
+function tsStormSummary(storms){
+  const cells=storms.filter(cell=>Number.isFinite(cell.distance)&&Number.isFinite(cell.dbz)&&Number.isFinite(cell.bearing));
+  if(!cells.length)return '';
+  const closest=cells.reduce((a,b)=>b.distance<a.distance?b:a);
+  const strongest=cells.reduce((a,b)=>b.dbz>a.dbz||(b.dbz===a.dbz&&b.distance<a.distance)?b:a);
+  const position=cell=>degToDir(cell.bearing)+' ('+Math.round(cell.bearing)+'°) @ '+fmtStormDist(cell.distance);
+  return `<section class="card ts-summary"><h2>⚡ Storm Summary</h2>
+    <div><span>🎯 Closest Storm</span><strong>${position(closest)}</strong><small>${closest.dbz} dBZ</small></div>
+    <div><span>⚡ Strongest Storm</span><strong>${strongest.dbz} dBZ</strong><small>${position(strongest)}</small></div></section>`;
+}
 function _renderStormsCore(){
   const el=document.getElementById('page-storms');
   S._inboundShown=null;
@@ -5770,15 +5780,16 @@ function _renderStormsCore(){
   const filterNote=filteredCount<totalCount?` <span class="c-muted-85">(showing ${filteredCount}/${totalCount})</span>`:'';
   const smartSummary=_smartStormSummary(storms);
   const noWindBanner=(!mv||mv.speed<2)?`<div style="padding:8px 12px;background:rgba(255,204,0,0.08);border:1px solid rgba(255,204,0,0.2);border-radius:8px;font-size:0.78em;line-height:1.5;margin-bottom:8px;color:#facc15">💨 Wind data unavailable or calm — ETA and approach calculations are limited.${S._filterApproachBypassed?' <strong>"Approaching only" filter bypassed</strong> — showing all storms.':''}</div>`:'';
-  el.innerHTML=`${zoneAlert}
+  el.innerHTML=`${zoneAlert}${tsLayout?tsStormSummary(storms):''}
     <div class="alert-banner ${sev}">
       <span class="alert-icon">${sev==='danger'?'🚨':sev==='warning'?'⚠️':'📡'}</span>
       <div class="alert-text"><span class="alert-title">${storms.length} Cell${storms.length>1?'s':''} Detected${storms.length?' <span class="c-muted-85">(Min: '+Math.min(...storms.map(s=>s.dbz))+' dBZ | Max: '+Math.max(...storms.map(s=>s.dbz))+' dBZ)</span>':''}${stormCount?' · '+stormCount+' Storm'+(stormCount>1?'s':''):''}</span>${filterNote}${inboundCapped.length?' · <span style="color:#ef4444">'+inboundCapped.length+' inbound</span>':''}${_coneLineHtml}<br>Within ${S.radarMetric?(S.scanRadius*1.60934).toFixed(0)+' km':S.scanRadius+' mi'}${mv&&mv.speed>=2?' · Moving '+degToDir(mv.direction)+' ('+Math.round(mv.direction)+'°) at '+(S.radarMetric?Math.round(mv.speed*1.60934)+' km/h':mv.speed+' mph'):''}<br><span id="auto-scan-status" class="c-muted-sm"></span></div>
     </div>
     ${noWindBanner}${smartSummary}
-    ${_renderFilterBar(sf)}
+    ${tsLayout?'':_renderFilterBar(sf)}
     ${(()=>{const hidden=totalCount-filteredCount;if(S._coneFocus){return`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;margin-bottom:6px;background:rgba(34,211,238,0.08);border:1px solid rgba(34,211,238,0.3);border-radius:6px;font-size:0.75em;color:#22d3ee"><span>🎯 Focused on the ${filteredCount} cell${filteredCount!==1?'s':''} whose cone covers you</span><a href="#" onclick="event.preventDefault();toggleConeFocus()" style="color:var(--accent-cyan);font-weight:600;text-decoration:none">Reset ✕</a></div>`}if(hidden>0&&_stormFilterActive(sf)){return`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;margin-bottom:6px;background:rgba(148,163,184,0.08);border:1px solid rgba(148,163,184,0.22);border-radius:6px;font-size:0.75em;color:var(--text-secondary)"><span>🙈 ${hidden} cell${hidden>1?'s':''} hidden by filters${sf.approachOnly?' — not on a path toward you; uncheck "Approaching only" to see every cell on radar':''}</span><a href="#" onclick="event.preventDefault();clearStormFilters()" style="color:var(--accent-cyan);font-weight:600;text-decoration:none">Clear filters</a></div>`}return''})()}
-    <div class="card"><div class="card-title"><span class="icon">🌪️</span> Storm Points</div>
+    <div class="card"><div class="card-title"><span class="icon">🌪️</span> ${tsLayout?'Storm Cells ('+storms.length+')':'Storm Points'}</div>
+      ${tsLayout?_renderFilterBar(sf):''}
       ${groupHtml}
     </div>
     ${gridHtml}

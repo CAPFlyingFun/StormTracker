@@ -65,7 +65,7 @@ function _lmMeasure(P,snap,source){
   const dir=(Math.atan2(ex,ny)*180/Math.PI+360)%360;
   const out={direction:Math.round(dir),speed:Math.round(mph),r:+c.r.toFixed(2),dtMin:+dtMin.toFixed(1),vt:snap.vt,bins:B.n,source,refLat:snap.refLat,refLon:snap.refLon,ok:c.r>=_LM_MIN_R&&!c.edge};
   // the newest valid measurement wins, whichever path produced it
-  if(out.ok&&(!_LM.result||out.vt>=_LM.result.vt))_LM.result=out;
+  if(out.ok&&(!_LM.result||out.vt>_LM.result.vt||(out.vt===_LM.result.vt&&source==='scans'&&_LM.result.source==='frames')))_LM.result=out;
   console.log('[LineMotion] '+source+': '+(out.ok?'':'rejected ')+out.direction+'°/'+out.speed+'mph r='+out.r+' over '+out.dtMin+'min ('+out.bins+' bins)'+(c.edge?' · peak at search edge':''));
   return out;
 }
@@ -147,22 +147,31 @@ async function lineMotionFromFrames(lat,lon){
   const tx0=Math.max(0,Math.min(n-T,Math.round(fx-T/2))),ty0=Math.max(0,Math.min(n-T,Math.round(fy-T/2)));
   const [gA,gB]=await Promise.all([_fmFetchGrid(A.path,z,tx0,ty0,T),_fmFetchGrid(B.path,z,tx0,ty0,T)]);
   if(!gA||!gB){console.log('[LineMotion] frames: tiles unavailable');return null}
+  if(typeof S!=='undefined'&&!_lmNearby(lat,lon,S.lat,S.lon))return null;
   return _lmMeasure(_lmfSnap(gA,tx0,ty0,z,A.time*1000,lat,lon),_lmfSnap(gB,tx0,ty0,z,B.time*1000,lat,lon),'frames');
+}
+function _lmNearby(lat,lon,otherLat,otherLon){
+  if(![lat,lon,otherLat,otherLon].every(Number.isFinite))return false;
+  return Math.hypot((lat-otherLat)*69,(lon-otherLon)*69.17*Math.cos(lat*Math.PI/180))<=0.1;
 }
 function maybeLineMotionFromFrames(){
   if(typeof S==='undefined'||S.lat==null||_LM.fRunning)return;
-  if(_LM.fLastAt&&Date.now()-_LM.fLastAt<_LMF_MIN_GAP_MS&&_LM.fLat===S.lat&&_LM.fLon===S.lon)return;
+  if(_LM.fLastAt&&Date.now()-_LM.fLastAt<_LMF_MIN_GAP_MS&&_lmNearby(_LM.fLat,_LM.fLon,S.lat,S.lon))return;
   _LM.fRunning=true;_LM.fLastAt=Date.now();_LM.fLat=S.lat;_LM.fLon=S.lon;
   const lat=S.lat,lon=S.lon;
   lineMotionFromFrames(lat,lon).then(r=>{
-    if(r&&r.ok&&S.lat===lat&&S.lon===lon){
+    if(r&&r.ok&&_lmNearby(lat,lon,S.lat,S.lon)){
       if(typeof drawMiniSonar==='function')try{drawMiniSonar()}catch(e){}
       if(typeof refreshRainClock==='function')try{refreshRainClock(true)}catch(e){}
     }
-  }).catch(e=>console.log('[LineMotion] frames failed: '+(e&&e.message))).finally(()=>{_LM.fRunning=false});
+  }).catch(e=>console.log('[LineMotion] frames failed: '+(e&&e.message))).finally(()=>{_LM.fRunning=false;if(!_lmNearby(lat,lon,S.lat,S.lon))maybeLineMotionFromFrames()});
 }
 // Location change: drop the ANSWER, keep the baseline — boot also runs the
 // location reset, and wiping the baseline there would defeat the relaunch
 // restore. The baseline can't pair across places anyway (ref check above).
-function lineMotionReset(){_LM.result=null}
+function lineMotionReset(lat,lon){
+  const r=_LM.result;
+  if(r&&(!_lmNearby(lat,lon,r.refLat,r.refLon)||Date.now()-r.vt>_LM_STALE_MS))_LM.result=null;
+  if(!_lmNearby(lat,lon,_LM.fLat,_LM.fLon))_LM.fLastAt=0;
+}
 if(typeof module!=='undefined'&&module.exports)module.exports={lineMotionOnScan,lineMotionNow,lineMotionReset,_LM,_lmMeasure};

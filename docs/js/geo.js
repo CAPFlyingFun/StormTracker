@@ -413,10 +413,28 @@ function _silentGpsOnLoad(){
 // inside that circle the saved address is the MORE precise answer, so a coarse
 // fix taken at home resolves to home instead of whichever street the circle's
 // centre happened to land on. Returns {lat,lon,name?,accuracyM,snapped,coarse}.
+function _nearbySavedPin(pos){
+  const {latitude,longitude,accuracy}=pos.coords;
+  // A broad network fix can't identify a particular home.
+  if(!Number.isFinite(accuracy)||accuracy>100)return null;
+  const radiusM=Math.min(35,Math.max(10,accuracy));
+  let match=null,best=Infinity;
+  // Prefer a user-named favorite when it shares the automatic Home pin.
+  for(const pin of getFavorites()){
+    if(!pin||!pin.name||!Number.isFinite(pin.lat)||!Number.isFinite(pin.lon))continue;
+    const distance=haversine(latitude,longitude,pin.lat,pin.lon)*1609.344;
+    if(distance<=radiusM&&distance<best){match=pin;best=distance}
+  }
+  if(match)return match;
+  const home=getHomeLocation();
+  return home&&home.name&&Number.isFinite(home.lat)&&Number.isFinite(home.lon)&&
+    haversine(latitude,longitude,home.lat,home.lon)*1609.344<=radiusM?home:null;
+}
 function _resolveLaunchFix(pos,saved){
   const acc=(pos&&pos.coords&&pos.coords.accuracy!=null)?pos.coords.accuracy:null;
   const lat=pos.coords.latitude,lon=pos.coords.longitude;
   const out={lat:lat,lon:lon,accuracyM:acc,snapped:false,coarse:(acc!=null&&acc>_GPS_COARSE_M)};
+  saved=_nearbySavedPin(pos)||saved;
   if(!saved||saved.lat==null||saved.lon==null)return out;
   const dM=haversine(lat,lon,saved.lat,saved.lon)*1609.34;
   if(dM<=Math.max(acc||0,_GPS_GOOD_M)){
@@ -451,7 +469,9 @@ function _doGPSLocate(){
   function _handleLocSuccess(pos){
     if(pos.coords.altitude!=null)S._gpsAltitude=pos.coords.altitude;
     S._gpsLocating=true;
-    reverseGeo(pos.coords.latitude,pos.coords.longitude).finally(()=>{
+    const pin=_nearbySavedPin(pos);
+    const located=pin?setLoc(pin.lat,pin.lon,pin.name):reverseGeo(pos.coords.latitude,pos.coords.longitude);
+    Promise.resolve(located).finally(()=>{
       S._gpsLocating=false;
       if(wasTravelPending)setTimeout(()=>toggleTravelMode(),500);
     });
@@ -671,7 +691,7 @@ function showHdScanDialog(){
     S._locReqId=(S._locReqId||0)+1; // HD target is a real location change: invalidate any in-flight winds-aloft gate
     S.radarSource=(typeof defaultRadarSource==='function')?defaultRadarSource(lat,lon):(isUSLocation(lat,lon)?'nexrad':'rainviewer');   // v7.51: honours the US override
     if(typeof armRadarWatchdog==='function')armRadarWatchdog(lat,lon);   // v7.23
-    S.storms=[];if(typeof bumpStormScanId==='function')bumpStormScanId();S._topStorms=[];S._topStormAnalysis={inbound:[],overhead:[],nearby:[],allWithEta:[]};S._rawScanPts=[];S._sonarClusteredPts=[];S._sonarTotalSwept=0;S._sonarSweepAngle=0;S._approachData=null;S._arrowCells=[];S._airportDataCache=null;clearStormZones();if(typeof lineMotionReset==='function')lineMotionReset();   // v6.57 (QW9): stale-city airport list cleared on location change
+    S.storms=[];if(typeof bumpStormScanId==='function')bumpStormScanId();S._topStorms=[];S._topStormAnalysis={inbound:[],overhead:[],nearby:[],allWithEta:[]};S._rawScanPts=[];S._sonarClusteredPts=[];S._sonarTotalSwept=0;S._sonarSweepAngle=0;S._approachData=null;S._arrowCells=[];S._airportDataCache=null;clearStormZones();S._scopeBandPass=null;if(typeof lineMotionReset==='function')lineMotionReset(lat,lon);   // v6.57 (QW9): stale-city airport list cleared on location change
     try{localStorage.setItem('st_loc',JSON.stringify({lat,lon,name}))}catch(e){}
     if(S._userMarker)S._userMarker.setLatLng([lat,lon]);
     if(S._rangeCircle)S._rangeCircle.setLatLng([lat,lon]);
@@ -723,7 +743,7 @@ function setLoc(lat,lon,name,opts){
     S.stormMarkers.forEach(m=>{try{S.map.removeLayer(m)}catch(e){}});S.stormMarkers=[];
     clearStormCone();
   }
-  S.storms=[];S._topStorms=[];S._topStormAnalysis={inbound:[],overhead:[],nearby:[],allWithEta:[]};S._rawScanPts=[];S._sonarClusteredPts=[];S._sonarTotalSwept=0;S._sonarSweepAngle=0;S._approachData=null;S._arrowCells=[];S._airportDataCache=null;clearStormZones();if(typeof lineMotionReset==='function')lineMotionReset();   // v6.57 (QW9): stale-city airport list cleared on location change
+  S.storms=[];S._topStorms=[];S._topStormAnalysis={inbound:[],overhead:[],nearby:[],allWithEta:[]};S._rawScanPts=[];S._sonarClusteredPts=[];S._sonarTotalSwept=0;S._sonarSweepAngle=0;S._approachData=null;S._arrowCells=[];S._airportDataCache=null;clearStormZones();S._scopeBandPass=null;if(typeof lineMotionReset==='function')lineMotionReset(lat,lon);   // v6.57 (QW9): stale-city airport list cleared on location change
   const _tickerBar=document.getElementById('threat-ticker');if(_tickerBar)_tickerBar.style.display='none';
   const _locChanged=S._prevLat!=null&&(Math.abs(S._prevLat-lat)>0.01||Math.abs(S._prevLon-lon)>0.01);
   S._prevLat=lat;S._prevLon=lon;

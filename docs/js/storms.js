@@ -152,7 +152,7 @@ async function scanTileForPoints(url,tx,ty,zoom,colorFn,minDbz,scanRadius,stepOv
   if(isRV){
     try{
       const res=await fetch(url,{signal:AbortSignal.timeout(15000)});
-      if(!res.ok)return[];
+      if(!res.ok)return null;
       const buf=await res.arrayBuffer();
       const{w,h,data}=await decodeRvRgba(buf);
       const pts=[];
@@ -1671,7 +1671,7 @@ function recordScanSnapshot(){
   S._scanHistory.push(snap);
   if(S._scanHistory.length>5)S._scanHistory.shift();
   updateCellTracks();
-  _stormLifecycleRecordScan();
+  try{_stormLifecycleRecordScan()}catch(e){console.warn('[Lifecycle] optional scan analysis failed:',e.message)}
 }
 function _recomputeTrack(t){
   const ds=t.deltas;

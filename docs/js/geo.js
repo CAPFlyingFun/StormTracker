@@ -771,14 +771,17 @@ function setLoc(lat,lon,name,opts){
   const _reqId=S._locReqId;
   document.getElementById('status-text').textContent=(fromTravel?'🧭 Travel Mode · ':'Live · ')+S.locName;
   fetchAlerts(true);
-  const _refreshDone=(async()=>{
-    await fetchWeather();
-    if(_reqId!==S._locReqId)return;
-    await scanRadarForStorms();
+  // Start essential radar independently of the forecast provider. A failed
+  // forecast must not stop the first radar scan or its later refreshes.
+  const _weatherDone=Promise.resolve().then(()=>_reqId===S._locReqId&&fetchWeather())
+    .catch(e=>console.error('[Location] weather load failed',e));
+  const _radarDone=Promise.resolve().then(()=>_reqId===S._locReqId&&scanRadarForStorms())
+    .catch(e=>console.error('[Location] radar load failed',e));
+  const _refreshDone=Promise.allSettled([_weatherDone,_radarDone]).then(()=>{
     if(_reqId!==S._locReqId)return;
     fetchHazards();
     fetchTerrainGrid();
-  })();
+  });
   if(!fromTravel)scheduleHourlyRefresh();
   if(typeof refreshMpingIfVisible==='function')refreshMpingIfVisible();
   if(typeof startOverheadPoll==='function'&&(typeof isOverheadPollEnabled!=='function'||isOverheadPollEnabled()))startOverheadPoll();

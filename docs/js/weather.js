@@ -4149,22 +4149,49 @@ function _scopeGroup(label, body){
   if(!body)return '';
   return `<div style="padding:6px 0;text-align:left;line-height:1.4"><strong style="display:block;color:var(--text-primary)">${label}</strong>${body}</div>`;
 }
+// Current watch coverage comes from the same raw points as the live sonar.
+function _scopeWatchLivePoints(points,lat,lon,dir,radius){
+  const result={primary:null,extended:null};
+  for(const p of points||[]){
+    if(!Number.isFinite(p.lat)||!Number.isFinite(p.lng)||!Number.isFinite(p.dbz))continue;
+    const mi=haversine(lat,lon,p.lat,p.lng);
+    if(!Number.isFinite(mi)||mi>radius)continue;
+    const bearing=(bearingDeg(lat,lon,p.lat,p.lng)+360)%360;
+    const offset=Math.abs((bearing-dir+540)%360-180);
+    const key=offset<=15?'primary':offset<=70?'extended':null;
+    if(key&&(!result[key]||mi<result[key].mi))result[key]={mi,bearing,dbz:p.dbz};
+  }
+  return result;
+}
 function _scopeWatchHistoryGroup(){
   const h=S._regionalRadarHistory;
-  if(!h||h.key!==[S._locReqId,S.lat,S.lon].join('|'))return '';
-  if(typeof maybeRefreshWatchHistory==='function')maybeRefreshWatchHistory();
+  const same=h&&h.key===[S._locReqId,S.lat,S.lon].join('|');
+  if(same&&typeof maybeRefreshWatchHistory==='function')maybeRefreshWatchHistory();
   const wd=typeof watchDirHint==='function'&&typeof getSteeringMv==='function'?watchDirHint(getSteeringMv()):null;
-  const w=h.watch;
-  if(!w||!wd||!Number.isFinite(wd.fromDeg)||w.dir!==Math.round(wd.fromDeg)%360)return '';
-  const range=(half)=>((w.dir-half+360)%360)+'°–'+((w.dir+half)%360)+'°';
-  const body=(r,half)=> {
-    if(!r||Date.now()-r.validAt>25*60000)return '';
-    const latest=r.rows[r.rows.length-1];
-    const label=latest.peak===0?'No radar echoes detected in sampled area':r.label;
-    return label+' · '+r.spanMin+' min. '+range(half)+' · '+(S.radarMetric?Math.round(w.radius*1.609)+' km':w.radius+' mi')+' sampled.';
+  if(!wd||!Number.isFinite(wd.fromDeg))return '';
+  const dir=(Math.round(wd.fromDeg)+360)%360;
+  const radius=S.scanRadius||80;
+  const w=same&&h.requestedRadius===radius&&h.watch&&h.watch.dir===dir?h.watch:null;
+  const c=S._lastRadarCoverage,d=S._rainClockData;
+  const valid=!!(d&&d.radarReady&&c&&Math.abs(c.lat-S.lat)<0.00001&&Math.abs(c.lon-S.lon)<0.00001&&Date.now()-c.at<=15*60000);
+  const complete=valid&&c.total>0&&c.failed===0;
+  const live=valid?_scopeWatchLivePoints(S._rawScanPts,S.lat,S.lon,dir,radius):null;
+  const distance=mi=>S.radarMetric?Math.round(mi*1.609)+' km':Math.round(mi)+' mi';
+  const body=(key,half)=>{
+    const parts=[];
+    if(live&&live[key])parts.push('Rain detected '+distance(live[key].mi)+' '+_dirWithDegrees(Math.round(live[key].bearing))+'.');
+    else if(complete)parts.push('No rain detected within '+distance(radius)+'.');
+    else if(valid)parts.push('Radar coverage incomplete; clear conditions not confirmed.');
+    const r=w&&w[key];
+    if(r&&Date.now()-r.validAt<=25*60000){
+      const latest=r.rows[r.rows.length-1];
+      if(latest.peak===0)parts.push('History: no echoes in latest sampled frame (within '+distance(w.radius)+').');
+      else parts.push('History: '+r.label.toLowerCase()+' over '+r.spanMin+' min within '+distance(w.radius)+'.');
+    }
+    return parts.join(' ');
   };
-  return _scopeBriefItem('👀 Primary watch · '+_dirWithDegrees(w.dir,wd.from),body(w.primary,15),'trend')+
-    _scopeBriefItem('Extended watch area',body(w.extended,70),'trend');
+  return _scopeBriefItem('👀 Primary watch · '+_dirWithDegrees(dir,wd.from),body('primary',15),'trend')+
+    _scopeBriefItem('Extended watch area',body('extended',70),'trend');
 }
 function _scopeRegionalHistoryGroup(){
   const h=S._regionalRadarHistory;

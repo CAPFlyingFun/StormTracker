@@ -1518,6 +1518,7 @@ async function commitScanResults(rawPoints,opts){
     if(typeof plotLightningStrikes==='function')plotLightningStrikes(map);
   }
   updateThreatTicker();
+  if(typeof maybeRegionalRadarHistory==='function')setTimeout(()=>{maybeRegionalRadarHistory().catch(e=>console.warn('[Regional history]',e.message))},0);
   // v5.69: live lightning rides the scan pipeline (non-blocking — internally
   // throttled; v6.64: WarPulse key → GOES GLM satellite → radar estimate, per
   // Settings → Lightning source). Re-plots map/sonar on arrival.

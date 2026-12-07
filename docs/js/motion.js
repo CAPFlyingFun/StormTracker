@@ -45,7 +45,23 @@ function _fmTileUrl(path, z, x, y) {
 // Stitch an n x n tile mosaic into one dBZ raster. Returns null if nothing
 // decoded; a partial mosaic is fine (missing tiles read as empty and their
 // blocks simply fail the fill test).
-async function _fmFetchGrid(path, z, tx0, ty0, n) {
+// Share immutable observed-frame mosaics between line motion, cell motion and
+// history analysis. Incomplete mosaics are never cached as complete data.
+var _fmGridCache = new Map();
+async function _fmFetchGrid(path,z,tx0,ty0,n){
+  const key=[path,z,tx0,ty0,n].join('|');
+  const cached=_fmGridCache.get(key);
+  if(cached)return cached;
+  const job=_fmFetchGridUncached(path,z,tx0,ty0,n);
+  _fmGridCache.set(key,job);
+  while(_fmGridCache.size>10)_fmGridCache.delete(_fmGridCache.keys().next().value);
+  try{
+    const grid=await job;
+    if(!grid||grid.tiles!==n*n)_fmGridCache.delete(key);
+    return grid;
+  }catch(e){_fmGridCache.delete(key);throw e}
+}
+async function _fmFetchGridUncached(path, z, tx0, ty0, n) {
   var jobs = [];
   for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) {
     (function (i, j) {
@@ -202,7 +218,7 @@ async function estimateMotionFromFrames(lat, lon, opts) {
   // PAST frames only — a nowcast frame is a model's guess, and correlating
   // against a guess would measure the model, not the sky.
   var past = frames.filter(function (f) { return f && f.path && !/nowcast/.test(f.path); });
-  if (past.length < 2) past = frames.slice();
+  // Never substitute forecast frames for observed history.
   var use = past.slice(-_FM_MAX_FRAMES);
   if (use.length < 2) { console.log('[FrameMotion] need at least 2 past frames'); return null; }
   // 2x2 mosaic centred on the user

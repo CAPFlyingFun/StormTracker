@@ -3,6 +3,26 @@
 This file tracks per-version changes for the static site under `docs/`.
 Newest first. Service-worker cache name follows the version (e.g., `stormtracker-v542` for v4.46).
 
+  ## v7.87
+
+  **A compact Radar Sonar summary, with technical detail on demand.**
+
+  - Keep the live dial, controls, four To:/From: indicators and three summary
+    cards while presenting storm development, training risk and cold-front
+    guidance in short, separated sections.
+  - Move sampling, evidence counts, confidence, radar thresholds, model
+    provenance, validity and download age into a collapsed-by-default
+    Technical Analysis & Data Sources disclosure. Keep it open across updates
+    when the user has expanded it.
+  - Keep stale-data and forecast-uncertainty warnings visible. Distinguish
+    echo-path timing, connected-band edges and tracked-cell rain windows.
+  - Use available card width for side-by-side layout without squeezing the
+    dial in narrow landscape or desktop columns. Improve secondary contrast.
+  - No weather calculations, provider requests, quota protection or fallbacks
+    were changed.
+
+  Cache `?v=885`, SW `stormtracker-v885`.
+
   ## v7.86
 
   **Show how much radar history the storm-trend analysis has collected.**
@@ -12,6 +32,8 @@ Newest first. Service-worker cache name follows the version (e.g., `stormtracker
     evidence gaps such as stale lightning.
   - Keep the lifecycle evidence thresholds unchanged; this only clarifies what
     the analysis is waiting for.
+  - Carry forward iOS tap-safety protections for the header, Settings overlays,
+    and the fading loading screen.
 
   Cache `?v=884`, SW `stormtracker-v884`.
 

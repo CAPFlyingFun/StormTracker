@@ -1266,12 +1266,14 @@ function renderWeather(data){
           <button onclick="event.stopPropagation();switchPage('radar')" style="background:none;border:1px solid var(--accent-cyan);color:var(--accent-cyan);font-size:0.6em;padding:3px 8px;border-radius:4px;cursor:pointer">Open Radar →</button>
         </div>
       </div>
-      <div id="mini-sonar-wrap" style="width:100%;position:relative">
-        <div id="mini-sonar-key-top" style="display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;padding:4px 5px"></div>
-        <canvas id="mini-sonar-canvas" onclick="_scopeTap(event)" style="width:100%;display:block;border-radius:8px;cursor:pointer"></canvas>
-        <div id="mini-sonar-key-bottom" style="display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;padding:4px 5px"></div>
+      <div class="sonar-reading-layout">
+        <div id="mini-sonar-wrap" style="width:100%;position:relative">
+          <div id="mini-sonar-key-top" style="display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;padding:4px 5px"></div>
+          <canvas id="mini-sonar-canvas" onclick="_scopeTap(event)" style="width:100%;display:block;border-radius:8px;cursor:pointer"></canvas>
+          <div id="mini-sonar-key-bottom" style="display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;padding:4px 5px"></div>
+        </div>
+        <div id="mini-sonar-rc-info" style="display:none;margin-top:6px"></div>
       </div>
-      <div id="mini-sonar-rc-info" style="display:none;margin-top:6px"></div>
       <div id="mini-sonar-info" style="font-size:0.6em;color:var(--text-muted);text-align:center;margin-top:4px"></div>
     </div>
     ${order.map(k=>sections[k]||'').join('')}
@@ -1635,9 +1637,9 @@ function _renderScopeKeyBands(items,place){
     const right=slot%2===1;
     bySlot[slot<2?0:1].push({slot,html:`<div data-motion="${slot===0?'cells':item.lbl}" style="grid-column:${slot%2+1};min-width:0;text-align:${right?'right':'left'};border-${right?'right':'left'}:2px solid ${item.col};padding-${right?'right':'left'}:6px;line-height:1.22">
       <div style="display:flex;align-items:center;justify-content:${right?'flex-end':'flex-start'};gap:4px;color:${item.col};font-size:10.5px;font-weight:800;letter-spacing:.035em">${_scopeEscapeHtml(item.lbl==='cells'||item.lbl==='storm'||item.lbl==='hybrid'?'CELLS':item.lbl.toUpperCase())}${arrow}</div>
-      <div style="color:${item.col};font-size:13px;font-weight:750;line-height:1.2">${_scopeEscapeHtml(speed)}</div>
-      <div style="color:var(--text-secondary);font-size:10px;font-weight:550">To: ${_scopeEscapeHtml(to)}</div>
-      <div style="color:var(--text-muted);font-size:10px;font-weight:550">From: ${_scopeEscapeHtml(from)}</div>
+      <div style="color:${item.col};font-size:15px;font-weight:750;line-height:1.2">${_scopeEscapeHtml(speed)}</div>
+      <div style="color:#abc8dd;font-size:10px;font-weight:550">To: ${_scopeEscapeHtml(to)}</div>
+      <div style="color:#8fa9bd;font-size:10px;font-weight:550">From: ${_scopeEscapeHtml(from)}</div>
     </div>`});
   }
   for(let i=0;i<bands.length;i++){
@@ -2235,7 +2237,8 @@ function drawMiniSonar(){
     const _hint=(_tr&&S._rainClockData&&S._rainClockData.ready)
       ?`<br><span style="font-style:italic">${canvas._cellPassTargets.length?'Tap a cell for its pass · ':''}Tap open radar ${S._scopeTextView?'to hide':'for'} arrival details</span>`
       :'';
-    const keyNotes=_scopeKeyNotes.length
+    S._scopeMotionNotes=_scopeKeyNotes;
+    const keyNotes=!_tr&&_scopeKeyNotes.length
       ?'<br><span style="opacity:.72">'+_scopeKeyNotes.map(_scopeEscapeHtml).join(' · ')+'</span>':'';
     const _infoHtml=base+attrib+keyNotes+_hint;
     if(infoEl._lastHtml!==_infoHtml){infoEl._lastHtml=_infoHtml;infoEl.innerHTML=_infoHtml}
@@ -4140,17 +4143,143 @@ function _scopeGroup(label, body){
 function _scopeLifecycleGroup(){
   if(typeof getStormLifecycleOverview!=='function')return '';
   const overview=getStormLifecycleOverview();
-  if(!overview||!overview.summary)return '';
+  if(!overview||!overview.summary)return _scopeBriefItem('Storm development','Trend data is not available yet.','caution');
   const s=overview.summary;
-  const observed=s.status==='insufficient_data'
-    ?(typeof StormLifecycle!=='undefined'&&typeof StormLifecycle.lifecycleProgressMessage==='function'
-      ?StormLifecycle.lifecycleProgressMessage(s)
-      :`Insufficient data — ${s.reason||'more comparable observations are needed'}.`)
-    :`${s.label} from ${s.scanCount} radar scans; latest ${s.radarSource||'radar'} sample is ${Math.round((s.radarAgeMs||0)/60000)} min old, with fresh observed ${s.lightningSource==='glm'?'GOES lightning':'lightning'} (${s.confidence}).`;
-  const flow=typeof formatStormRelativeAirflow==='function'
-    ?' '+formatStormRelativeAirflow(overview.airflow,!!S.radarMetric)
-    :' Storm-centered airflow is unavailable from the current wind data.';
-  return _scopeGroup('Observed storm trend',_scopeEscapeHtml(observed+flow));
+  let observed='';
+  if(s.status==='insufficient_data'){
+    const reason=String(s.reason||'').toLowerCase();
+    if(reason.includes('no matched storm track'))observed='No comparable storm track is available yet.';
+    else if(reason.includes('three comparable radar scans'))observed='Trend not rated yet; gathering radar history.';
+    else if(reason.includes('too close together'))observed='Trend not rated yet; waiting for scans farther apart.';
+    else if(reason.includes('stale'))observed='Trend not rated yet; waiting for a fresh radar scan.';
+    else if(reason.includes('radar and observed'))observed='Radar and lightning trends differ; no label is assigned.';
+    else if(reason.includes('lightning')||reason.includes('observed flashes'))observed='Trend not rated yet; waiting for fresh lightning confirmation.';
+    else if(reason.includes('samples are missing'))observed='Trend not rated yet; radar samples are incomplete.';
+    else observed='Trend not rated yet; more observations are needed.';
+  }else if(s.status==='unavailable'){
+    observed='Storm trend is unavailable right now.';
+  }else{
+    observed=`${s.label||'Storm trend updated'}.`;
+  }
+  return _scopeBriefItem('Storm development',observed,'trend');
+}
+function _scopeBriefItem(label,body,kind){
+  if(!body)return '';
+  return `<div class="sonar-brief-item ${kind||''}"><strong>${_scopeEscapeHtml(label)}</strong><span>${_scopeEscapeHtml(body)}</span></div>`;
+}
+function _scopeRelationShort(relation){
+  if(!relation)return 'Motion not matched';
+  const action=relation.receding?'Moving away':relation.closing?'Moving closer':'May pass';
+  return action+(['aloft','hybrid','unknown'].includes(relation.source)?' (estimated)':'');
+}
+function _scopeBriefOutlook(){
+  const model=_frontModelData();
+  const fp=(typeof frontPassages==='function'&&model)?frontPassages(model):null;
+  if(!fp)return _scopeBriefItem('Cold-front outlook','Forecast outlook is not available right now.','caution');
+  const ageMs=model._ageMs!=null?model._ageMs:model.fetchedAt!=null?Math.max(0,Date.now()-Number(model.fetchedAt)):null;
+  const ageNote=ageMs!=null&&ageMs>3*3600000?' Using forecast data '+Math.round(ageMs/3600000)+' hours old.':'';
+  const event=fp.events.find(e=>e.type==='cold'&&e.t>=Date.now());
+  if(event){
+    const timing=_frontWhen(event.t).replace(' at ',' · ');
+    let outlook='Passage estimated '+timing+'.';
+    if(event.windTo!=null)outlook+=' Winds from '+_dirWithDegrees(event.windTo)+(event.windAfterMph?' at '+event.windAfterMph+' mph':'')+' after passage.';
+    if(event.dTdF!=null&&Number.isFinite(Number(event.dTdF)))outlook+=' Dew points '+(event.dTdF<0?'drop':'rise')+' about '+Math.abs(event.dTdF)+'°F.';
+    return _scopeBriefItem('Cold-front outlook',outlook+ageNote,'front');
+  }
+  const any=fp.events.find(e=>e.type!=='weak'&&e.t>=Date.now());
+  if(any&&any.type==='warm'){
+    let outlook='No cold front is forecast; a warm-front passage is possible '+_frontWhen(any.t)+'.';
+    if(any.windTo!=null)outlook+=' Winds from '+_dirWithDegrees(any.windTo)+(any.windAfterMph?' at '+any.windAfterMph+' mph':'')+' after passage.';
+    if(any.dTdF!=null&&Number.isFinite(Number(any.dTdF)))outlook+=' Dew points '+(any.dTdF<0?'drop':'rise')+' about '+Math.abs(any.dTdF)+'°F.';
+    return _scopeBriefItem('Cold-front outlook',outlook+ageNote,'front');
+  }
+  const weak=fp.events.find(e=>e.type==='weak'&&e.t>=Date.now());
+  if(weak)return _scopeBriefItem('Cold-front outlook','No defined front is forecast; a weak wind shift may occur '+_frontWhen(weak.t)+'.'+ageNote,'front');
+  const horizon=Number(fp.horizonH);
+  const period=Number.isFinite(horizon)&&horizon>0?' in the available '+Math.max(1,Math.round(horizon/24))+'-day outlook':' in the available forecast';
+  return _scopeBriefItem('Cold-front outlook','No cold-front passage is indicated'+period+'.'+ageNote,'front');
+}
+function _scopeBriefTrainingRisk(){
+  const cv=(_sonarCfg.showLineMotion!==false&&typeof lineMotionBest==='function')?lineMotionBest():null;
+  return cv&&cv.training
+    ?_scopeBriefItem('Training risk','New cells may keep forming over the same ground.','risk')
+    :'';
+}
+function _scopeBriefRainBand(la,fe){
+  const estimates=_scopeLineEtaKinds(la,fe);
+  if(!estimates.length)return '';
+  const clock=minutes=>typeof fmtClock==='function'?fmtClock(new Date(Date.now()+minutes*60000)):'in '+Math.round(minutes)+' min';
+  const parts=estimates.map(e=>(e.kind==='echo-path'?'Echo path':'Connected band edge')+' '+(e.etaMin<=5?'around now':'around '+clock(e.etaMin)));
+  return _scopeBriefItem('Rain-band outlook',parts.join('; ')+'. Separate from the tracked-cell rain window; echo paths do not confirm a connected band.','');
+}
+function _scopeBriefUncertainty(){
+  const d=S._rainClockData;
+  if(!d||!d.ready)return _scopeBriefItem('Forecast uncertainty','Rain timing is not available yet.','caution');
+  if(d.stale&&!d.forecast)return _scopeBriefItem('Forecast uncertainty','Radar data is stale; arrival timing needs a fresh scan.','caution');
+  if(d.motionUnknown)return _scopeBriefItem('Forecast uncertainty','Storm motion is unknown; radar arrival projections are limited.','caution');
+  if(d.radarReady===false&&!d.forecast)return _scopeBriefItem('Forecast uncertainty','Radar data is unavailable; current rain cannot be confirmed.','caution');
+  if(d.forecast)return _scopeBriefItem('Forecast uncertainty','Timing and amount can shift as the forecast updates.','caution');
+  if(d.windows&&d.windows.length)return _scopeBriefItem('Forecast uncertainty','Echoes can weaken, build, or shift before arrival.','caution');
+  return _scopeBriefItem('Forecast uncertainty','Radar is a recent snapshot, not a guarantee of later conditions.','caution');
+}
+function _scopeTechnicalAnalysis(la,fe,foot){
+  const overview=typeof getStormLifecycleOverview==='function'?getStormLifecycleOverview():null;
+  const s=overview&&overview.summary,airflow=overview&&overview.airflow;
+  const sections=[];
+  if(s){
+    const span=Math.round((s.spanMs||0)/60000);
+    const count=s.scanCount||0;
+    let lifecycle=`${count} comparable radar observation${count===1?'':'s'} over ${span} min.`;
+    if(s.radarSource)lifecycle+=` Radar: ${s.radarSource}.`;
+    if(s.radarAgeMs!=null)lifecycle+=` Latest radar sample age: ${Math.round(s.radarAgeMs/60000)} min.`;
+    if(s.lightningSource)lifecycle+=` Observed lightning: ${s.lightningSource}.`;
+    if(s.confidence)lifecycle+=` Confidence: ${s.confidence}.`;
+    if(s.reason)lifecycle+=` Diagnostic reason: ${s.reason}`;
+    if(s.evidence&&s.evidence.length)lifecycle+=` Evidence: ${s.evidence.join('; ')}.`;
+    lifecycle+=' Safeguards: at least 3 comparable radar scans across 15 min, a recent radar frame, and fresh observed lightning with agreeing trends.';
+    sections.push(`<h4>Storm trend diagnostics</h4><p>${_scopeEscapeHtml(lifecycle)}</p>`);
+  }
+  if(airflow&&typeof formatStormRelativeAirflow==='function'){
+    sections.push(`<h4>Storm-relative airflow sampling</h4><p>${_scopeEscapeHtml(formatStormRelativeAirflow(airflow,!!S.radarMetric))}</p>`);
+  }else{
+    sections.push('<h4>Storm-relative airflow sampling</h4><p>Unavailable: regional wind-grid context or storm motion is not currently usable.</p>');
+  }
+  if(Array.isArray(S._scopeMotionNotes)&&S._scopeMotionNotes.length){
+    sections.push(`<h4>Movement sources and confidence</h4><p>${_scopeEscapeHtml(S._scopeMotionNotes.join(' · '))}</p>`);
+  }
+  const methods=[];
+  const clock=minutes=>typeof fmtClock==='function'?fmtClock(new Date(Date.now()+minutes*60000)):'in '+Math.round(minutes)+' min';
+  if(la&&la.arrival){
+    const a=la.arrival;
+    methods.push(`Echo-path estimate: ${clock(a.etaMin)}${a.fromDeg!=null?' from '+_dirWithDegrees(a.fromDeg,a.fromDir):''}; threshold ≥${la.minDbz||20} dBZ, within ${la.corridorMi||3} mi of the projected path; ${la.source==='radar'?'radar-measured':'Corfidi-estimated'} motion${la.speed?' at '+la.speed+' mph':''}; radar-age adjustment ${Math.round(la.radarAgeMin||0)} min. A point projection does not confirm a connected band.`);
+  }
+  if(fe&&fe.isLine&&fe.etaMin!=null){
+    methods.push(`Connected-band estimate: ${clock(fe.etaMin)}${fe.leadMi!=null?', leading edge '+Math.round(fe.leadMi)+' mi away':''}; threshold ≥${fe.minDbz||30} dBZ, length ≥${fe.minLengthMi||60} mi, elongation ≥${fe.minElongation||2}:1; radar-age adjustment ${Math.round(fe.radarAgeMin||0)} min.`);
+  }
+  const d=S._rainClockData;
+  if(d)methods.push(d.forecast?'The dial uses hourly forecast rain, not observed radar.':'Tracked-cell window threshold: ≥'+(typeof getRainFloorDbz==='function'?getRainFloorDbz():'unavailable')+' dBZ. Echo-path, connected-band and tracked-cell timing use different geometry; they may differ.');
+  if(methods.length)sections.push(`<h4>Radar timing method</h4><p>${_scopeEscapeHtml(methods.join(' '))}</p>`);
+  const radarSource=typeof radarSrcLabel==='function'?radarSrcLabel(S.radarSource):S.radarSource||'Current radar provider';
+  const radarAge=S._radarAgeMs!=null?Math.max(0,Math.round(S._radarAgeMs/60000))+' min':'unavailable';
+  const sampleStep=S._scanStep!=null?S._scanStep+' px':'not recorded';
+  const scanRadius=S.scanRadius!=null?(S.radarMetric?Math.round(S.scanRadius*1.609)+' km':S.scanRadius+' mi'):'unavailable';
+  sections.push(`<h4>Radar sampling</h4><p>${_scopeEscapeHtml(radarSource)} · data age ${_scopeEscapeHtml(radarAge)} · rain threshold ≥${_scopeEscapeHtml(String(typeof getRainFloorDbz==='function'?getRainFloorDbz():'unavailable'))} dBZ · sampling step ${_scopeEscapeHtml(sampleStep)} · scan radius ${_scopeEscapeHtml(scanRadius)}.</p>`);
+  if(d&&d.nearest){
+    const relation=_rcNearestRelation(d.nearest);
+    if(relation)sections.push(`<h4>Nearest-echo motion</h4><p>${_scopeEscapeHtml(_rcNearestRelationText(relation,relation.receding?'receding':relation.closing?'closing':'passing'))}.</p>`);
+  }
+  const model=_frontModelData();
+  const provenance=_frontModelProvenance(model);
+  if(provenance)sections.push(`<h4>Forecast source and validity</h4><p>${_scopeEscapeHtml(provenance)}</p>`);
+  if(model&&typeof frontPassages==='function'&&typeof _frontEstimateUpdateNote==='function'){
+    const fp=frontPassages(model),event=fp&&fp.events.find(e=>e.type!=='weak'&&e.t>=Date.now())||fp&&fp.events.find(e=>e.type==='weak'&&e.t>=Date.now());
+    const update=_frontEstimateUpdateNote(model,event).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+    if(update)sections.push(`<h4>Forecast estimate changes</h4><p>${_scopeEscapeHtml(update)}</p>`);
+  }
+  const technicalFoot=(foot||'').replace(/Radar-based estimate[^<]*/g,'').replace(/Forecast-based[^<]*/g,'')
+    .replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+  if(technicalFoot)sections.push(`<h4>Additional timing notes</h4><p>${_scopeEscapeHtml(technicalFoot)}</p>`);
+  return `<details class="sonar-technical"><summary>Technical Analysis &amp; Data Sources</summary><div class="sonar-technical-body">${sections.join('')}</div></details>`;
 }
 function _scopeLineEtaKinds(la,fe){
   const estimates=[];
@@ -4170,7 +4299,7 @@ function _scopeStatusStrip(_la,_feLine){
   const nearTxt=d.nearest
     ?((S.radarMetric?Math.round(d.nearest.mi*1.609)+' KM':Math.round(d.nearest.mi)+' MI')+' '+_dirWithDegrees(d.nearest.brg,d.nearest.dir))
     :'';
-  let icon,main,rest,warm,grouped=false;
+  let icon,main,rest,warm,grouped=false,lineEtaActive=false;
   const _mi=(v,dp)=>S.radarMetric?(v*1.609).toFixed(dp||0)+' KM':(+v).toFixed(dp||0)+' MI';
   const _nearMi=(d.nearest&&d.radarReady!==false)?d.nearest.mi:null;
   const _w0=(d.windows&&d.windows.length)?d.windows[0]:null;
@@ -4179,7 +4308,7 @@ function _scopeStatusStrip(_la,_feLine){
   const _nextBand=()=>{
     if(!_w0||_w0.startMin<=0)return '';
     const org=_rcWindowOrigin(_w0);
-    return ' · THEN RAIN '+_clock((org&&!org.forecast&&org.centerMin!=null)?org.centerMin:_w0.startMin)+((org&&!org.forecast&&org.mi!=null)?' FROM '+_mi(org.mi)+' '+_dirWithDegrees(org.brg,org.dir):'');
+    return ' More rain is possible around '+_clock((org&&!org.forecast&&org.centerMin!=null)?org.centerMin:_w0.startMin)+'.';
   };
   if(d.awaitingMotion){
     icon='📡';main='DETERMINING STORM MOTION';rest='';warm=false;
@@ -4202,7 +4331,7 @@ function _scopeStatusStrip(_la,_feLine){
     // v7.66: radar rain within a few miles beats any far-off arrival time
     const _rel=_rcNearestRelation(d.nearest);
     icon='🌧';main='RAIN NEARBY';warm=true;
-    rest='· '+nearTxt+(_rel?' · '+_rcNearestRelationText(_rel,_rel.receding?'receding':_rel.closing?'closing':'passing'):' · local motion not matched')+_nextBand();
+    rest=(_rel?_scopeRelationShort(_rel)+'.':'Nearby echo motion is not resolved.')+_nextBand();
   }else if(_lc&&(!_w0||_lc.etaMin<_w0.startMin-10)){
     // v7.66: a close cell on a near pass arrives before the band on the dial
     // An arrival time only when the track runs over you (within ~3 mi, a cell's
@@ -4246,59 +4375,35 @@ function _scopeStatusStrip(_la,_feLine){
     // means is that nothing is INBOUND. Say that, and qualify it: the nearest
     // echo with which way it is going, or the radius we can honestly speak for
     // when there is no echo at all.
-    const _rel=_rcNearestRelation(d.nearest);
-    const _relTxt=_rel?'; '+_rcNearestRelationText(_rel,_rel.receding?'receding':_rel.closing?'closing':'passing'):'; local motion not matched';
-    const _scope=(S.scanRadius!=null)
-      ? (S.radarMetric?Math.round(S.scanRadius*1.609)+' KM':S.scanRadius+' MI')
-      : null;
-    main=d.radarReady===false?'RADAR DATA UNAVAILABLE':'NO RAIN TRACKED TO YOUR LOCATION';
+    main=d.radarReady===false?'RADAR DATA UNAVAILABLE':'NO RADAR RAIN TRACKED TO YOUR LOCATION';
     const bits=[];
-    if(nearTxt)bits.push(`Nearest echo is ${_mi(d.nearest.mi).toLowerCase()} ${_dirWithDegrees(d.nearest.brg,d.nearest.dir)}${_relTxt}.`);
-    else if(_scope&&d.radarReady!==false)bits.push('NOTHING ON RADAR WITHIN '+_scope);
     // v7.55: where the LINE itself is headed relative to you (estimate)
 
     // cells steering past you while the LINE advances onto you: the headline
     // must not say "no rain inbound" beside a line arrival time
     const lineEtas=_scopeLineEtaKinds(_la,_feLine);
     if(lineEtas.length){
-      for(const lineEta of lineEtas){
-      const time=lineEta.etaMin<=5?'ARRIVING NOW':_clock(lineEta.etaMin)+' (EST.)';
-      const ageNote=lineEta.radarAgeMin>0?' · radar-age adjusted ~'+Math.round(lineEta.radarAgeMin)+' min':' · no radar-age adjustment';
-      if(lineEta.kind==='echo-path'){
-        bits.push('ECHO PATH ≥'+lineEta.dbz+' dBZ · '+time);
-        bits.push('Single echo projected within '+lineEta.pathMi+' mi of path; not a confirmed connected band'+ageNote+'.');
-      }else{
-        bits.push('CONNECTED BAND EDGE ≥'+lineEta.dbz+' dBZ · '+time);
-        bits.push('Connected band · ≥'+lineEta.minLengthMi+' mi · ≥'+lineEta.minElongation+':1 elongated'+ageNote+'.');
-      }
-      }
-      main=lineEtas.length>1?'RAIN TIMING ESTIMATES'
-        :lineEtas[0].kind==='echo-path'?'ECHO PATH APPROACHING':'LINE APPROACHING';
-    }else if(_la&&_la.pass)bits.push(`If the echo field stays on this track, its closest pass will be about ${_passDistance(_la.pass.distanceMi??_la.pass.mi)} ${_dirWithDegrees(_la.pass.bearing,_la.pass.dir)} of you.`);
-    if(main==='LINE APPROACHING'||main==='ECHO PATH APPROACHING'||main==='RAIN TIMING ESTIMATES'){
-      const motion=_scopeLineMotion(lineEtas.length===1?lineEtas[0].kind:'both');if(motion)bits.push(motion)
+      lineEtaActive=true;
+      const earliest=Math.min(...lineEtas.map(e=>e.etaMin));
+      main='RAIN MAY ARRIVE '+(earliest<=5?'SOON':_clock(earliest));
+      bits.push(lineEtas.length>1?'Radar timing estimates differ; see the rain-band outlook.':'Radar estimate; not a guaranteed arrival.');
+    }else if(_la&&_la.pass){
+      bits.push(`The echo field is projected to pass ${_passDistance(_la.pass.distanceMi??_la.pass.mi)} ${_dirWithDegrees(_la.pass.bearing,_la.pass.dir)} away.`);
     }
-    rest=_scopeGroup('Rain on radar',bits.join('<br>'));
-    if(d.fcFirstMin!=null){
-      const fm=Math.max(1,Math.round(d.fcFirstMin));
-      rest+=_scopeGroup('Rain forecast',fm<=5?'The model suggests rain this hour.':'The model suggests rain around '+_clock(d.fcFirstMin)+'.');
-    }
-    rest+=_scopeFrontGroup(now,main==='LINE APPROACHING'||main==='ECHO PATH APPROACHING'||main==='RAIN TIMING ESTIMATES');
+    rest=bits.join(' ');
     grouped=true;
-    icon=(main==='LINE APPROACHING'||main==='ECHO PATH APPROACHING'||main==='RAIN TIMING ESTIMATES')?'🌦':(d.fcFirstMin!=null)?'🌤':'☀️';
+    icon=lineEtaActive?'🌦':(d.fcFirstMin!=null)?'🌤':'☀️';
 
-    warm=false;
+    warm=lineEtaActive;
   }
-  S._scopeLineApproaching=(main==='LINE APPROACHING'||main==='ECHO PATH APPROACHING'||main==='RAIN TIMING ESTIMATES');
-  const lifecycleGroup=_scopeLifecycleGroup();
-  if(lifecycleGroup){rest+=lifecycleGroup;grouped=true}
+  S._scopeLineApproaching=lineEtaActive;
   const bg=warm?'rgba(250,204,21,0.07)':'rgba(0,229,255,0.06)';
   const bd=warm?'rgba(250,204,21,0.28)':'rgba(0,229,255,0.22)';
   const fg=warm?'#facc15':'var(--accent-cyan)';
   return `<div style="display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;background:${bg};border:1px solid ${bd};border-radius:10px;padding:7px 10px">`
     +`<span style="font-size:0.9em">${icon}</span>`
     +`<span style="font-family:var(--font-mono);font-weight:800;font-size:0.8em;color:${fg};white-space:nowrap">${main}</span>`
-    +(grouped?`<div style="flex-basis:100%;font-size:0.68em;color:var(--text-secondary)">${rest}</div>`:rest?`<span style="font-size:0.55em;color:var(--text-secondary);font-weight:600;letter-spacing:0.04em">${rest}</span>`:'')
+    +(rest?`<div style="flex-basis:100%;font-size:0.75em;line-height:1.4;color:#abc8dd;text-align:center">${rest}</div>`:'')
     +`</div>`;
 }
 // v6.88: three columns of the numbers people ask for — nearest precip, the
@@ -4310,7 +4415,7 @@ function _scopeSummaryCells(){
   const now=Date.now();
   const _clock=(off)=>(typeof fmtClock==='function')?fmtClock(new Date(now+off*60000)):'';
   const cell=(lab,val,sub,col)=>`<div style="background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:10px;padding:7px 6px;text-align:center;min-width:0">`
-    +`<div style="font-size:0.5em;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-muted);font-weight:700;line-height:1.3">${lab}</div>`
+    +`<div style="font-size:0.55em;letter-spacing:0.07em;text-transform:uppercase;color:#93aec3;font-weight:700;line-height:1.3">${lab}</div>`
     +`<div style="font-size:${val.length>11?'0.68em':'0.84em'};font-weight:800;line-height:1.25;margin-top:3px;font-family:var(--font-mono);color:${col}">${val}</div>`
     +`<div style="font-size:0.52em;color:var(--text-secondary);line-height:1.3;margin-top:2px">${sub||'&nbsp;'}</div></div>`;
   const nearVal=d.nearest?(S.radarMetric?Math.round(d.nearest.mi*1.609)+' km':Math.round(d.nearest.mi)+' mi'):'—';
@@ -4318,7 +4423,7 @@ function _scopeSummaryCells(){
   // unreadable without knowing whether a nearby cell track supports a direction.
   const _rel=_rcNearestRelation(d.nearest);
   const nearSub=d.nearest
-    ?('to the '+_dirWithDegrees(d.nearest.brg,d.nearest.dir)+(_rel?' · '+_rcNearestRelationText(_rel,_rel.receding?'receding':_rel.closing?'closing':'passing'):' · local motion not matched'))
+    ?(_dirWithDegrees(d.nearest.brg,d.nearest.dir)+' · '+_scopeRelationShort(_rel))
     :'nothing in range';
   const nearCol=d.nearest?(d.nearest.mi<=15?'#fb923c':'#4ade80'):'var(--text-muted)';
   let arrLab='Radar rain window',arrVal='none',arrSub='nothing on the dial',arrCol='var(--text-muted)';
@@ -4364,7 +4469,7 @@ function _scopeSummaryCells(){
     }
   }
   return `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:7px">`
-    +cell('Nearest precip',nearVal,nearSub,nearCol)
+    +cell('Nearest rain',nearVal,nearSub,nearCol)
     +cell(arrLab,arrVal,arrSub,arrCol)
     +cell('Watch',wVal,wSub,wCol)
     +`</div>`;
@@ -4542,20 +4647,17 @@ function _scopeLineMotion(kind){
   return `${ageNote}<span style="color:var(--text-muted)">No front reaches you in the next ${days} days (model).</span>`;
 }
 function _scopeWatchLine(la,fe){
-  const wd=typeof watchDirHint==='function'?watchDirHint((typeof getSteeringMv==='function')?getSteeringMv():null):null;
-  let line='';
-  const cv=(_sonarCfg.showLineMotion!==false&&typeof lineMotionBest==='function')?lineMotionBest():null;
-  if(cv&&cv.speed>=2){
-    const etaKinds=_scopeLineEtaKinds(la,fe);
-    const subject=etaKinds.some(item=>item.kind==='connected-band')?'Connected rain band':'Radar echo field';
-    line=cv.source==='radar'
-      ?` <span style="color:#a78bfa">${subject} is moving ${_dirWithDegrees(cv.direction)} @ ${cv.speed} mph (measured from radar).${_lineArrivalTxt(la,fe)}</span>`
-      :` <span style="color:#a78bfa">${subject} motion is estimated at ${_dirWithDegrees(cv.direction)} @ ${cv.speed} mph.${_lineArrivalTxt(la,fe)}</span>`;
-    if(cv.training)line+=` <span style="color:#fbbf24">\u26A0\uFE0F Training risk — new cells may keep forming over the same ground.</span>`;
-  }
-  const details=_scopeGroup('Where to watch',wd?.text)+_scopeGroup('Rain-band motion',line)+_scopeGroup('Air-mass forecast',_frontTxt());
-  return details?`<div style="font-size:0.65em;color:var(--text-secondary);margin-top:7px">${details}</div>`:'';
-
+  const items=[
+    _scopeBriefRainBand(la,fe),
+    _scopeLifecycleGroup(),
+    _scopeBriefTrainingRisk(),
+    _scopeBriefOutlook(),
+    _scopeBriefUncertainty(),
+  ].filter(Boolean);
+  const technical=_scopeTechnicalAnalysis(la,fe,S._rcFootRest||'');
+  return items.length
+    ?`<div class="sonar-brief" aria-label="Radar summary">${items.join('')}${technical}</div>`
+    :technical;
 }
 function _syncStormScope(){
   const rc=document.getElementById('rain-clock');
@@ -4578,11 +4680,9 @@ function _syncStormScope(){
       }
     }catch(e){}
     if(info){
-      // v6.88: the headline is now the status strip; the summary cells carry
-      // nearest precip / arrival window / watch, and only the notes below them
-      // are mirrored from the Rain Clock's footer.
-      const status=_scopeStatusStrip(la,fe);const details=S._scopeLineApproaching?'':_scopeWatchLine(la,fe);const head=status+_scopeSummaryCells()+_scopeLegend()+details;
-      const fb=document.getElementById('rc-foot-block');
+      // The instrument headline and fixed three readouts stay adjacent to the
+      // dial; a short field brief follows, with deeper diagnostics collapsed.
+      const status=_scopeStatusStrip(la,fe);const details=_scopeWatchLine(la,fe);const head=status+_scopeSummaryCells()+_scopeLegend()+details;
       // v6.86: tap-through text view. Tapping the radar flips between the
       // compact summary and the Rain Clock's plain-language arrival details
       // (the same phrases the RC's TEXT view shows) — no settings hunting.
@@ -4593,9 +4693,14 @@ function _syncStormScope(){
       }
       // the ⇄ hint lives on the caption below (drawMiniSonar), so it stays the
       // last line on the card now that the caption sits under this block
-      const rest=(S._rcFootRest!=null)?S._rcFootRest:(fb?fb.innerHTML:'');
-      const html=head+rest+detail;
-      if(info._last!==html){info._last=html;info.innerHTML=html}
+      const html=head+detail;
+      if(info._last!==html){
+        const disclosure=info.querySelector('.sonar-technical');
+        const expanded=!!(disclosure&&disclosure.open);
+        info._last=html;info.innerHTML=html;
+        const updated=info.querySelector('.sonar-technical');
+        if(updated)updated.open=expanded;
+      }
       info.style.display='';
     }
   }else if(info){info.style.display='none';if(info._last!==''){info._last='';info.innerHTML=''}}

@@ -1658,7 +1658,7 @@ function _drawBandPass(ctx,pass,cx,cy,maxR,viewR){
   const angle=(pass.bearing-90)*Math.PI/180;
   const x=cx+Math.cos(angle)*maxR*miles/viewR;
   const y=cy+Math.sin(angle)*maxR*miles/viewR;
-  const label='Rain band passes '+_passDistance(miles)+' '+_dirWithDegrees(pass.bearing,pass.dir);
+  const label='Projected rain pass: '+_passDistance(miles)+' '+_dirWithDegrees(pass.bearing,pass.dir);
   ctx.save();
   ctx.font='bold '+Math.max(11,Math.round(cx*0.059))+'px Inter,sans-serif';
   const width=ctx.measureText(label).width+10;
@@ -4144,6 +4144,13 @@ function _scopeGroup(label, body){
   if(!body)return '';
   return `<div style="padding:6px 0;text-align:left;line-height:1.4"><strong style="display:block;color:var(--text-primary)">${label}</strong>${body}</div>`;
 }
+function _scopeRegionalHistoryGroup(){
+  const h=S._regionalRadarHistory;
+  if(!h||h.key!==[S._locReqId,S.lat,S.lon].join('|'))return '';
+  const r=h.result;
+  if(r&&Date.now()-r.validAt<=25*60000)return _scopeBriefItem('Regional radar trend',r.label+' over '+r.spanMin+' min (RainViewer). Not an individual storm trend.','trend');
+  return h.loading?_scopeBriefItem('Regional radar trend','Checking recent radar history…','trend'):'';
+}
 function _scopeLifecycleGroup(){
   if(typeof getStormLifecycleOverview!=='function')return '';
   const overview=getStormLifecycleOverview();
@@ -4153,7 +4160,7 @@ function _scopeLifecycleGroup(){
   if(s.status==='insufficient_data'){
     const reason=String(s.reason||'').toLowerCase();
     if(reason.includes('no matched storm track'))observed='No comparable storm track is available yet.';
-    else if(reason.includes('three comparable radar scans'))observed='Trend not rated yet; gathering radar history.';
+    else if(reason.includes('three comparable radar scans'))observed='Analyzing storm development…';
     else if(reason.includes('too close together'))observed='Trend not rated yet; waiting for scans farther apart.';
     else if(reason.includes('stale'))observed='Trend not rated yet; waiting for a fresh radar scan.';
     else if(reason.includes('radar and observed'))observed='Radar and lightning trends differ; no label is assigned.';
@@ -4166,7 +4173,7 @@ function _scopeLifecycleGroup(){
     observed=`${s.label||'Storm trend updated'}.`;
   }
   if(s.status==='insufficient_data'&&Number.isFinite(s.scanCount)&&Number.isFinite(s.spanMs)){
-    observed+=' '+Math.max(0,s.scanCount)+'/3 comparable scans · '+Math.max(0,Math.round(s.spanMs/60000))+'/15 min observed.';
+    observed+=' '+Math.max(0,s.scanCount)+' of 3 scans collected.';
   }
   return _scopeBriefItem('Storm development',observed,'trend');
 }
@@ -4216,15 +4223,11 @@ function _scopeBriefOutlook(){
 function _scopeBriefWatch(la,fe){
   const parts=[];
   const wd=typeof watchDirHint==='function'?watchDirHint(typeof getSteeringMv==='function'?getSteeringMv():null):null;
-  if(wd&&wd.text)parts.push(wd.text);
+  if(wd&&wd.text)parts.push(wd.fromDeg!=null?'Watch '+_dirWithDegrees(wd.fromDeg,wd.from)+' for possible new storm development.':wd.text);
   const cv=(_sonarCfg.showLineMotion!==false&&typeof lineMotionBest==='function')?lineMotionBest():null;
   if(cv&&cv.speed>=2){
     const subject=fe&&fe.isLine?'connected band':'radar echo field';
     parts.push((cv.source==='radar'?'Radar-measured ':'Estimated ')+subject+' motion is '+_dirWithDegrees(cv.direction)+' at '+Math.round(cv.speed)+' mph.');
-  }
-  if(la&&la.pass&&!la.arrival){
-    const pass=la.pass;
-    parts.push('Echo-field closest pass: '+_passDistance(pass.distanceMi??pass.mi)+' '+_dirWithDegrees(pass.bearing,pass.dir)+' away (projected).');
   }
   return _scopeBriefItem('Where to watch',parts.join(' '),'');
 }
@@ -4272,6 +4275,12 @@ function _scopeTechnicalAnalysis(la,fe,foot){
   const overview=typeof getStormLifecycleOverview==='function'?getStormLifecycleOverview():null;
   const s=overview&&overview.summary,airflow=overview&&overview.airflow;
   const sections=[];
+  const regional=S._regionalRadarHistory;
+  if(regional&&regional.key===[S._locReqId,S.lat,S.lon].join('|')&&regional.result&&Date.now()-regional.result.validAt<=25*60000){
+    const r=regional.result;
+    sections.push('<h4>Historical regional radar</h4><p>'+_scopeEscapeHtml(r.rows.length+' complete RainViewer mosaics over '+r.spanMin+' minutes. Fixed map area; echoes moving into or out of coverage may affect the trend.')+'</p>');
+    sections.push('<p>'+_scopeEscapeHtml(r.rows.map(f=>new Date(f.time*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · peak '+f.peak+' dBZ · ≥30 dBZ '+f.area30+' pixels').join(' | '))+'</p>');
+  }
   if(s){
     const span=Math.round((s.spanMs||0)/60000);
     const count=s.scanCount||0;
@@ -4327,7 +4336,7 @@ function _scopeTechnicalAnalysis(la,fe,foot){
     if(explanation)sections.push(`<h4>Rain-band motion and geometry</h4><p>${_scopeEscapeHtml(explanation.trim())}</p>`);
   }
   const technicalFoot=(foot||'').replace(/Radar-based estimate[^<]*/g,'').replace(/Forecast-based[^<]*/g,'')
-    .replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+    .replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;/gi,' ').replace(/\s+/g,' ').trim();
   if(technicalFoot)sections.push(`<h4>Additional timing notes</h4><p>${_scopeEscapeHtml(technicalFoot)}</p>`);
   return `<details class="sonar-technical"><summary>Technical Analysis &amp; Data Sources</summary><div class="sonar-technical-body">${sections.join('')}</div></details>`;
 }
@@ -4425,7 +4434,7 @@ function _scopeStatusStrip(_la,_feLine){
     // means is that nothing is INBOUND. Say that, and qualify it: the nearest
     // echo with which way it is going, or the radius we can honestly speak for
     // when there is no echo at all.
-    main=d.radarReady===false?'RADAR DATA UNAVAILABLE':'NO RADAR RAIN TRACKED TO YOUR LOCATION';
+    main=d.radarReady===false?'RADAR DATA UNAVAILABLE':d.radarPartial?'RADAR COVERAGE PARTIAL':'NO RAIN CURRENTLY TRACKED TOWARD YOU';
     const bits=[];
     // v7.55: where the LINE itself is headed relative to you (estimate)
 
@@ -4438,7 +4447,7 @@ function _scopeStatusStrip(_la,_feLine){
       main='RAIN MAY ARRIVE '+(earliest<=5?'SOON':_clock(earliest));
       bits.push(lineEtas.length>1?'Radar timing estimates differ; see the rain-band outlook.':'Radar estimate; not a guaranteed arrival.');
     }else if(_la&&_la.pass){
-      bits.push(`The echo field is projected to pass ${_passDistance(_la.pass.distanceMi??_la.pass.mi)} ${_dirWithDegrees(_la.pass.bearing,_la.pass.dir)} away.`);
+      bits.push(`Rain echoes are projected to pass ${_passDistance(_la.pass.distanceMi??_la.pass.mi)} ${_dirWithDegrees(_la.pass.bearing,_la.pass.dir)} of you.`);
     }
     rest=bits.join(' ');
     grouped=true;
@@ -4476,7 +4485,7 @@ function _scopeSummaryCells(){
     ?(_dirWithDegrees(d.nearest.brg,d.nearest.dir)+' · '+_scopeRelationShort(_rel))
     :(d.radarReady&&!d.radarPartial?'nothing in range':'coverage unavailable or incomplete');
   const nearCol=d.nearest?(d.nearest.mi<=15?'#fb923c':'#4ade80'):'var(--text-muted)';
-  let arrLab='Radar rain window',arrVal=d.radarReady&&!d.radarPartial?'none':'—',arrSub=d.radarReady&&!d.radarPartial?'nothing on the dial':'coverage unavailable or incomplete',arrCol='var(--text-muted)';
+  let arrLab='Radar rain window',arrVal=d.radarReady&&!d.radarPartial?'None':'—',arrSub=d.radarReady&&!d.radarPartial?'No rain projected':'coverage unavailable or incomplete',arrCol='var(--text-muted)';
   if(d.rainingNow){
     const nw=_scopeNowWindow(d);
     arrLab='Rain ends';arrCol='#facc15';
@@ -4699,6 +4708,7 @@ function _scopeWatchLine(la,fe){
   const items=[
     _scopeBriefRainBand(la,fe),
     _scopeLifecycleGroup(),
+    _scopeRegionalHistoryGroup(),
     _scopeBriefWatch(la,fe),
     _scopeBriefTrainingRisk(),
     _scopeBriefForecast(),

@@ -11,13 +11,13 @@
 // wind, for the past 12 h and the next 24 h (one request; the hours cost
 // response size, not URL length). Open-Meteo accepts many coordinates
 // in one call and returns one result per point. Cached 30 min per location.
-const _PG_N=19,_PG_STEP_LAT=1.1,_PG_TTL_MS=30*60000,_PG_PAST_H=12,_PG_FC_H=24;
+const _PG_N=19,_PG_STEP_LAT=1.1,_PG_TTL_MS=2*60*60000,_PM_TTL_MS=15*60000,_PG_PAST_H=12,_PG_FC_H=24;
 const _PG_VARS=['pressure_msl','temperature_2m','dew_point_2m','wind_speed_10m','wind_direction_10m'];
 const _FRONT_MAX_STALE_MS=6*60*60*1000,_PM_CACHE_KEY='st_frontMeteogram';
 function _frontRetryDelay(err){
   const base=err&&err.status===429?5*60000
     :err&&(err.status===401||err.status===403)?15*60000:60000;
-  return Math.min(60*60000,Math.max(base,err&&err.retryAfterMs||0));
+  return Math.min(24*60*60000,Math.max(base,err&&err.retryAfterMs||0));
 }
 function _frontApiError(response,host){
   const err=new Error(host+' HTTP '+response.status);
@@ -49,11 +49,20 @@ async function fetchPressureGrid(lat,lon){
     try{
       const r=await fetch('https://'+host+'/v1/forecast?'+q,{signal:AbortSignal.timeout(15000)});
       if(!r.ok){lastErr=_frontApiError(r,host);break}
+      const metadata=typeof OpenMeteoClient!=='undefined'?OpenMeteoClient.metadata(r):{fetchedAt:Date.now(),ageMs:0,cache:'MISS'};
       const arr=await r.json();
       const list=Array.isArray(arr)?arr:[arr];
       if(list.length!==_PG_N*_PG_N||!list[0].hourly)throw new Error('expected '+(_PG_N*_PG_N)+' points, got '+list.length);
       const times=list[0].hourly.time.map(t=>Date.parse(t+'Z'));
-      const grid={lat,lon,N:_PG_N,stepLat:_PG_STEP_LAT,stepLon,times,fetchedAt:Date.now(),host};
+      const center=Math.floor(_PG_N/2)*_PG_N+Math.floor(_PG_N/2),centerRow=list[center]||{};
+      const nextRow=list[center+_PG_N]||{},rightRow=list[center+1]||{};
+      const actualLat=Number(centerRow.latitude),actualLon=Number(centerRow.longitude);
+      const actualStepLat=Math.abs(Number(nextRow.latitude)-actualLat)||_PG_STEP_LAT;
+      const actualStepLon=Math.abs(Number(rightRow.longitude)-actualLon)||stepLon;
+      const grid={lat:Number.isFinite(actualLat)?actualLat:lat,lon:Number.isFinite(actualLon)?actualLon:lon,
+        N:_PG_N,stepLat:actualStepLat,stepLon:actualStepLon,times,
+        fetchedAt:metadata.fetchedAt,downloadedAt:Date.now(),ageMs:metadata.ageMs,cache:metadata.cache,
+        provider:'Open-Meteo',modelInitializedAt:null,host};
       for(const v of _PG_VARS){
         grid[v]=times.map((_,k)=>{const a=new Float32Array(_PG_N*_PG_N);for(let n=0;n<a.length;n++){const x=list[n].hourly[v][k];a[n]=x==null?NaN:x}return a});
       }
@@ -65,14 +74,18 @@ async function fetchPressureGrid(lat,lon){
 function maybeFetchPressureGrid(){
   if(typeof S==='undefined'||S.lat==null||S._pgRunning)return;
   const g=S._pgrid;
-  if(g&&Date.now()-g.fetchedAt<_PG_TTL_MS&&Math.abs(g.lat-S.lat)<0.2&&Math.abs(g.lon-S.lon)<0.2)return;
+  const budget=typeof OpenMeteoClient!=='undefined'?OpenMeteoClient.status('weather'):{};
+  const ratio=(Number(budget.estimatedUsed)||0)/(Number(budget.safeBudget)||6500);
+  const effectiveGridTtl=ratio>=0.7?6*60*60000:ratio>=0.45?4*60*60000:_PG_TTL_MS;
+  if(g&&Date.now()-g.fetchedAt<effectiveGridTtl&&Math.abs(g.lat-S.lat)<0.2&&Math.abs(g.lon-S.lon)<0.2)return;
   if(Date.now()<(S._pgRetryAt||0))return;
   S._pgRunning=true;const lat=S.lat,lon=S.lon;
   fetchPressureGrid(lat,lon).then(g=>{
     if(S.lat!==lat||S.lon!==lon)return;
     S._pgrid=g;S._pgRetryAt=0;_MI.k=null;
     if(typeof refreshMapIsobars==='function')try{refreshMapIsobars()}catch(e){}
-    console.log('[Fronts] pressure grid '+g.N+'x'+g.N+' · '+g.times.length+' h · via '+g.host);
+    const age=Math.max(0,Date.now()-g.fetchedAt),ageText=age<60000?'under 1m':Math.floor(age/60000)+'m';
+    console.log('[Fronts] pressure grid '+g.N+'x'+g.N+' · '+g.times.length+' h · '+(g.cache||'MISS')+' · data '+ageText+' old · via '+g.host);
     if(typeof drawMiniSonar==='function')try{drawMiniSonar()}catch(e){}
   }).catch(e=>{S._pgRetryAt=Date.now()+_frontRetryDelay(e);console.log('[Fronts] pressure grid failed: '+(e&&e.message)+'; retry delayed')}).finally(()=>{S._pgRunning=false});
 }
@@ -381,7 +394,8 @@ function _miBar(){
     bar=document.createElement('div');bar.id='pres-anim-bar';bar.className='radar-anim-bar pres-anim-bar';
     bar.innerHTML='<button id="pres-anim-play" class="pres-play" aria-label="Play pressure loop">▶</button>'
       +'<input type="range" id="pres-anim-slider" min="0" max="0" value="0" class="flex-1">'
-      +'<span id="pres-anim-time" class="pres-time"></span>';
+      +'<span id="pres-anim-time" class="pres-time"></span>'
+      +'<span id="pres-anim-age" style="font-size:0.55em;color:#ffcf8f;white-space:nowrap"></span>';
     host.appendChild(bar);
     ['click','dblclick','mousedown','touchstart','pointerdown','wheel'].forEach(ev=>bar.addEventListener(ev,e=>e.stopPropagation(),{passive:ev!=='click'}));
     bar.querySelector('#pres-anim-play').onclick=()=>{_MI.playing?_miStop():_miPlay()};
@@ -397,6 +411,13 @@ function _miShow(k){
   const bar=_miBar();if(!bar)return;
   const sl=bar.querySelector('#pres-anim-slider');sl.max=g.times.length-1;sl.value=k;sl.style.setProperty('--pct',(k/(g.times.length-1)).toFixed(3));
   bar.querySelector('#pres-anim-time').textContent=_miFmtHour(g,k);
+  const ageEl=bar.querySelector('#pres-anim-age');
+  if(ageEl){
+    const age=Math.max(0,Date.now()-(g.fetchedAt||Date.now())),mins=Math.floor(age/60000);
+    const ageText=mins<1?'<1m':mins<60?mins+'m':Math.floor(mins/60)+'h';
+    ageEl.textContent='data '+ageText;
+    ageEl.title='Downloaded '+ageText+' ago · frame valid '+new Date(g.times[k]).toISOString()+' · model initialization time not supplied';
+  }
   // sit above the radar loop's bar when both are open
   const rb=document.getElementById('radar-anim-bar');bar.style.bottom=(rb&&rb.style.display!=='none')?'76px':'36px';
 }
@@ -467,7 +488,7 @@ function _frontWeatherMeteogram(){
     ||S._lastWeatherLat==null||S._lastWeatherLon==null
     ||Math.abs(S._lastWeatherLat-S.lat)>=0.05||Math.abs(S._lastWeatherLon-S.lon)>=0.05)return null;
   const data=S._lastWeatherData||{},h=S._hourlyData||data.hourly;
-  const fetchedAt=S._lastWeatherFetch||0;
+  const fetchedAt=Number(data._providerMeta&&data._providerMeta.fetchedAt)||S._lastWeatherFetch||0;
   if(!h||!Array.isArray(h.time)||!fetchedAt)return null;
   const m={lat:S._lastWeatherLat,lon:S._lastWeatherLon,fetchedAt,times:h.time.map(t=>_frontTimestamp(t,data.timezone)),_fromWeather:true};
   for(const key of ['temperature_2m','dew_point_2m','pressure_msl','wind_speed_10m','wind_direction_10m']){
@@ -527,9 +548,9 @@ function maybeFetchMeteogram(){
     const cached=_readFrontMeteogramCache(S.lat,S.lon);if(cached)S._pmet=cached;
   }
   const m=S._pmet;
-  if(m&&Date.now()-m.fetchedAt<_PG_TTL_MS&&_frontPointMatches(m,S.lat,S.lon))return;
+  if(m&&Date.now()-m.fetchedAt<_PM_TTL_MS&&_frontPointMatches(m,S.lat,S.lon))return;
   const weatherModel=_frontWeatherMeteogram();
-  if(weatherModel&&Date.now()-weatherModel.fetchedAt<_PG_TTL_MS)return;
+  if(weatherModel&&Date.now()-weatherModel.fetchedAt<_PM_TTL_MS)return;
   if(Date.now()<(S._pmRetryAt||0))return;
   S._pmRunning=true;const lat=S.lat,lon=S.lon;
   fetchPointMeteogram(lat,lon).then(m=>{if(S.lat===lat&&S.lon===lon){

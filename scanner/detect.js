@@ -15,6 +15,14 @@ import { createRequire } from 'module';
 // scanner runs from a full repo checkout so ../docs/js/radar-shared.js resolves.
 const require = createRequire(import.meta.url);
 const shared = require('../docs/js/radar-shared.js');
+const openMeteoBroker = require('../docs/js/open-meteo-client.js');
+openMeteoBroker.install(globalThis, {
+  workerUrl: process.env.WORKER_URL || '',
+  workerAllRequests: true,
+  workerHeaders: process.env.SCANNER_SECRET
+    ? { 'x-scanner-secret': process.env.SCANNER_SECRET }
+    : {},
+});
 
 // Re-export the shared symbols so scan.js / tropical.js (which import these from
 // ./detect.js) keep working unchanged.
@@ -127,7 +135,7 @@ async function openMeteoAloft(lat, lon) {
       'wind_speed_500hPa', 'wind_direction_500hPa'].join(','),
     wind_speed_unit: 'ms', forecast_days: '1', timezone: 'auto',
   });
-  const hosts = ['api.open-meteo.com', 'customer-api.open-meteo.com'];
+  const hosts = ['api.open-meteo.com'];
   for (let i = 0; i < hosts.length; i++) {
     try {
       const r = await fetch(`https://${hosts[i]}/v1/forecast?${params}`, { signal: AbortSignal.timeout(7000) });

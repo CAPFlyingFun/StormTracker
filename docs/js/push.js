@@ -41,6 +41,9 @@ const PUSH_VAPID_PUBLIC_KEY = 'BEZD0oSMhA2lWQAlaR0sRl8hsmaRL6ioKRxNDCPwHxcKMQuvY
 // (/subscribe, /unsubscribe) lives ONLY on this worker, so push always targets it
 // — independent of the settings-sync server URL. Override with st_pushApiUrl.
 const PUSH_API_DEFAULT = 'https://stormtracker-proxy.joshua-622.workers.dev';
+// Weather's shared cache uses the same Worker. Keep this value in one place
+// so push overrides and the Open-Meteo broker agree on the service host.
+if (typeof window !== 'undefined') window.STORMTRACKER_PROXY_BASE = _pushApiUrl();
 
 function _pushApiUrl() {
   // Priority: explicit push override -> baked worker default. We deliberately do

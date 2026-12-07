@@ -17,6 +17,12 @@ const TUTORIAL_SECTIONS=[
   {title:'💡 Tips',text:'• Storm intensity is measured in <b>dBZ</b> (decibels of reflectivity). Higher = stronger: 15-30 light rain, 30-45 moderate, 45-55 heavy, 55+ severe/hail.<br>• The <b>Impact %</b> shown on storms estimates the likelihood of affecting your exact location. NWS warning polygons and terrain effects are factored in.<br>• Scan circle on the radar shows your current detection range.<br>• The sonar mini-map on the Weather tab updates with every scan — use the +/− buttons to zoom in for detail or out for a wider view.<br>• Use the <b>sonar settings gear</b> to customize the sweep animation, dot glow, grid brightness, and more.<br>• The ⚡ lightning icon on storm cells indicates radar-derived lightning potential (≥40 dBZ).<br>• Install StormTracker as a <b>standalone app</b> on your phone — tap "Add to Home Screen" in your browser menu for the best experience.'}
 ];
 const CHANGELOG=[
+  {v:'7.83',date:'2026-12-06',items:[
+    '<b>Clear movement indicators</b><br>CELLS, LINE, UPPER, and SURFACE now show speed plus explicit To: and From: directions in readable rows outside the clock ring. Wind-from bearings are converted to reciprocal movement headings; training and gradient-wind notes sit below the dial.'
+  ]},
+  {v:'7.82',date:'2026-12-06',items:[
+    '<b>Weather quota protection</b><br>Cached forecasts and regional atmospheric data, persistent quota cooldowns, and provider/data-age diagnostics reduce unnecessary Open-Meteo requests while retaining independent weather fallbacks.'
+  ]},
   {ver:'v7.79',date:'2026-12-06',items:['<b>Refresh NEXRAD storm scans with a fresh tile URL</b><br>Regular NEXRAD scans now use a unique cache-busting token per scan, avoiding stale reflectivity from intermediary caches. A manual retry also gets a fresh 20-second startup window.']},
   {ver:'v7.78',date:'2026-12-06',items:['<b>More time for NEXRAD to load</b><br>NEXRAD gets 20 seconds from its first actual radar request, not 10 seconds from location selection. Tiles also get 20 seconds, and the first usable tile stops the startup fallback timer while the rest of the scan finishes.']},
   {ver:'v7.77',date:'2026-12-06',items:['<b>Clearer sonar clock labels</b><br>The rain-arrival badge finds space away from clock badges and points back to its exact time. Wide 12-hour labels stay inside the dial canvas. Radar sources and automatic fallback are unchanged.']},
@@ -514,9 +520,36 @@ function setScanRange(v){
   if(typeof toast==='function')toast('📡 Scan range: '+unit+' — rescanning…');
   if(typeof scanRadarForStorms==='function')scanRadarForStorms();
 }
+function syncWeatherProviderDiagnostics(){
+  const el=document.getElementById('weather-provider-diagnostics');
+  if(!el)return;
+  if(typeof OpenMeteoClient==='undefined'){
+    el.textContent='Request broker has not loaded.';
+    return;
+  }
+  const status=OpenMeteoClient.status('weather');
+  const now=Date.now();
+  const source=S._lastWeatherData&&S._lastWeatherData._providerMeta
+    ?_weatherMetaAgeText(S._lastWeatherData)
+    :'No forecast response has been stored yet.';
+  const usage=Math.round(Number(status.estimatedUsed)||0);
+  const budget=Math.round(Number(status.safeBudget)||0);
+  let requestState='Ready; cached data may avoid a provider request.';
+  if(status.disabled)requestState='Open-Meteo is disabled for this test.';
+  else if(Number(status.blockedUntil)>now){
+    const until=new Date(status.blockedUntil).toLocaleTimeString();
+    requestState=(status.globalReason==='daily-quota'?'Daily limit reached; all Open-Meteo requests paused':'Temporarily paused')+' until '+until+'.';
+  }
+  const cache=S._lastWeatherData&&S._lastWeatherData._providerMeta&&S._lastWeatherData._providerMeta.cache;
+  el.innerHTML=`<div><strong>Request state:</strong> ${escHtml(requestState)}</div>
+    <div><strong>Estimated use:</strong> ${usage.toLocaleString()} / ${budget.toLocaleString()} weighted units today (browser direct calls)</div>
+    <div><strong>Last forecast:</strong> ${escHtml(source)}${cache?' · cache '+escHtml(cache):''}</div>`;
+}
+
 function syncSettingsPanel(){
   try{if(typeof syncUsRadarBtns==='function')syncUsRadarBtns()}catch(e){}
   try{if(typeof syncAppBgUI==='function')syncAppBgUI()}catch(e){}
+  try{syncWeatherProviderDiagnostics()}catch(e){}
   syncAISettings();
   syncUnitSelects();
   syncGaugeStyleBtns();

@@ -3,6 +3,62 @@
 This file tracks per-version changes for the static site under `docs/`.
 Newest first. Service-worker cache name follows the version (e.g., `stormtracker-v542` for v4.46).
 
+  ## v7.83
+
+  **Make radar movement directions consistent and easy to read.**
+
+  - Show CELLS, LINE, UPPER, and SURFACE in matching compact bands outside
+    the clock ring, with prominent speed and explicit `To:` and `From:` rows.
+  - Normalize bearings and display reciprocal headings correctly: storm motion
+    points toward its destination, while meteorological wind bearings describe
+    where the wind comes from.
+  - Keep training and gradient-wind notes below the dial rather than crowding
+    the movement indicators.
+  - Add direction reciprocity, unknown-value, settings, and mobile layout checks.
+
+  Cache `?v=881`, SW `stormtracker-v881`.
+
+  ## v7.82
+
+  **Protect Open-Meteo's daily allowance while keeping independent weather sources available.**
+
+  - Add a shared request broker with weighted-call estimates, cached responses,
+    duplicate-request suppression, persistent daily quota pauses, and
+    `Retry-After` handling. Unauthenticated customer-endpoint requests are no
+    longer attempted.
+  - Cache pressure grids for two hours, lengthening to four or six hours as
+    estimated usage rises. Point forecasts cache for about 15 minutes and upper
+    winds for about 30 minutes; the existing app refresh cadence is unchanged.
+  - Add a D1-backed Worker `/weather` route for shared pressure-grid, upper-wind,
+    and scanner data. It rounds coordinates for regional reuse, coalesces refreshes,
+    persists provider cooldowns, and defers requests before the 6,500-call safety
+    budget. Browser main forecasts remain direct to avoid pooling every user's
+    traffic through one Worker egress.
+  - Preserve forecast and pressure-grid responses in browser storage; display
+    data source, download age, forecast validity, and whether model initialization
+    time is supplied. MET Norway fallback leaves unavailable values blank and
+    explicitly marks the few derived values. Older saved forecasts gain
+    conservative provenance and validity labels on restore.
+  - Keep the Rain Clock radar-driven when hourly forecast data is absent, but no
+    longer label a usable MET Norway forecast as "waiting on Open-Meteo."
+  - Keep unknown precipitation, wind, and dew-point values as unknown in the
+    Rain Clock, rainfall chart, trend labels, and AI briefing instead of turning
+    missing data into zero or a fabricated measurement.
+  - Keep NEXRAD's own radar-tile path and 30-second watchdog independent from
+    Open-Meteo quota/error handling; forecast or upper-wind failures do not
+    directly switch radar sources.
+  - Make the service worker precache paths match both the GitHub Pages subpath
+    and Replit's root preview path.
+  - Add a compact Settings diagnostic for request pause state, weighted
+    per-device usage, last forecast age/source, and cache status.
+  - Identify the existing US winds fallback accurately as the legacy NOAA GSL
+    sounding endpoint (not NOMADS) and persist a 15-minute retry cooldown after
+    failures. This does not add a GRIB2 extraction pipeline.
+  - Add mocked client/Worker tests and 24-/48-hour weighted-usage simulations,
+    including multi-region budget deferrals.
+
+  Cache `?v=880`, SW `stormtracker-v880`.
+
   ## v7.81
 
   **Restore the v7.73 Open-Meteo main-weather recovery path while keeping the v7.80 fixes.**

@@ -2,7 +2,7 @@
 
 ## Overview
 
-StormTracker is a real-time storm detection web application providing live weather radar maps, storm tracking, and weather alerts. It uses GPS or manual location input to monitor storm activity within a customizable radius. The application is enhanced with AI-powered weather analysis, integrating National Weather Service Area Forecast Discussions for comprehensive meteorological assessments. The project aims to deliver a professional, reliable, and user-friendly tool for anticipating and reacting to severe weather, with a vision to become a leading platform for public safety and meteorological insight. Current version: **v7.81** (cache bust ?v=879, SW cache stormtracker-v879).
+StormTracker is a real-time storm detection web application providing live weather radar maps, storm tracking, and weather alerts. It uses GPS or manual location input to monitor storm activity within a customizable radius. The application is enhanced with AI-powered weather analysis, integrating National Weather Service Area Forecast Discussions for comprehensive meteorological assessments. The project aims to deliver a professional, reliable, and user-friendly tool for anticipating and reacting to severe weather, with a vision to become a leading platform for public safety and meteorological insight. Current version: **v7.83** (cache bust ?v=881, SW cache stormtracker-v881).
 
 For a full per-version changelog, see [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 
@@ -11,7 +11,7 @@ For a full per-version changelog, see [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 This repository contains the **live StormTracker app**: a static, vanilla-JavaScript Progressive Web App (PWA) in `docs/`, deployed via GitHub Pages, plus its supporting services:
 - `docs/` — the live PWA (HTML/CSS/JS, no build step).
 - `scanner/` — GitHub Actions storm scanner that powers background push alerts (own `package.json`).
-- `worker/` — Cloudflare Worker for push notifications and the RSS backup feed (`wrangler.toml`, D1 schema).
+- `worker/` — Cloudflare Worker for push notifications, RSS backup, and the shared regional weather cache (`wrangler.toml`, D1 schema).
 - `windy-plugin-stormtracker/` — a separate, self-contained Windy.com plugin (own build).
 - `scripts/`, `.github/workflows/` — asset generation and automation.
 
@@ -39,7 +39,7 @@ Preferred communication style: Simple, everyday language with customizable AI as
 
 ### Backend / Services (live app)
 - **Hosting**: Static site on GitHub Pages (there is no app server in this repo).
-- **Push & sync**: Cloudflare Worker (`worker/`) backed by D1 (SQLite).
+- **Push, sync & shared weather cache**: Cloudflare Worker (`worker/`) backed by D1 (SQLite); Open-Meteo quota estimates and regional cache are shared with the background scanner.
 - **Background scanning**: GitHub Actions runs `scanner/` on a schedule to detect storms and trigger push alerts.
 - **Data**: Most weather logic runs client-side in the browser, calling external APIs directly or via the Worker proxy.
 - **Archived backend**: The earlier version's Express + Drizzle ORM + PostgreSQL (Neon) backend lives in the separate `StormTracker-TS` repo; the PostgreSQL/Neon entries under External Dependencies refer to that archived version.
@@ -65,16 +65,17 @@ The frontend is a static HTML site with global-scope script tags (no ES modules)
 1. **core.js** (~711 lines) — Global state object `S`, unit constants, time/clock formatting, basic utilities (toast, escHtml, degToDir), temperature/wind/altitude/visibility formatters, FAA weather theory (cloud base, density alt, flight categories), Beaufort scale, unit system management, storm DBZ/ETA utilities, pixel-to-dBZ radar converters, page switching
 2. **gauges.js** (~724 lines) — Sonar radar configuration, gyro compass, wind min/max tracking, 5 gauge renderers (neon, marine, minimal, G1000, speedo), LED7 display, wind gauge animation, gauge style management
 3. **icons.js** (~322 lines) — Icon pack system (8 built-in packs), custom icon upload/import/export via IndexedDB, WMO code mapping, weather condition icons, Basmilius CDN integration
-4. **geo.js** (~791 lines) — Geolocation search (Nominatim/Photon/Open-Meteo fallback), autocomplete suggestions, location confirmation, favorites system, map picker, home/scan/HD-scan, travel mode with GPS tracking, reverse geocoding
-5. **settings.js** (~239 lines) — Tutorial overlay, changelog, first launch detection, settings panel rendering, wind sim/gust/avg/ticker speed controls, auto-refresh configuration, travel interval popup
-6. **thresholds.js** (~302 lines) — Weather threshold alerts (temp, wind, pressure, humidity, visibility), storm cell alerts (distance, dBZ, ETA, closing speed), rain alerts, browser notification system, alert history management
-7. **weather.js** — Weather data fetching, rendering, wind simulation
-8. **radar.js** — Radar tile management, sonar rendering
-9. **storms.js** — Storm detection, tracking, rendering
-10. **station.js** — METAR/TAF station console
-11. **alerts.js** — NWS alerts rendering, alert page
-12. **ai.js** — AI weather assistant
-13. **init.js** — App initialization, event binding
+4. **open-meteo-client.js** — Shared browser/Node request broker: weighted cost estimates, IndexedDB/local budget persistence, duplicate-request suppression, daily/transient cooldowns, optional Worker routing for grids and upper winds.
+5. **geo.js** (~791 lines) — Geolocation search (Nominatim/Photon/Open-Meteo fallback), autocomplete suggestions, location confirmation, favorites system, map picker, home/scan/HD-scan, travel mode with GPS tracking, reverse geocoding
+6. **settings.js** (~239 lines) — Tutorial overlay, changelog, first launch detection, settings panel rendering, wind sim/gust/avg/ticker speed controls, auto-refresh configuration, travel interval popup
+7. **thresholds.js** (~302 lines) — Weather threshold alerts (temp, wind, pressure, humidity, visibility), storm cell alerts (distance, dBZ, ETA, closing speed), rain alerts, browser notification system, alert history management
+8. **weather.js** — Weather data fetching, rendering, wind simulation
+9. **radar.js** — Radar tile management, sonar rendering
+10. **storms.js** — Storm detection, tracking, rendering
+11. **station.js** — METAR/TAF station console
+12. **alerts.js** — NWS alerts rendering, alert page
+13. **ai.js** — AI weather assistant
+14. **init.js** — App initialization, event binding
 
 ### Key Architectural Decisions
 - **Monorepo Structure**: Shared types and schemas between frontend and backend.

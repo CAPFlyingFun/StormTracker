@@ -19,8 +19,13 @@ const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, x-scanner-secret, X-API-Key',
+  'Access-Control-Expose-Headers': 'X-RateLimit-Cost, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Window, X-RateLimit-Reset, Retry-After, X-StormTracker-Cache, X-StormTracker-Fetched-At, X-StormTracker-Data-Age-Ms, X-StormTracker-Estimated-Cost, X-StormTracker-Budget-Deferred',
   'Access-Control-Max-Age': '86400',
 };
+const WX_DAILY_LIMIT = 10000;
+const WX_SAFE_BUDGET = Math.min(6500, WX_DAILY_LIMIT - 500);
+const WX_INFLIGHT = new Map();
+const WX_CLIENT_RATE = new Map();
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -154,6 +159,307 @@ async function metaSet(env, key, value) {
   await env.DB
     .prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
     .bind(key, String(value)).run();
+}
+
+// Open-Meteo's free quota counts weighted locations, not just HTTP requests.
+// Keep this estimator in sync with docs/js/open-meteo-client.js; it is the
+// fallback whenever the provider omits its cost headers.
+function _wxEstimateCost(path, params) {
+  const lats = (params.get('latitude') || '').split(',').filter(Boolean);
+  const lons = (params.get('longitude') || '').split(',').filter(Boolean);
+  const locations = Math.max(1, lats.length, lons.length);
+  if (path === '/v1/elevation') return locations;
+  const fields = ['current', 'minutely_15', 'hourly', 'daily', 'weekly', 'monthly'];
+  const variables = fields.reduce((sum, field) => sum + (params.get(field) || '').split(',').filter(Boolean).length, 0);
+  const modelCount = (params.get('models') || '').split(',').filter(Boolean).length || 1;
+  const days = Math.max(1,
+    Number(params.get('past_days') || 0) + Number(params.get('forecast_days') || 0),
+    (Number(params.get('past_hours') || 0) + Number(params.get('forecast_hours') || 0)) / 24);
+  return locations * Math.max(1, (variables * modelCount / 10) * Math.max(1, days / 14));
+}
+
+function _wxHash(value) {
+  // Two independent 32-bit hashes keep D1 keys short without retaining raw
+  // coordinates or long multi-location query strings.
+  let a = 2166136261, b = 2246822519;
+  for (let i = 0; i < value.length; i++) {
+    const c = value.charCodeAt(i);
+    a = Math.imul(a ^ c, 16777619);
+    b = Math.imul(b ^ (c + i), 3266489917);
+  }
+  return (a >>> 0).toString(36) + (b >>> 0).toString(36);
+}
+
+function _wxNormalizeParams(params) {
+  const lats = (params.get('latitude') || '').split(',').filter(Boolean).map(Number);
+  const lons = (params.get('longitude') || '').split(',').filter(Boolean).map(Number);
+  if (!lats.length || !lons.length || lats.some(v => !Number.isFinite(v)) || lons.some(v => !Number.isFinite(v))) {
+    throw new Error('valid latitude and longitude are required');
+  }
+  const count = Math.max(lats.length, lons.length);
+  if (count === 1) {
+    params.set('latitude', (Math.round(lats[0] * 100) / 100).toFixed(2));
+    params.set('longitude', (Math.round(lons[0] * 100) / 100).toFixed(2));
+    return;
+  }
+  // Multi-point weather grids are shared by shifting the whole grid to a
+  // quarter-degree center. This retains spacing/order and never stores the
+  // device's exact location in D1.
+  const n = Math.round(Math.sqrt(count));
+  if (n * n === count && lats.length === count && lons.length === count) {
+    const center = Math.floor(n / 2) * n + Math.floor(n / 2);
+    const targetLat = Math.round(lats[center] * 4) / 4;
+    const targetLon = Math.round(lons[center] * 4) / 4;
+    const dLat = targetLat - lats[center], dLon = targetLon - lons[center];
+    params.set('latitude', lats.map(v => (v + dLat).toFixed(3)).join(','));
+    params.set('longitude', lons.map(v => (v + dLon).toFixed(3)).join(','));
+    return;
+  }
+  params.set('latitude', lats.map(v => (Math.round(v * 100) / 100).toFixed(2)).join(','));
+  params.set('longitude', lons.map(v => (Math.round(v * 100) / 100).toFixed(2)).join(','));
+}
+
+function _wxKind(path, params) {
+  const count = Math.max((params.get('latitude') || '').split(',').filter(Boolean).length,
+    (params.get('longitude') || '').split(',').filter(Boolean).length);
+  if (path === '/v1/elevation') return 'elevation';
+  if (path === '/v1/marine') return 'marine';
+  if (count > 1) return 'pressure-grid';
+  if (Number(params.get('past_days') || 0) >= 20) return 'history';
+  if (/wind_speed_(925|850|700|500|300)hPa/.test(params.get('current') || '')) return 'winds-aloft';
+  if (/hrrr/i.test(params.get('models') || '')) return 'optional-model';
+  return 'point-forecast';
+}
+
+function _wxBaseTtl(kind) {
+  if (kind === 'pressure-grid') return 2 * 3600000;
+  if (kind === 'winds-aloft') return 30 * 60000;
+  if (kind === 'point-forecast' || kind === 'optional-model') return 15 * 60000;
+  if (kind === 'history') return 6 * 3600000;
+  if (kind === 'marine') return 30 * 60000;
+  return 7 * 86400000;
+}
+
+async function _wxUsage(env) {
+  const key = 'wx:usage:' + new Date().toISOString().slice(0, 10);
+  const raw = await metaGet(env, key);
+  return { key, used: Math.max(0, Number(raw) || 0) };
+}
+
+async function _wxReserve(env, key, cost, ceiling) {
+  await env.DB.prepare('INSERT OR IGNORE INTO meta (key, value) VALUES (?, ?)').bind(key, '0').run();
+  const result = await env.DB.prepare(
+    'UPDATE meta SET value = CAST(value AS REAL) + ? WHERE key = ? AND CAST(value AS REAL) + ? <= ?'
+  ).bind(cost, key, cost, ceiling).run();
+  return Number(result && result.meta && result.meta.changes) > 0;
+}
+
+async function _wxAdjustUsage(env, key, delta) {
+  await env.DB.prepare('UPDATE meta SET value = CAST(MAX(0, CAST(value AS REAL) + ?) AS TEXT) WHERE key = ?')
+    .bind(delta, key).run();
+}
+
+async function _wxMaxUsage(env, key, observed) {
+  await env.DB.prepare('UPDATE meta SET value = CAST(MAX(CAST(value AS REAL), ?) AS TEXT) WHERE key = ?')
+    .bind(observed, key).run();
+}
+
+function _wxRateLimited(ip, now) {
+  const key = _wxHash(ip || 'unknown');
+  let bucket = WX_CLIENT_RATE.get(key);
+  if (!bucket || now - bucket.startedAt >= 60000) {
+    bucket = { startedAt: now, count: 0 };
+    WX_CLIENT_RATE.set(key, bucket);
+  }
+  bucket.count++;
+  if (WX_CLIENT_RATE.size > 2048) {
+    for (const [entryKey, entry] of WX_CLIENT_RATE) {
+      if (now - entry.startedAt > 120000) WX_CLIENT_RATE.delete(entryKey);
+    }
+  }
+  return bucket.count > 60;
+}
+
+function _wxResponse(body, status, headers) {
+  return new Response(body, {
+    status,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS, ...(headers || {}) },
+  });
+}
+
+function _wxStaleResponse(entry, now, stale) {
+  return _wxResponse(entry.body, 200, {
+    'X-StormTracker-Cache': stale ? 'STALE' : 'HIT',
+    'X-StormTracker-Fetched-At': String(entry.fetchedAt),
+    'X-StormTracker-Data-Age-Ms': String(Math.max(0, now - entry.fetchedAt)),
+    'X-StormTracker-Estimated-Cost': String(entry.cost || 0),
+  });
+}
+
+async function _weatherApi(request, env) {
+  if (!env.DB) {
+    return _wxResponse(JSON.stringify({ error: true, reason: 'weather cache database unavailable' }), 503,
+      { 'X-StormTracker-Budget-Deferred': '1', 'Retry-After': '60' });
+  }
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: 'bad json' }, 400); }
+  const path = body && body.path;
+  if (!['/v1/forecast', '/v1/marine', '/v1/elevation'].includes(path)) return json({ error: 'unsupported weather path' }, 400);
+  if (typeof body.query !== 'string' || body.query.length > 20000) return json({ error: 'invalid weather query' }, 400);
+  const params = new URLSearchParams(body.query);
+  if (params.has('apikey')) return json({ error: 'API keys must not be sent through the public weather cache' }, 400);
+  try { _wxNormalizeParams(params); } catch (error) { return json({ error: error.message }, 400); }
+  const kind = _wxKind(path, params);
+  const locations = Math.max((params.get('latitude') || '').split(',').filter(Boolean).length,
+    (params.get('longitude') || '').split(',').filter(Boolean).length);
+  if (locations > 361 || (params.get('forecast_days') && Number(params.get('forecast_days')) > 10)
+    || (params.get('past_days') && Number(params.get('past_days')) > 31)) {
+    return json({ error: 'weather request exceeds the public cache limits' }, 400);
+  }
+  params.sort();
+  const canonical = path + '?' + params.toString();
+  const cacheKey = 'wx:cache:' + _wxHash(canonical);
+  const now = Date.now();
+  const usage = await _wxUsage(env);
+  const ratio = usage.used / WX_SAFE_BUDGET;
+  let ttl = _wxBaseTtl(kind);
+  if (kind === 'pressure-grid') {
+    if (ratio >= 0.7) ttl = 6 * 3600000;
+    else if (ratio >= 0.45) ttl = 4 * 3600000;
+  }
+  let cached = null;
+  try {
+    const raw = await metaGet(env, cacheKey);
+    if (raw) cached = JSON.parse(raw);
+  } catch (_) {}
+  if (cached && now - cached.fetchedAt <= ttl) return _wxStaleResponse(cached, now, false);
+
+  let blocked = null;
+  try { blocked = JSON.parse((await metaGet(env, 'wx:blocked')) || 'null'); } catch (_) {}
+  if (blocked && Number(blocked.until) > now) {
+    if (cached && now - cached.fetchedAt <= 6 * 3600000) return _wxStaleResponse(cached, now, true);
+    return _wxResponse(JSON.stringify({ error: true, reason: 'Open-Meteo paused until quota reset or retry time.' }), 429,
+      { 'X-StormTracker-Budget-Deferred': '1', 'Retry-After': String(Math.ceil((blocked.until - now) / 1000)) });
+  }
+  if (cached && now - cached.fetchedAt <= 6 * 3600000
+    && (kind === 'pressure-grid' && ratio >= 0.85 || kind === 'optional-model' && ratio >= 0.65)) {
+    return _wxStaleResponse(cached, now, true);
+  }
+
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const isScanner = !!(env.SCANNER_SECRET && request.headers.get('x-scanner-secret') === env.SCANNER_SECRET);
+  if (!isScanner && _wxRateLimited(ip, now)) {
+    return _wxResponse(JSON.stringify({ error: true, reason: 'weather cache request rate limited' }), 429,
+      { 'Retry-After': '60', 'X-StormTracker-Budget-Deferred': '1' });
+  }
+
+  const inflight = WX_INFLIGHT.get(cacheKey);
+  if (inflight) return (await inflight).clone();
+  const promise = (async () => {
+    const leaseKey = 'wx:lease:' + cacheKey.slice('wx:cache:'.length);
+    const token = `${now}-${Math.random().toString(36).slice(2)}`;
+    let hasLease = false;
+    try {
+      const lease = await env.DB.prepare(
+        "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value WHERE CAST(json_extract(meta.value, '$.until') AS INTEGER) <= ?"
+      ).bind(leaseKey, JSON.stringify({ token, until: now + 20000 }), now).run();
+      hasLease = Number(lease && lease.meta && lease.meta.changes) > 0;
+      if (!hasLease) {
+        for (let i = 0; i < 8; i++) {
+          await new Promise(resolve => setTimeout(resolve, 250));
+          const raw = await metaGet(env, cacheKey);
+          if (raw) {
+            const fresh = JSON.parse(raw);
+            if (Date.now() - fresh.fetchedAt <= ttl) return _wxStaleResponse(fresh, Date.now(), false);
+          }
+        }
+        if (cached && Date.now() - cached.fetchedAt <= 6 * 3600000) return _wxStaleResponse(cached, Date.now(), true);
+        return _wxResponse(JSON.stringify({ error: true, reason: 'regional weather refresh already in progress' }), 503,
+          { 'Retry-After': '5', 'X-StormTracker-Budget-Deferred': '1' });
+      }
+
+      const estimatedCost = _wxEstimateCost(path, params);
+      const ceiling = WX_SAFE_BUDGET;
+      const reserved = await _wxReserve(env, usage.key, estimatedCost, ceiling);
+      if (!reserved) {
+        if (cached && Date.now() - cached.fetchedAt <= 6 * 3600000) return _wxStaleResponse(cached, Date.now(), true);
+        return _wxResponse(JSON.stringify({ error: true, reason: 'daily weather budget reached; using independent fallbacks' }), 503,
+          { 'X-StormTracker-Budget-Deferred': '1', 'Retry-After': '600' });
+      }
+
+      const host = path === '/v1/marine' ? 'https://marine-api.open-meteo.com' : 'https://api.open-meteo.com';
+      let upstream;
+      try {
+        upstream = await fetch(host + path + '?' + params.toString(), {
+          headers: { Accept: 'application/json', 'User-Agent': 'StormTracker weather cache' },
+        });
+      } catch (error) {
+        await _wxAdjustUsage(env, usage.key, -estimatedCost);
+        if (cached && Date.now() - cached.fetchedAt <= 6 * 3600000) return _wxStaleResponse(cached, Date.now(), true);
+        return _wxResponse(JSON.stringify({ error: true, reason: 'Open-Meteo network request failed' }), 502,
+          { 'X-StormTracker-Budget-Deferred': '1' });
+      }
+      const rawQuotaCost = upstream.headers.get('X-RateLimit-Cost');
+      const quotaCost = rawQuotaCost == null ? NaN : Number(rawQuotaCost);
+      const actualCost = Number.isFinite(quotaCost) && quotaCost >= 0 ? quotaCost : estimatedCost;
+      if (upstream.status === 429) {
+        await _wxAdjustUsage(env, usage.key, -estimatedCost);
+        const windowSeconds = Number(upstream.headers.get('X-RateLimit-Window')) || 0;
+        const resetSeconds = Number(upstream.headers.get('X-RateLimit-Reset')) || 0;
+        const retryRaw = upstream.headers.get('Retry-After');
+        const retrySeconds = Number(retryRaw);
+        const retryDate = Date.parse(retryRaw || '');
+        const retryMs = Number.isFinite(retrySeconds) && retrySeconds > 0 ? retrySeconds * 1000
+          : Number.isFinite(retryDate) ? Math.max(0, retryDate - now) : 0;
+        let reason = '';
+        try { reason = (await upstream.clone().json()).reason || ''; } catch (_) {}
+        const daily = windowSeconds >= 43200 || /daily.{0,30}(limit|quota)|(?:limit|quota).{0,30}daily/i.test(reason);
+        const until = daily
+          ? Math.max(resetSeconds * 1000, Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate() + 1) + 10 * 60000)
+          : now + Math.max(30000, retryMs);
+        await metaSet(env, 'wx:blocked', JSON.stringify({ until, reason: daily ? 'daily-quota' : 'transient-rate-limit' }));
+        const headers = new Headers(upstream.headers);
+        headers.set('X-StormTracker-Budget-Deferred', '1');
+        headers.set('Retry-After', String(Math.max(1, Math.ceil((until - now) / 1000))));
+        headers.set('Cache-Control', 'no-store');
+        Object.entries(CORS).forEach(([key, value]) => headers.set(key, value));
+        return new Response(await upstream.text(), { status: 429, headers });
+      }
+      await _wxAdjustUsage(env, usage.key, actualCost - estimatedCost);
+      const rateWindow = Number(upstream.headers.get('X-RateLimit-Window')) || 0;
+      const rateLimit = Number(upstream.headers.get('X-RateLimit-Limit'));
+      const remaining = Number(upstream.headers.get('X-RateLimit-Remaining'));
+      if (rateWindow >= 43200 && Number.isFinite(rateLimit) && Number.isFinite(remaining)) {
+        await _wxMaxUsage(env, usage.key, rateLimit - remaining);
+      }
+      const text = await upstream.text();
+      const fetchedAt = Date.now();
+      if (upstream.ok && text.length < 1800000) {
+        try {
+          await metaSet(env, cacheKey, JSON.stringify({ body: text, fetchedAt, cost: actualCost }));
+        } catch (error) {
+          console.warn('weather cache write failed:', error.message);
+        }
+      }
+      const headers = new Headers(upstream.headers);
+      headers.set('X-StormTracker-Cache', 'MISS');
+      headers.set('X-StormTracker-Fetched-At', String(fetchedAt));
+      headers.set('X-StormTracker-Data-Age-Ms', '0');
+      headers.set('X-StormTracker-Estimated-Cost', String(actualCost));
+      headers.set('Cache-Control', 'no-store');
+      Object.entries(CORS).forEach(([key, value]) => headers.set(key, value));
+      return new Response(text, { status: upstream.status, headers });
+    } finally {
+      if (hasLease) {
+        try {
+          await env.DB.prepare("DELETE FROM meta WHERE key = ? AND json_extract(value, '$.token') = ?")
+            .bind(leaseKey, token).run();
+        } catch (_) {}
+      }
+    }
+  })().finally(() => WX_INFLIGHT.delete(cacheKey));
+  WX_INFLIGHT.set(cacheKey, promise);
+  return (await promise).clone();
 }
 
 // Cron heartbeat: dispatch a scan only when the current cadence says it's due.
@@ -570,6 +876,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
 
     // ---- AWC proxy (unchanged) ----
+    if (path === '/weather' && request.method === 'POST') return _weatherApi(request, env);
     if (path === '/metar') return proxyAWC('metar', url);
     if (path === '/taf') return proxyAWC('taf', url);
     if (path === '/lightning' && request.method === 'GET') { ctx.waitUntil(recordUsage(env, request)); return proxyLightning(url, request, env, ctx); }

@@ -707,7 +707,7 @@ async function fetchWindsAloftSkylink(lat,lon){
 // v4.43: NOAA GSL rucsoundings serves the same NCEP GFS model output that
 // NOMADS distributes, but as plain GSL-format text with CORS=*. Browser-
 // fetchable without GRIB2 parsing, fully independent of Open-Meteo's pipeline.
-async function fetchWindsAloftNOMADS(lat,lon){
+async function fetchWindsAloftGSL(lat,lon){
   const url='https://rucsoundings.noaa.gov/get_soundings.cgi?'
     +'data_source=GFS&latest=latest&n_hrs=1&fcst_len=shortest'
     +'&airport='+lat.toFixed(4)+','+lon.toFixed(4)
@@ -1003,7 +1003,7 @@ function _aloftRestoredNotice(label){
   if(typeof toast==='function')toast('\u2705 Winds aloft restored via '+(label||'a backup source')+' \u2014 storm motion is live again');
 }
 function _aloftAltNotice(why){
-  console.log('Winds aloft: Open-Meteo failed ('+why+') — trying NOMADS GFS alongside the retry');
+  console.log('Winds aloft: Open-Meteo failed ('+why+') — trying the NOAA GSL sounding fallback');
 }
 function _aloftAltWon(label){
   if(typeof toast!=='function')return;
@@ -1011,6 +1011,29 @@ function _aloftAltWon(label){
   if(S._aloftAltWonAt&&Date.now()-S._aloftAltWonAt<_ALOFT_NOTICE_MS)return;
   S._aloftAltWonAt=Date.now();
   toast('\u2713 Winds aloft via '+label+' (Open-Meteo unavailable)');
+}
+function _noaaAloftRetryAt(lat,lon){
+  let retryAt=Number(S._noaaAloftRetryAt)||0;
+  try{
+    const saved=JSON.parse(localStorage.getItem('st_noaaAloftRetry')||'null');
+    if(saved&&Number.isFinite(+saved.until)&&haversine(lat,lon,+saved.lat,+saved.lon)<100)retryAt=Math.max(retryAt,+saved.until);
+  }catch(e){}
+  return retryAt;
+}
+function _noaaAloftFailure(lat,lon,error){
+  const retryMs=error&&error.retryAfterMs||15*60000;
+  const until=Date.now()+Math.min(24*60*60000,Math.max(15*60000,retryMs));
+  S._noaaAloftRetryAt=until;
+  try{
+    localStorage.setItem('st_noaaAloftRetry',JSON.stringify({
+      lat:Math.round(lat*4)/4,lon:Math.round(lon*4)/4,until,
+      reason:(error&&error.message||'request failed').slice(0,120)
+    }));
+  }catch(e){}
+}
+function _noaaAloftSuccess(){
+  S._noaaAloftRetryAt=0;
+  try{localStorage.removeItem('st_noaaAloftRetry')}catch(e){}
 }
 async function fetchWindsAloft(overrideLat,overrideLon){
   const lat=overrideLat!=null?overrideLat:S.lat;
@@ -1086,15 +1109,19 @@ async function fetchWindsAloft(overrideLat,overrideLon){
       provInfo={provider:'open-meteo',host:first.host,label:'Open-Meteo'};
     }else{
       errs.push('Open-Meteo: '+first.err.message);
-      console.log('Winds aloft: '+first.err.message+' — trying NOMADS GFS');
+      console.log('Winds aloft: '+first.err.message+' — trying NOAA GSL sounding');
       _aloftAltNotice(first.err.message);
-      if(typeof _bootStep==='function')_bootStep('wind','Winds aloft: trying NOMADS GFS…');
-      // On a primary failure, try the global NOAA GFS source. Open-Meteo
-      // rate-limit/auth failures are cooled down instead of being repeated
-      // on every 8-second background retry.
-      const altP=fetchWindsAloftNOMADS(lat,lon).then(l=>({levels:l}),e=>({err:e}));
-      const race=await _firstUsableAloft([{label:'NOMADS GFS',p:altP,prov:{provider:'nomads-gfs',host:null,label:'NOMADS GFS'}}]);
+      if(typeof _bootStep==='function')_bootStep('wind','Winds aloft: trying NOAA GSL sounding…');
+      // This endpoint is the legacy NOAA GSL sounding text service, not NOMADS.
+      // Persist its retry cooldown so a long Open-Meteo quota pause cannot turn
+      // into repeated NOAA requests every eight seconds.
+      const noaaUntil=_noaaAloftRetryAt(lat,lon);
+      const altP=noaaUntil>Date.now()
+        ?Promise.reject(new Error('NOAA GSL sounding cooling down until '+new Date(noaaUntil).toISOString()))
+        :fetchWindsAloftGSL(lat,lon).catch(e=>{_noaaAloftFailure(lat,lon,e);throw e});
+      const race=await _firstUsableAloft([{label:'NOAA GSL sounding (legacy)',p:altP,prov:{provider:'noaa-gsl-sounding',host:null,label:'NOAA GSL sounding (legacy)'}}]);
       if(race.win){
+        _noaaAloftSuccess();
         aloftSpeeds=race.res.levels;provInfo=race.win.prov;
         console.log('Winds aloft: '+race.win.label+' \u2713 ('+aloftSpeeds.length+' levels)');
         if(race.win.prov.provider!=='open-meteo')_aloftAltWon(race.win.label);
@@ -1138,6 +1165,14 @@ const _ALOFT_RETRY_MS=8000;
 function _scheduleWindsAloftRetry(lat,lon,attempt){
   if(S._aloftRetryLat!==lat||S._aloftRetryLon!==lon){S._aloftRetryLat=lat;S._aloftRetryLon=lon;S._aloftRetryN=0}
   if(S._aloftRetryTimer){clearTimeout(S._aloftRetryTimer);S._aloftRetryTimer=null}
+  const now=Date.now();
+  const omClient=typeof OpenMeteoClient!=='undefined'?OpenMeteoClient.status('weather'):{};
+  const noaaAt=_noaaAloftRetryAt(lat,lon);
+  const due=[now+_ALOFT_RETRY_MS];
+  if(Number(omClient.blockedUntil)>now)due.push(Number(omClient.blockedUntil));
+  if(Number(S._omAloftRetryAt)>now)due.push(Number(S._omAloftRetryAt));
+  if(noaaAt>now)due.push(noaaAt);
+  const wait=Math.max(_ALOFT_RETRY_MS,Math.min(...due)-now);
   S._aloftRetryTimer=setTimeout(async()=>{
     S._aloftRetryTimer=null;
     // Bail if the user has moved or the cache filled in via some other path.
@@ -1159,7 +1194,7 @@ function _scheduleWindsAloftRetry(lat,lon,attempt){
       _aloftOutageNotice(S._aloftLastErr);   // v7.33: first failure only
       if(!S._aloftRetryTimer)_scheduleWindsAloftRetry(lat,lon,attempt);
     }
-  },_ALOFT_RETRY_MS);
+  },wait);
 }
 // v5.29: complete storm-surface refresh for when winds aloft arrives AFTER a
 // scan already rendered (slow connection: the 30s gate fell through, or a

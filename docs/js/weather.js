@@ -96,9 +96,18 @@ async function _fetchOMModels(host,omPath,isUS){
   // (edge/challenge/maintenance page) is a provider failure with a readable
   // reason, not Safari's opaque "string did not match the expected pattern"
   const _getJSON=url=>fetch(url,{signal:AbortSignal.timeout(12000)}).then(async r=>{
-    if(!r.ok)throw new Error('HTTP '+r.status);
+    if(!r.ok){
+      const err=new Error('HTTP '+r.status+(r.headers.get('X-StormTracker-Budget-Deferred')?' (shared budget deferred)':''));
+      err.status=r.status;
+      err.budgetDeferred=r.headers.get('X-StormTracker-Budget-Deferred')==='1';
+      throw err;
+    }
     const txt=await r.text();
-    try{return JSON.parse(txt)}catch(e){console.warn('OM non-JSON body (HTTP '+r.status+'): '+JSON.stringify(String(txt).slice(0,120)));throw new Error('non-JSON body (HTTP '+r.status+')')}
+    try{
+      const data=JSON.parse(txt);
+      data.__stWeatherMeta=typeof OpenMeteoClient!=='undefined'?OpenMeteoClient.metadata(r):{fetchedAt:Date.now(),ageMs:0,cache:'MISS'};
+      return data;
+    }catch(e){console.warn('OM non-JSON body (HTTP '+r.status+'): '+JSON.stringify(String(txt).slice(0,120)));throw new Error('non-JSON body (HTTP '+r.status+')')}
   });
   const base='https://'+host+'/v1/forecast'+omPath;
   const [_gfsRes,_hrrrRes]=await Promise.allSettled([
@@ -109,28 +118,48 @@ async function _fetchOMModels(host,omPath,isUS){
   ]);
   const g=_gfsRes.status==='fulfilled'?_gfsRes.value:null;
   const h=_hrrrRes.status==='fulfilled'?_hrrrRes.value:null;
-  return{gfs:g,hrrr:h,blended:_blendOMModels(g,h)||g||h};
+  const errors=[_gfsRes,_hrrrRes].filter(x=>x.status==='rejected').map(x=>x.reason);
+  const sources=[g,h].filter(Boolean);
+  const validFrom=sources.map(d=>(d.hourly&&d.hourly.time||[]).find(t=>Date.parse(t)>=Date.now())||(d.hourly&&d.hourly.time||[])[0]).filter(Boolean).sort()[0]||null;
+  const providerMeta={
+    source:'Open-Meteo',
+    fetchedAt:sources.length?Math.min(...sources.map(d=>d.__stWeatherMeta&&d.__stWeatherMeta.fetchedAt||Date.now())):Date.now(),
+    ageMs:sources.length?Math.max(...sources.map(d=>d.__stWeatherMeta&&d.__stWeatherMeta.ageMs||0)):0,
+    cache:sources.map(d=>d.__stWeatherMeta&&d.__stWeatherMeta.cache||'MISS').join('+')||'MISS',
+    validFrom,
+    validTo:sources.map(d=>(d.hourly&&d.hourly.time||[]).slice(-1)[0]).filter(Boolean).sort().slice(-1)[0]||null,
+    modelInitializedAt:null,
+    modelInitializationAvailable:false,
+  };
+  return{
+    gfs:g,hrrr:h,blended:_blendOMModels(g,h)||g||h,providerMeta,
+    rateLimited:errors.some(e=>e&&(e.status===429||e.budgetDeferred)),
+    failures:errors.map(e=>e&&e.message||String(e)),
+  };
 }
-// v7.81: Restore the v7.73 main-weather recovery sequence: retry the public
-// host once, then try the customer host if both models still fail.
+// The public API is the only credential-free Open-Meteo host. Shared quota
+// failures stop this cycle immediately; transient failures get one retry.
 async function _fetchOMSequence(omPath,isUS,reqId){
-  const hosts=['api','customer-api'];
+  const hosts=['api'];
   for(let i=0;i<hosts.length;i++){
     if(reqId!=null&&reqId!==S._locReqId)return null;
     const host=hosts[i]+'.open-meteo.com';
     try{
       const r=await _fetchOMModels(host,omPath,isUS);
-      if(r.blended){r.host=hosts[i];console.log('OM models: '+host+(i>0?' (sibling fallback)':'')+' ✓ '+(r.gfs?'GFS✓':'GFS✗')+' '+(r.hrrr?'HRRR✓':'HRRR✗')+(isUS?'':' (non-US, HRRR skipped)'));return r}
+      if(r.blended){r.host=hosts[i];console.log('OM models: '+host+' ✓ '+(r.gfs?'GFS✓':'GFS✗')+' '+(r.hrrr?'HRRR✓':'HRRR✗')+(isUS?'':' (non-US, HRRR skipped)'));return r}
+      if(r.rateLimited){console.log('OM models: provider budget deferred; no retry this cycle');return null}
       console.log('OM models: '+host+' returned no blend');
     }catch(e){console.log('OM models: '+host+' failed: '+e.message)}
     if(i===0){
       if(reqId!=null&&reqId!==S._locReqId)return null;
+      if(typeof OpenMeteoClient!=='undefined'&&OpenMeteoClient.status('weather').blockedUntil>Date.now())return null;
       await new Promise(r=>setTimeout(r,2500));
       if(reqId!=null&&reqId!==S._locReqId)return null;
       try{
         const r=await _fetchOMModels(host,omPath,isUS);
         if(r.blended){r.host=hosts[i];console.log('OM models: '+host+' retry ✓');return r}
-      }catch(e){console.log('OM models: '+host+' retry failed: '+e.message+' — falling through to customer-api')}
+        if(r.rateLimited)return null;
+      }catch(e){console.log('OM models: '+host+' retry failed: '+e.message)}
     }
   }
   return null;
@@ -143,9 +172,9 @@ function _buildPartialOmData(){
   return{
     current:{
       time:nowMin,temperature_2m:null,apparent_temperature:null,
-      relative_humidity_2m:null,precipitation:0,weather_code:3,
+      relative_humidity_2m:null,precipitation:null,weather_code:null,
       cloud_cover:null,pressure_msl:null,
-      wind_speed_10m:0,wind_direction_10m:0,wind_gusts_10m:0,is_day:1
+      wind_speed_10m:null,wind_direction_10m:null,wind_gusts_10m:null,is_day:null
     },
     hourly:{time:[],temperature_2m:[],apparent_temperature:[],relative_humidity_2m:[],
       dew_point_2m:[],precipitation:[],precipitation_probability:[],weather_code:[],wind_speed_10m:[],
@@ -168,6 +197,21 @@ function _hydrateLastWeather(){
   try{
     const c=JSON.parse(localStorage.getItem('st_lastWeather')||'null');
     if(c&&c.data&&c.ts&&Date.now()-c.ts<86400000){
+      if(!c.data._providerMeta){
+        const hourlyTimes=c.data.hourly&&Array.isArray(c.data.hourly.time)?c.data.hourly.time:[];
+        c.data._providerMeta={
+          source:c.data._metFallback?'MET Norway':'Open-Meteo',
+          fetchedAt:c.ts,
+          validFrom:hourlyTimes[0]||null,
+          validTo:hourlyTimes[hourlyTimes.length-1]||null,
+          modelInitialization:null,
+          cache:'browser-persisted',
+          persisted:true,
+        };
+      }else if(!c.data._providerMeta.fetchedAt){
+        c.data._providerMeta.fetchedAt=c.ts;
+        c.data._providerMeta.persisted=true;
+      }
       S._lastWeatherData=c.data;S._lastWeatherFetch=c.ts;
       S._lastWeatherLat=c.lat!=null&&Number.isFinite(+c.lat)?+c.lat:null;
       S._lastWeatherLon=c.lon!=null&&Number.isFinite(+c.lon)?+c.lon:null;
@@ -250,7 +294,7 @@ function _metNoToOm(json,lat,lon){
     precipitation_probability:[],weather_code:[],wind_speed_10m:[],wind_gusts_10m:[],wind_direction_10m:[],pressure_msl:[],
     cloud_cover:[],visibility:[],is_day:[],cape:[],lifted_index:[],convective_inhibition:[],uv_index:[],freezing_level_height:[]};
   const isDayAt=ms=>_sunAltDeg(lat,lon,ms)>-0.833?1:0;   // civil sunrise/sunset threshold
-  let j=0;
+  let j=0,dewEstimated=false,codeEstimated=false;
   for(let h=start;h<=end;h+=H){
     while(j<ent.length-1&&ent[j+1].t<=h)j++;
     const a=ent[j],b=ent[Math.min(j+1,ent.length-1)];
@@ -270,17 +314,21 @@ function _metNoToOm(json,lat,lon){
     const dewp=_lerp(ai.dew_point_temperature,bi.dew_point_temperature,f);
     out.time.push(_localIso(new Date(h)));
     out.temperature_2m.push(temp!=null?+temp.toFixed(1):null);
-    out.apparent_temperature.push(temp!=null?+temp.toFixed(1):null);
+    out.apparent_temperature.push(null); // MET Norway does not provide apparent temperature here.
     out.relative_humidity_2m.push(rh!=null?Math.round(rh):null);
+    if(dewp==null&&temp!=null&&rh!=null)dewEstimated=true;
     out.dew_point_2m.push(dewp!=null?+dewp.toFixed(1):(temp!=null&&rh!=null?+(temp-((100-rh)/5)).toFixed(1):null));
-    out.precipitation.push(bd.precipitation_amount!=null?+(bd.precipitation_amount/div).toFixed(2):0);
+    out.precipitation.push(bd.precipitation_amount!=null?+(bd.precipitation_amount/div).toFixed(2):null);
     out.precipitation_probability.push(bd.probability_of_precipitation!=null?Math.round(bd.probability_of_precipitation):null);
-    out.weather_code.push(bs?_metSymbolToWmo(bs):(_lerp(ai.cloud_area_fraction,bi.cloud_area_fraction,f)>75?3:1));
+    const cloudValue=_lerp(ai.cloud_area_fraction,bi.cloud_area_fraction,f);
+    if(!bs&&cloudValue!=null)codeEstimated=true;
+    out.weather_code.push(bs?_metSymbolToWmo(bs):(cloudValue!=null?(cloudValue>75?3:1):null));
     out.wind_speed_10m.push(ws!=null?+(ws*3.6).toFixed(1):null);
-    out.wind_gusts_10m.push(gust!=null?+(gust*3.6).toFixed(1):(ws!=null?+(ws*3.6*1.4).toFixed(1):null));
-    out.wind_direction_10m.push(Math.round(_lerpDeg(ai.wind_from_direction,bi.wind_from_direction,f)||0));
+    out.wind_gusts_10m.push(gust!=null?+(gust*3.6).toFixed(1):null);
+    const windDirection=_lerpDeg(ai.wind_from_direction,bi.wind_from_direction,f);
+    out.wind_direction_10m.push(windDirection!=null?Math.round(windDirection):null);
     out.pressure_msl.push(_lerp(ai.air_pressure_at_sea_level,bi.air_pressure_at_sea_level,f));
-    out.cloud_cover.push(Math.round(_lerp(ai.cloud_area_fraction,bi.cloud_area_fraction,f)||0));
+    out.cloud_cover.push(cloudValue!=null?Math.round(cloudValue):null);
     out.visibility.push(null);out.is_day.push(isDayAt(h));
     out.cape.push(null);out.lifted_index.push(null);out.convective_inhibition.push(null);
     out.uv_index.push(ai.ultraviolet_index_clear_sky!=null?ai.ultraviolet_index_clear_sky:null);out.freezing_level_height.push(null);
@@ -295,7 +343,9 @@ function _metNoToOm(json,lat,lon){
     daily.time.push(k);
     daily.temperature_2m_max.push(pick(out.temperature_2m,v=>Math.max(...v)));
     daily.temperature_2m_min.push(pick(out.temperature_2m,v=>Math.min(...v)));
-    daily.precipitation_sum.push(+(idx.reduce((s,i)=>s+(out.precipitation[i]||0),0)).toFixed(2));
+    const precipVals=idx.map(i=>out.precipitation[i]);
+    daily.precipitation_sum.push(precipVals.length&&precipVals.every(v=>v!=null)
+      ?+(precipVals.reduce((s,v)=>s+v,0)).toFixed(2):null);
     daily.precipitation_probability_max.push(pick(out.precipitation_probability,v=>Math.max(...v)));
     daily.wind_speed_10m_max.push(pick(out.wind_speed_10m,v=>Math.max(...v)));
     // headline code: the worst hour of the whole local day (a 3 AM thunderstorm
@@ -308,10 +358,13 @@ function _metNoToOm(json,lat,lon){
   const now=Date.now();
   let ci=out.time.findIndex(t=>new Date(t).getTime()>now-H);if(ci<0)ci=0;
   const current={time:out.time[ci],temperature_2m:out.temperature_2m[ci],apparent_temperature:out.apparent_temperature[ci],
-    relative_humidity_2m:out.relative_humidity_2m[ci],precipitation:out.precipitation[ci]||0,weather_code:out.weather_code[ci],
-    cloud_cover:out.cloud_cover[ci],pressure_msl:out.pressure_msl[ci],wind_speed_10m:out.wind_speed_10m[ci]||0,
-    wind_direction_10m:out.wind_direction_10m[ci]||0,wind_gusts_10m:out.wind_gusts_10m[ci]||0,is_day:out.is_day[ci]};
-  return{current,hourly:out,daily,timezone:'auto',_modelBlend:null,_omHost:'met.no',_omPartial:true,_metFallback:true};
+    relative_humidity_2m:out.relative_humidity_2m[ci],precipitation:out.precipitation[ci],weather_code:out.weather_code[ci],
+    cloud_cover:out.cloud_cover[ci],pressure_msl:out.pressure_msl[ci],wind_speed_10m:out.wind_speed_10m[ci],
+    wind_direction_10m:out.wind_direction_10m[ci],wind_gusts_10m:out.wind_gusts_10m[ci],is_day:out.is_day[ci]};
+  const estimates=[];
+  if(dewEstimated)estimates.push('dew point estimated from temperature and humidity');
+  if(codeEstimated)estimates.push('condition estimated from cloud cover');
+  return{current,hourly:out,daily,timezone:'auto',_modelBlend:null,_omHost:'met.no',_omPartial:true,_metFallback:true,_estimatedFields:estimates};
 }
 async function _fetchMetNo(lat,lon){
   const url='https://api.met.no/weatherapi/locationforecast/2.0/complete?lat='+(+lat).toFixed(4)+'&lon='+(+lon).toFixed(4);
@@ -321,7 +374,10 @@ async function _fetchMetNo(lat,lon){
   let j=null;try{j=JSON.parse(txt)}catch(e){console.warn('MET Norway non-JSON body: '+JSON.stringify(String(txt).slice(0,120)));throw new Error('non-JSON body (HTTP '+r.status+')')}
   const om=_metNoToOm(j,lat,lon);
   console.log('MET Norway ✓ '+om.hourly.time.length+' hourly steps, '+om.daily.time.length+' days');
-  return{blended:om,host:'met.no',_met:true,gfs:null,hrrr:null};
+  const validFrom=om.hourly.time.find(t=>Date.parse(t)>=Date.now())||om.hourly.time[0]||null;
+  return{blended:om,host:'met.no',_met:true,gfs:null,hrrr:null,
+    providerMeta:{source:'MET Norway',fetchedAt:Date.now(),ageMs:0,cache:'MISS',validFrom,
+      validTo:om.hourly.time.slice(-1)[0]||null,modelInitializedAt:null,modelInitializationAvailable:false}};
 }
 // v7.31: the Open-Meteo query, extracted so the recovery sync below can
 // rebuild it without re-entering fetchWeather (which would re-run NWS/AWC and
@@ -385,6 +441,7 @@ async function fetchWeather(){
     if(omRes&&omRes.blended){
       omData=omRes.blended;
       omData._omHost=omRes.host;
+      omData._providerMeta=omRes.providerMeta||omData._providerMeta||null;
       if(_usedMet){isPartial=true;console.log('OM models: '+(_omLate?'still pending':'failed')+' — rendering the MET Norway forecast, Open-Meteo will back-fill');}
     } else if(awcCur||nwsCur||nwsFc){
       omData=_buildPartialOmData();
@@ -405,7 +462,7 @@ async function fetchWeather(){
     try{
       const sources=[];
       if(!isPartial||_usedMet){
-        const _omHostLabel=_usedMet?'MET Norway':(omData._omHost==='customer-api'?'Open-Meteo (customer-api)':'Open-Meteo');
+        const _omHostLabel=_usedMet?'MET Norway':'Open-Meteo';
         sources.push({src:_omHostLabel,temp:omData.current.temperature_2m,dewp:null,
           windKmh:omData.current.wind_speed_10m,windDir:omData.current.wind_direction_10m,
           gustKmh:omData.current.wind_gusts_10m,presMb:omData.current.pressure_msl,
@@ -454,7 +511,7 @@ async function fetchWeather(){
         omData.current._sourceCount=sources.length;
         console.log('Weather blend: '+sources.map(s=>s.src).join(' + ')+' → '+blend.sourceLabel+_modelTag+(isPartial?' (PARTIAL — Open-Meteo down)':''));
       } else if(!isPartial){
-        const _omHostLabel=omData._omHost==='customer-api'?'Open-Meteo (customer-api)':'Open-Meteo';
+        const _omHostLabel='Open-Meteo';
         omData.current._source=_omHostLabel+(omData._modelBlend?` [${omData._modelBlend}]`:'');
         omData.current._sourceCount=1;
       }
@@ -474,6 +531,14 @@ async function fetchWeather(){
       }
     }catch(e){console.log('Multi-source blend failed:',e.message)}
     if(reqId!==S._locReqId)return;
+    if(!omData._providerMeta){
+      const source=omData.current._source||(_usedMet?'MET Norway':(nwsFc?'NWS forecast':'NWS/AWC observations'));
+      omData._providerMeta={source,fetchedAt:Date.now(),ageMs:0,cache:'MISS',
+        validFrom:nwsFc&&nwsFc[0]&&nwsFc[0].startTime||null,
+        validTo:nwsFc&&nwsFc.length&&nwsFc[nwsFc.length-1].endTime||null,
+        modelInitializedAt:null,modelInitializationAvailable:false};
+    }
+    omData._providerMeta.estimatedFields=omData._estimatedFields||[];
     if(!isPartial&&omData.current._cloudSrc!=='METAR'&&omData.hourly&&omData.hourly.cloud_cover&&omData.hourly.time&&omData.hourly.time.length){
       const _cTime=omData.current.time;
       if(!_cTime) console.log('Cloud sync skipped: no current.time');
@@ -546,6 +611,8 @@ function _applyOMBackfill(r,why){
   cached.timezone=om.timezone;
   cached._modelBlend=om._modelBlend;
   cached._omHost=r.host;
+  cached._providerMeta=r.providerMeta||om._providerMeta||cached._providerMeta;
+  if(cached._providerMeta)cached._providerMeta.estimatedFields=om._estimatedFields||[];
   cached._omPartial=isMet;
   cached._metFallback=isMet;
   const cc=cached.current,oc=om.current;
@@ -554,10 +621,10 @@ function _applyOMBackfill(r,why){
   if(cc.relative_humidity_2m==null)cc.relative_humidity_2m=oc.relative_humidity_2m;
   if(cc.pressure_msl==null)cc.pressure_msl=oc.pressure_msl;
   if(cc.cloud_cover==null)cc.cloud_cover=oc.cloud_cover;
-  if(!cc.wind_speed_10m)cc.wind_speed_10m=oc.wind_speed_10m;
-  if(!cc.wind_gusts_10m)cc.wind_gusts_10m=oc.wind_gusts_10m;
-  if(cc.weather_code===3&&oc.weather_code!=null)cc.weather_code=oc.weather_code;
-  if(!cc.precipitation)cc.precipitation=oc.precipitation||0;
+  if(cc.wind_speed_10m==null)cc.wind_speed_10m=oc.wind_speed_10m;
+  if(cc.wind_gusts_10m==null)cc.wind_gusts_10m=oc.wind_gusts_10m;
+  if(cc.weather_code==null&&oc.weather_code!=null)cc.weather_code=oc.weather_code;
+  if(cc.precipitation==null)cc.precipitation=oc.precipitation;
   cc.is_day=oc.is_day;
   const _modelTag=cached._modelBlend?` [${cached._modelBlend}]`:'';
   const _omHostLabel=isMet?'MET Norway':(r.host==='customer-api'?'Open-Meteo (customer-api)':'Open-Meteo');
@@ -601,6 +668,10 @@ const _OM_KEEPALIVE_MS=60000;
 function _omRetryDelay(attempt){return attempt<_OM_RETRY_DELAYS.length?_OM_RETRY_DELAYS[attempt]:_OM_KEEPALIVE_MS}
 function _scheduleOMRetry(reqId,omPath,isUS,attempt){
   if(S._omRetryTimer){clearTimeout(S._omRetryTimer);S._omRetryTimer=null}
+  const _omState=typeof OpenMeteoClient!=='undefined'?OpenMeteoClient.status('weather'):{};
+  if(_omState.disabled)return;
+  const _blockedUntil=Number(_omState.blockedUntil)||0;
+  const _delay=_blockedUntil>Date.now()?Math.max(_omRetryDelay(attempt),_blockedUntil-Date.now()+1000):_omRetryDelay(attempt);
   S._omRetryTimer=setTimeout(async()=>{
     S._omRetryTimer=null;
     if(reqId!==S._locReqId)return;
@@ -621,7 +692,7 @@ function _scheduleOMRetry(reqId,omPath,isUS,attempt){
       console.log('OM background retry '+(attempt+1)+' failed');
       _scheduleOMRetry(reqId,omPath,isUS,attempt+1);
     }
-  },_omRetryDelay(attempt));
+  },_delay);
 }
 // v7.31: "Open-Meteo just answered somewhere else in the app." Winds aloft
 // retries Open-Meteo every 8 s forever, so its first success is the earliest
@@ -632,6 +703,12 @@ function notifyOpenMeteoAlive(via){
   const cur=S._lastWeatherData;
   if(!cur||!cur._omPartial)return false;               // nothing is waiting
   if(S.lat==null||S.lon==null)return false;
+  const _omState=typeof OpenMeteoClient!=='undefined'?OpenMeteoClient.status('weather'):{};
+  if(_omState.disabled)return false;
+  if(Number(_omState.blockedUntil)>Date.now()){
+    _scheduleOMRetry(S._locReqId,_buildOmPath(S.lat,S.lon),isUSLocation(S.lat,S.lon),0);
+    return false;
+  }
   if(S._omSyncing)return false;                        // a probe is already running
   if(S._omAliveAt&&Date.now()-S._omAliveAt<_OM_ALIVE_MIN_GAP_MS)return false;
   S._omAliveAt=Date.now();
@@ -941,16 +1018,17 @@ function _mergeNwsQpfIntoOM(omData,qpfMap){
 
 function getBaroPrediction(current,hourly){
   const presMb=current.pressure_msl;
-  const windDir=current.wind_direction_10m||0;
+  const windDir=current.wind_direction_10m==null?null:Number(current.wind_direction_10m);
   let trend='steady',trendMb=0;
   if(hourly&&hourly.pressure_msl&&hourly.time){
     const now=Date.now();
-    const pts=hourly.time.map((t,i)=>({t:new Date(t).getTime(),p:hourly.pressure_msl[i]})).filter(p=>p.t<=now&&p.t>=now-3*3600000);
+    const pts=hourly.time.map((t,i)=>({t:new Date(t).getTime(),p:hourly.pressure_msl[i]}))
+      .filter(p=>p.p!=null&&Number.isFinite(Number(p.p))&&p.t<=now&&p.t>=now-3*3600000);
     if(pts.length>=2){trendMb=pts[pts.length-1].p-pts[0].p;trend=trendMb>0.5?'rising':trendMb<-0.5?'falling':'steady'}
   }
-  const isSE=windDir>=135&&windDir<180,isS=windDir>=180&&windDir<225,isSW=windDir>=225&&windDir<270;
-  const isW=windDir>=270&&windDir<315,isN=windDir>=315||windDir<45,isNW=windDir>=315;
-  const isNE=windDir>=45&&windDir<90,isE=windDir>=90&&windDir<135;
+  const isSE=windDir!=null&&windDir>=135&&windDir<180,isS=windDir!=null&&windDir>=180&&windDir<225,isSW=windDir!=null&&windDir>=225&&windDir<270;
+  const isW=windDir!=null&&windDir>=270&&windDir<315,isN=windDir!=null&&(windDir>=315||windDir<45),isNW=windDir!=null&&windDir>=315;
+  const isNE=windDir!=null&&windDir>=45&&windDir<90,isE=windDir!=null&&windDir>=90&&windDir<135;
   let prediction='',icon='🌤️',confidence='Moderate';
   if(trend==='falling'){
     if(presMb<1005){prediction='Storm likely';icon='⛈️';confidence='High'}
@@ -985,6 +1063,22 @@ function getBaroPrediction(current,hourly){
   return{prediction,icon,confidence,trend,trendMb};
 }
 
+function _weatherMetaAgeText(data){
+  const m=data&&data._providerMeta||{};
+  const fetched=Number(m.fetchedAt)||Number(S._lastWeatherFetch)||0;
+  if(!fetched)return 'age unavailable';
+  const age=Math.max(0,Date.now()-fetched),min=Math.floor(age/60000);
+  const ageText=min<1?'under 1m':min<60?min+'m':Math.floor(min/60)+'h '+(min%60)+'m';
+  const stale=age>3*3600000?' · stale':'';
+  const valid=m.validFrom?' · valid from '+String(m.validFrom).replace('T',' '):' · validity time unavailable';
+  const run=m.modelInitializationAvailable&&m.modelInitializedAt
+    ?' · model run '+String(m.modelInitializedAt).replace('T',' ')
+    :' · model run time not provided';
+  const estimates=Array.isArray(m.estimatedFields)&&m.estimatedFields.length
+    ?' · estimated: '+m.estimatedFields.slice(0,2).join(', '):'';
+  const text=`${m.source||'Weather source unavailable'} · downloaded ${ageText}${stale}${valid}${run}${estimates}`;
+  return typeof escHtml==='function'?escHtml(text):text.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
 function renderWeather(data){
   if(typeof hideLoadingScreen==='function')hideLoadingScreen();
   if(typeof checkFirstLaunch==='function')setTimeout(checkFirstLaunch,1500);
@@ -1025,28 +1119,36 @@ function renderWeather(data){
       _heroWCode=c.weather_code;
     }
   }
-  const dewC=Math.min(tempC,c._directDewC!=null?c._directDewC:calcDewC(tempC,Math.min(100,c.relative_humidity_2m)));
+  const _dewSource=c._directDewC!=null?c._directDewC
+    :(c.dew_point_2m!=null?c.dew_point_2m
+    :(tempC!=null&&c.relative_humidity_2m!=null?calcDewC(tempC,Math.min(100,c.relative_humidity_2m)):null));
+  const dewC=_dewSource==null?null:(tempC==null?_dewSource:Math.min(tempC,_dewSource));
   const hourly=data.hourly||{},daily=data.daily||{};
   S._hourlyData=hourly;
   const baro=getBaroPrediction(c,hourly);
   S._baroTrendMb=baro.trendMb;S._baroTrend=baro.trend;
   const trendArrow=baro.trend==='rising'?'↑':baro.trend==='falling'?'↓':'→';
-  const windNum=kmhTo(c.wind_speed_10m,S.windUnit);
+  const _windKnown=c.wind_speed_10m!=null&&Number.isFinite(Number(c.wind_speed_10m));
+  const _windDirKnown=c.wind_direction_10m!=null&&Number.isFinite(Number(c.wind_direction_10m));
+  const _gustKnown=c.wind_gusts_10m!=null&&Number.isFinite(Number(c.wind_gusts_10m));
+  const windNum=_windKnown?kmhTo(c.wind_speed_10m,S.windUnit):'--';
   const windUnit=WIND_UNITS[S.windUnit];
-  const hasGust=c.wind_gusts_10m!=null&&c.wind_gusts_10m>0;
+  const hasGust=_gustKnown;
   const gustNum=hasGust?kmhTo(c.wind_gusts_10m,S.windUnit):'--.-';
   const gustStr=hasGust?'G'+fmtWind(c.wind_gusts_10m):'Gust: --.- '+windUnit;
 
-  const _simActive=_windCurSim.spd>0&&S._skipWindRestart;
-  const wd=_simActive?_windCurSim.dir:Math.round((c.wind_direction_10m||0)*10)/10;
-  const windSpd=_simActive?_windCurSim.spd:(c.wind_speed_10m||0);
-  const windDisp=parseFloat(kmhTo(windSpd,S.windUnit));
-  const gustRaw=_simActive?_windCurSim.gust:(c.wind_gusts_10m||windSpd);
-  const gustDisp=parseFloat(kmhTo(gustRaw,S.windUnit));
+  const _simActive=_windCurSim.spd>0&&S._skipWindRestart&&_windKnown;
+  const wd=_simActive?_windCurSim.dir:(_windDirKnown?Math.round(Number(c.wind_direction_10m)*10)/10:null);
+  const windSpd=_simActive?_windCurSim.spd:(_windKnown?Number(c.wind_speed_10m):null);
+  const windDisp=windSpd==null?0:parseFloat(kmhTo(windSpd,S.windUnit));
+  const gustRaw=_simActive?_windCurSim.gust:(_gustKnown?Number(c.wind_gusts_10m):null);
+  const gustDisp=gustRaw==null?0:parseFloat(kmhTo(gustRaw,S.windUnit));
   _trackMinMax(windSpd);
-  const bf=beaufortFromKmh(windSpd);
+  const bf=windSpd==null?null:beaufortFromKmh(windSpd);
   const gaugeData={windSpd,wd,windDisp,gustDisp,gustRaw,windNum,windUnit,gustStr,bf,simActive:_simActive,pressure:c.pressure_msl};
-  const gaugeHtml=renderWindGauge(gaugeData);
+  const gaugeHtml=windSpd==null||wd==null
+    ?`<div style="height:160px;display:flex;align-items:center;justify-content:center;font-size:0.78em;color:var(--text-muted)">Wind gauge unavailable — current wind ${windSpd==null?'speed':'direction'} is unknown.</div>`
+    :renderWindGauge(gaugeData);
 
   const _nowMs=Date.now();
   const _hIdx=hourly.time?hourly.time.findIndex(t=>new Date(t).getTime()>=_nowMs):-1;
@@ -1073,9 +1175,9 @@ function renderWeather(data){
       <div class="wind-gauge-full">${gaugeHtml}</div>
       <div class="wind-stats-2x2">
         <div class="wind-stat-cell"><div class="wind-stat-label">Speed</div><div class="wind-stat-val">${windNum} ${windUnit}</div></div>
-        <div class="wind-stat-cell"><div class="wind-stat-label">Direction</div><div class="wind-stat-val">${_dirWithDegrees(wd)}</div></div>
-        <div class="wind-stat-cell"><div class="wind-stat-label">Gusts</div><div class="wind-stat-val">${hasGust?kmhTo(c.wind_gusts_10m,S.windUnit)+' '+windUnit:'--'}</div></div>
-        <div class="wind-stat-cell"><div class="wind-stat-label">Beaufort</div><div class="wind-stat-val" style="color:${_BFT_CLR[bf]}">F${bf} ${_BFT_NAME[bf]}</div></div>
+        <div class="wind-stat-cell"><div class="wind-stat-label">Direction</div><div class="wind-stat-val">${_dirWithDegrees(wd,'--')}</div></div>
+        <div class="wind-stat-cell"><div class="wind-stat-label">Gusts</div><div class="wind-stat-val">${_gustKnown?kmhTo(c.wind_gusts_10m,S.windUnit)+' '+windUnit:'--'}</div></div>
+        <div class="wind-stat-cell"><div class="wind-stat-label">Beaufort</div><div class="wind-stat-val" style="color:${bf==null?'var(--text-muted)':_BFT_CLR[bf]}">${bf==null?'--':`F${bf} ${_BFT_NAME[bf]}`}</div></div>
       </div></div>`,
     trends:`<div class="weather-section" data-sec="trends"><div class="sec-header"><span class="card-title m-0"><span class="icon">📈</span> 48h Trends</span><div style="display:flex;gap:4px;align-items:center"><button onclick="openTrendZoom()" title="Enlarge chart" style="background:none;border:1px solid var(--accent-cyan);color:var(--accent-cyan);font-size:0.7em;width:24px;height:24px;border-radius:4px;cursor:pointer;line-height:1">⛶</button>${secBtns('trends')}</div></div>
       ${renderTrendCharts(hourly)}</div>`,
@@ -1086,10 +1188,13 @@ function renderWeather(data){
   const order=getSecOrder();
 
   const _omPartial=data._omPartial===true;
-  const _omChip=_omPartial?'<span style="display:inline-block;font-size:0.55em;color:var(--accent-cyan);background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:1px 5px;line-height:1.4;font-weight:600">⏳ Open-Meteo</span>':null;
+  const _omStatus=typeof OpenMeteoClient!=='undefined'?OpenMeteoClient.status('weather'):{};
+  const _omPaused=!!(_omStatus.blockedUntil>Date.now());
+  const _omLabel=_omStatus.disabled?'Open-Meteo disabled':(_omPaused?'Open-Meteo paused':'Open-Meteo');
+  const _omChip=_omPartial?`<span style="display:inline-block;font-size:0.55em;color:var(--accent-cyan);background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:1px 5px;line-height:1.4;font-weight:600">⏳ ${_omLabel}</span>`:null;
   // v7.11: say what is ACTUALLY missing — with MET Norway in, the hourly bars
   // and 7-day forecast are already on screen; only the Open-Meteo-only fields wait
-  const _omBanner=_omPartial?`<div style="margin-bottom:8px;padding:8px 10px;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.25);border-radius:8px;font-size:0.7em;color:var(--text-secondary);text-align:center"><strong style="color:var(--accent-cyan)">⏳ Waiting on Open-Meteo</strong> — ${data._metFallback?'forecast is from <strong>MET Norway</strong> meanwhile; UV, freezing level and instability indices fill in when Open-Meteo is back.':'UV, freezing level, hourly bars and 7-day forecast will fill in once the service is back. Showing live NWS/AWC observations meanwhile.'}</div>`:'';
+  const _omBanner=_omPartial?`<div style="margin-bottom:8px;padding:8px 10px;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.25);border-radius:8px;font-size:0.7em;color:var(--text-secondary);text-align:center"><strong style="color:var(--accent-cyan)">${data._metFallback?'Forecast from MET Norway':(_omStatus.disabled?'Open-Meteo disabled for this test':(_omPaused?'Open-Meteo paused by request budget':'Open-Meteo forecast unavailable'))}</strong> — ${data._metFallback?'hourly and daily forecast data is available; UV, freezing level and instability are not supplied by this fallback.':(_omStatus.disabled?'NWS/AWC observations and independent providers remain active.':'Showing NWS/AWC observations while the forecast provider is unavailable.')}</div>`:'';
   const _humStr=c.relative_humidity_2m!=null?Math.min(100,c.relative_humidity_2m)+'%':(_omChip||'--');
   const _ccStr=c.cloud_cover!=null?c.cloud_cover+'%':(_omChip||'--');
   const _presStr=c.pressure_msl!=null?fmtPres(c.pressure_msl):(_omChip||'--');
@@ -1110,13 +1215,14 @@ function renderWeather(data){
       <div class="hero-icon-showcase">${animEmoji(_heroWCode,isDay,'340px',_heroDesc)}</div>
       <div class="hero-temp-line" style="font-size:2.8em;font-weight:800;line-height:1;background:linear-gradient(180deg,var(--text-primary) 0%,var(--text-secondary) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin:6px 0 2px">${_tempOk?fmtTempShort(tempC):'--'}<span style="-webkit-text-fill-color:initial;background:none">${_taC(_hv('temperature_2m'),_hv1('temperature_2m'),1)}</span></div>
       <div class="hero-desc-line" style="font-size:0.85em;color:${_zoneOverride?_zoneOverride.color:'var(--text-secondary)'};margin-bottom:2px">${_heroDesc}${_zoneOverride?'<span style="display:inline-block;margin-left:6px;font-size:0.65em;font-weight:700;padding:1px 6px;border-radius:4px;background:rgba(255,60,60,0.15);color:'+_zoneOverride.color+';border:1px solid '+_zoneOverride.color+'40;vertical-align:middle;letter-spacing:0.04em">LIVE RADAR</span>':''}</div>
-      ${c._source?`<div class="hero-source-line" style="font-size:0.55em;color:var(--accent-cyan);opacity:0.7;margin-bottom:4px">${c._source}${c._sourceCount>1?' (×'+c._sourceCount+' avg)':''}</div>`:''}
+       ${c._source?`<div class="hero-source-line" style="font-size:0.55em;color:var(--accent-cyan);opacity:0.7;margin-bottom:2px">${c._source}${c._sourceCount>1?' (×'+c._sourceCount+' avg)':''}</div>`:''}
+       <div class="hero-source-line" style="font-size:0.49em;color:var(--text-muted);opacity:0.9;margin-bottom:4px">${_weatherMetaAgeText(data)}</div>
       <div class="hero-stats-grid">
         <div class="hero-stat-cell"><div class="hero-side-label">Feels Like</div><div class="hero-side-val">${feelsC!=null?fmtTemp(feelsC):'--'}${_taC(_hv('apparent_temperature'),_hv1('apparent_temperature'),1)}</div></div>
         <div class="hero-stat-cell"><div class="hero-side-label">Humidity</div><div class="hero-side-val">${_humStr}${_taC(_hv('relative_humidity_2m'),_hv1('relative_humidity_2m'),3)}</div></div>
         <div class="hero-stat-cell"><div class="hero-side-label">☁️ Clouds</div><div class="hero-side-val">${_ccStr}${_taC(_hv('cloud_cover'),_hv1('cloud_cover'),10)}</div></div>
         <div class="hero-stat-cell"><div class="hero-side-label">Pressure</div><div class="hero-side-val">${_presStr}${_ta(_hv('pressure_msl'),_hv1('pressure_msl'),0.5)}</div></div>
-        <div class="hero-stat-cell"><div class="hero-side-label">Precip</div><div class="hero-side-val">${fmtPrecip(c.precipitation||0)}${_taC(_hv('precipitation'),_hv1('precipitation'),0.1)}</div></div>
+         <div class="hero-stat-cell"><div class="hero-side-label">Precip</div><div class="hero-side-val">${c.precipitation!=null?fmtPrecip(c.precipitation):'--'}${_taC(_hv('precipitation'),_hv1('precipitation'),0.1)}</div></div>
         <div class="hero-stat-cell"><div class="hero-side-label">🌡️ Dew Pt</div><div class="hero-side-val">${_dewOk?fmtTemp(dewC):'--'}${_taC(_hv('dew_point_2m'),_hv1('dew_point_2m'),1)}</div></div>
         ${(()=>{
   const _uv=_hv('uv_index');
@@ -1158,7 +1264,9 @@ function renderWeather(data){
         </div>
       </div>
       <div id="mini-sonar-wrap" style="width:100%;position:relative">
+        <div id="mini-sonar-key-top" style="display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;padding:4px 5px"></div>
         <canvas id="mini-sonar-canvas" onclick="_scopeTap(event)" style="width:100%;display:block;border-radius:8px;cursor:pointer"></canvas>
+        <div id="mini-sonar-key-bottom" style="display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;padding:4px 5px"></div>
       </div>
       <div id="mini-sonar-rc-info" style="display:none;margin-top:6px"></div>
       <div id="mini-sonar-info" style="font-size:0.6em;color:var(--text-muted);text-align:center;margin-top:4px"></div>
@@ -1263,13 +1371,6 @@ function _scopeMarkerBounds(ctx,x,y,txt,sub,size,measured=null){
   x=Math.max(w/2+2,Math.min(size-w/2-2,x));
   y=Math.max(h/2+2,Math.min(size-h/2-2,y));
   return{x,y,left:x-w/2,top:y-h/2,w,h,f1,f2};
-}
-function _scopeArrowClip(size,right,marker,pad){
-  if(!marker)return{left:pad,right:size-pad};
-  const gap=Math.max(5,size*0.018);
-  return right
-    ?{left:Math.min(size-pad,marker.left+marker.w+gap),right:size-pad}
-    :{left:pad,right:Math.max(pad,marker.left-gap)};
 }
 function _scopeRainMarkerLayout(ctx,cx,cy,r,a,txt,size,occupied){
   let best=null;
@@ -1451,7 +1552,62 @@ function _dirWithDegrees(deg,fallback=''){
   if(deg==null||deg===''||!Number.isFinite(Number(deg)))return fallback;
   const n=((Number(deg)%360)+360)%360;
   const rounded=Math.round(n)%360;
-  return `${degToDir(n)} (${rounded}°)`;
+  return `${degToDir(rounded)} (${rounded}°)`;
+}
+function _scopeNormalizeDir(deg){
+  if(deg==null||deg===''||!Number.isFinite(Number(deg)))return null;
+  return ((Number(deg)%360)+360)%360;
+}
+function _scopeReciprocalDir(deg){
+  const n=_scopeNormalizeDir(deg);
+  return n==null?null:(n+180)%360;
+}
+function _scopeEscapeHtml(value){
+  return String(value==null?'':value).replace(/[&<>"']/g,ch=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  })[ch]);
+}
+function _renderScopeKeyBands(items,place){
+  const wrap=document.getElementById('mini-sonar-wrap');
+  const top=wrap&&wrap.querySelector('#mini-sonar-key-top');
+  const bottom=wrap&&wrap.querySelector('#mini-sonar-key-bottom');
+  if(!top||!bottom)return;
+  const show=place!=='off'&&place!=='dial';
+  const bands=[top,bottom];
+  if(!show){
+    for(const band of bands)if(band.style.display!=='none')band.style.display='none';
+    return;
+  }
+  const slots={cells:0,storm:0,hybrid:0,line:1,upper:2,surface:3};
+  const bySlot=[[],[]];
+  for(const item of items){
+    const slot=slots[item.lbl];
+    if(slot==null)continue;
+    const mph=Number(item.mph),hasSpeed=item.mph!=null&&Number.isFinite(mph);
+    const speed=!hasSpeed?'—':S.radarMetric
+      ?Math.round(mph*1.60934)+' km/h':Math.round(mph)+' mph';
+    const to=item.dir==null?'—':_dirWithDegrees(item.dir);
+    const from=item.from==null
+      ?(item.dir==null?'—':_dirWithDegrees(_scopeReciprocalDir(item.dir)))
+      :_dirWithDegrees(item.from);
+    const arrow=item.dir==null?'':`<svg aria-hidden="true" viewBox="0 0 12 12" style="width:12px;height:12px;flex:none;transform:rotate(${_scopeNormalizeDir(item.dir)}deg);color:${item.col}"><path d="M6 11V2M2.8 5.2 6 2l3.2 3.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    const right=slot%2===1;
+    bySlot[slot<2?0:1].push({slot,html:`<div data-motion="${slot===0?'cells':item.lbl}" style="grid-column:${slot%2+1};min-width:0;text-align:${right?'right':'left'};border-${right?'right':'left'}:2px solid ${item.col};padding-${right?'right':'left'}:6px;line-height:1.22">
+      <div style="display:flex;align-items:center;justify-content:${right?'flex-end':'flex-start'};gap:4px;color:${item.col};font-size:10.5px;font-weight:800;letter-spacing:.035em">${_scopeEscapeHtml(item.lbl==='cells'||item.lbl==='storm'||item.lbl==='hybrid'?'CELLS':item.lbl.toUpperCase())}${arrow}</div>
+      <div style="color:${item.col};font-size:13px;font-weight:750;line-height:1.2">${_scopeEscapeHtml(speed)}</div>
+      <div style="color:var(--text-secondary);font-size:10px;font-weight:550">To: ${_scopeEscapeHtml(to)}</div>
+      <div style="color:var(--text-muted);font-size:10px;font-weight:550">From: ${_scopeEscapeHtml(from)}</div>
+    </div>`});
+  }
+  for(let i=0;i<bands.length;i++){
+    const band=bands[i],content=bySlot[i].sort((a,b)=>a.slot-b.slot).map(x=>x.html).join('');
+    const display=content?'grid':'none';
+    if(band.style.display!==display)band.style.display=display;
+    if(band.dataset.keyHtml!==content){
+      band.dataset.keyHtml=content;
+      band.innerHTML=content;
+    }
+  }
 }
 function _drawBandPass(ctx,pass,cx,cy,maxR,viewR){
   const miles=pass.distanceMi??pass.mi;
@@ -1510,12 +1666,12 @@ function drawMiniSonar(){
   const scanR=S.scanRadius||80;
   const viewR=_sonarZoomMi;
   canvas._cellPassTargets=[];
-  let _scopeClockBoxes=[];
+  let _scopeKeyNotes=[];
   if(_tr){
     // radar disc sits a shade darker than the bezels so the three layers read
     // as three instruments rather than one flat circle
     ctx.beginPath();ctx.arc(cx,cy,maxR,0,Math.PI*2);ctx.fillStyle=_sonarCfg.colDisc||'#070b12';ctx.fill();
-    _scopeClockBoxes=_drawScopeBezel(ctx,cx,cy,_G,size)||[];
+    _drawScopeBezel(ctx,cx,cy,_G,size);
     _drawScopeCompass(ctx,cx,cy,_G,size);
   }
   // v7.53: state / county / country lines, under everything else on the dial
@@ -1697,15 +1853,21 @@ function drawMiniSonar(){
   }
   try{
     const topInbound=(S._topStorms||[]).filter(s=>s.distance<=viewR);
-    const mv=(typeof getSteeringMv==='function')?getSteeringMv():(S.stormMovement&&S.stormMovement.speed>=2?S.stormMovement:null);
+    const mv=(typeof getSteeringMv==='function')?getSteeringMv():(S.stormMovement||null);
     const _hasObs=mv&&mv.source&&mv.source!=='aloft';
+    if(_sonarCfg.arrowPlace!=='off'&&mv){
+      if(mv.source==='storm'||mv.source==='hybrid')_scopeKeyNotes.push('Cells: '+String(mv.source).toUpperCase()+' motion');
+      if(mv.confidence!=null&&Number.isFinite(Number(mv.confidence)))
+        _scopeKeyNotes.push('Motion confidence '+Math.round(Number(mv.confidence)*100)+'%');
+    }
     // v7.55: owner's call — the motion arrows can live in a KEY at the foot of
     // the dial (default) instead of across the radar. Each key row carries a
     // mini arrow pointing the way that motion is GOING (toward, not from).
     const _arrDial=_sonarCfg.arrowPlace==='dial';
     const _mKey=[];
     if(_sonarCfg.showStormArrows&&mv){
-      const mvRad=(mv.direction-90)*Math.PI/180;
+      const mvDir=Number(mv.speed)>=2?_scopeNormalizeDir(mv.direction):null;
+      const mvRad=mvDir==null?0:(mvDir-90)*Math.PI/180;
       if(_hasObs&&topInbound.length>0){
         const shown=topInbound.slice(0,12);
         for(const st of shown){
@@ -1715,7 +1877,8 @@ function drawMiniSonar(){
           const r=Math.min(maxR-8,maxR*(dist/viewR));
           const sx=cx+Math.cos(stAng)*r,sy=cy+Math.sin(stAng)*r;
           const _sh=(typeof getHybridMovement==='function')?getHybridMovement(st):null;
-          const _sdir=(_sh&&_sh.speed>=2)?_sh.direction:mv.direction;
+          const _sdir=(_sh&&_sh.speed>=2)?_scopeNormalizeDir(_sh.direction):mvDir;
+          if(_sdir==null)continue;
           const _smvRad=(_sdir-90)*Math.PI/180;
           const neonC=dbzHex(st.dbz);
           const arrLen=Math.max(10,Math.min(20,maxR*0.12));
@@ -1732,8 +1895,8 @@ function drawMiniSonar(){
       }
       const isAir=!_hasObs;
       const neonC=isAir?'#ffe14d':pathArrowNeonColor(maxDbz);
-      const _srcLbl=isAir?'CELLS':(mv.source==='hybrid'?'HYBRID':'STORM');   // v7.55: AIR→CELLS (owner)
-      if(_arrDial){
+      const _srcLbl=isAir?'CELLS':(mv.source==='hybrid'?'HYBRID':'STORM');
+      if(_arrDial&&mvDir!=null){
         const arrLen=maxR*0.6;
         const ax=cx+Math.cos(mvRad)*arrLen,ay=cy+Math.sin(mvRad)*arrLen;
         const la=mvRad-Math.PI+0.4,ra=mvRad-Math.PI-0.4;
@@ -1750,8 +1913,7 @@ function drawMiniSonar(){
         ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(_srcLbl,slx,sly);
         ctx.restore();
       }
-      const _pctTxt=(!isAir&&mv.confidence)?` ${Math.round(mv.confidence*100)}%`:'';
-      _mKey.push({lbl:_srcLbl.toLowerCase(),dir:mv.direction,mph:mv.speed,col:neonC,extra:_pctTxt});
+      _mKey.push({lbl:'cells',dir:mvDir,mph:mv.speed,col:neonC,source:mv.source,still:mvDir==null});
     }
     if(_sonarCfg.showRelMotion&&typeof calcStormETAForBriefing==='function'&&topInbound.length){
       const shown=topInbound.slice(0,6);
@@ -1812,10 +1974,10 @@ function drawMiniSonar(){
       }
       ctx.restore();
     }
-    const aloftDir=S._upperWindDir;
-    if(_sonarCfg.showAloft&&aloftDir!=null){
-      const toDir=(aloftDir+180)%360;
-      if(_arrDial){
+    const aloftDir=_scopeNormalizeDir(S._upperWindDir);
+    if(_sonarCfg.showAloft!==false&&(aloftDir!=null||S._upperWindSpd!=null)){
+      const toDir=_scopeReciprocalDir(aloftDir);
+      if(_arrDial&&toDir!=null){
         const aloftRad=(toDir-90)*Math.PI/180;
         const aLen=maxR*0.44;
         const aStart=15;
@@ -1835,18 +1997,22 @@ function drawMiniSonar(){
         ctx.restore();
       }
       // S._upperWindSpd is km/h (the S.* wind convention)
-      if(S._upperWindSpd!=null)_mKey.push({lbl:'upper',dir:toDir,mph:S._upperWindSpd/1.60934,col:'#ff3fe0',extra:''});
+      _mKey.push({lbl:'upper',dir:toDir,from:aloftDir,mph:S._upperWindSpd!=null?S._upperWindSpd/1.60934:null,col:'#ff3fe0'});
     }
     // v7.55: LINE arrow — Corfidi downwind vector (see corfidiVectors in
     // storms.js). Cells ride the AIR/STORM arrow; the line as a whole moves
     // this way because new cells keep forming on its leading side.
     const _cv=(_sonarCfg.showLineMotion!==false&&typeof lineMotionBest==='function')?lineMotionBest():null;
     if(_cv){
+      if(_sonarCfg.arrowPlace!=='off'&&_cv.training)_scopeKeyNotes.push('Line motion: training risk');
+      if(_sonarCfg.arrowPlace!=='off'&&_cv.source&&_cv.source!=='radar')
+        _scopeKeyNotes.push('Line motion: estimated · '+_cv.source);
       const lc='#a78bfa';
-      const lRad=(_cv.direction-90)*Math.PI/180;
+      const lineDir=Number(_cv.speed)>=2?_scopeNormalizeDir(_cv.direction):null;
+      const lRad=lineDir==null?0:(lineDir-90)*Math.PI/180;
       const lLen=maxR*0.52,l1=15;
       const lx1=cx+Math.cos(lRad)*l1,ly1=cy+Math.sin(lRad)*l1,lx2=cx+Math.cos(lRad)*lLen,ly2=cy+Math.sin(lRad)*lLen;
-      if(_arrDial&&_cv.speed>=2){
+      if(_arrDial&&lineDir!=null){
         ctx.save();ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=6;
         ctx.beginPath();ctx.moveTo(lx1,ly1);ctx.lineTo(lx2,ly2);ctx.strokeStyle=hexToRgba(lc,0.8);ctx.lineWidth=2.2;ctx.stroke();
         const hl=10,h1=lRad-Math.PI+0.42,h2=lRad-Math.PI-0.42;
@@ -1857,86 +2023,32 @@ function drawMiniSonar(){
         ctx.restore();
       }
       // v7.59: a stalled line is the case that matters most (training / flooding) — never drop the corner for it
-      _mKey.push({lbl:'line',tag:_cv.source==='radar'?'':'est.',dir:_cv.speed>=2?_cv.direction:null,mph:_cv.speed,col:lc,extra:_cv.training?' · training':'',still:_cv.speed<2});
+      _mKey.push({lbl:'line',dir:lineDir,mph:_cv.speed,col:lc,source:_cv.source,still:lineDir==null});
     }
-    // ── v7.55: motion key in the four CORNERS of the canvas (owner's sketch) ──
-    // Corners are dead space outside the round scope, so the radar stays clear.
-    // TL cells · TR line · BL upper · BR surface. Every mini arrow points the way
-    // that motion is GOING; surface also says where the wind comes FROM, since
-    // that is how surface wind is normally spoken.
+    // The key bands live outside the square canvas, leaving its geometry and
+    // pointer-to-radar mapping unchanged.
     if(_sonarCfg.arrowPlace!=='off'&&_sonarCfg.showSurfaceWind!==false&&S._aloftData){
       const sf=S._aloftData.find(x=>x.isSfc);
-      if(sf&&sf.rawMs!=null&&sf.dir!=null){
-        // v7.59: third line — the wind the isobar spacing implies, with its trend
+      if(sf){
         const pw=(typeof pressureWindNow==='function')?pressureWindNow():null;
-        // trend as a WORD on its own line — an arrow here read as a wind direction (owner)
-        const gtxt=pw?('Gradient '+(S.radarMetric?Math.round(pw.mph*1.60934)+' km/h':pw.mph+' mph')):null;
-        const gtrend=pw&&pw.trend!=='steady'?(pw.trend==='up'?'building':'easing'):null;
-        _mKey.push({lbl:'surface',dir:(sf.dir+180)%360,mph:sf.rawMs*2.23694,col:'#5eead4',extra:'',from:sf.dir,third:gtxt,fourth:gtrend});
+        if(pw){
+          const gradient=S.radarMetric?Math.round(pw.mph*1.60934)+' km/h':Math.round(pw.mph)+' mph';
+          _scopeKeyNotes.push('Gradient wind '+gradient+(pw.trend&&pw.trend!=='steady'?' · '+(pw.trend==='up'?'building':'easing'):''));
+        }
+        const fromDir=_scopeNormalizeDir(sf.dir);
+        _mKey.push({lbl:'surface',dir:_scopeReciprocalDir(fromDir),from:fromDir,
+          mph:sf.rawMs!=null?sf.rawMs*2.23694:null,col:'#5eead4'});
       }
     }
-    // v7.59: four corners ALWAYS (owner) — an enabled motion with no data yet
-    // shows "—", so a corner never silently disappears
+    // Keep every enabled slot present while waiting on data; unavailable
+    // readings are explicit dashes rather than an omitted indicator.
     if(_sonarCfg.arrowPlace!=='off'&&!_arrDial){
       const have=new Set(_mKey.map(k=>({storm:'cells',hybrid:'cells'})[k.lbl]||k.lbl));
       const want=[['cells',_sonarCfg.showStormArrows!==false,'#ffe14d'],['line',_sonarCfg.showLineMotion!==false,'#a78bfa'],
         ['upper',_sonarCfg.showAloft!==false,'#ff3fe0'],['surface',_sonarCfg.showSurfaceWind!==false,'#5eead4']];
       for(const [l,on,col] of want)if(on&&!have.has(l))_mKey.push({lbl:l,dir:null,mph:null,col,extra:'',missing:true});
     }
-    if(_mKey.length&&_sonarCfg.arrowPlace!=='off'&&!_arrDial){
-      const slot={cells:0,storm:0,hybrid:0,line:1,upper:2,surface:3};
-      const fs=Math.max(8,size*0.026),aw=fs*0.95,pad=Math.max(5,size*0.016);
-      ctx.save();
-      for(const k of _mKey){
-        const c=slot[k.lbl];if(c==null)continue;
-        const right=c===1||c===3,bottom=c>=2;
-        const spd=k.mph==null?'':S.radarMetric?Math.round(k.mph*1.60934)+' km/h':Math.round(k.mph)+' mph';
-        const val=k.missing?'Calculating…':k.still?'Stalled':_dirWithDegrees(k.dir)+' '+spd+(k.extra||'');   // owner: short words
-        // owner: every corner gets the surface-wind look — heading + speed, then
-        // 'From X' (the arrow already says where it is going)
-        const sub=k.missing?null:k.still?(k.extra?'Training risk':'under 2 mph'):'From '+_dirWithDegrees(k.from!=null?k.from:(k.dir+180)%360);
-        // v7.60 (owner's markup): each corner is ONE column hugging its edge —
-        // left corners left-aligned, right corners right-aligned. Top corners:
-        // text from the top edge down, arrow BELOW it. Bottom corners: arrow on
-        // top, text down to the bottom edge. Nothing reaches in toward the dial
-        // (the SURFACE label used to sit beside its arrow and cross the bezel).
-        const rows=[{t:k.lbl.toUpperCase()+(k.tag?' '+k.tag:''),lbl:true},{t:val}].concat(sub?[{t:sub,dim:true}]:[]).concat(k.third?[{t:k.third,dim:true}]:[]).concat(k.fourth?[{t:k.fourth,dim:true}]:[]);
-        const rowH=fs*1.25,arrH=aw*2.1,blockH=arrH+rows.length*rowH;
-        const top=bottom?size-pad-blockH:pad;
-        const textTop=bottom?top+arrH:top;                     // first text row
-        const ax=right?size-pad-aw:pad+aw,ay=bottom?top+arrH/2:top+rows.length*rowH+arrH/2;
-        const tx0=right?size-pad:pad,fade=k.missing?0.45:1;
-        // Keep the two upper direction blocks out of the centered NOW label's
-        // horizontal lane. This clips both their text and arrows on narrow phones.
-        const clip=!bottom?_scopeArrowClip(size,right,_scopeClockBoxes[0],pad):null;
-        ctx.save();
-        if(clip&&clip.right>clip.left){
-          ctx.beginPath();ctx.rect(clip.left,0,clip.right-clip.left,size);ctx.clip();
-        }
-        ctx.shadowColor='rgba(0,0,0,0.95)';ctx.shadowBlur=5;ctx.strokeStyle=k.col;ctx.fillStyle=k.col;ctx.lineCap='round';
-        if(k.dir==null){   // stationary / no data: a ring instead of an arrow
-          ctx.globalAlpha=fade;ctx.lineWidth=2.2;
-          ctx.beginPath();ctx.arc(ax,ay,aw*0.5,0,Math.PI*2);ctx.stroke();
-          if(k.still){ctx.beginPath();ctx.arc(ax,ay,aw*0.18,0,Math.PI*2);ctx.fill()}
-          ctx.globalAlpha=1;
-        }else{
-          const ang=(k.dir-90)*Math.PI/180,L=aw*0.9;
-          const tx=ax+Math.cos(ang)*L,ty=ay+Math.sin(ang)*L,bx=ax-Math.cos(ang)*L,by=ay-Math.sin(ang)*L;
-          ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(tx,ty);
-          ctx.moveTo(tx,ty);ctx.lineTo(tx+Math.cos(ang+Math.PI-0.55)*L*0.7,ty+Math.sin(ang+Math.PI-0.55)*L*0.7);
-          ctx.moveTo(tx,ty);ctx.lineTo(tx+Math.cos(ang+Math.PI+0.55)*L*0.7,ty+Math.sin(ang+Math.PI+0.55)*L*0.7);
-          ctx.stroke();
-        }
-        ctx.textBaseline='middle';ctx.textAlign=right?'right':'left';
-        rows.forEach((r,i)=>{
-          ctx.font=r.lbl?`800 ${fs*0.82}px Inter,sans-serif`:`600 ${fs}px Inter,sans-serif`;
-          ctx.globalAlpha=fade*(r.dim?0.75:1);ctx.fillText(r.t,tx0,textTop+rowH*(i+0.5));
-        });
-        ctx.globalAlpha=1;
-        ctx.restore();
-      }
-      ctx.restore();
-    }
+    _renderScopeKeyBands(_mKey,_sonarCfg.arrowPlace);
   }catch(e){console.log('Sonar storm overlay error:',e.message)}
   if(!S._sonarSweepAngle)S._sonarSweepAngle=0;
   if(!_sonarCfg.alwaysOn){
@@ -2086,7 +2198,9 @@ function drawMiniSonar(){
     const _hint=(_tr&&S._rainClockData&&S._rainClockData.ready)
       ?`<br><span style="font-style:italic">${canvas._cellPassTargets.length?'Tap a cell for its pass · ':''}Tap open radar ${S._scopeTextView?'to hide':'for'} arrival details</span>`
       :'';
-    const _infoHtml=base+attrib+_hint;
+    const keyNotes=_scopeKeyNotes.length
+      ?'<br><span style="opacity:.72">'+_scopeKeyNotes.map(_scopeEscapeHtml).join(' · ')+'</span>':'';
+    const _infoHtml=base+attrib+keyNotes+_hint;
     if(infoEl._lastHtml!==_infoHtml){infoEl._lastHtml=_infoHtml;infoEl.innerHTML=_infoHtml}
   }
 }
@@ -2193,10 +2307,11 @@ function _getForecastWind(now){
   if(i0<0)return null;
   const t0=new Date(times[i0]).getTime(),t1=new Date(times[i0+1]).getTime();
   const frac=(nowMs-t0)/(t1-t0);
+  if([spds[i0],spds[i0+1],dirs[i0],dirs[i0+1]].some(v=>v==null||!Number.isFinite(Number(v))))return null;
   const spd=spds[i0]+(spds[i0+1]-spds[i0])*frac;
   let dd=dirs[i0+1]-dirs[i0];if(dd>180)dd-=360;if(dd<-180)dd+=360;
   const dir=((dirs[i0]+dd*frac)%360+360)%360;
-  const gust=gusts?(gusts[i0]+(gusts[i0+1]-gusts[i0])*frac):null;
+  const gust=gusts&&gusts[i0]!=null&&gusts[i0+1]!=null?(gusts[i0]+(gusts[i0+1]-gusts[i0])*frac):null;
   return{spd,dir,gust};
 }
 function startWindSim(){
@@ -2204,7 +2319,13 @@ function startWindSim(){
   if(_windRefreshTimer)clearInterval(_windRefreshTimer);
   if(S._windPickTimer)clearInterval(S._windPickTimer);
   if(!S.weather)return;
-  _windBase={spd:S.weather.wind_speed_10m||0,dir:S.weather.wind_direction_10m||0,gust:S.weather.wind_gusts_10m||0};
+  if(S.weather.wind_speed_10m==null||!Number.isFinite(Number(S.weather.wind_speed_10m))
+    ||S.weather.wind_direction_10m==null||!Number.isFinite(Number(S.weather.wind_direction_10m))){
+    _windCurSim={spd:0,dir:0,gust:0};S._skipWindRestart=false;return;
+  }
+  _windBase={spd:Number(S.weather.wind_speed_10m),
+    dir:Number(S.weather.wind_direction_10m),
+    gust:S.weather.wind_gusts_10m==null?Number(S.weather.wind_speed_10m):Number(S.weather.wind_gusts_10m)};
   _updateWindRange();
   const initGust=Number(S.weather.wind_gusts_10m)||_windBase.spd;
   const now=Date.now();
@@ -2399,7 +2520,7 @@ const TREND_SERIES=[
   {id:'humidity',label:'Humidity',icon:'💦',color:'#22d3ee',key:'relative_humidity_2m',fmt:v=>v.toFixed(0)+'%',unit:'%',group:'pct'},
   {id:'cloud',label:'Clouds',icon:'☁️',color:'#94a3b8',key:'cloud_cover',fmt:v=>v.toFixed(0)+'%',unit:'%',group:'pct'},
   {id:'precip',label:'Precip',icon:'🌧️',color:'#3b82f6',key:'precipitation',fmt:v=>fmtPrecip(v),bar:true,group:'precip'},
-  {id:'precipProb',label:'Rain %',icon:'☂️',color:'#818cf8',key:'precipitation_probability',fmt:v=>(v||0).toFixed(0)+'%',unit:'%',group:'pct'},
+  {id:'precipProb',label:'Rain %',icon:'☂️',color:'#818cf8',key:'precipitation_probability',fmt:v=>v==null?'--':Number(v).toFixed(0)+'%',unit:'%',group:'pct'},
   {id:'wind',label:'Wind',icon:'💨',color:'#10b981',key:'wind_speed_10m',fmt:v=>fmtWind(v),group:'wind'},
   {id:'gust',label:'Gusts',icon:'🌬️',color:'#f59e0b',key:'wind_gusts_10m',fmt:v=>fmtWind(v),group:'wind'},
   {id:'pres',label:'Pressure',icon:'📊',color:'#00e5ff',key:'pressure_msl',fmt:v=>fmtPres(v),group:'pres'},
@@ -2953,9 +3074,10 @@ function _nextRainHourFromForecast(){
   if(startIdx<0)return null;
   const end=Math.min(startIdx+36,h.time.length);
   for(let i=startIdx;i<end;i++){
-    if((h.precipitation[i]||0)>=0.1){
+    const mm=h.precipitation[i];
+    if(mm!=null&&Number.isFinite(Number(mm))&&Number(mm)>=0.1){
       const t=new Date(h.time[i]).getTime();
-      return{mins:Math.max(0,Math.round((t-now)/60000)),mm:h.precipitation[i],time:t};
+      return{mins:Math.max(0,Math.round((t-now)/60000)),mm:Number(mm),time:t};
     }
   }
   return null;
@@ -3054,7 +3176,9 @@ function _rcForecastHours(strict){
     if(isNaN(ts))continue;
     const offMin=(ts-nowMs)/60000;
     if(offMin<-60||offMin>720)continue;
-    const mm=h.precipitation[i]||0;
+    const raw=h.precipitation[i];
+    if(raw==null||!Number.isFinite(Number(raw)))continue;
+    const mm=Number(raw);
     if(mm<FC_FLOOR_MM)continue;
     const dbz=Math.round(_precipMmToDbz(mm));
     if(strict!==false&&dbz<getRainFloorDbz())continue;
@@ -3079,7 +3203,21 @@ function _rainClockProject(){
   const pts=S._rawScanPts||[];
   const hasRadar=pts.length>0;
   const h=S._hourlyData;
-  const haveHourly=!!(h&&h.time&&h.precipitation&&h.time.length);
+  const forecastNow=Date.now();
+  let knownForecastHours=0,missingForecastHours=0;
+  if(h&&h.time&&h.precipitation){
+    for(let i=0;i<h.time.length;i++){
+      const ts=new Date(h.time[i]).getTime();
+      if(!Number.isFinite(ts)||ts<forecastNow-30*60000||ts>forecastNow+12*3600000)continue;
+      const v=h.precipitation[i];
+      if(v==null||!Number.isFinite(Number(v)))missingForecastHours++;
+      else knownForecastHours++;
+    }
+  }
+  const haveHourly=knownForecastHours>0;
+  out.forecastPartial=knownForecastHours>0&&missingForecastHours>0;
+  out.knownForecastHours=knownForecastHours;
+  out.missingForecastHours=missingForecastHours;
   // v4.46: loading state — don't say "all clear" when nothing has loaded yet.
   if(!hasWeather&&!hasRadar&&!haveHourly){out.loading=true;return out}
   const radarStale=hasRadar&&S.scanTime&&(Date.now()-S.scanTime)>15*60000;
@@ -3206,7 +3344,9 @@ function _rainClockProject(){
       const mins=(ts-nowMs)/60000;
       if(mins>span)continue;
       if(mins<-30)continue;
-      const mm=h.precipitation[i]||0;
+      const raw=h.precipitation[i];
+      if(raw==null||!Number.isFinite(Number(raw)))continue;
+      const mm=Number(raw);
       if(mm>0)_fcstFirst3hMm+=mm;
     }
     out.forecastReady=true;
@@ -3354,7 +3494,9 @@ function _rainClockProject(){
       const offMin=(ts-nowMs)/60000; // minutes from now to the START of this hour
       if(offMin<-60)continue;        // skip fully-past hours (allow the current hour)
       if(offMin>720)continue;        // 12 h horizon cap (same as the storm span cap)
-      const mm=h.precipitation[i]||0;// mm accumulated in this hour == mm/hr
+      const raw=h.precipitation[i];
+      if(raw==null||!Number.isFinite(Number(raw)))continue;
+      const mm=Number(raw);// mm accumulated in this hour == mm/hr
       if(mm<FC_FLOOR_MM)continue;
       const dbz=Math.round(_precipMmToDbz(mm));
       if(dbz<getRainFloorDbz())continue; // v4.81: only light-moderate+ forecast rain
@@ -3597,8 +3739,8 @@ function renderRainClock(){
   else if(data.loading){centerLines=['Loading','rain forecast…'];_phrases.push({title:'Loading…',body:'Pulling forecast and radar — give it a few seconds.'});}
   else if(data.awaitingMotion){centerLines=['Scanning…','storm motion'];_phrases.push({title:'Determining storm motion',body:'Holding the projection until the scan resolves which way the storms are moving — so a nearby echo isn\'t shown as if it were right over you, then corrected a moment later.'});}
   else if(!data.windows.length){
-    if(_omPart){centerLines=['Waiting on','Open-Meteo…'];_phrases.push({title:'Waiting on Open-Meteo',body:'Forecast service is slow or unreachable right now. The Rain Clock will fill in as soon as data arrives.'});}
-    else if(data.stale&&!data.forecastReady){centerLines=['Radar stale','run a scan'];_phrases.push({title:'Radar is stale',body:'Run a fresh scan to update the Rain Clock with the latest radar.'});}
+    if(data.stale&&!data.forecastReady){centerLines=['Radar stale','run a scan'];_phrases.push({title:'Radar is stale',body:'Run a fresh scan to update the Rain Clock with the latest radar.'});}
+    else if(!data.forecastReady){centerLines=['Forecast data','unavailable'];_phrases.push({title:'Hourly forecast unavailable',body:'Hourly precipitation data is unavailable from the current forecast sources. The Rain Clock will continue using live radar, and forecast timing will return when hourly data is available.'});}
     else if(Array.isArray(S._inboundShown)&&S._inboundShown.length){
       // v6.63: the header pill / Storms tab show N inbound cells, but none of
       // them produced a paintable arrival window (their ETAs are still
@@ -3610,6 +3752,7 @@ function renderRainClock(){
       centerLines=[_nIn+' inbound','timing pending'];
       _phrases.push({title:_nIn+' storm'+(_nIn!==1?'s':'')+' inbound — timing pending',body:'Radar shows '+_nIn+' cell'+(_nIn!==1?'s':'')+' on a track toward you, but arrival times can\'t be projected yet — storm motion is still resolving (usually winds aloft arriving late on a slow connection). The dial fills in as soon as motion data lands; the Storms tab has each cell\'s details meanwhile.'});
     }
+    else if(data.forecastPartial){centerLines=['Partial forecast','some hours unknown'];_phrases.push({title:'Partial hourly forecast',body:`The Rain Clock has precipitation values for ${data.knownForecastHours} hours but ${data.missingForecastHours} hours are unavailable. No rain is shown for missing hours; check the weather card for provider and data-age details.`});}
     else{centerLines=['No rain expected',_spanWord];_phrases.push({title:'No rain expected',body:`Nothing showing up on radar for the ${_spanWord}. Disclaimer: radar can sometimes be delayed or miss certain conditions (like light drizzle or mist). If you're seeing or feeling it but it's not on here — congratulations, you beat the radar to it! 🤣`});}
   } else {
     const w=data.windows[0];
@@ -4465,10 +4608,7 @@ function renderRainForecastBars(){
   // the card with a "waiting on forecast data" placeholder so the user can
   // see the section exists and that it's a data issue, not a missing widget.
   if(!h||!h.time||!h.precipitation||!h.time.length){
-    const _omPart=S._lastWeatherData&&S._lastWeatherData._omPartial;
-    const msg=_omPart
-      ?'⏳ Waiting on Open-Meteo — 48-hour rain forecast will appear once the service is back.'
-      :'⏳ Hourly precipitation forecast not available right now — will appear on the next refresh.';
+    const msg='⏳ Hourly precipitation data is unavailable from the current forecast sources; missing values are not treated as zero.';
     el.innerHTML=`<div class="card weather-section" data-sec="rainbars" style="padding:8px;margin-bottom:8px"><div class="sec-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span class="card-title m-0" style="font-size:0.78em"><span class="icon">📊</span> Total Precipitation Next 48 hrs</span><div style="display:flex;gap:4px;align-items:center">${gridBtn}${reorder}</div></div><div style="font-size:0.7em;color:var(--text-secondary);text-align:center;padding:14px 6px">${msg}</div></div>`;
     return;
   }
@@ -4487,7 +4627,8 @@ function renderRainForecastBars(){
     // (and the NWS forecast) still showed it. This chart is a multi-day FORECAST,
     // separate from the Rain Clock's 0-3 h radar nowcast, so it shows all forecast
     // precip; the Rain Clock keeps its own 25 dBZ nowcast floor.
-    let mm=h.precipitation[idx]||0;
+    const raw=h.precipitation[idx];
+    const mm=raw==null||!Number.isFinite(Number(raw))?null:Number(raw);
     // v6.93: gate on MEASURABLE PRECIP, not on a radar reflectivity floor.
     // v6.56 filtered these hours with getRainFloorDbz() (default 25 dBZ), and
     // Marshall-Palmer puts 1 mm/h at 23 dBZ — so an hour needed >1.1 mm just to
@@ -4510,18 +4651,24 @@ function renderRainForecastBars(){
   // this is a 36-hour forecast; mixing them was confusing. They are deliberately
   // separate measurements now: the clock = inbound radar cells (0-3h), this chart
   // = the precipitation forecast (0-36h).
-  if(!slots.length){el.innerHTML=`<div class="card weather-section" data-sec="rainbars" style="padding:8px;margin-bottom:8px"><div class="sec-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span class="card-title m-0" style="font-size:0.78em"><span class="icon">📊</span> Total Precipitation Next 48 hrs</span><div style="display:flex;gap:4px;align-items:center">${gridBtn}${reorder}</div></div><div style="font-size:0.7em;color:var(--text-secondary);text-align:center;padding:14px 6px">⏳ Forecast hours haven't refreshed yet — graph will fill in on the next update.</div></div>`;return;}
-  const total=slots.reduce((a,s)=>a+s.mm,0);
-  const maxMm=Math.max(0.05,...slots.map(s=>s.mm));
+  const knownSlots=slots.filter(s=>s.mm!=null);
+  const missingHours=slots.length-knownSlots.length;
+  if(!slots.length||!knownSlots.length){el.innerHTML=`<div class="card weather-section" data-sec="rainbars" style="padding:8px"><div class="sec-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span class="card-title m-0" style="font-size:0.78em"><span class="icon">📊</span> Total Precipitation Next 48 hrs</span><div style="display:flex;gap:4px;align-items:center">${gridBtn}${reorder}</div></div><div style="font-size:0.7em;color:var(--text-secondary);text-align:center;padding:14px 6px">Hourly precipitation values are unavailable; the chart will not assume missing hours are dry.</div></div>`;return;}
+  const total=knownSlots.reduce((a,s)=>a+s.mm,0);
+  const maxMm=Math.max(0.05,...knownSlots.map(s=>s.mm));
   const W=300,H=110,padL=8,padR=8,padT=14,padB=22;
   const innerW=W-padL-padR,innerH=H-padT-padB;
   const barW=innerW/slots.length;
   let bars='';
   for(let i=0;i<slots.length;i++){
     const s=slots[i];
+    const x=padL+i*barW;
+    if(s.mm==null){
+      bars+=`<rect x="${x.toFixed(1)}" y="${padT}" width="${Math.max(1,barW-0.5).toFixed(1)}" height="${innerH}" fill="rgba(148,163,184,0.06)" stroke="rgba(148,163,184,0.3)" stroke-dasharray="2,2"><title>Precipitation data unavailable</title></rect>`;
+      continue;
+    }
     const hPx=s.mm>0?Math.max(2,(s.mm/maxMm)*innerH):0;
     if(hPx<=0)continue;
-    const x=padL+i*barW;
     const y=padT+innerH-hPx;
     const dbz=_precipMmToDbz(s.mm);
     const col=(typeof dbzHex==='function')?dbzHex(dbz):'#39ff14';
@@ -4574,21 +4721,22 @@ function renderRainForecastBars(){
   const totalLbl=(typeof fmtPrecip==='function')?fmtPrecip(total):(total.toFixed(2)+' mm');
   const peakBadge=`<text x="${W-padR}" y="10" fill="#9fb3c8" font-size="8" text-anchor="end">peak ${maxLbl}/hr</text>`;
   const empty=total<=0.01;
+  const totalNote=missingHours?`<div style="font-size:0.6em;color:var(--text-muted);text-align:center;margin-top:2px">Partial forecast: ${missingHours} hourly values unavailable; total includes known hours only.</div>`:'';
   el.innerHTML=`
     <div class="card weather-section" data-sec="rainbars" style="padding:8px 8px 6px;margin-bottom:8px">
       <div class="sec-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
         <span class="card-title m-0" style="font-size:0.78em"><span class="icon">📊</span> Total Precipitation Next 48 hrs</span>
         <div style="display:flex;align-items:center;gap:6px">
-          <span style="font-size:0.6em;color:var(--text-muted)">total ${totalLbl}</span>
+          <span style="font-size:0.6em;color:var(--text-muted)">total ${totalLbl}${missingHours?'*':''}</span>
           ${gridBtn}${reorder}
         </div>
       </div>
       <div style="display:flex;justify-content:center">
         <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:340px;height:auto" xmlns="http://www.w3.org/2000/svg">
           ${gridLines}${dayLines}${empty?'':peakBadge}${bars}${axisLine}${xTicks}${yLabels}
-          ${empty?`<text x="${(W/2).toFixed(1)}" y="${(padT+innerH/2).toFixed(1)}" fill="var(--text-secondary)" font-size="9" text-anchor="middle">No measurable rain forecast</text>`:''}
+          ${empty?`<text x="${(W/2).toFixed(1)}" y="${(padT+innerH/2).toFixed(1)}" fill="var(--text-secondary)" font-size="9" text-anchor="middle">${missingHours?'No measurable rain in available hours':'No measurable rain forecast'}</text>`:''}
         </svg>
       </div>
-      ${empty?`<div style="font-size:0.62em;color:var(--text-muted);text-align:center;margin-top:2px">Forecast model shows no measurable rain in the next 48 hours.</div>`:''}
+      ${empty&&!missingHours?`<div style="font-size:0.62em;color:var(--text-muted);text-align:center;margin-top:2px">Forecast model shows no measurable rain in the next 48 hours.</div>`:''}${totalNote}
     </div>`;
 }

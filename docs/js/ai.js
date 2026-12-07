@@ -630,19 +630,27 @@ function buildWeatherContext(){
     if(h48&&h48.time){
       const now48=Date.now();
       if(h48.precipitation&&typeof fmtPrecip==='function'){
-        let sum48=0,peakHrMm=0,firstWetMin=null;
+        let sum48=0,peakHrMm=0,firstWetMin=null,knownPrecipHours=0,missingPrecipHours=0;
         for(let i=0;i<h48.time.length;i++){
           const ts=new Date(h48.time[i]).getTime(); if(isNaN(ts))continue;
           const off=(ts-now48)/60000; if(off<-60||off>48*60)continue;
-          const mm=h48.precipitation[i]||0;
+          const raw=h48.precipitation[i];
+          if(raw==null||!Number.isFinite(Number(raw))){missingPrecipHours++;continue}
+          knownPrecipHours++;
+          const mm=Number(raw);
           if(mm>0){ sum48+=mm; if(mm>peakHrMm)peakHrMm=mm; if(firstWetMin==null&&off>5&&mm>=0.5)firstWetMin=off; }
         }
         if(sum48>0.05){
           const _c=(min)=>fmtClock(new Date(now48+min*60000));
           parts.push(`\nFORECAST RAIN — NEXT 48 h (matches the app's Total Precipitation graph; longer-range than the Rain Clock nowcast):`);
           parts.push(`  Model-estimated total: ${fmtPrecip(sum48)}${peakHrMm>0?`, heaviest hour ~${fmtPrecip(peakHrMm)}/hr`:''}.${firstWetMin!=null?` First meaningful rain around ${_c(firstWetMin)}.`:''}`);
+          if(missingPrecipHours)parts.push(`  Coverage is partial: ${knownPrecipHours} hourly amounts are known and ${missingPrecipHours} are unavailable. Do not treat missing hours as dry; the displayed total is only the known-hour sum.`);
           parts.push(`  These are MODEL GRID estimates, not measured amounts — in scattered convection, actual totals vary sharply over short distances. Present them as potential ("storms could locally drop around ${fmtPrecip(sum48)}"), never as an exact amount that WILL fall at the user's address.`);
           parts.push(`  When the Rain Clock's short-range total is small but this 48 h total is larger, the wetter rain is arriving BEYOND the dial's window — describe the fuller picture from this line, and be explicit about WHEN (today vs tonight vs tomorrow).`);
+        }else if(missingPrecipHours){
+          parts.push(`\nFORECAST RAIN — NEXT 48 h: precipitation coverage is incomplete (${knownPrecipHours} hourly amounts known; ${missingPrecipHours} unavailable). Do not say the period is dry or treat missing hours as zero.`);
+        }else if(knownPrecipHours){
+          parts.push(`\nFORECAST RAIN — NEXT 48 h: the available hourly model values show no measurable precipitation. This does not rule out rain outside the model coverage.`);
         }
       }
       // v6.62: hourly rain CHANCES (PoP), independent of modeled amounts. The

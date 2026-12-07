@@ -3241,7 +3241,11 @@ function _rainClockProject(){
   if(S.lat==null||S.lon==null){out.noLoc=true;return out}
   const hasWeather=!!S._lastWeatherData;
   const pts=S._rawScanPts||[];
-  const hasRadar=pts.length>0;
+  const coverage=S._lastRadarCoverage;
+  const sameCoverage=coverage&&Math.abs(coverage.lat-S.lat)<0.00001&&Math.abs(coverage.lon-S.lon)<0.00001;
+  const completeCoverage=!!(sameCoverage&&coverage.total>0&&coverage.failed===0);
+  const hasRadar=pts.length>0||completeCoverage;
+  out.radarPartial=!!(sameCoverage&&coverage.failed>0&&coverage.failed<coverage.total);
   const h=S._hourlyData;
   const forecastNow=Date.now();
   let knownForecastHours=0,missingForecastHours=0;
@@ -4260,6 +4264,7 @@ function _scopeBriefUncertainty(){
   if(d.stale&&!d.forecast)warnings.push('Radar data is stale; arrival timing needs a fresh scan.');
   if(d.motionUnknown)warnings.push('Storm motion is unknown; radar arrival projections are limited.');
   if(d.radarReady===false&&!d.forecast)warnings.push('Radar data is unavailable; current rain cannot be confirmed.');
+  if(d.radarPartial)warnings.push('Radar coverage is partial; precipitation may be missed.');
   if(d.forecastReady===false||d.forecastPartial)warnings.push(_scopeForecastState().body);
   return _scopeBriefItem('Data limitations',warnings.join(' '),'caution');
 }
@@ -4437,7 +4442,7 @@ function _scopeStatusStrip(_la,_feLine){
     }
     rest=bits.join(' ');
     grouped=true;
-    icon=lineEtaActive?'🌦':(d.fcFirstMin!=null)?'🌤':'☀️';
+    icon=lineEtaActive?'🌦':d.radarReady===false?'📡':(d.fcFirstMin!=null)?'🌤':'☀️';
 
     warm=lineEtaActive;
   }
@@ -4469,9 +4474,9 @@ function _scopeSummaryCells(){
   const _rel=_rcNearestRelation(d.nearest);
   const nearSub=d.nearest
     ?(_dirWithDegrees(d.nearest.brg,d.nearest.dir)+' · '+_scopeRelationShort(_rel))
-    :'nothing in range';
+    :(d.radarReady&&!d.radarPartial?'nothing in range':'coverage unavailable or incomplete');
   const nearCol=d.nearest?(d.nearest.mi<=15?'#fb923c':'#4ade80'):'var(--text-muted)';
-  let arrLab='Radar rain window',arrVal='none',arrSub='nothing on the dial',arrCol='var(--text-muted)';
+  let arrLab='Radar rain window',arrVal=d.radarReady&&!d.radarPartial?'none':'—',arrSub=d.radarReady&&!d.radarPartial?'nothing on the dial':'coverage unavailable or incomplete',arrCol='var(--text-muted)';
   if(d.rainingNow){
     const nw=_scopeNowWindow(d);
     arrLab='Rain ends';arrCol='#facc15';

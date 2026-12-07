@@ -349,3 +349,70 @@ if (typeof window !== 'undefined') {
   window.frameMotionMv = frameMotionMv;
   window.frameMotionAt = frameMotionAt;
 }
+
+// Independent, fixed-region radar trend. This is NOT a matched-cell lifecycle
+// classification: echoes entering/leaving the region can change these metrics.
+function _fmObservedHistory(frames,now){
+  const unique=new Map();
+  for(const f of frames||[]){
+    if(!f||!f.path||!Number.isFinite(f.time)||f.type==='nowcast'||/nowcast/i.test(f.path))continue;
+    if(f.time*1000>now||now-f.time*1000>80*60000)continue;
+    unique.set(f.time,f);
+  }
+  const sorted=[...unique.values()].sort((a,b)=>a.time-b.time);
+  if(!sorted.length)return [];
+  const last=sorted[sorted.length-1].time;
+  return sorted.filter(f=>last-f.time<=3600).slice(-7);
+}
+function _fmRegionalMetrics(grid){
+  if(!grid||grid.tiles!==_FM_TILES*_FM_TILES)return null;
+  let peak=0,area30=0,area40=0;
+  for(const v of grid.g){if(v>peak)peak=v;if(v>=30)area30++;if(v>=40)area40++}
+  return {peak,area30,area40};
+}
+function _fmRegionalTrend(rows,now){
+  if(rows.length<3)return null;
+  const a=rows[0],b=rows[rows.length-1];
+  if(now-b.time*1000>25*60000||b.time-a.time<900)return null;
+  for(let i=1;i<rows.length;i++)if(rows[i].time-rows[i-1].time>1800)return null;
+  const change=b.area30-a.area30;
+  const fraction=change/Math.max(1,a.area30);
+  const delta=b.peak-a.peak;
+  const label=delta>=6&&fraction>=0.25?'Increasing radar intensity and coverage':
+    delta<=-6&&fraction<=-0.25?'Decreasing radar intensity and coverage':
+    Math.abs(delta)<=3&&Math.abs(fraction)<=0.2?'Little change in radar intensity and coverage':'Mixed radar changes';
+  return {label,rows,source:'RainViewer',validAt:b.time*1000,spanMin:Math.round((b.time-a.time)/60)};
+}
+async function maybeRegionalRadarHistory(){
+  if(typeof S==='undefined'||!Number.isFinite(S.lat)||!Number.isFinite(S.lon))return;
+  const lat=S.lat,lon=S.lon,req=S._locReqId;
+  const key=[req,lat,lon].join('|');
+  const old=S._regionalRadarHistory;
+  if(old&&old.key===key&&(old.loading||Date.now()-old.startedAt<5*60000))return;
+  const state={key,startedAt:Date.now(),loading:true,result:old&&old.key===key?old.result:null};
+  S._regionalRadarHistory=state;
+  const current=()=>S._regionalRadarHistory===state&&S._locReqId===req&&S.lat===lat&&S.lon===lon;
+  try{
+    const rv=await _fetchRvScanFrames(false);
+    const frames=_fmObservedHistory(rv&&rv.frames,Date.now());
+    const z=_FM_ZOOM_DEFAULT,n=Math.pow(2,z),T=_FM_TILES;
+    const fx=(lon+180)/360*n,fy=(1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n;
+    const tx0=Math.max(0,Math.min(n-T,Math.round(fx-T/2))),ty0=Math.max(0,Math.min(n-T,Math.round(fy-T/2)));
+    const rows=[];
+    for(const frame of frames.slice().reverse()){
+      if(!current())return;
+      const g=await _fmFetchGrid(frame.path,z,tx0,ty0,T);
+      if(!current())return;
+      const m=_fmRegionalMetrics(g);
+      if(m)rows.unshift({time:frame.time,...m});
+      const trend=_fmRegionalTrend(rows,Date.now());
+      if(trend){state.result=trend;if(typeof refreshRainClock==='function')try{refreshRainClock(true)}catch(e){}}
+      // Yield between mosaics; never hold the live scan pipeline.
+      await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    state.result=_fmRegionalTrend(rows,Date.now());
+  }catch(e){console.warn('[Regional radar history]',e.message)}
+  finally{
+    if(current()){state.loading=false;if(typeof refreshRainClock==='function')try{refreshRainClock(true)}catch(e){}}
+  }
+}

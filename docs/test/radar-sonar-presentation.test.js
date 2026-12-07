@@ -275,3 +275,10 @@ test('Only rated lifecycle results appear in the main summary',()=>{
     assert.equal(context._scopeLifecycleGroup(),'');
   }
 });
+
+test('Live watch sector detects rain beyond historical mosaic radius',()=>{
+ const context=presentationContext({haversine:(a,b,c,d)=>Math.abs(c),bearingDeg:(a,b,c,d)=>d});
+ const result=context._scopeWatchLivePoints([{lat:164,lng:176,dbz:35},{lat:40,lng:246,dbz:20},{lat:210,lng:245,dbz:50}],0,0,246,200);
+ assert.equal(result.extended.mi,164);
+ assert.equal(result.primary.mi,40);
+});

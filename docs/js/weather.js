@@ -4154,28 +4154,11 @@ function _scopeRegionalHistoryGroup(){
 function _scopeLifecycleGroup(){
   if(typeof getStormLifecycleOverview!=='function')return '';
   const overview=getStormLifecycleOverview();
-  if(!overview||!overview.summary)return '';
-  const s=overview.summary;
-  let observed='';
-  if(s.status==='insufficient_data'){
-    const reason=String(s.reason||'').toLowerCase();
-    if(reason.includes('no matched storm track'))observed='No comparable storm track is available yet.';
-    else if(reason.includes('three comparable radar scans'))observed='Analyzing storm development…';
-    else if(reason.includes('too close together'))observed='Trend not rated yet; waiting for scans farther apart.';
-    else if(reason.includes('stale'))observed='Trend not rated yet; waiting for a fresh radar scan.';
-    else if(reason.includes('radar and observed'))observed='Radar and lightning trends differ; no label is assigned.';
-    else if(reason.includes('lightning')||reason.includes('observed flashes'))observed='Trend not rated yet; waiting for fresh lightning confirmation.';
-    else if(reason.includes('samples are missing'))observed='Trend not rated yet; radar samples are incomplete.';
-    else observed='Trend not rated yet; more observations are needed.';
-  }else if(s.status==='unavailable'){
-    observed='Storm trend is unavailable right now.';
-  }else{
-    observed=`${s.label||'Storm trend updated'}.`;
-  }
-  if(s.status==='insufficient_data'&&Number.isFinite(s.scanCount)&&Number.isFinite(s.spanMs)){
-    observed+=' '+Math.max(0,s.scanCount)+' of 3 scans collected.';
-  }
-  return _scopeBriefItem('Storm development',observed,'trend');
+  const s=overview&&overview.summary;
+  // Keep collecting observations silently; progress and reasons remain in
+  // Technical Analysis. Only show a meaningful, rated lifecycle result here.
+  if(!s||!['developing','intensifying','steady','weakening','dissipating','regenerating'].includes(s.status)||!s.label||s.confidence==='not rated')return '';
+  return _scopeBriefItem('Storm development',s.label+'.','trend');
 }
 function _scopeBriefItem(label,body,kind){
   if(!body)return '';

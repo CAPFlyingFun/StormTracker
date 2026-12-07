@@ -44,8 +44,8 @@ test('Radar Sonar keeps lifecycle progress plain and places diagnostics in a clo
   const context = presentationContext();
   const brief = context._scopeLifecycleGroup();
   const technical = context._scopeTechnicalAnalysis(null, null, '');
-  assert.match(brief, /Trend not rated yet; gathering radar history/);
-  assert.match(brief, /1\/3 comparable scans · 0\/15 min observed/);
+  assert.match(brief, /Analyzing storm development/);
+  assert.match(brief, /1 of 3 scans collected/);
   assert.doesNotMatch(brief, /Need three comparable/);
   assert.match(technical, /<details class="sonar-technical">/);
   assert.doesNotMatch(technical, /<details[^>]*\sopen/);
@@ -163,7 +163,7 @@ test('Compact guidance retains the original steering explanation and independent
   const output=context._scopeBriefWatch({pass:{distanceMi:73,bearing:180,dir:'S'}},null);
   assert.match(output, /Watch WSW \(249°\).*45 mph/);
   assert.match(output, /Radar-measured radar echo field motion.*74°.*38 mph/);
-  assert.match(output, /closest pass: 73 mi S \(180°\)/);
+  assert.doesNotMatch(output, /closest pass: 73 mi S/);
   context.lineMotionBest=()=>({direction:74,speed:38,source:'corfidi'});
   assert.match(context._scopeBriefWatch(null,null), /Estimated radar echo field motion/);
   context.watchDirHint=()=>null;
@@ -215,7 +215,7 @@ test('No-arrival summaries retain guidance, forecast information and expanded ba
   assert.match(output,/Where to watch.*Watch WSW/);
   assert.match(output,/Data limitations.*Hourly rain forecast is unavailable/);
   assert.doesNotMatch(output,/<strong>Rain forecast<\/strong>/);
-  assert.match(output,/Storm development.*1\/3 comparable scans/);
+  assert.match(output,/Storm development.*1 of 3 scans collected/);
   assert.match(output,/Rain-band motion and geometry.*73 mi S/);
   assert.doesNotMatch(output,/<details[^>]*\sopen/);
 });
@@ -257,4 +257,11 @@ test('Quiet valid data does not create fixed placeholders or generic warning pan
   assert.equal(context._scopeBriefForecast(),'');
   context.S._rainClockData.fcReady=true;
   assert.match(context._scopeBriefForecast(),/Rain forecast.*incomplete/);
+});
+
+ test('Timing notes render nonbreaking spaces as readable text', () => {
+  const context=presentationContext();
+  const output=context._scopeTechnicalAnalysis(null,null,'Arrival times shifted ~1&nbsp;min earlier');
+  assert.match(output,/~1 min earlier/);
+  assert.doesNotMatch(output,/&amp;nbsp;/);
 });

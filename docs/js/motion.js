@@ -384,19 +384,30 @@ function _fmRegionalTrend(rows,now){
   return {label,rows,source:'RainViewer',validAt:b.time*1000,spanMin:Math.round((b.time-a.time)/60)};
 }
 // All history frames use identical geometry, even when the steering changes.
+// Choose the highest supported detail that covers the configured radius
+// with the existing four-tile request budget. At large radii use lower zoom.
+function _fmHistoryGeometry(lat,lon,radius){
+  for(let z=_FM_ZOOM_DEFAULT;z>=1;z--){
+    const n=2**z,T=_FM_TILES;
+    const fx=(lon+180)/360*n,fy=(1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n;
+    const tx0=Math.max(0,Math.min(n-T,Math.round(fx-T/2))),ty0=Math.max(0,Math.min(n-T,Math.round(fy-T/2)));
+    const covered=_fmCoveredRadius(T*256,T*256,z,tx0,ty0,lat,lon);
+    if(covered>=radius||z===1)return {z,tx0,ty0,T,covered};
+  }
+}
+function _fmCoveredRadius(W,H,z,tx0,ty0,lat,lon){
+  const world=256*2**z,rad=Math.PI/180;
+  const x=(lon+180)/360*world-tx0*256;
+  const y=(1-Math.log(Math.tan(lat*rad)+1/Math.cos(lat*rad))/Math.PI)/2*world-ty0*256;
+  const north=_fmPxToLatLon(tx0*256,ty0*256,z)[0];
+  const south=_fmPxToLatLon(tx0*256,ty0*256+H,z)[0];
+  const scale=Math.min(_fmMetresPerPx(north,z),_fmMetresPerPx(south,z))/1609.344;
+  return Math.max(0,Math.floor(Math.min(x,y,W-x,H-y)*scale));
+}
 function _fmWatchMasks(W,H,z,tx0,ty0,lat,lon,dir,radius){
   const world=256*Math.pow(2,z),rad=Math.PI/180;
   const mask=new Uint8Array(W*H);
-  const originX=(lon+180)/360*world-tx0*256;
-  const originY=(1-Math.log(Math.tan(lat*rad)+1/Math.cos(lat*rad))/Math.PI)/2*world-ty0*256;
-  // Use only a circle completely inside the downloaded mosaic. Never call
-  // uncovered parts dry. The Mercator local scale is conservative at its
-  // northern edge; radius is reported as sampled, not the live sonar radius.
-  const edgeLat=_fmPxToLatLon(tx0*256,ty0*256,z)[0];
-  const southLat=_fmPxToLatLon(tx0*256,(ty0+H/256)*256,z)[0];
-  const scale=Math.min(_fmMetresPerPx(edgeLat,z),_fmMetresPerPx(southLat,z))/1609.344;
-  const covered=Math.floor(Math.min(originX,originY,W-originX,H-originY)*scale);
-  const usedRadius=Math.min(radius,covered);
+  const usedRadius=Math.min(radius,_fmCoveredRadius(W,H,z,tx0,ty0,lat,lon));
   if(!(usedRadius>=10))return null;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     const ll=_fmPxToLatLon(tx0*256+x+0.5,ty0*256+y+0.5,z);
@@ -429,7 +440,7 @@ function _fmRefreshWatchHistory(state){
   const wd=watchDirHint(getSteeringMv());
   if(!wd||!Number.isFinite(wd.fromDeg)){state.watch=null;return}
   const dir=Math.round(wd.fromDeg)%360;
-  const radius=Number.isFinite(S.scanRadius)?S.scanRadius:200;
+  const radius=state.requestedRadius;
   const signature=dir+'|'+radius+'|'+state.mosaics.map(f=>f.time).join(',');
   if(state.watchSignature===signature)return;
   state.watchSignature=signature;
@@ -447,6 +458,9 @@ function maybeRefreshWatchHistory(){
   if(typeof S==='undefined')return;
   const h=S._regionalRadarHistory;
   if(!h||h.key!==[S._locReqId,S.lat,S.lon].join('|')||h.watchQueued)return;
+  if(h.requestedRadius!==(Number.isFinite(S.scanRadius)?S.scanRadius:80)){
+    setTimeout(()=>maybeRegionalRadarHistory(),0);return;
+  }
   h.watchQueued=true;
   setTimeout(()=>{
     h.watchQueued=false;
@@ -461,16 +475,15 @@ async function maybeRegionalRadarHistory(){
   const lat=S.lat,lon=S.lon,req=S._locReqId;
   const key=[req,lat,lon].join('|');
   const old=S._regionalRadarHistory;
-  if(old&&old.key===key&&(old.loading||Date.now()-old.startedAt<5*60000))return;
-  const state={key,startedAt:Date.now(),loading:true,result:old&&old.key===key?old.result:null};
+  const requestedRadius=Number.isFinite(S.scanRadius)?S.scanRadius:80;
+  if(old&&old.key===key&&old.requestedRadius===requestedRadius&&(old.loading||Date.now()-old.startedAt<5*60000))return;
+  const state={key,requestedRadius,startedAt:Date.now(),loading:true,result:old&&old.key===key&&old.requestedRadius===requestedRadius?old.result:null};
   S._regionalRadarHistory=state;
   const current=()=>S._regionalRadarHistory===state&&S._locReqId===req&&S.lat===lat&&S.lon===lon;
   try{
     const rv=await _fetchRvScanFrames(false);
     const frames=_fmObservedHistory(rv&&rv.frames,Date.now());
-    const z=_FM_ZOOM_DEFAULT,n=Math.pow(2,z),T=_FM_TILES;
-    const fx=(lon+180)/360*n,fy=(1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n;
-    const tx0=Math.max(0,Math.min(n-T,Math.round(fx-T/2))),ty0=Math.max(0,Math.min(n-T,Math.round(fy-T/2)));
+    const {z,tx0,ty0,T}=_fmHistoryGeometry(lat,lon,requestedRadius);
     const rows=[];
     Object.assign(state,{mosaics:[],lat,lon,z,tx0,ty0});
     for(const frame of frames.slice().reverse()){

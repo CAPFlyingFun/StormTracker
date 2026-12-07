@@ -1,0 +1,114 @@
+name: Live Play-Test
+
+# Opens StormTracker in a real headless phone browser on GitHub's runners
+# (open internet — real radar, real forecasts), types a location into the
+# search box like a player, steps the sonar zoom, visits the tabs, and saves
+# screenshots + a report to the `render-probe` branch (latest run only).
+#
+# Two ways to start it:
+#  - edit tools/probe/request.json on ST-Claude-Work and push
+#  - Actions tab → Live Play-Test → Run workflow (once this file is on main)
+#
+# It never deploys anything and never writes to main or ST-Claude-Work.
+
+on:
+  push:
+    branches: [ST-Claude-Work]
+    paths: ['tools/probe/request.json']
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'live = the GitHub Pages site; branch = this ref''s docs/ served locally'
+        default: live
+        type: choice
+        options: [live, branch]
+      places:
+        description: 'Places to type into the search, separated by ;'
+        default: 'Pensacola, FL'
+      zooms:
+        description: 'Sonar zooms in miles, comma-separated'
+        default: '200,80,30'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: playtest
+  cancel-in-progress: false
+
+jobs:
+  playtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # Uses the runner's preinstalled Google Chrome: downloading Chromium and
+      # its apt dependencies hung twice on slow mirrors (2026-12-04).
+      - name: Install Playwright (no browser download)
+        timeout-minutes: 4
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm i --no-audit --no-fund playwright@1.48.2
+          which google-chrome && google-chrome --version
+
+      - name: Build request
+        env:
+          IN_TARGET: ${{ inputs.target }}
+          IN_PLACES: ${{ inputs.places }}
+          IN_ZOOMS: ${{ inputs.zooms }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            node -e '
+              const r=JSON.parse(require("fs").readFileSync("tools/probe/request.json","utf8"));
+              r.target=process.env.IN_TARGET||r.target;
+              if(process.env.IN_PLACES)r.places=process.env.IN_PLACES.split(";").map(s=>s.trim()).filter(Boolean);
+              if(process.env.IN_ZOOMS)r.zooms=process.env.IN_ZOOMS.split(",").map(Number).filter(Boolean);
+              require("fs").writeFileSync(process.env.RUNNER_TEMP+"/request.json",JSON.stringify(r));'
+          else
+            cp tools/probe/request.json "$RUNNER_TEMP/request.json"
+          fi
+          cat "$RUNNER_TEMP/request.json"
+
+      - name: Play-test
+        timeout-minutes: 50
+        env:
+          PW_DIR: ${{ runner.temp }}/pw
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node tools/probe/playtest.cjs "$RUNNER_TEMP/request.json" "$RUNNER_TEMP/out"
+
+      - name: Publish results to render-probe branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/out" 2>/dev/null || exit 0
+          cp "$RUNNER_TEMP/request.json" .
+          printf '\n---\nrun: %s/%s/actions/runs/%s · ref %s @ %s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_REF_NAME" "$GITHUB_SHA" >> README.md
+          git init -q -b render-probe
+          git -c user.name="playtest-bot" -c user.email="actions@users.noreply.github.com" add -A
+          git -c user.name="playtest-bot" -c user.email="actions@users.noreply.github.com" commit -qm "Play-test run $GITHUB_RUN_ID"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" render-probe
+
+      - name: Archive this run (accuracy tracking)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          grep -q '"archive": *true' "$RUNNER_TEMP/request.json" || exit 0
+          [ -d "$RUNNER_TEMP/out" ] || exit 0
+          stamp=$(date -u +%Y%m%dT%H%MZ)
+          git clone -q --depth 1 --branch playtest-archive "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" arch 2>/dev/null || {
+            mkdir arch && cd arch && git init -q -b playtest-archive && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" && cd ..; }
+          mkdir -p "arch/runs/$stamp" && cp -r "$RUNNER_TEMP"/out/. "arch/runs/$stamp/" && rm -rf "arch/runs/$stamp/.git"   # out/ is itself a git repo after the publish step
+          cd arch
+          git -c user.name="playtest-bot" -c user.email="actions@users.noreply.github.com" add -A
+          git -c user.name="playtest-bot" -c user.email="actions@users.noreply.github.com" commit -qm "Play-test archive $stamp"
+          git push -q origin playtest-archive

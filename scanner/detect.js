@@ -15,6 +15,14 @@ import { createRequire } from 'module';
 // scanner runs from a full repo checkout so ../docs/js/radar-shared.js resolves.
 const require = createRequire(import.meta.url);
 const shared = require('../docs/js/radar-shared.js');
+const openMeteoBroker = require('../docs/js/open-meteo-client.js');
+openMeteoBroker.install(globalThis, {
+  workerUrl: process.env.WORKER_URL || '',
+  workerAllRequests: true,
+  workerHeaders: process.env.SCANNER_SECRET
+    ? { 'x-scanner-secret': process.env.SCANNER_SECRET }
+    : {},
+});
 
 // Re-export the shared symbols so scan.js / tropical.js (which import these from
 // ./detect.js) keep working unchanged.
@@ -78,6 +86,13 @@ async function scanTile(url, tx, ty, zoom, colorFn, minDbz, scanRadius, origin, 
         if (dist <= scanRadius) pts.push({ lat: ptLat, lng: ptLon, dbz, dist });
       }
     }
+    // v6.83: shared corrupted-tile screen (radar-shared.js radarTileCorrupt) —
+    // a garbled composite tile (wall of uniform extreme dBZ from a bad radar
+    // site) must never become storm cells, lightning estimates or push alerts.
+    if (shared.radarTileCorrupt(pts)) {
+      console.warn(`  ⚠ corrupt radar tile rejected (${pts.length} pts, extreme-dBZ wall) z${zoom} ${tx}/${ty}`);
+      return [];
+    }
     return pts;
   } catch {
     return [];
@@ -120,7 +135,7 @@ async function openMeteoAloft(lat, lon) {
       'wind_speed_500hPa', 'wind_direction_500hPa'].join(','),
     wind_speed_unit: 'ms', forecast_days: '1', timezone: 'auto',
   });
-  const hosts = ['api.open-meteo.com', 'customer-api.open-meteo.com'];
+  const hosts = ['api.open-meteo.com'];
   for (let i = 0; i < hosts.length; i++) {
     try {
       const r = await fetch(`https://${hosts[i]}/v1/forecast?${params}`, { signal: AbortSignal.timeout(7000) });

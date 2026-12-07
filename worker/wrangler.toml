@@ -8,7 +8,7 @@ compatibility_date = "2024-01-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "stormtracker_push"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "2dcf9c0f-6d74-4e4b-a6d6-b39baa776eff"
 
 # Secrets (do NOT put real values here — set with `wrangler secret put NAME`):
 #   wrangler secret put SCANNER_SECRET

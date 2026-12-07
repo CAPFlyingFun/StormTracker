@@ -13,7 +13,7 @@ const _SONAR_DBZ_BINS=DBZ_SCALE.filter(e=>e.min>=20);
 const _SONAR_DBZ_CLASSES=_SONAR_DBZ_BINS.map(e=>e.cls);
 const _SONAR_DBZ_LABELS=Object.fromEntries(_SONAR_DBZ_BINS.map((e,i,a)=>{const nx=a[i+1];const rng=nx?`${e.min}-${nx.min-1}`:`${e.min}+`;return[e.cls,`${e.label} (${rng})`]}));
 const _SONAR_DBZ_COLORS=Object.fromEntries(_SONAR_DBZ_BINS.map(e=>[e.cls,e.color]));
-const _SONAR_DEFAULTS={dbzScale:{},sweepSpeed:40,fadeDur:2,alwaysOn:false,dotOpacity:100,glowInt:1,gridBright:100,dbzFloor:0,showStormArrows:true,showAloft:true,showLightning:true,showRelMotion:true};
+const _SONAR_DEFAULTS={dbzScale:{},sweepSpeed:40,fadeDur:2,alwaysOn:false,dotOpacity:100,glowInt:1,gridBright:100,dbzFloor:0,showStormArrows:true,showAloft:true,showLightning:true,showRelMotion:true,showTimeRing:true,showWatchWedge:true,showBorders:true,showCounties:true,showLineMotion:true,arrowPlace:'key',showSurfaceWind:true,showIsobars:true,colFace:null,colDisc:null,colIso:null,colBorder:null};
 let _sonarCfg=(function(){try{const s=JSON.parse(localStorage.getItem('st_sonarCfg'));if(s&&typeof s==='object')return Object.assign({},_SONAR_DEFAULTS,s)}catch(e){}return Object.assign({},_SONAR_DEFAULTS)})();
 function _saveSonarCfg(){localStorage.setItem('st_sonarCfg',JSON.stringify(_sonarCfg))}
 function _getDbzScale(cls){return _sonarCfg.dbzScale[cls]!=null?_sonarCfg.dbzScale[cls]:1}
@@ -50,10 +50,24 @@ function _toggleSonarSettings(){
   html+='</div>';
   html+='<div class="sub-section-sep">';
   html+='<div style="'+tl+';margin-bottom:4px">Overlays</div>';
-  const togs=[['showStormArrows','Storm Arrows'],['showAloft','Aloft Wind'],['showRelMotion','Relative Motion (AI)'],['showLightning','⚡ Lightning (≥48 dBZ)']];
+  // v7.55: where the motion arrows go — a key at the foot of the dial (default),
+  // across the dial (classic), or hidden entirely (just the radar)
+  html+='<div class="flex-between-mb3"><span style="'+lb+'">Motion Arrows</span><div class="flex-gap-3">';
+  for(const[v,n]of [['key','Corners'],['dial','Dial'],['off','Off']]){const on=(sw.arrowPlace||'key')===v;
+    html+=`<button onclick="_setSonarOpt('arrowPlace','${v}')" id="ss-arr-${v}" style="font-size:0.45em;padding:2px 6px;border-radius:3px;cursor:pointer;border:1px solid ${on?'#00eeff':'rgba(0,220,255,0.3)'};background:${on?'rgba(0,220,255,0.2)':'none'};color:${on?'#00eeff':'rgba(255,255,255,0.5)'}">${n}</button>`}
+  html+='</div></div>';
+  const togs=[['showStormArrows','Cell Arrows'],['showAloft','Upper Wind (~18k ft)'],['showLineMotion','Line Motion (Corfidi)'],['showSurfaceWind','Surface Wind (corner)'],['showRelMotion','Relative Motion (AI)'],['showLightning','⚡ Lightning (≥48 dBZ)'],['showTimeRing','🕐 Rain Clock Ring'],['showWatchWedge','👀 Watch Sector'],['showBorders','🗺️ State / Country Lines'],['showIsobars','Isobars (your pressure unit)'],['showCounties','County Lines (≤80 mi zoom)']];
   for(const[key,lbl]of togs){
     const on=sw[key];
     html+=`<div class="flex-between-mb3"><span style="${lb}">${lbl}</span><button onclick="_setSonarOpt('${key}',!_sonarCfg.${key})" id="ss-${key}" style="font-size:0.45em;padding:2px 8px;border-radius:3px;cursor:pointer;border:1px solid ${on?'#00ff88':'rgba(0,220,255,0.3)'};background:${on?'rgba(0,255,136,0.2)':'none'};color:${on?'#00ff88':'rgba(255,255,255,0.5)'}">${on?'ON':'OFF'}</button></div>`;
+  }
+  html+='</div>';
+  // v7.64: owner — custom colours for the scope's background, disc, isobars and borders
+  html+='<div class="sub-section-sep">';
+  html+='<div style="'+tl+';margin-bottom:4px">Colors</div>';
+  for(const [key,lbl,def] of _SONAR_COLOR_ROWS){
+    const v=sw[key]||def;
+    html+=`<div class="flex-between-mb3"><span style="${lb}">${lbl}</span><span style="display:flex;align-items:center;gap:6px"><input type="color" value="${v}" oninput="_setSonarColor('${key}',this.value)" style="width:34px;height:20px;padding:0;border:1px solid rgba(0,220,255,0.3);border-radius:4px;background:none;cursor:pointer"><button onclick="_setSonarColor('${key}',null);this.previousElementSibling.value='${def}'" title="Default" style="font-size:0.5em;padding:1px 6px;border-radius:3px;cursor:pointer;border:1px solid rgba(0,220,255,0.3);background:none;color:rgba(255,255,255,0.6)">↺</button></span></div>`;
   }
   html+='</div>';
   html+='<div style="margin-bottom:6px">';
@@ -68,7 +82,10 @@ function _toggleSonarSettings(){
   p.innerHTML=html;
   wrap.style.position='relative';wrap.appendChild(p);
 }
-function _setSonarOpt(key,val){_sonarCfg[key]=val;_saveSonarCfg();const p=document.getElementById('sonar-settings-panel');if(p)p.remove();drawMiniSonar();setTimeout(()=>_toggleSonarSettings(),50)}
+function _setSonarOpt(key,val){_sonarCfg[key]=val;_saveSonarCfg();const p=document.getElementById('sonar-settings-panel');if(p)p.remove();drawMiniSonar();if(key==='showTimeRing'&&typeof _syncStormScope==='function'){try{_syncStormScope()}catch(e){}}setTimeout(()=>_toggleSonarSettings(),50)}
+// colour pickers update live without rebuilding the panel (rebuilding would close the picker)
+const _SONAR_COLOR_ROWS=[['colFace','Background','#0a0e14'],['colDisc','Radar disc','#070b12'],['colIso','Isobars','#ffbe6e'],['colBorder','Borders','#d7e1f0']];
+function _setSonarColor(key,val){_sonarCfg[key]=val||null;_saveSonarCfg();if(typeof _applySonarCardColor==='function')_applySonarCardColor();drawMiniSonar()}
 function _setSonarSlider(key,val,elId,suffix){_sonarCfg[key]=Number(val);_saveSonarCfg();const el=document.getElementById(elId);if(el)el.textContent=val+suffix;drawMiniSonar()}
 function _onDbzSlider(cls,val){
   _setDbzScale(cls,val/100);
@@ -410,7 +427,7 @@ function renderGaugeG1000(d){
   svg+=`<line x1="0" y1="${topBar}" x2="${W}" y2="${topBar}" stroke="#3a3e48" stroke-width="0.5"/>`;
   const storms=S.storms||[];
   const strongest=storms.length?storms.reduce((a,b)=>(b.dbz||0)>(a.dbz||0)?b:a,storms[0]):null;
-  const mv=S.stormMovement;
+  const mv=(typeof steeringNow==='function')?steeringNow():S.stormMovement;   // v7.33
   let topTxt='';
   if(strongest){
     topTxt+=`STM ${strongest.dbz||0}dBZ ${strongest.distance!=null?strongest.distance.toFixed(0):'--'}${S.radarMetric?'km':'mi'}`;

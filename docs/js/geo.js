@@ -355,25 +355,99 @@ async function toggleAutoGps(){
 let _autoGpsPending=false;
 let _travelGpsPending=false;
 
+// v7.32: AUTO-LOCATE ON LAUNCH — accuracy-aware.
+//
+// The old version accepted a position up to FIVE MINUTES old
+// (maximumAge:300000) on both attempts and never looked at coords.accuracy. So
+// the phone was free to hand back a cached wifi/cell fix from wherever it last
+// had one, instantly and without taking a reading — which is how a launch could
+// land the user on a street they were not on. (Every other GPS call in the app
+// already used maximumAge 5–60 s; this one was the outlier, since v6.16.)
+//
+// Now: the fix must be FRESH, and watchPosition keeps the BEST reading over a
+// short budget, because the first callback on iOS is usually a coarse network
+// fix that the GPS then refines over the next few seconds.
+var _GPS_GOOD_M = 100;        // street-level — good enough, stop early
+var _GPS_BUDGET_MS = 12000;   // how long we will spend improving the fix
+var _GPS_COARSE_M = 300;      // beyond this, tell the user it is approximate
+function _gpsAccOf(p){return (p&&p.coords&&p.coords.accuracy!=null)?p.coords.accuracy:1e9}
 function _silentGpsOnLoad(){
   return new Promise(resolve=>{
     if(!navigator.geolocation){resolve(null);return}
-    let done=false;
-    function finish(val){if(done)return;done=true;clearTimeout(masterTO);resolve(val)}
-    const masterTO=setTimeout(()=>finish(null),20000);
-    navigator.geolocation.getCurrentPosition(
-      pos=>finish(pos),
-      err=>{
-        if(err.code===1){localStorage.removeItem('st_autoGps');finish(null);return}
-        navigator.geolocation.getCurrentPosition(
-          pos=>finish(pos),
-          err2=>{if(err2.code===1)localStorage.removeItem('st_autoGps');finish(null)},
-          {enableHighAccuracy:false,timeout:10000,maximumAge:300000}
-        );
-      },
-      {enableHighAccuracy:true,timeout:10000,maximumAge:300000}
-    );
+    let done=false,best=null,wid=null,fbStarted=false;
+    function finish(val){
+      if(done)return;done=true;
+      clearTimeout(masterTO);
+      if(wid!=null){try{navigator.geolocation.clearWatch(wid)}catch(e){}}
+      resolve(val);
+    }
+    function denied(){try{localStorage.removeItem('st_autoGps')}catch(e){}finish(null)}
+    // Nothing precise arrived: a rough fix still beats no location at all, and
+    // the caller flags it to the user rather than presenting it as exact.
+    function coarseFallback(){
+      if(fbStarted||done)return;fbStarted=true;
+      navigator.geolocation.getCurrentPosition(
+        p=>finish(p),
+        e=>{if(e&&e.code===1){denied();return}finish(null)},
+        {enableHighAccuracy:false,timeout:8000,maximumAge:60000}
+      );
+    }
+    const masterTO=setTimeout(()=>{if(best)finish(best);else coarseFallback()},_GPS_BUDGET_MS);
+    try{
+      wid=navigator.geolocation.watchPosition(
+        p=>{
+          if(_gpsAccOf(p)<_gpsAccOf(best))best=p;
+          if(_gpsAccOf(p)<=_GPS_GOOD_M)finish(best);
+        },
+        e=>{
+          if(e&&e.code===1){denied();return}
+          if(!best)coarseFallback();
+        },
+        {enableHighAccuracy:true,timeout:_GPS_BUDGET_MS,maximumAge:0}
+      );
+    }catch(e){coarseFallback()}
   });
+}
+// v7.32: reconcile a launch fix with the saved location. A GPS fix is a CIRCLE,
+// not a point — "you are within ±accuracy of here". When the saved address sits
+// inside that circle the saved address is the MORE precise answer, so a coarse
+// fix taken at home resolves to home instead of whichever street the circle's
+// centre happened to land on. Returns {lat,lon,name?,accuracyM,snapped,coarse}.
+function _nearbySavedPin(pos){
+  const {latitude,longitude,accuracy}=pos.coords;
+  // A broad network fix can't identify a particular home.
+  if(!Number.isFinite(accuracy)||accuracy>100)return null;
+  const radiusM=Math.min(35,Math.max(10,accuracy));
+  let match=null,best=Infinity;
+  // Prefer a user-named favorite when it shares the automatic Home pin.
+  for(const pin of getFavorites()){
+    if(!pin||!pin.name||!Number.isFinite(pin.lat)||!Number.isFinite(pin.lon))continue;
+    const distance=haversine(latitude,longitude,pin.lat,pin.lon)*1609.344;
+    if(distance<=radiusM&&distance<best){match=pin;best=distance}
+  }
+  if(match)return match;
+  const home=getHomeLocation();
+  return home&&home.name&&Number.isFinite(home.lat)&&Number.isFinite(home.lon)&&
+    haversine(latitude,longitude,home.lat,home.lon)*1609.344<=radiusM?home:null;
+}
+function _resolveLaunchFix(pos,saved){
+  const acc=(pos&&pos.coords&&pos.coords.accuracy!=null)?pos.coords.accuracy:null;
+  const lat=pos.coords.latitude,lon=pos.coords.longitude;
+  const out={lat:lat,lon:lon,accuracyM:acc,snapped:false,coarse:(acc!=null&&acc>_GPS_COARSE_M)};
+  saved=_nearbySavedPin(pos)||saved;
+  if(!saved||saved.lat==null||saved.lon==null)return out;
+  const dM=haversine(lat,lon,saved.lat,saved.lon)*1609.34;
+  if(dM<=Math.max(acc||0,_GPS_GOOD_M)){
+    out.lat=saved.lat;out.lon=saved.lon;out.name=saved.name;
+    out.snapped=true;out.coarse=false;
+  }
+  return out;
+}
+function _fmtAccuracy(m){
+  if(m==null)return '?';
+  if(S.radarMetric)return m>=1000?(m/1000).toFixed(1)+' km':Math.round(m)+' m';
+  const ft=m*3.28084;
+  return ft>=1000?(ft/5280).toFixed(1)+' mi':Math.round(ft)+' ft';
 }
 
 let _locConfirmShown=false;
@@ -395,7 +469,9 @@ function _doGPSLocate(){
   function _handleLocSuccess(pos){
     if(pos.coords.altitude!=null)S._gpsAltitude=pos.coords.altitude;
     S._gpsLocating=true;
-    reverseGeo(pos.coords.latitude,pos.coords.longitude).finally(()=>{
+    const pin=_nearbySavedPin(pos);
+    const located=pin?setLoc(pin.lat,pin.lon,pin.name):reverseGeo(pos.coords.latitude,pos.coords.longitude);
+    Promise.resolve(located).finally(()=>{
       S._gpsLocating=false;
       if(wasTravelPending)setTimeout(()=>toggleTravelMode(),500);
     });
@@ -426,7 +502,7 @@ function _doGPSLocate(){
           if(err2.code===1&&wasAutoGpsPending){localStorage.removeItem('st_autoGps');syncSettingsPanel()}
           toast(err2.code===1?'📍 Location permission denied — enable location and try again':'📍 Still cannot get location — make sure Location Services is ON, or search for your city instead');
         },
-        {enableHighAccuracy:false,timeout:30000,maximumAge:300000}
+        {enableHighAccuracy:false,timeout:30000,maximumAge:60000}
       );
       return;
     }else{
@@ -611,10 +687,11 @@ function showHdScanDialog(){
     clearStormCone();
     S.lat=lat;S.lon=lon;S.locName=name;
     document.getElementById('location-input').value=name;
-    S.station=null;S.stationId=null;S._stationSource=null;S.stormMovement=null;S._windCache=null;S._aloftData=null;
+    S.station=null;S.stationId=null;S._stationSource=null;S.stormMovement=null;S._windCache=null;S._aloftData=null;S._aloftProviderInfo=null;S._upperWindDir=null;S._upperWindSpd=null;
     S._locReqId=(S._locReqId||0)+1; // HD target is a real location change: invalidate any in-flight winds-aloft gate
-    S.radarSource=isUSLocation(lat,lon)?'nexrad':'rainviewer';
-    S.storms=[];if(typeof bumpStormScanId==='function')bumpStormScanId();S._topStorms=[];S._topStormAnalysis={inbound:[],overhead:[],nearby:[],allWithEta:[]};S._rawScanPts=[];S._sonarClusteredPts=[];S._sonarTotalSwept=0;S._sonarSweepAngle=0;S._approachData=null;S._arrowCells=[];S._airportDataCache=null;clearStormZones();   // v6.57 (QW9): stale-city airport list cleared on location change
+    S.radarSource=(typeof defaultRadarSource==='function')?defaultRadarSource(lat,lon):(isUSLocation(lat,lon)?'nexrad':'rainviewer');   // v7.51: honours the US override
+    if(typeof armRadarWatchdog==='function')armRadarWatchdog(lat,lon);   // v7.23
+    S.storms=[];if(typeof bumpStormScanId==='function')bumpStormScanId();S._topStorms=[];S._topStormAnalysis={inbound:[],overhead:[],nearby:[],allWithEta:[]};S._rawScanPts=[];S._sonarClusteredPts=[];S._sonarTotalSwept=0;S._sonarSweepAngle=0;S._approachData=null;S._arrowCells=[];S._airportDataCache=null;clearStormZones();S._scopeBandPass=null;if(typeof lineMotionReset==='function')lineMotionReset(lat,lon);   // v6.57 (QW9): stale-city airport list cleared on location change
     try{localStorage.setItem('st_loc',JSON.stringify({lat,lon,name}))}catch(e){}
     if(S._userMarker)S._userMarker.setLatLng([lat,lon]);
     if(S._rangeCircle)S._rangeCircle.setLatLng([lat,lon]);
@@ -658,14 +735,15 @@ function setLoc(lat,lon,name,opts){
   document.getElementById('location-input').value=S.locName;
   document.getElementById('status-dot').classList.add('live');
   document.getElementById('status-text').textContent='Loading · '+S.locName;
-  S.station=null;S.stationId=null;S._stationSource=null;S.stormMovement=null;S._windCache=null;S._aloftData=null;
-  S.radarSource=isUSLocation(lat,lon)?'nexrad':'rainviewer';
+  S.station=null;S.stationId=null;S._stationSource=null;S.stormMovement=null;S._windCache=null;S._aloftData=null;S._aloftProviderInfo=null;S._upperWindDir=null;S._upperWindSpd=null;
+  S.radarSource=(typeof defaultRadarSource==='function')?defaultRadarSource(lat,lon):(isUSLocation(lat,lon)?'nexrad':'rainviewer');   // v7.51: honours the US override
+  if(typeof armRadarWatchdog==='function')armRadarWatchdog(lat,lon);   // v7.23: 10 s clock from the location fix
   updateNavForLocation();
   if(S.map){
     S.stormMarkers.forEach(m=>{try{S.map.removeLayer(m)}catch(e){}});S.stormMarkers=[];
     clearStormCone();
   }
-  S.storms=[];S._topStorms=[];S._topStormAnalysis={inbound:[],overhead:[],nearby:[],allWithEta:[]};S._rawScanPts=[];S._sonarClusteredPts=[];S._sonarTotalSwept=0;S._sonarSweepAngle=0;S._approachData=null;S._arrowCells=[];S._airportDataCache=null;clearStormZones();   // v6.57 (QW9): stale-city airport list cleared on location change
+  S.storms=[];S._topStorms=[];S._topStormAnalysis={inbound:[],overhead:[],nearby:[],allWithEta:[]};S._rawScanPts=[];S._sonarClusteredPts=[];S._sonarTotalSwept=0;S._sonarSweepAngle=0;S._approachData=null;S._arrowCells=[];S._airportDataCache=null;clearStormZones();S._scopeBandPass=null;if(typeof lineMotionReset==='function')lineMotionReset(lat,lon);   // v6.57 (QW9): stale-city airport list cleared on location change
   const _tickerBar=document.getElementById('threat-ticker');if(_tickerBar)_tickerBar.style.display='none';
   const _locChanged=S._prevLat!=null&&(Math.abs(S._prevLat-lat)>0.01||Math.abs(S._prevLon-lon)>0.01);
   S._prevLat=lat;S._prevLon=lon;
@@ -844,8 +922,8 @@ function startMapPick(){
   document.body.appendChild(overlay);
   const initLat=S.lat||39.8,initLon=S.lon||-98.5;
   const pickMap=L.map('map-pick-map',{center:[initLat,initLon],zoom:9,zoomControl:true});
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'© CartoDB'}).addTo(pickMap);
   S._pickMap=pickMap;
+  applyBasemap(pickMap,{maxZoom:19,preferDeep:true});   // v7.45: streets to z19 for placing a pin
   let resolveTimer=null;
   const addrEl=document.getElementById('map-pick-addr');
   async function resolveAddr(lat,lon){

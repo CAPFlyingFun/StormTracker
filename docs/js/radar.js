@@ -9,7 +9,14 @@ function initRadar(){
   if(!S.lat)return;
   const el=document.getElementById('page-radar');
   el.innerHTML=`
-    <div class="card-title"><span class="icon">📡</span> ${tStr('Live Radar')}</div>
+    <div class="card-title"><span class="icon">📡</span> ${tsLayout?'Storm Tracker':tStr('Live Radar')}<span id="radar-title-refresh" style="margin-left:8px;font-size:0.62em;font-weight:600;color:var(--accent-cyan);font-family:var(--font-mono)"></span></div>
+    ${tsLayout?`<p id="ts-radar-meta"></p>
+    <div class="ts-map-actions">
+      <button onclick="document.getElementById('radar-toggle-src').click();updateTsLocation()">Switch source</button>
+      <button onclick="switchPage('3d')">3D view</button>
+      <button onclick="document.getElementById('radar-anim-btn').click()">Animate</button>
+      <button aria-expanded="false" onclick="this.setAttribute('aria-expanded',String(document.getElementById('page-radar').classList.toggle('ts-tools-open')))">Map tools</button>
+    </div>`:''}
     <div class="map-container">
       <div id="radar-map"></div>
       <div class="radar-crosshair">
@@ -25,8 +32,8 @@ function initRadar(){
       <div class="map-controls map-controls-left">
         <div class="map-ctrl-btn" id="radar-scan" title="Home location">${_ri('scan-home')}</div>
         <div class="map-ctrl-btn" id="radar-scan-view" title="Scan map center">${_ri('scan-view')}</div>
-        <div class="map-ctrl-btn" id="radar-scan-hires" title="HD Scan (15mi zoom 12)">${_ri('scan-hires')}</div>
-        <div class="map-ctrl-btn" id="radar-toggle-src" title="Toggle radar source">${_ri(S.radarSource==='nexrad'?'source-nex':'source-rv')}</div>
+        <div class="map-ctrl-btn" id="radar-scan-hires" title="HD Scan — 15 mi, fine detail">${_ri('scan-hires')}</div>
+        <div class="map-ctrl-btn" id="radar-toggle-src" title="Toggle radar source">${_ri(S.radarSource!=='rainviewer'?'source-nex':'source-rv')}</div>
         <div class="map-ctrl-btn" id="btn-radar-overlay" title="Radar overlay on/off" onclick="toggleRadarOverlay()" style="opacity:${S._radarOverlayVisible?1:0.4}">${_ri('radar-overlay')}</div>
         <div class="map-ctrl-btn" id="radar-toggle-units" title="Toggle mi/km">${_ri(S.radarMetric?'units-km':'units')}</div>
         <div class="map-ctrl-btn" id="radar-toggle-airports" title="Toggle airports">${_ri('airports')}</div>
@@ -42,6 +49,8 @@ function initRadar(){
         <div class="map-ctrl-btn" id="btn-mping" title="mPING reports" onclick="toggleMping()" style="opacity:${S._mpingVisible?1:0.4}">${_ri('mping')}</div>
         <div class="map-ctrl-btn" id="btn-alert-polys" title="NWS alert areas" onclick="toggleAlertPolygons()" style="opacity:0.4">${_ri('alert-polys')}</div>
         <div class="map-ctrl-btn" id="btn-iso-3d" title="3D Storm Terrain" onclick="show3DView()">${_ri('terrain-3d')}</div>
+        <div class="map-ctrl-btn" id="btn-isobars" title="Pressure isobars (animated)" onclick="toggleMapIsobars()" style="opacity:${(()=>{try{return localStorage.getItem('st_mapIsobars')==='1'}catch(e){return false}})()?1:0.4}">${_ri('isobars')}</div>
+        <div class="map-ctrl-btn" id="btn-velocity" title="Storm-relative velocity (NEXRAD)" onclick="toggleVelocity()" style="opacity:${(()=>{try{return localStorage.getItem('st_velocity')==='1'}catch(e){return false}})()?1:0.4}">${_ri('velocity')}</div>
         <div class="map-ctrl-btn" id="btn-nhc-tracks" title="Hurricane tracks on/off" onclick="toggleNHCTracks(!S._showNHCTracks)" style="opacity:${S._showNHCTracks?1:0.4};font-size:16px;display:flex;align-items:center;justify-content:center">🌀</div>
         <div class="map-ctrl-btn" id="radar-clear-cone" title="Clear track" style="display:none" onclick="clearStormCone()">${_ri('clear')}</div>
         <div class="map-ctrl-btn" id="clutter-toggle" title="Clutter hidden (tap to show)" style="display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.5);border-color:#555" onclick="toggleClutter()">${_ri('clutter')}</div>
@@ -64,22 +73,26 @@ function initRadar(){
       </div>
       </div>
     </div>
-    <div id="scan-status-bar" style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;font-size:0.7em;color:var(--text-muted);padding:4px 8px;min-height:20px">
+    <div id="scan-status-bar" style="display:flex;align-items:center;justify-content:flex-start;gap:6px;flex-wrap:wrap;font-size:0.7em;color:var(--text-muted);padding:4px 84px 4px 12px;min-height:20px">
       <span id="scan-dot1" style="display:none"><span class="scan-dot" id="scan-dot1-c">⚫</span> <span id="scan-dot1-t">Winds</span></span>
       <span id="scan-dot2" style="display:none"><span class="scan-dot" id="scan-dot2-c">⚫</span> <span id="scan-dot2-t">Radar</span></span>
       <span id="scan-dot3" style="display:none"><span class="scan-dot" id="scan-dot3-c">⚫</span> <span id="scan-dot3-t">Storms</span></span>
-      <span id="scan-refresh-timer" style="font-family:var(--font-mono);color:var(--accent-cyan);font-weight:600"></span>
+      <span id="ltg-attrib-line" style="display:none"></span>
     </div>
-    <div id="radar-source-label" style="font-size:0.7em;color:var(--text-muted);text-align:center"></div>`;
+    <div id="radar-source-label" style="font-size:0.7em;color:var(--text-muted);text-align:left;padding:0 84px 0 12px"></div>
+    <div id="basemap-attrib" style="font-size:0.6em;color:var(--text-muted);text-align:left;padding:2px 84px 0 12px;opacity:0.75"></div>`;
+  if(tsLayout){el.classList.remove("ts-tools-open");updateTsLocation()}
   setTimeout(async()=>{
     S._radarAnimPlaying=false;S._radarAnimPaused=false;
     clearInterval(S._radarAnimTimer);S._radarAnimFrames=[];
     if(S.map){S.map.remove();S.map=null}
     const map=L.map('radar-map',{zoomControl:false,attributionControl:false,maxZoom:11,maxBoundsViscosity:1.0,bounceAtZoomLimits:false,zoomSnap:0.5,zoomDelta:0.5}).setView([S.lat,S.lon],8);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:11}).addTo(map);
+    applyBasemap(map,{maxZoom:11});
     S._rangeCircle=L.circle([S.lat,S.lon],{radius:S.scanRadius*1609.34,color:'#3b82f6',fill:false,weight:1,dashArray:'6 4'}).addTo(map);
     S._userMarker=L.circleMarker([S.lat,S.lon],{radius:5,color:'#3b82f6',fillColor:'#3b82f6',fillOpacity:1}).addTo(map);
     S.map=map;
+    if(typeof refreshMapIsobars==='function')setTimeout(()=>{try{refreshMapIsobars()}catch(e){}},0);
+    if(typeof refreshVelocity==='function')setTimeout(()=>{try{refreshVelocity()}catch(e){}},600);
     // v6.25: floating AUTO-DISTANCE readout — live distance + direction from YOUR
     // location to the map center (the crosshair). Pan the map so the crosshair sits
     // over any rainband/cell and read exactly how far out it is (great for the far
@@ -321,6 +334,14 @@ async function toggleRadarAnim(map){
   const btn=document.getElementById('radar-anim-btn');
   _ris('radar-anim-btn','anim-loading');
   let animFrames=[];
+  // v7.24: our NOAA WMS request carries no TIME dimension, so the fallback is a
+  // current-conditions layer only. Say so instead of silently playing a
+  // RainViewer loop over a NOAA still.
+  if(S.radarSource==='noaa'){
+    toast('Radar loop is not available on the NOAA fallback \u2014 showing current returns');
+    _ris('radar-anim-btn','play');
+    return;
+  }
   if(S.radarSource==='nexrad'){
     const center=map.getCenter();
     const aLat=center.lat,aLon=center.lng;
@@ -373,15 +394,129 @@ function stopRadarAnim(map){
   if(!map)return;
   if(S.radarLayer){map.removeLayer(S.radarLayer);S.radarLayer=null}
   if(S.radarSource==='rainviewer'){
-    fetch('https://api.rainviewer.com/public/weather-maps.json').then(r=>r.json()).then(rv=>{
+    fetch('https://api.rainviewer.com/public/weather-maps.json').then(r=>{
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      return r.json();
+    }).then(rv=>{
       const past=rv.radar?.past||[];const nowcast=rv.radar?.nowcast||[];
       S.radarFrames=past.concat(nowcast);
       showRadarLayer(map);
-    }).catch(()=>showRadarLayer(map));
+    }).catch(e=>{
+      // v7.38: this used to swallow the reason and call showRadarLayer with no
+      // frames — which paints an EMPTY radar that looks exactly like clear
+      // skies. Say why in the console; the layer call is kept so the rest of
+      // the UI still comes up.
+      console.warn('RainViewer frame index unavailable — radar may render empty:',e&&e.message||e);
+      showRadarLayer(map);
+    });
   }else{
     showRadarLayer(map);
   }
 }
+// v7.40: how deep each source is fetched BEFORE Leaflet starts magnifying.
+// Measured at the 932x430 design canvas, map zoom 11:
+//   nz8  -> z8 tiles drawn at 2048 css px = 8x magnification, 611 m per source px
+//   nz10 -> z10 tiles drawn at 512 css px = 2x magnification, 153 m per source px
+// The old nz8 was the whole reason NEXRAD looked blocky — one source pixel was
+// painted as an 8x8 screen block. It is not a smoothing problem: the app was
+// discarding detail it ALREADY fetched successfully, since runRadarScan has
+// always pulled this same cache at z9/z10/z11 for detection.
+// Stopping at 10 is deliberate — n0q's real resolution is ~250 m, so z10 already
+// oversamples the radar; z11 would double the tile count to draw the same
+// information. RainViewer stays lower: z8 is the deepest the scan path proves.
+// v7.49: back to z8, the value that ran for years before v7.40.
+//
+// The device finally showed what was happening: tiles reading "Zoom Level Not
+// Supported", rendered as IMAGES across the map. That is the Iowa State cache
+// answering HTTP 200 with a picture of an error rather than failing the
+// request — so Leaflet fires tileLOAD, the depth guard added in v7.44 never
+// runs, and the map fills with error text while the app believes every tile
+// arrived fine.
+//
+// v7.40 raised this from 8 to 10 and v7.46 took RainViewer with it, both on my
+// inference that the cache served those zooms. It does not, and I had no way
+// to check: every tile host is egress-blocked from the sandbox, so "the scan
+// path requests z9-z11" was the only evidence I had, and a scan requesting a
+// zoom is not the same as a cache serving it. The screenshots are the first
+// real measurement any of this has had.
+//
+// 8 is the only depth with years of evidence behind it. Going deeper needs the
+// app to probe on-device, not another inference from here.
+// v7.50: RainViewer back to z7, exactly as it ran before v7.40 — the owner's
+// call. It is one level coarser than NEXRAD on paper, but RainViewer renders
+// with smooth=1 server-side, so its z7 still reads smoother than NEXRAD's z8.
+// (This deliberately relaxes the v7.46 "all sources at one depth" rule: the
+// numbers differ, the look doesn't.)
+const RADAR_MAX_NATIVE={nexrad:8,noaa:8,rainviewer:7};
+// The FLOOR each source is known-good at. Depth above this is an optimistic
+// ask: providers publish zoom limits, change them, and differ by product, and
+// none of that is knowable from here. So rather than hardcode a number we
+// cannot verify, ask deep and BACK OFF one level whenever tiles are refused —
+// then remember the answer. v7.44, after Esri started refusing a zoom the
+// basemap had been requesting happily ("zoom level unsupported").
+// Floors: one step below the asked depth, so a provider that refuses over HTTP
+// can still be walked down by attachDepthGuard.
+const RADAR_MIN_NATIVE={nexrad:7,noaa:7,rainviewer:6};
+// Learned per-source depth caps, kept for a week so a provider that raises its
+// limit back is picked up again rather than permanently written off.
+const _DEPTH_CAP_KEY='st_depthCap',_DEPTH_CAP_TTL=7*86400000;
+function _depthCaps(){
+  try{const m=JSON.parse(localStorage.getItem(_DEPTH_CAP_KEY)||'{}')||{};
+      let dirty=false;const now=Date.now();
+      for(const k in m){if(!m[k]||m[k].at+_DEPTH_CAP_TTL<now){delete m[k];dirty=true}}
+      if(dirty)try{localStorage.setItem(_DEPTH_CAP_KEY,JSON.stringify(m))}catch(e){}
+      return m;
+  }catch(e){return{}}
+}
+function depthCapGet(key){const c=_depthCaps()[key];return c?c.z:null}
+function depthCapSet(key,z){
+  try{const m=_depthCaps();m[key]={z,at:Date.now()};
+      localStorage.setItem(_DEPTH_CAP_KEY,JSON.stringify(m));}catch(e){}
+}
+function radarMaxNative(src){
+  const want=RADAR_MAX_NATIVE[src]||8;
+  const learned=depthCapGet('radar:'+src);
+  return (learned!=null&&learned<want)?learned:want;
+}
+function radarMinNative(src){return RADAR_MIN_NATIVE[src]||8}
+// Shared handler: a tile refusal while we are asking ABOVE the known-good floor
+// is a depth problem, not an outage. Step down one level, remember it, redraw,
+// and report that we handled it so the caller does not bench the whole source.
+function depthBackoff(layer,key,floor){
+  if(!layer||!layer.options)return false;
+  const cur=layer.options.maxNativeZoom;
+  if(cur==null||cur<=floor)return false;
+  const next=cur-1;
+  layer.options.maxNativeZoom=next;
+  depthCapSet(key,next);
+  console.warn('['+key+'] tiles refused at z'+cur+' — backing off to z'+next+' (floor z'+floor+')');
+  try{layer.redraw()}catch(e){}
+  return true;
+}
+// Watch a tile layer and decide, once the dust settles, whether a burst of tile
+// errors means "too deep" or "this source is down".
+//
+// Counting errors does not work: at shallow depth the viewport holds only ~2
+// tiles, so a threshold of 3 can NEVER be reached — the layer would sit there
+// blank, never stepping down and never failing over. (Caught by the headless
+// back-off test, which is why it exists.) Instead: after the first error, wait
+// a beat; if ANY tile rendered in that window this is partial coverage, not an
+// outage, and we leave it alone. If nothing rendered, step down a zoom — and
+// only when already at the floor call it an outage.
+function attachDepthGuard(layer,key,floor,onExhausted){
+  let errs=0,oks=0,timer=null;
+  const settle=()=>{
+    timer=null;
+    const hadErr=errs>0,hadOk=oks>0;
+    errs=0;oks=0;
+    if(!hadErr||hadOk)return;                 // nothing wrong, or tiles are coming through
+    if(depthBackoff(layer,key,floor))return;  // asking too deep → shallower, try again
+    if(typeof onExhausted==='function')onExhausted();
+  };
+  layer.on('tileload',()=>{oks++});
+  layer.on('tileerror',()=>{errs++;if(!timer)timer=setTimeout(settle,1500)});
+}
+if(typeof window!=='undefined'){window.depthBackoff=depthBackoff;window.depthCapGet=depthCapGet;window.depthCapSet=depthCapSet;window.attachDepthGuard=attachDepthGuard;}
 function scrubRadarAnim(map,idx){
   clearInterval(S._radarAnimTimer);
   S._radarAnimIdx=idx;
@@ -393,8 +528,13 @@ function showRadarAnimFrame(map,idx){
   if(!frames||!frames[idx])return;
   const frame=frames[idx];
   if(S.radarLayer){map.removeLayer(S.radarLayer);S.radarLayer=null}
-  const maxNZ=S._radarAnimSrc==='nexrad'?8:7;
+  const _animSrc=(S._radarAnimSrc==='nexrad')?'nexrad':'rainviewer';
+  const maxNZ=radarMaxNative(_animSrc);
   S.radarLayer=L.tileLayer(frame.url,{opacity:0.7,maxZoom:11,maxNativeZoom:maxNZ}).addTo(map);
+  // v7.46: the loop builds a fresh layer per frame, so it needs the guard too —
+  // otherwise scrubbing would re-ask a depth the still view had already learned
+  // was too deep. The learned cap is shared by key, so one lesson covers both.
+  attachDepthGuard(S.radarLayer,'radar:'+_animSrc,radarMinNative(_animSrc),()=>{});
   if(S._showZones&&S._rawScanPts&&S._rawScanPts.length>0&&!S._radarOverlayVisible&&S._zoneOverlays&&S._zoneOverlays.length>0&&_shouldAutoHideRadar()&&map.hasLayer(S.radarLayer)){try{map.removeLayer(S.radarLayer)}catch(e){}}
   const t=new Date(frame.time*1000);
   const timeStr=fmtClock(t);
@@ -414,37 +554,123 @@ function showRadarLayer(map){
   if(S.nexradLayer){map.removeLayer(S.nexradLayer);S.nexradLayer=null}
   const lbl=document.getElementById('radar-source-label');
   const btn=document.getElementById('radar-toggle-src');
-  if(S.radarSource==='nexrad'){
-    S.radarLayer=L.tileLayer(`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png?t=${Date.now()}`,{opacity:0.7,maxZoom:11,maxNativeZoom:8}).addTo(map);
+  // v7.22: the overlay follows the same bench as the scan, so a NEXRAD outage
+  // never leaves the map blank under the lightning strikes.
+  // v7.24: with NEXRAD benched the overlay takes the same rung the scan takes —
+  // NOAA if its probe passed, RainViewer otherwise.
+  if(S.radarSource==='nexrad'&&nexradBenched()&&noaaReady())S.radarSource='noaa';
+  if(S.radarSource==='nexrad'&&nexradBenched()){
+    if(!S.radarFrames||!S.radarFrames.length){
+      fetch('https://api.rainviewer.com/public/weather-maps.json').then(r=>{
+        if(!r.ok)throw new Error('HTTP '+r.status);
+        return r.json();
+      }).then(rv=>{
+        const past=rv.radar?.past||[],now=rv.radar?.nowcast||[];
+        S.radarFrames=past.concat(now);
+        _showRvLayer(map,lbl,btn,true);
+      }).catch(e=>{
+        // v7.38: NEXRAD is benched and RainViewer is the last source left, so
+        // record why before declaring radar unavailable.
+        console.warn('RainViewer frame index unavailable (NEXRAD benched):',e&&e.message||e);
+        radarUnavailable();
+      });
+      return;
+    }
+    _showRvLayer(map,lbl,btn,true);
+    return;
+  }
+  if(S.radarSource==='noaa'){
+    const ep=noaaEndpoint();
+    // The probe passed, but Leaflet still has to be able to draw a WMS layer.
+    // If either is missing, degrade to RainViewer rather than show nothing.
+    if(!ep||typeof L==='undefined'||!L.tileLayer||!L.tileLayer.wms){
+      _markNoaaBad('no WMS layer support in this build');
+      S.radarSource='rainviewer';
+      _showRvLayer(map,lbl,btn,true);
+    }else{
+      S.radarLayer=L.tileLayer.wms(ep.base,{layers:ep.layer,format:'image/png',transparent:true,version:'1.1.1',opacity:0.7,maxZoom:11,maxNativeZoom:radarMaxNative('noaa')}).addTo(map);
+      S.radarLayer.on('load',()=>_radarSourceProved('noaa'));
+      // v7.46: was a fixed counter of 4, which the headless test showed can
+      // never be reached once the layer is shallow enough to draw ~2 tiles.
+      attachDepthGuard(S.radarLayer,'radar:noaa',radarMinNative('noaa'),()=>{
+        if(S.radarSource!=='noaa')return;
+        _markNoaaBad('overlay tiles failing');
+        S.radarSource='rainviewer';
+        showRadarLayer(map);
+      });
+      if(btn){_ris('radar-toggle-src','source-nex');btn.style.background='var(--accent-blue)'}
+      if(lbl)lbl.textContent='NOAA MRMS (US) \u00B7 NEXRAD unreachable \u00B7 \uD83D\uDCCD Home \u00B7 \uD83D\uDD0D Scan here \u00B7 \uD83D\uDD26 HD Scan';
+      const el=document.getElementById('radar-time');
+      if(el)el.textContent=fmtClock(new Date());
+    }
+  }else if(S.radarSource==='nexrad'){
+    const request=_radarRequestContext(S.lat,S.lon);
+    _startRadarWatchdog(S.lat,S.lon);
+    S.radarLayer=L.tileLayer(`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png?t=${Date.now()}`,{opacity:0.7,maxZoom:11,maxNativeZoom:radarMaxNative('nexrad')}).addTo(map);
+    S.radarLayer.on('tileload',()=>_radarSourceProved('nexrad',request));
+    // v7.44: try a zoom step shallower before writing NEXRAD off. v7.40 raised
+    // this layer from z8 to z10 on reasoning I could not verify from here — if
+    // the cache refuses z10 for n0q, the old handler read that as "NEXRAD is
+    // down" and dropped the whole US to RainViewer, a far bigger downgrade than
+    // drawing one zoom shallower.
+    attachDepthGuard(S.radarLayer,'radar:nexrad',radarMinNative('nexrad'),()=>{
+      if(S.radarSource!=='nexrad'||nexradBenched())return;
+      _markNexradBad();
+      if(typeof toast==='function'&&(!S._srcFallbackToastAt||Date.now()-S._srcFallbackToastAt>600000)){
+        S._srcFallbackToastAt=Date.now();
+        toast('📡 NEXRAD unreachable — switched to '+radarSrcLabel(noaaReady()?'noaa':'rainviewer'));
+      }
+      showRadarLayer(map);
+    });
     if(btn){_ris('radar-toggle-src','source-nex');btn.style.background='var(--accent-blue)'}
     if(lbl)lbl.textContent='NEXRAD (US) \u00B7 📍 Home \u00B7 🔍 Scan here \u00B7 🔦 HD Scan';
     const t=new Date();
     const el=document.getElementById('radar-time');
     if(el)el.textContent=fmtClock(t);
   }else{
-    if(S.radarFrames.length){
-      S.radarIdx=S.radarFrames.length-1;
-      const frame=S.radarFrames[S.radarIdx];
-      S.radarLayer=L.tileLayer(`https://tilecache.rainviewer.com${frame.path}/256/{z}/{x}/{y}/2/1_1.png`,{opacity:0.7,maxZoom:11,maxNativeZoom:7}).addTo(map);
-      const t=new Date(frame.time*1000);
-      const el=document.getElementById('radar-time');
-      if(el)el.textContent=fmtClock(t);
-    }
-    if(btn){_ris('radar-toggle-src','source-rv');btn.style.background=''}
-    if(lbl)lbl.textContent='RainViewer \u00B7 Updated every 10 min \u00B7 📍 Home \u00B7 🔍 Scan here \u00B7 🔦 HD Scan';
+    _showRvLayer(map,lbl,btn,false);
   }
   if(S._showZones&&S._rawScanPts&&S._rawScanPts.length>0&&!S._radarOverlayVisible&&S._zoneOverlays&&S._zoneOverlays.length>0&&_shouldAutoHideRadar()&&S.radarLayer&&map.hasLayer(S.radarLayer)){try{map.removeLayer(S.radarLayer)}catch(e){}}
 }
 
+// v7.22: the RainViewer overlay, shared by the normal path and the NEXRAD-down
+// fallback so both render and label identically.
+function _showRvLayer(map,lbl,btn,isFallback){
+  if(isFallback&&(!S.radarFrames||!S.radarFrames.length)){radarUnavailable();return}
+  if(S.radarFrames&&S.radarFrames.length){
+    S.radarIdx=S.radarFrames.length-1;
+    const frame=S.radarFrames[S.radarIdx];
+    if(S.radarLayer){try{map.removeLayer(S.radarLayer)}catch(e){}S.radarLayer=null}
+    S.radarLayer=L.tileLayer(`https://tilecache.rainviewer.com${frame.path}/256/{z}/{x}/{y}/2/1_1.png`,{opacity:0.7,maxZoom:11,maxNativeZoom:radarMaxNative('rainviewer')}).addTo(map);
+    // v7.46: RainViewer had no depth guard — v7.44 only wired NEXRAD. Without
+    // it, asking deeper would have been a one-way bet. There is no source left
+    // to fail over to here, so an exhausted guard just reports.
+    attachDepthGuard(S.radarLayer,'radar:rainviewer',radarMinNative('rainviewer'),()=>{
+      if(S.radarSource!=='rainviewer')return;
+      console.warn('[radar] RainViewer tiles failing at its floor zoom');
+      if(typeof radarUnavailable==='function')radarUnavailable();
+    });
+    const t=new Date(frame.time*1000);
+    const el=document.getElementById('radar-time');
+    if(el)el.textContent=fmtClock(t);
+  }
+  if(btn){_ris('radar-toggle-src','source-rv');btn.style.background=''}
+  if(lbl)lbl.textContent=(isFallback?'RainViewer \u00B7 NEXRAD unreachable, retrying':'RainViewer')+' \u00B7 📍 Home \u00B7 🔍 Scan here \u00B7 🔦 HD Scan';
+}
+
 function toggleRadarSource(map){
-  if(S.radarSource==='nexrad'){
+  if(S.radarSource!=='rainviewer'){        // v7.24: 'nexrad' or the auto-picked 'noaa'
     S.radarSource='rainviewer';
+    _clearRadarWatchdog();
     toast('Switched to RainViewer (global)');
   }else{
     if(!isUSLocation(S.lat,S.lon)){toast('NEXRAD only available for US locations');return}
+    clearRadarSourceBench();   // v7.22: an explicit pick overrides the outage bench
+    _clearRadarWatchdog();     // v7.23: ...and an explicit pick is not second-guessed 10 s later
     S.radarSource='nexrad';
     toast('Switched to NEXRAD (US)');
   }
+  if(typeof armRadarWatchdog==='function')armRadarWatchdog(S.lat,S.lon);
   clearStormCone();
   clearStormZones();
   S.storms=[];if(typeof bumpStormScanId==='function')bumpStormScanId();S._topStorms=[];S._topStormAnalysis={inbound:[],overhead:[],nearby:[],allWithEta:[]};S._rawScanPts=[];S._sonarClusteredPts=[];S._approachData=null;S._arrowCells=[];
@@ -457,6 +683,7 @@ function toggleRadarSource(map){
 
 function showScanOverlay(skipIfNoMap){
   if(skipIfNoMap&&!S.map)return;
+  S._scanOverlayReqId=S._locReqId;
   for(let i=1;i<=3;i++){
     const d=document.getElementById('scan-dot'+i);if(d)d.style.display='inline';
     const c=document.getElementById('scan-dot'+i+'-c');if(c)c.textContent='🔴';
@@ -474,8 +701,22 @@ function scanStep(step,text){
   const txt=document.getElementById('scan-dot'+step+'-t');
   if(txt&&text)txt.textContent=text;
 }
-function hideScanOverlay(){
-  const c3=document.getElementById('scan-dot3-c');if(c3)c3.textContent='🟢';
+function hideScanOverlay(outcome,requestId){
+  if(requestId==null)requestId=S._scanOverlayReqId;
+  if(requestId!=null&&requestId!==S._scanOverlayReqId)return;
+  if(requestId!=null&&requestId!==S._locReqId)outcome='cancelled';
+  const labels=['Winds','Radar','Storms'];
+  for(let i=1;i<=3;i++){
+    const c=document.getElementById('scan-dot'+i+'-c');
+    const t=document.getElementById('scan-dot'+i+'-t');
+    if(t)t.textContent=labels[i-1];
+    if(c)c.textContent=outcome==='failed'&&(i===2||i===3)?'🔴':outcome==='cancelled'?'⚫':'🟢';
+  }
+  if(outcome==='failed'){
+    const radar=document.getElementById('scan-dot2-t');if(radar)radar.textContent='Radar scan failed';
+    const storms=document.getElementById('scan-dot3-t');if(storms)storms.textContent='Not plotted';
+  }
+  S._scanOverlayReqId=null;
   if(!S.travelMode)scheduleAutoRefresh();
 }
 function startScanRefreshTimer(){
@@ -489,20 +730,24 @@ function startScanRefreshTimer(){
     nextRefreshMs=mins>0?mins*60*1000:0;
   }
   S._nextRefreshAt=nextRefreshMs>0?S._lastScanTime+nextRefreshMs:0;
-  const el=document.getElementById('scan-refresh-timer');if(!el)return;
-  if(!S._nextRefreshAt){el.textContent='🔄 Off';return;}
+  // v6.70: the countdown lives in the page header next to "📡 Live Radar"
+  // (was a bare "🔄 14:44" in the status bar, easy to misread without units).
+  const el=document.getElementById('radar-title-refresh');if(!el)return;
+  if(!S._nextRefreshAt){el.textContent='— '+tStr('auto-refresh off');return;}
   function tick(){
     const remain=Math.max(0,Math.round((S._nextRefreshAt-Date.now())/1000));
+    let t;
     if(remain>=3600){
       const h=Math.floor(remain/3600),m=Math.floor((remain%3600)/60);
-      el.textContent='🔄 '+h+'h'+String(m).padStart(2,'0')+'m';
+      t=h+'h:'+String(m).padStart(2,'0')+'m';
     }else if(remain>=60){
       const m=Math.floor(remain/60),s=remain%60;
-      el.textContent='🔄 '+m+':'+String(s).padStart(2,'0');
+      t=m+'m:'+String(s).padStart(2,'0')+'s';
     }else{
-      el.textContent='🔄 '+remain+'s';
+      t=remain+'s';
     }
-    if(remain<=0){el.textContent='🔄 now';clearInterval(S._scanRefreshTimer);}
+    el.textContent='- '+tStr('Refreshes in')+' '+t;
+    if(remain<=0){el.textContent='- '+tStr('Refreshing now…');clearInterval(S._scanRefreshTimer);}
   }
   tick();
   S._scanRefreshTimer=setInterval(tick,1000);
@@ -707,6 +952,299 @@ function showViewScanCircle(map,lat,lng,radiusMi,count){
 //   Returns null when RainViewer is selected but no usable tile path exists
 //   (caller runs its own "no radar data" fallback).
 // ==========================================
+// v7.22: NEXRAD outage bench. The Iowa State composite is the US default, and
+// when it goes down the app used to render nothing but lightning — the scan
+// reported failed tiles, kept the last good picture and stopped there. Now a
+// dead NEXRAD benches itself for 10 minutes and everything falls through to
+// RainViewer, which is global and independent. The bench expires on its own so
+// NEXRAD comes straight back; picking a source by hand clears it immediately.
+let _nexradBadUntil=0;
+function _markNexradBad(){_nexradBadUntil=Date.now()+10*60000}
+function nexradBenched(){return Date.now()<_nexradBadUntil}
+function clearRadarSourceBench(){_nexradBadUntil=0;S._nexradProvenAt=0}
+
+// ==========================================================================
+// Give NEXRAD 30 seconds from the FIRST actual radar request, not the location
+// fix: weather loading must not consume its budget. A single usable tile is
+// proof of life, even if a large-area scan is still waiting on other tiles.
+const RADAR_WATCHDOG_MS=30000;
+// Probe NOAA in parallel after 6 seconds; never block fallback on the probe.
+const RADAR_PROBE_AT_MS=6000;
+let _radarWatchdogTimer=null,_radarProbeTimer=null;
+let _radarWatchdogEpoch=0,_radarWatchdogTarget=null;
+function _radarRequestContext(lat,lon){return{lat,lon,epoch:_radarWatchdogEpoch}}
+function _radarRequestCurrent(request){
+  return !request||(request.epoch===_radarWatchdogEpoch
+    &&Math.abs(request.lat-S.lat)<0.00001&&Math.abs(request.lon-S.lon)<0.00001);
+}
+function _clearRadarWatchdog(){
+  if(_radarWatchdogTimer){clearTimeout(_radarWatchdogTimer);_radarWatchdogTimer=null}
+  if(_radarProbeTimer){clearTimeout(_radarProbeTimer);_radarProbeTimer=null}
+}
+function radarWatchdogPending(){return !!_radarWatchdogTimer}
+function _radarSourceProved(src,request){
+  if(!_radarRequestCurrent(request))return;
+  // v7.25: imagery loading is not proof of life while live lightning says the
+  // field it drew is wrong. Without this the map overlay's own 'load' event
+  // disarms the watchdog even when the complete field is contradicted.
+  if(S._radarContradictedSrc===src&&Date.now()-(S._radarContradictedAt||0)<LTG_CONTRADICT_HOLD_MS)return;
+  if(src==='nexrad'){S._nexradProvenAt=Date.now();_clearRadarWatchdog()}
+  else if(src==='noaa'){S._noaaProvenAt=Date.now();_clearRadarWatchdog()}
+  else S._rvProvenAt=Date.now();
+  if(S._radarUnavailable){S._radarUnavailable=false;if(S.map&&typeof showRadarLayer==='function')showRadarLayer(S.map)}
+}
+// The honest end state: neither source is reachable. Say so instead of leaving
+// an empty basemap that reads as "no rain".
+function radarUnavailable(){
+  S._radarUnavailable=true;
+  const lbl=document.getElementById('radar-source-label');
+  if(lbl)lbl.textContent='\u26A0\uFE0F Radar is currently unavailable \u00B7 \uD83D\uDCCD Home \u00B7 \uD83D\uDD0D Scan here \u00B7 \uD83D\uDD26 HD Scan';
+  const el=document.getElementById('radar-time');if(el)el.textContent='no radar';
+  if(typeof toast==='function'&&(!S._radarDownToastAt||Date.now()-S._radarDownToastAt>600000)){
+    S._radarDownToastAt=Date.now();
+    toast('\uD83D\uDCE1 Radar is currently unavailable \u2014 lightning only');
+  }
+}
+function armRadarWatchdog(lat,lon){
+  _clearRadarWatchdog();
+  _radarWatchdogEpoch++;
+  _radarWatchdogTarget=null;
+  S._nexradProvenAt=0;
+  S._radarLocAt=Date.now();
+  S._radarRequestAt=0;
+  // Outside CONUS the app is already on RainViewer, which has no second source
+  // to fail over to — the unavailable state below covers that case instead.
+  if(typeof isUSLocation==='function'&&!isUSLocation(lat,lon))return;
+  if(S.radarSource!=='nexrad')return;
+  _radarWatchdogTarget={lat,lon};
+}
+function _startRadarWatchdog(lat,lon){
+  if(!_radarWatchdogTarget||S.radarSource!=='nexrad'||S._nexradProvenAt||S._radarRequestAt)return;
+  if(Math.abs(lat-_radarWatchdogTarget.lat)>0.00001||Math.abs(lon-_radarWatchdogTarget.lon)>0.00001)return;
+  const request=_radarRequestContext(lat,lon);
+  if(!_radarRequestCurrent(request))return;
+  S._radarRequestAt=Date.now();
+  _radarWatchdogTimer=setTimeout(()=>{
+    if(_radarRequestCurrent(request))_radarWatchdogFire(request);
+  },RADAR_WATCHDOG_MS);
+  _radarProbeTimer=setTimeout(()=>{
+    _radarProbeTimer=null;
+    if(!_radarRequestCurrent(request)||S.radarSource!=='nexrad'||S._nexradProvenAt)return;
+    if(typeof probeNoaaRadar==='function')probeNoaaRadar().catch(()=>{});
+  },RADAR_PROBE_AT_MS);
+}
+function _radarWatchdogFire(request){
+  _radarWatchdogTimer=null;
+  if(request&&!_radarRequestCurrent(request))return;
+  if(S.radarSource!=='nexrad'||S._nexradProvenAt)return;
+  _markNexradBad();
+  // Ignore completions from the timed-out attempt; a late old tile must not
+  // prove NEXRAD after RainViewer has already taken over.
+  _radarWatchdogEpoch++;
+  _radarWatchdogTarget=null;
+  S._radarRequestAt=0;
+  // v7.24: NOAA only gets picked here if its probe actually passed; otherwise
+  // this is exactly the v7.23 behaviour and RainViewer takes over.
+  const next=(typeof noaaReady==='function'&&noaaReady())?'noaa':'rainviewer';
+  console.warn('[RADAR] no usable NEXRAD imagery '+(RADAR_WATCHDOG_MS/1000)+' s after radar requests began \u2014 forcing '+radarSrcLabel(next));
+  S.radarSource=next;S._radarSrcSwitchedAt=Date.now();
+  if(typeof toast==='function')toast('\uD83D\uDCE1 NEXRAD not responding \u2014 switched to '+radarSrcLabel(next));
+  if(S.map&&typeof showRadarLayer==='function')showRadarLayer(S.map);
+  _rescanWhenIdle(0);
+}
+// A NEXRAD scan may still be finishing when the watchdog fires. Let it finish
+// rather than racing it, then rescan on RV.
+function _rescanWhenIdle(tries){
+  if(S._fullScanActive&&tries<40){setTimeout(()=>_rescanWhenIdle(tries+1),500);return}
+  if(typeof scanRadarForStorms==='function')scanRadarForStorms();
+}
+if(typeof window!=='undefined'){window.armRadarWatchdog=armRadarWatchdog;window.radarUnavailable=radarUnavailable;window.radarWatchdogPending=radarWatchdogPending;}
+
+// ==========================================================================
+// v7.24: NOAA as a THIRD radar leg, and it has to earn its place at runtime.
+//
+// NOAA's own GeoServer serves the quality-controlled CONUS base-reflectivity
+// mosaic with no API key, which makes it a genuine third US source: NEXRAD →
+// NOAA → RainViewer. What it is NOT is verified — the exact service path has
+// moved before (nowCOAST was retired and folded into opengeo), the layer name
+// could change again, the response may or may not carry CORS headers, and the
+// default GeoServer style may or may not be the same reflectivity ramp our
+// nexradToDbz() converter is built around. Guessing wrong on any one of those
+// silently produces a blank radar or, worse, fictional storm cells.
+//
+// So nothing routes to NOAA until a probe proves the whole path end to end:
+//   1. a candidate endpoint actually returns a decodable image
+//   2. the canvas is readable (no CORS taint) so we can extract points at all
+//   3. the pixels it returns are recognised by the NEXRAD colour ramp
+// The probe insists on seeing REAL ECHOES before it passes — an empty frame
+// proves nothing (an unknown layer returns a transparent tile too), so it is
+// treated as a failure and retried later rather than accepted on faith. If no
+// candidate clears all three bars, NOAA is skipped entirely and the chain is
+// exactly the NEXRAD → RainViewer of v7.23. A wrong guess costs a single
+// 256 px request and nothing else.
+const NOAA_WMS_CANDIDATES=[
+  {base:'https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows',layer:'conus_bref_qcd'},
+  {base:'https://opengeo.ncep.noaa.gov/geoserver/conus/ows',layer:'conus_bref_qcd'},
+  {base:'https://opengeo.ncep.noaa.gov/geoserver/ows',layer:'conus:conus_bref_qcd'}
+];
+const _WM_R=20037508.342789244;      // Web Mercator half-extent, metres
+// WMS 1.1.1 + SRS=EPSG:3857 so the bbox is always minx,miny,maxx,maxy — 1.3.0
+// flips axis order per-CRS and is a needless way to get a mirrored tile.
+function _noaaWmsUrl(ep,z,x,y){
+  const span=2*_WM_R/Math.pow(2,z);
+  const minx=-_WM_R+x*span,maxx=minx+span,maxy=_WM_R-y*span,miny=maxy-span;
+  return ep.base+'?service=WMS&version=1.1.1&request=GetMap&layers='+encodeURIComponent(ep.layer)
+    +'&styles=&format=image%2Fpng&transparent=true&srs=EPSG%3A3857&width=256&height=256'
+    +'&bbox='+minx.toFixed(3)+','+miny.toFixed(3)+','+maxx.toFixed(3)+','+maxy.toFixed(3);
+}
+// z4/x3/y5 covers most of the central + eastern US in one 256 px tile, so the
+// odds of it holding some precipitation on any given day are very high.
+const NOAA_PROBE_TILE={z:4,x:3,y:5};
+const _NOAA_PROBE_OK_MS=30*60000,_NOAA_PROBE_BAD_MS=10*60000;
+let _noaaProbe={ts:0,ok:false,ep:null,why:'not probed yet'};
+let _noaaProbeInFlight=null;
+function noaaReady(){return !!(_noaaProbe.ok&&_noaaProbe.ep&&Date.now()-_noaaProbe.ts<_NOAA_PROBE_OK_MS)}
+function noaaEndpoint(){return noaaReady()?_noaaProbe.ep:null}
+function _markNoaaBad(why){_noaaProbe={ts:Date.now(),ok:false,ep:null,why:why||'scan failed'}}
+function noaaProbeState(){return{ok:noaaReady(),why:_noaaProbe.why,base:_noaaProbe.ep?_noaaProbe.ep.base:null,ts:_noaaProbe.ts}}
+async function _probeOneNoaa(ep){
+  if(typeof loadTileImage!=='function'||typeof document==='undefined')return{ok:false,why:'no tile loader in this context'};
+  const img=await loadTileImage(_noaaWmsUrl(ep,NOAA_PROBE_TILE.z,NOAA_PROBE_TILE.x,NOAA_PROBE_TILE.y));
+  if(!img)return{ok:false,why:'no decodable image returned'};
+  let data;
+  try{
+    const c=document.createElement('canvas');c.width=256;c.height=256;
+    const cx=c.getContext('2d',{willReadFrequently:true});
+    cx.drawImage(img,0,0);
+    data=cx.getImageData(0,0,256,256).data;
+  }catch(e){return{ok:false,why:'canvas tainted — no CORS header, pixels unreadable'}}
+  let colored=0,known=0;
+  for(let i=0;i<data.length;i+=16){          // every 4th pixel — 16k samples
+    if(data[i+3]<30)continue;
+    colored++;
+    if(nexradToDbz(data[i],data[i+1],data[i+2],data[i+3])>0)known++;
+  }
+  // An empty frame is indistinguishable from a wrong layer name answering with
+  // a transparent tile, so it is NOT a pass. Retry on the next outage instead.
+  if(colored<150)return{ok:false,why:'probe frame had no echoes — palette unverifiable'};
+  const pct=Math.round(known/colored*100);
+  if(pct<70)return{ok:false,why:'palette is not the NEXRAD ramp ('+pct+'% of pixels recognised)'};
+  return{ok:true,why:'palette matches ('+pct+'% of pixels recognised)'};
+}
+async function probeNoaaRadar(force){
+  const fresh=_noaaProbe.ts&&(Date.now()-_noaaProbe.ts)<(_noaaProbe.ok?_NOAA_PROBE_OK_MS:_NOAA_PROBE_BAD_MS);
+  if(!force&&fresh)return noaaReady();
+  if(_noaaProbeInFlight)return _noaaProbeInFlight;
+  _noaaProbeInFlight=(async()=>{
+    try{
+      for(const ep of NOAA_WMS_CANDIDATES){
+        const v=await _probeOneNoaa(ep);
+        if(v.ok){
+          _noaaProbe={ts:Date.now(),ok:true,ep:ep,why:v.why};
+          console.log('[RADAR] NOAA probe PASSED \u2014 '+ep.base+' ('+v.why+')');
+          return true;
+        }
+        console.warn('[RADAR] NOAA probe rejected '+ep.base+': '+v.why);
+      }
+      _noaaProbe={ts:Date.now(),ok:false,ep:null,why:'no candidate endpoint passed the probe'};
+      return false;
+    }finally{_noaaProbeInFlight=null}
+  })();
+  return _noaaProbeInFlight;
+}
+// ==========================================================================
+// v7.25: OBSERVED LIGHTNING AS AN INDEPENDENT WITNESS.
+//
+// Every outage test up to v7.24 asked the radar about itself: did its tiles
+// fail, did they decode, did they time out. A source that answers 200 with
+// valid but empty imagery passes all of those and reports clear skies, and the
+// watchdog counts a decoded tile as proof of life and disarms. That is the case
+// that kept showing a blank map with lightning all over it.
+//
+// Real lightning is the check that does not come from the radar. A cloud-to-
+// ground strike cannot happen without a convective core, so observed strikes
+// inside the scan radius while the reflectivity field came back COMPLETELY
+// empty is a contradiction, and the radar is the one that is wrong. Radar-
+// derived lightning estimates are excluded by ltgLive() — those are computed
+// FROM reflectivity, so they could never disagree with it.
+//
+// Three strikes minimum, so one stray geolocated flash can never flip sources.
+const LTG_CONTRADICT_MIN=3;        // total blank: 3 strikes in range is enough
+const LTG_CONTRADICT_STRONG=5;     // partial blank: needs a clearer signal
+const LTG_SAMPLE_MAX=40;           // strikes examined, so this stays cheap on mobile
+const LTG_ECHO_NEAR_MI=15;         // an echo this close to a strike vindicates the radar
+const LTG_CONTRADICT_HOLD_MS=5*60000;
+// Only these two feeds are OBSERVED strikes. The third lightning source is a
+// radar-derived estimate (cells >=48 dBZ) — it is computed FROM reflectivity,
+// so letting it near this check would make the radar its own witness and the
+// contradiction could never fire. ltgLive() is already false for it today; this
+// guard makes that a rule rather than a coincidence a later edit could undo.
+const LTG_OBSERVED_SRC={warpulse:1,glm:1};
+function lightningContradictsRadar(points,lat,lon,radiusMi){
+  if(typeof ltgLive!=='function'||!ltgLive())return 0;
+  if(!S._ltgStrikes||!LTG_OBSERVED_SRC[S._ltgStrikes.src])return 0;
+  const fl=S._ltgStrikes.flashes||[];
+  if(fl.length<LTG_CONTRADICT_MIN)return 0;
+  const atHome=(lat===S.lat&&lon===S.lon);
+  const inRange=[];
+  for(const f of fl){
+    const d=(atHome&&f.distMi!=null)?f.distMi:haversine(lat,lon,f.lat,f.lon);
+    if(d<=radiusMi){inRange.push(f);if(inRange.length>=LTG_SAMPLE_MAX)break}
+  }
+  if(inRange.length<LTG_CONTRADICT_MIN)return 0;
+  if(!points||!points.length)return inRange.length;   // the observed case: a wholly empty field
+  // Partial breakage: echoes exist somewhere, but not one of them is anywhere
+  // near a strike. Held to a higher bar because a decaying cell can outlive its
+  // core briefly. A degree box costs a fraction of a haversine, and the loop
+  // exits on the first strike that HAS an echo beside it — the normal case.
+  if(inRange.length<LTG_CONTRADICT_STRONG)return 0;
+  const dLat=LTG_ECHO_NEAR_MI/69;
+  for(const f of inRange){
+    const dLon=LTG_ECHO_NEAR_MI/(69*Math.max(0.2,Math.cos(f.lat*Math.PI/180)));
+    for(const p of points){
+      if(Math.abs(p.lat-f.lat)<=dLat&&Math.abs(p.lng-f.lon)<=dLon)return 0;
+    }
+  }
+  return inRange.length;
+}
+// Called when observed strikes ARRIVE. The boot scan usually finishes before the
+// first lightning fetch lands, so the scan's own check can't see a contradiction
+// that only becomes visible seconds later — this is what re-opens the question.
+function maybeRadarContradicted(){
+  if(S.lat==null||!S.scanTime||S._fullScanActive)return false;
+  // Judge a source only on a scan it actually produced. Without this, the first
+  // strikes to arrive after a switch would convict the incoming source for the
+  // empty field the outgoing one left behind — and on the last rung that reads
+  // as "radar unreliable" a second after we just moved to it.
+  if(S._radarSrcSwitchedAt&&S.scanTime<=S._radarSrcSwitchedAt)return false;
+  const src=S.radarSource;
+  if(S._radarContradictedSrc===src&&Date.now()-(S._radarContradictedAt||0)<LTG_CONTRADICT_HOLD_MS)return false;
+  const n=lightningContradictsRadar(S._rawScanPts||[],S.lat,S.lon,S.scanRadius);
+  if(!n)return false;
+  S._radarContradictedSrc=src;S._radarContradictedAt=Date.now();
+  console.warn('[RADAR] '+radarSrcLabel(src)+' shows no echoes near '+n+' observed strikes inside '+S.scanRadius+' mi');
+  if(src==='rainviewer'){
+    // Last rung — there is nowhere left to go, so say the honest thing rather
+    // than let the map read as clear skies.
+    if(typeof toast==='function'&&(!S._ltgContradictToastAt||Date.now()-S._ltgContradictToastAt>600000)){
+      S._ltgContradictToastAt=Date.now();
+      toast('\u26A1 Lightning detected but the radar shows no echoes \u2014 radar data looks unreliable right now');
+    }
+    return false;
+  }
+  if(src==='noaa')_markNoaaBad('empty field contradicted by observed lightning');else _markNexradBad();
+  const next=(src==='nexrad'&&noaaReady())?'noaa':'rainviewer';
+  S.radarSource=next;S._radarSrcSwitchedAt=Date.now();
+  if(typeof toast==='function')toast('\u26A1 Radar showed nothing while lightning is striking \u2014 switched to '+radarSrcLabel(next));
+  if(S.map&&typeof showRadarLayer==='function')showRadarLayer(S.map);
+  _rescanWhenIdle(0);
+  return true;
+}
+function radarSrcLabel(src){
+  src=src||S.radarSource;
+  return src==='nexrad'?'NEXRAD':src==='noaa'?'NOAA MRMS':'RainViewer';
+}
+if(typeof window!=='undefined'){window.probeNoaaRadar=probeNoaaRadar;window.noaaProbeState=noaaProbeState;window.radarSrcLabel=radarSrcLabel;window.lightningContradictsRadar=lightningContradictsRadar;window.maybeRadarContradicted=maybeRadarContradicted;}
 let _rvScanFramesCache={ts:0,frames:null,tilePath:null};
 const _RV_SCAN_FRAMES_TTL_MS=60000;
 async function _fetchRvScanFrames(forceRefresh){
@@ -729,20 +1267,31 @@ async function _fetchRvScanFrames(forceRefresh){
   }catch(e){return null}
 }
 async function runRadarScan(opts){
+  // v6.87: tell the net monitor our tile burst is in flight so its speed
+  // probe doesn't measure OUR traffic and cry "🐢 slow". Refreshed to a
+  // short grace window when the scan finishes (below).
+  S._netBusyUntil=Date.now()+120000;
   const lat=opts.lat,lon=opts.lon;
+  const request=_radarRequestContext(lat,lon);
   const radiusMi=opts.radiusMi!=null?opts.radiusMi:80;
   const source=opts.source||'nexrad';
-  const useNexrad=source==='nexrad';
+  const useNexrad=source==='nexrad'&&!nexradBenched();   // v7.22: a benched NEXRAD routes onward
+  const useNoaa=source==='noaa'&&noaaReady();            // v7.24: only ever true once the probe passed
+  // Both US mosaics are read through the same NEXRAD reflectivity ramp and the
+  // same zoom ladder; RainViewer has its own palette and coarser native tiles.
+  const useHiPal=useNexrad||useNoaa;
   const minDbz=opts.minDbz!=null?opts.minDbz:15;
   const step=opts.step; // undefined => scanTileForPoints falls back to S._scanStep
   const forceRVRefresh=!!opts.forceRVRefresh;
   const keepStaleTilePath=!!opts.keepStaleTilePath;
-  const cacheBustNexrad=!!opts.cacheBustNexrad;
+  // The IEM N0Q tile URL can be served stale by an intermediary cache when
+  // reused. Bust by default for each scan; callers may explicitly opt out.
+  const cacheBustNexrad=useNexrad&&opts.cacheBustNexrad!==false;
   // Zoom: explicit (fixed) when provided; otherwise auto from radius, then the
   // >48-tile guard walks it down — the guard only runs in the auto path so it
   // matches storms/view exactly while hi-res/overhead keep their fixed zoom.
   const autoZoom=(opts.zoom==null);
-  let zoom=autoZoom?(useNexrad?(radiusMi<=15?11:radiusMi<=30?10:radiusMi<=50?9:8):(radiusMi<=30?8:7)):opts.zoom;
+  let zoom=autoZoom?(useHiPal?(radiusMi<=15?11:radiusMi<=30?10:radiusMi<=50?9:8):(radiusMi<=30?8:7)):opts.zoom;
   const radiusDeg=radiusMi/69.0;
   const northLat=lat+radiusDeg,southLat=lat-radiusDeg;
   const eastLon=lon+radiusDeg/Math.cos(lat*Math.PI/180);
@@ -750,13 +1299,13 @@ async function runRadarScan(opts){
   let minTX=lonToTileX(westLon,zoom),maxTX=lonToTileX(eastLon,zoom);
   let minTY=latToTileY(northLat,zoom),maxTY=latToTileY(southLat,zoom);
   if(autoZoom){
-    while((maxTX-minTX+1)*(maxTY-minTY+1)>48&&zoom>(useNexrad?8:7)){
+    while((maxTX-minTX+1)*(maxTY-minTY+1)>48&&zoom>(useHiPal?8:7)){
       zoom--;minTX=lonToTileX(westLon,zoom);maxTX=lonToTileX(eastLon,zoom);
       minTY=latToTileY(northLat,zoom);maxTY=latToTileY(southLat,zoom);
     }
   }
   let frames=S.radarFrames,tilePath=S._rvTilePath;
-  if(!useNexrad){
+  if(!useHiPal){
     const rvRes=await _fetchRvScanFrames(forceRVRefresh);
     if(rvRes&&rvRes.tilePath){
       frames=rvRes.frames;tilePath=rvRes.tilePath;S._rvTilePath=tilePath;
@@ -769,21 +1318,94 @@ async function runRadarScan(opts){
       if(!S._rvTilePath)return null;
     }
   }
-  const colorFn=useNexrad?nexradToDbz:rvToDbz;
-  const ts=Date.now();
+  const colorFn=useHiPal?nexradToDbz:rvToDbz;
+  const _noaaEp=useNoaa?noaaEndpoint():null;
+  const ts=cacheBustNexrad
+    ?Math.max(Date.now(),(S._lastNexradScanCacheBust||0)+1)
+    :Date.now();
+  if(cacheBustNexrad)S._lastNexradScanCacheBust=ts;
+  S._corruptTiles=0;   // v6.83: scanTileForPoints bumps this per garbled tile
   const tilePromises=[];
+  if(useNexrad)_startRadarWatchdog(lat,lon);
   for(let tx=minTX;tx<=maxTX;tx++){
     for(let ty=minTY;ty<=maxTY;ty++){
-      const url=useNexrad
+      const url=useNoaa
+        ?_noaaWmsUrl(_noaaEp,zoom,tx,ty)
+        :useNexrad
         ?`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/${zoom}/${tx}/${ty}.png${cacheBustNexrad?`?t=${ts}`:''}`
         :`https://tilecache.rainviewer.com${tilePath}/256/${zoom}/${tx}/${ty}/2/1_1.png`;
-      tilePromises.push(scanTileForPoints(url,tx,ty,zoom,colorFn,minDbz,radiusMi,step,lat,lon));
+      tilePromises.push(scanTileForPoints(url,tx,ty,zoom,colorFn,minDbz,radiusMi,step,lat,lon).then(points=>{
+        // Do not wait for Promise.all: one decoded (possibly dry) tile proves
+        // reachability while the rest of a 200-mile scan is still loading.
+        if(useNexrad&&points!==null)_radarSourceProved('nexrad',request);
+        return points;
+      }));
     }
   }
   const tileResults=await Promise.all(tilePromises);
-  const points=tileResults.flat();
-  const radarAgeMs=(typeof computeRadarAgeMs==='function')?computeRadarAgeMs(useNexrad,frames):RADAR_LATENCY_MS;
-  return{points,frames,tilePath,radarAgeMs,zoom};
+  // v6.72: scanTileForPoints returns NULL for a tile that failed at the
+  // network level (timeout/error) vs [] for a genuinely dry tile. Count the
+  // failures so commitScanResults can tell a broken refresh from clear skies.
+  let failedTiles=0;
+  const points=[];
+  for(const r of tileResults){
+    if(r===null){failedTiles++;continue}
+    for(const p of r)points.push(p);
+  }
+  if(failedTiles)console.warn('[SCAN] '+failedTiles+'/'+tileResults.length+' tiles failed to load');
+  // v7.23: a single decoded tile proves the source is alive — that is what
+  // disarms the watchdog. Deliberately NOT gated on finding echoes: a clear
+  // sky is a working radar, not an outage.
+  const _srcNow=useNoaa?'noaa':useNexrad?'nexrad':'rainviewer';
+  const _ltgSays=lightningContradictsRadar(points,lat,lon,radiusMi);
+  if(_ltgSays){
+    S._radarContradictedSrc=_srcNow;S._radarContradictedAt=Date.now();
+    console.warn('[SCAN] '+radarSrcLabel(_srcNow)+' returned an empty field while '+_ltgSays+' observed strikes are inside '+radiusMi+' mi — treating the radar as wrong');
+  }else if(S._radarContradictedSrc===_srcNow&&points.length){S._radarContradictedSrc=null}
+  if(tileResults.length&&failedTiles<tileResults.length&&!_ltgSays)_radarSourceProved(_srcNow,request);
+  else if(!useHiPal&&tileResults.length&&failedTiles>=tileResults.length&&(nexradBenched()||opts._srcLevel||(typeof isUSLocation==='function'&&!isUSLocation(lat,lon))))radarUnavailable();
+  // v7.22: NEXRAD produced nothing usable — every tile failed (each waits up to
+  // 15 s), or they resolved with no data at all. Bench it and run the SAME scan
+  // against RainViewer rather than handing the caller an empty picture.
+  // v7.24: the ladder is NEXRAD → NOAA → RainViewer, and NOAA is only a rung on
+  // it when its probe passed. _srcLevel bounds the recursion at two hops.
+  const _lvl=opts._srcLevel||0;
+  if(useHiPal&&_lvl<2&&tileResults.length&&(failedTiles>=tileResults.length||(failedTiles>0&&!points.length)||_ltgSays)){
+    const _srcName=useNoaa?'NOAA':'NEXRAD';
+    const _why=_ltgSays?('an empty field with '+_ltgSays+' observed strikes in range'):(failedTiles+'/'+tileResults.length+' tiles');
+    if(useNoaa)_markNoaaBad(_ltgSays?'empty field contradicted by observed lightning':'every tile failed during a scan');else _markNexradBad();
+    const _next=(useNexrad&&_lvl===0&&noaaReady())?'noaa':'rainviewer';
+    console.warn('[SCAN] '+_srcName+' unusable ('+_why+') — falling back to '+radarSrcLabel(_next));
+    const _alt=await runRadarScan(Object.assign({},opts,{source:_next,zoom:undefined,_srcLevel:_lvl+1}));
+    if(_alt&&_alt.points){
+      S.radarFrames=_alt.frames||S.radarFrames;   // callers skip this when they think they are on NEXRAD
+      // A two-hop fall (NEXRAD → NOAA → RainViewer) resolves innermost first,
+      // so the rung that actually served the data must not be overwritten on
+      // the way back out — and only the outermost frame speaks, so the toast
+      // names the source the user really ended up on.
+      if(!_alt.fellBackTo)_alt.fellBackTo=_next;
+      if(_lvl===0&&typeof toast==='function'&&(!S._srcFallbackToastAt||Date.now()-S._srcFallbackToastAt>600000)){
+        S._srcFallbackToastAt=Date.now();
+        toast('📡 '+_srcName+' unreachable — switched to '+radarSrcLabel(_alt.fellBackTo));
+      }
+      return _alt;
+    }
+  }
+  // v6.83: corrupted tiles are counted inside failedTiles (they return null),
+  // but get their own message — this is a data-provider problem, not network,
+  // and the user staring at a garbled sector deserves to know the app saw it
+  // too and refused to alert on it. Throttled to one toast per 10 minutes.
+  if(S._corruptTiles){
+    console.warn('[SCAN] '+S._corruptTiles+' tile(s) rejected as corrupted (wall of uniform extreme dBZ)');
+    const nowMs=Date.now();
+    if(typeof toast==='function'&&(!S._corruptToastAt||nowMs-S._corruptToastAt>600000)){
+      S._corruptToastAt=nowMs;
+      toast('📡 '+S._corruptTiles+' garbled radar tile'+(S._corruptTiles>1?'s':'')+' ignored — '+radarSrcLabel(source)+' is sending bad data in part of the area');
+    }
+  }
+  const radarAgeMs=(typeof computeRadarAgeMs==='function')?computeRadarAgeMs(useHiPal,frames):RADAR_LATENCY_MS;
+  S._netBusyUntil=Date.now()+8000; // v6.87: short grace so a queued probe still waits out the tail
+  return{points,frames,tilePath,radarAgeMs,zoom,failedTiles,totalTiles:tileResults.length};
 }
 
 // ---------------------------------------------------------------------------
@@ -811,6 +1433,25 @@ async function runRadarScan(opts){
 // Returns true when committed (false only when abortCheck failed).
 async function commitScanResults(rawPoints,opts){
   opts=opts||{};
+  // v6.72: KEEP-LAST-GOOD. When a large share of tiles failed at the NETWORK
+  // level (very slow / dropping connection) and the field came back near-empty
+  // while the previous scan had real echoes, this is a FAILED REFRESH — not
+  // clear skies. Committing it wiped every storm and showed "All Clear" while
+  // it was raining (the "very slow net erased my storms mid-scan" bug). Keep
+  // the previous picture instead; scanTime is NOT updated, so the existing
+  // staleness surfaces (Rain Clock "radar stale", scan-age readouts) stay
+  // honest about the data being old. A clean scan that truly finds nothing
+  // (few/no failed tiles) still clears storms exactly as before.
+  if(opts.failedTiles&&opts.totalTiles){
+    const failFrac=opts.failedTiles/opts.totalTiles;
+    const prevPts=(S._rawScanPts&&S._rawScanPts.length)||0;
+    const nearEmpty=rawPoints.length<Math.max(20,prevPts*0.2);
+    if(failFrac>=0.4&&prevPts>0&&nearEmpty){
+      console.warn('[SCAN] keep-last-good: '+opts.failedTiles+'/'+opts.totalTiles+' tiles failed, '+rawPoints.length+' pts vs '+prevPts+' before — refusing to commit a failed refresh');
+      if(opts.spliceRadiusMi==null&&typeof toast==='function')toast('📶 Radar refresh failed ('+opts.failedTiles+'/'+opts.totalTiles+' tiles) — keeping last scan');
+      return false;
+    }
+  }
   // --- overhead-poll splice mode ---
   if(opts.spliceRadiusMi!=null){
     const c=opts.center;
@@ -837,12 +1478,28 @@ async function commitScanResults(rawPoints,opts){
   }
   S.scanTime=Date.now();S.lastScanMs=Date.now();S._lastScanWasHiRes=!!opts.hiRes;
   S._radarAgeMs=(opts.radarAgeMs!=null)?opts.radarAgeMs:((typeof computeRadarAgeMs==='function')?computeRadarAgeMs(!!opts.useNexrad):RADAR_LATENCY_MS);
+  const actualSource=String(opts.actualSource||(opts.useNexrad?S.radarSource:'rainviewer')||'unknown').toLowerCase();
+  const failed=Number(opts.failedTiles)||0,total=Number(opts.totalTiles)||0;
+  const lifecycleAge=Math.max(0,S._radarAgeMs||0);
+  S._lastLifecycleScanMeta={
+    validAt:Date.now()-lifecycleAge,
+    recordedAt:Date.now(),
+    radarAgeMs:lifecycleAge,
+    source:actualSource,
+    qualityOk:total>0&&failed/total<=0.05,
+    configKey:[actualSource,opts.radiusMi||S.scanRadius||0,!!opts.hiRes,opts.step||S._scanStep||2,opts.zoom||'default'].join('|')
+  };
+  // v7.55: feed the measured LINE motion (linemotion.js), dated by radar valid time
+  if(typeof lineMotionOnScan==='function'&&S.lat!=null){try{lineMotionOnScan(rawPoints,{vt:Date.now()-(S._radarAgeMs||0),
+    src:actualSource,hiRes:!!opts.hiRes,refLat:S.lat,refLon:S.lon})}catch(e){console.warn('[LineMotion]',e.message)}}
+  if(typeof maybeLineMotionFromFrames==='function')try{maybeLineMotionFromFrames()}catch(e){}
   computeTopStorms();
   recordScanSnapshot();
   if(opts.plotLabel)scanStep(3,opts.plotLabel(S.storms.length));
   await new Promise(r=>setTimeout(r,300));
   if(opts.abortCheck&&!opts.abortCheck())return false;
   renderStorms();updateStormBadges();drawMiniSonar();
+  if(typeof checkStormLifecycleAlerts==='function')checkStormLifecycleAlerts();
   if(typeof refreshHeroFromZone==='function')refreshHeroFromZone();
   if(typeof refreshRainClock==='function')refreshRainClock(true);
   if(typeof ISO!=='undefined'&&ISO.open){ISO._grid=buildTerrainGrid();ISO._dirty=true;}
@@ -857,7 +1514,8 @@ async function commitScanResults(rawPoints,opts){
   }
   updateThreatTicker();
   // v5.69: live lightning rides the scan pipeline (non-blocking — internally
-  // throttled + no-op without a WarPulse key). Re-plots map/sonar on arrival.
+  // throttled; v6.64: WarPulse key → GOES GLM satellite → radar estimate, per
+  // Settings → Lightning source). Re-plots map/sonar on arrival.
   if(typeof refreshLightningStrikes==='function')refreshLightningStrikes();
   return true;
 }
@@ -889,9 +1547,9 @@ async function maybeRunOuterScan(){
     if(_outerScanBusy)return;
     if(S._outerScanTime&&(Date.now()-S._outerScanTime)<10*60000&&S._outerScanPts&&S._outerScanPts.length)return;
     _outerScanBusy=true;
-    const useNexrad=S.radarSource==='nexrad';
+    const useNexrad=S.radarSource!=='rainviewer';   // v7.24: 'nexrad' or the probed 'noaa'
     // coarse pass: wide radius, low zoom, big pixel step, ≥25 dBZ — cheap regional look.
-    const result=await runRadarScan({lat:S.lat,lon:S.lon,radiusMi:200,zoom:useNexrad?7:6,step:4,minDbz:25,source:useNexrad?'nexrad':'rainviewer'});
+    const result=await runRadarScan({lat:S.lat,lon:S.lon,radiusMi:200,zoom:useNexrad?7:6,step:4,minDbz:25,source:useNexrad?S.radarSource:'rainviewer'});
     _outerScanBusy=false;
     if(!result||!result.points)return;
     // keep ONLY the 80–200 mi annulus — the inner ≤80 mi is the detailed scan's job
@@ -939,12 +1597,33 @@ function toggleLightning(){
   if(typeof toast==='function')toast(on?'⚡ Lightning shown':'⚡ Lightning hidden');
 }
 if(typeof window!=='undefined'){window.toggleLightning=toggleLightning;window._ltgShown=_ltgShown;}
+// v6.66: data-source credit shown while observed strikes are on the map —
+// WarPulse's EULA (Section 6) requires visible attribution wherever their
+// strikes display. The GLM source gets the equivalent NOAA credit.
+// v6.70: moved from a floating in-map badge to the status bar under the map
+// (where the refresh countdown used to sit — the countdown moved up into the
+// page title), so it no longer overlaps the dBZ legend.
+function _ltgMapAttrib(map,show){
+  try{
+    // Remove any legacy floating badge from pre-v6.70 renders.
+    const old=map&&map.getContainer&&map.getContainer().querySelector('.ltg-attrib');
+    if(old)old.remove();
+    const el=document.getElementById('ltg-attrib-line');
+    if(!el)return;
+    if(!show){el.style.display='none';el.innerHTML='';return}
+    el.style.display='inline';
+    el.innerHTML=(S._ltgStrikes&&S._ltgStrikes.src==='glm')
+      ?'⚡ Lightning data: NOAA GOES GLM satellite'
+      :'⚡ Lightning data: <a href="https://lightningapi.dev/" target="_blank" rel="noopener" style="color:#facc15;text-decoration:none">WarPulse Lightning API</a>';
+  }catch(e){}
+}
 function plotLightningStrikes(map){
   if(!S.ltgMarkers)S.ltgMarkers=[];
   S.ltgMarkers.forEach(m=>{try{map.removeLayer(m)}catch(e){}});
   S.ltgMarkers=[];
-  if(typeof _ltgShown==='function'&&!_ltgShown())return;
-  if(typeof ltgLive!=='function'||!ltgLive())return;
+  if(typeof _ltgShown==='function'&&!_ltgShown()){_ltgMapAttrib(map,false);return}
+  if(typeof ltgLive!=='function'||!ltgLive()){_ltgMapAttrib(map,false);return}
+  _ltgMapAttrib(map,true);
   // v5.70: draw on a dedicated top pane (z above the hex/zone overlay so strikes
   // are never buried), and make the dots bigger with a dark halo so they read
   // against bright radar returns — the old 2.5 px stroke-less dots vanished.
@@ -983,14 +1662,16 @@ async function scanRadarForView(){
   if(!S.map)return;
   const center=S.map.getCenter();
   const cLat=center.lat,cLng=center.lng;
-  const useNexrad=S.radarSource==='nexrad';
+  const useNexrad=S.radarSource!=='rainviewer';   // v7.24: 'nexrad' or the probed 'noaa'
   const radius=S.scanRadius;
   showScanOverlay();
   // v4.76: gate on winds aloft before scanning/rendering points.
   const _vReqId=S._locReqId;
-  const _waOk=await ensureWindsAloft(cLat,cLng,_vReqId);
-  if(_vReqId!==S._locReqId){hideScanOverlay();return}
-  if(!_waOk)toast('⚠️ Winds aloft unavailable — storm motion & ETAs may be limited');
+  // v7.09: bounded — the boot gate may still be running; points must not wait on it
+  const _waOk=await _waitWindsBounded(ensureWindsAloft(cLat,cLng,_vReqId),_waFirstPaintGrace());
+  if(_vReqId!==S._locReqId){hideScanOverlay('cancelled',_vReqId);return}
+  if(_waOk==='pending')toast('⏳ Winds aloft still loading — storm motion & ETAs will fill in');
+  else if(!_waOk)toast('⚠️ Winds aloft unavailable — storm motion & ETAs may be limited');
   scanStep(2,'Scanning radar tiles...');
   try{
     // v5.44: thin wrapper over the unified runRadarScan engine — center coords
@@ -999,9 +1680,9 @@ async function scanRadarForView(){
       lat:cLat,lon:cLng,
       radiusMi:radius,
       minDbz:15,
-      source:useNexrad?'nexrad':'rainviewer'
+      source:useNexrad?S.radarSource:'rainviewer'
     });
-    if(!result){hideScanOverlay();toast('No radar data');return}
+    if(!result){hideScanOverlay('failed',_vReqId);toast('No radar data');return}
     if(!useNexrad)S.radarFrames=result.frames;
     const rawPoints=result.points;
 
@@ -1010,12 +1691,18 @@ async function scanRadarForView(){
     await commitScanResults(rawPoints,{
       useNexrad,
       radarAgeMs:result.radarAgeMs,
+      actualSource:result.fellBackTo||S.radarSource,
+      radiusMi:radius,
+      zoom:result.zoom,
+      step:S._scanStep||2,
+      failedTiles:result.failedTiles,
+      totalTiles:result.totalTiles,
       plotLabel:n=>`Plotting ${n.toLocaleString()} storm points...`
     });
-    const srcLabel=useNexrad?'NEXRAD':'RainViewer';
+    const srcLabel=radarSrcLabel(result.fellBackTo||S.radarSource);
     if(S.map)showViewScanCircle(S.map,cLat,cLng,radius,S.storms.length);
     if(typeof maybeRunOuterScan==='function')maybeRunOuterScan(); // v6.24: outer awareness on radar-tab scans too
-    hideScanOverlay();
+    hideScanOverlay('done',_vReqId);
     toast(`${S.storms.length.toLocaleString()} cells in ${radius} mi radius (${srcLabel})`);
     scheduleAutoScan();
     setTimeout(()=>{checkStormCellAlerts()},600);
@@ -1029,7 +1716,7 @@ async function scanRadarForView(){
         }
       },4000);
     }
-  }catch(e){hideScanOverlay();toast('View scan failed: '+e.message);console.error('ViewScan error:',e)}
+  }catch(e){hideScanOverlay('failed',_vReqId);toast('View scan failed: '+e.message);console.error('ViewScan error:',e)}
 }
 
 async function scanRadarHiRes(map,fromHome){
@@ -1038,15 +1725,17 @@ async function scanRadarHiRes(map,fromHome){
   if(!S._etaRescanInProgress)S._stormETAs={};
   const center=fromHome?{lat:S.lat,lng:S.lon}:map.getCenter();
   const cLat=center.lat,cLng=center.lng;
-  const useNexrad=S.radarSource==='nexrad';
+  const useNexrad=S.radarSource!=='rainviewer';   // v7.24: 'nexrad' or the probed 'noaa'
   const HIRES_RADIUS=15;
   const hiZoom=useNexrad?10:7;
   showScanOverlay();
   // v4.76: gate on winds aloft before scanning/rendering points.
   const _hReqId=S._locReqId;
-  const _waOk=await ensureWindsAloft(cLat,cLng,_hReqId);
-  if(_hReqId!==S._locReqId){hideScanOverlay();return}
-  if(!_waOk)toast('⚠️ Winds aloft unavailable — storm motion & ETAs may be limited');
+  // v7.09: bounded — same rule as the storms scan
+  const _waOk=await _waitWindsBounded(ensureWindsAloft(cLat,cLng,_hReqId),_waFirstPaintGrace());
+  if(_hReqId!==S._locReqId){hideScanOverlay('cancelled',_hReqId);return}
+  if(_waOk==='pending')toast('⏳ Winds aloft still loading — storm motion & ETAs will fill in');
+  else if(!_waOk)toast('⚠️ Winds aloft unavailable — storm motion & ETAs may be limited');
   scanStep(2,'Hi-Res scanning (step=1)...');
   try{
     // v5.44: thin wrapper over the unified runRadarScan engine — fixed hi-res
@@ -1057,9 +1746,9 @@ async function scanRadarHiRes(map,fromHome){
       zoom:hiZoom,
       step:1,
       minDbz:10,
-      source:useNexrad?'nexrad':'rainviewer'
+      source:useNexrad?S.radarSource:'rainviewer'
     });
-    if(!result){hideScanOverlay();toast('No radar data');return}
+    if(!result){hideScanOverlay('failed',_hReqId);toast('No radar data');return}
     if(!useNexrad)S.radarFrames=result.frames;
     const rawPoints=result.points;
 
@@ -1069,16 +1758,22 @@ async function scanRadarHiRes(map,fromHome){
     await commitScanResults(rawPoints,{
       useNexrad,
       radarAgeMs:result.radarAgeMs,
+      actualSource:result.fellBackTo||S.radarSource,
+      radiusMi:HIRES_RADIUS,
+      zoom:result.zoom||hiZoom,
+      step:1,
+      failedTiles:result.failedTiles,
+      totalTiles:result.totalTiles,
       hiRes:true,
       sonarZoomReset:true,
       map,
       plotLabel:n=>`Hi-Res: ${n.toLocaleString()} points in ${HIRES_RADIUS} mi`
     });
-    const srcLabel=useNexrad?'NEXRAD':'RainViewer';
+    const srcLabel=radarSrcLabel(result.fellBackTo||S.radarSource);
     showViewScanCircle(map,cLat,cLng,HIRES_RADIUS,S.storms.length);
     if(S.map&&S._showPathArrows)setTimeout(()=>buildPathArrows(S.map),150);
     map.setView([cLat,cLng],11,{animate:true,duration:0.5});
-    hideScanOverlay();
+    hideScanOverlay('done',_hReqId);
     toast(`Hi-Res: ${S.storms.length.toLocaleString()} cells in ${HIRES_RADIUS} mi (${srcLabel})`);
     scheduleAutoScan();
     setTimeout(()=>{checkStormCellAlerts()},600);
@@ -1092,7 +1787,7 @@ async function scanRadarHiRes(map,fromHome){
         }
       },4000);
     }
-  }catch(e){hideScanOverlay();toast('Hi-Res scan failed: '+e.message);console.error('HiRes error:',e)}
+  }catch(e){hideScanOverlay('failed',_hReqId);toast('Hi-Res scan failed: '+e.message);console.error('HiRes error:',e)}
 }
 
 function stormArrowSvg(deg,color,size){
@@ -1856,7 +2551,7 @@ function _tickerWeatherPool(){
   }
   if(S.scanTime){
     const ago=Math.round((Date.now()-S.scanTime)/60000);
-    const src=S.radarSource==='nexrad'?'NEXRAD':'RainViewer';
+    const src=radarSrcLabel();
     const rad=S.radarMetric?Math.round(S.scanRadius*1.60934)+' km':S.scanRadius+' mi';
     pool.push(`📡 ${src} radar scan · ${rad} radius · Last update ${ago<1?'just now':ago+' min ago'}. Monitoring conditions. 🛰️`);
   }
@@ -2055,8 +2750,11 @@ function updateThreatTicker(){
     if(h&&h.speed>=2){const fd=(h.direction+180)%360;return{dir:degToDir(fd)+' ('+String(Math.round(fd)).padStart(3,'0')+'°)',spd:spdVal(h.speed)}}
     return{dir:'',spd:0};
   }
-  function fmtEtaLive(etaMin){
-    const targetMs=Date.now()+Math.round(Math.max(0,etaMin-radarAgeMin())*60)*1000;
+  function fmtEtaLive(etaMin,storm){
+    // v7.69: the storm's shared arrival clock (stormArrivalMs) — the same time its
+    // card, the inbound banner and the Rain Clock show
+    const _sa=(storm&&typeof stormArrivalMs==='function')?stormArrivalMs(storm):null;
+    const targetMs=_sa!=null?_sa:Date.now()+Math.round(Math.max(0,etaMin-radarAgeMin())*60)*1000;
     const arrival=new Date(targetMs);
     const arrStr=fmtClockShort(arrival);
     const cdSpan=`<span class="ticker-cd" data-target="${targetMs}"></span>`;
@@ -2076,7 +2774,7 @@ function updateThreatTicker(){
   if(severeApproaching.length>0){
     severeApproaching.sort((a,b)=>_tickerThreatScore(b)-_tickerThreatScore(a));
     const msgs=severeApproaching.map(t=>{
-      const s=t.storm;const{cdSpan,arrStr}=fmtEtaLive(t.eta.eta);const _m=_stormMv(s);const fromDir=_m.dir;const spd=_m.spd;
+      const s=t.storm;const{cdSpan,arrStr}=fmtEtaLive(t.eta.eta,t.storm);const _m=_stormMv(s);const fromDir=_m.dir;const spd=_m.spd;
       // v5.95: ETA phrasing keys off the X-TRK tier (same 1.5/6 mi scale as the
       // storm cards). DIRECT (≤1.5 mi) gets a live countdown — it's aimed at you.
       // NEARBY (1.5–6 mi) gets a fixed possible arrival + a "may shift" nudge, no
@@ -2100,8 +2798,12 @@ function updateThreatTicker(){
     return;
   }
   allApproaching.sort((a,b)=>_tickerThreatScore(b)-_tickerThreatScore(a));
-  const closest=allApproaching[0];
-  const{cdSpan,arrStr}=fmtEtaLive(closest.eta.eta);
+  // v7.69: quote the same cell the Rain Clock headlines — the soonest one whose
+  // path runs over you (Direct tier) — before falling back to the top threat
+  const _arr=t=>(typeof stormArrivalMs==='function'?stormArrivalMs(t.storm):null)||Infinity;
+  const _direct=allApproaching.filter(t=>{const k=(typeof _xtrkTier==='function')?_xtrkTier(t.eta.perpMissMi):null;return k&&k.eta==='live'}).sort((a,b)=>_arr(a)-_arr(b));
+  const closest=_direct[0]||allApproaching[0];
+  const{cdSpan,arrStr}=fmtEtaLive(closest.eta.eta,closest.storm);
   const _mTop=_stormMv(closest.storm);const fromDir=_mTop.dir;const spd=_mTop.spd;
   const maxDbz=Math.max(...allApproaching.map(a=>a.storm.dbz));
   const label=maxDbz>=30?'moderate rain':'light rain';
@@ -2227,7 +2929,7 @@ async function pollOverheadRain(){
   S._overheadPollLast=Date.now();
   try{
     const cLat=S.lat,cLon=S.lon;
-    const useNexrad=S.radarSource==='nexrad'&&isUSLocation(cLat,cLon);
+    const useNexrad=S.radarSource!=='rainviewer'&&isUSLocation(cLat,cLon);   // v7.24
     const POLL_RADIUS_MI=3;
     // v5.44: thin wrapper over the unified runRadarScan engine — quick 3 mi
     // overhead check. forceRVRefresh (no-store) + cacheBustNexrad keep it fresh;
@@ -2238,7 +2940,7 @@ async function pollOverheadRain(){
       zoom:useNexrad?11:8,
       step:1,
       minDbz:5,
-      source:useNexrad?'nexrad':'rainviewer',
+      source:useNexrad?S.radarSource:'rainviewer',
       forceRVRefresh:true,
       keepStaleTilePath:true,
       cacheBustNexrad:true
@@ -2247,10 +2949,10 @@ async function pollOverheadRain(){
     if(S.lat!==cLat||S.lon!==cLon){console.log('[OverheadPoll] location changed mid-poll, discarding');return}
     const newPts=result.points;
     const maxDbz=newPts.reduce((m,p)=>p.dbz>m?p.dbz:m,-999);
-    console.log('[OverheadPoll]',useNexrad?'NEX':'RV','newPts=',newPts.length,'maxDbz=',maxDbz>-999?maxDbz:'none');
+    console.log('[OverheadPoll]',useNexrad?radarSrcLabel():'RV','newPts=',newPts.length,'maxDbz=',maxDbz>-999?maxDbz:'none');
     // v5.46: splice-merge + hero/rain-clock refresh via the unified commit
     // pipeline (spliceRadiusMi mode) — no storm-list rebuild on quick polls.
-    await commitScanResults(newPts,{spliceRadiusMi:POLL_RADIUS_MI,center:{lat:cLat,lon:cLon}});
+    await commitScanResults(newPts,{spliceRadiusMi:POLL_RADIUS_MI,center:{lat:cLat,lon:cLon},failedTiles:result.failedTiles,totalTiles:result.totalTiles});
   }catch(e){console.log('[OverheadPoll] failed:',e.message)}
   finally{S._overheadPollBusy=false}
 }
@@ -2788,6 +3490,7 @@ function buildRelMotionLayers(map){
     if(S._topStorms&&S._topStorms.length){storms=storms.filter(s=>S._topStorms.includes(s))}
     else storms=storms.slice(0,12);
   }
+  const _relLblBoxes=[];
   storms.forEach(s=>{
     let b;try{b=calcStormETAForBriefing(s)}catch(e){return}
     if(!b||b.classification==='unknown')return;
@@ -2810,8 +3513,14 @@ function buildRelMotionLayers(map){
       const lbl=(b.classification==='direct'||b.classification==='near_direct')?`${sc.badge}${pctStr} · ≈${b.closingMph} mph · ETA ${_rmEta}m`
                :(b.classification==='near_miss'||b.classification==='miss'||b.classification==='distant'||b.classification==='far')?`${sc.badge}${pctStr} · ≈${b.closingMph} mph`
                :`${sc.badge}`;
+      // v7.70: arrows converge on you, so labels stacked into an unreadable pile;
+      // draw a label only where no earlier one sits (≈ one text line apart)
+      const _cp=map.latLngToContainerPoint(ep),_lw=lbl.length*5.6;
+      if(!_relLblBoxes.some(q=>_cp.x<q.x+q.w+4&&_cp.x+_lw+4>q.x&&Math.abs(_cp.y-q.y)<13)){
+      _relLblBoxes.push({x:_cp.x,y:_cp.y,w:_lw});
       const tag=L.marker(ep,{pane,interactive:false,icon:L.divIcon({className:'',html:`<div style="font-size:10px;font-weight:700;color:${col};text-shadow:0 0 4px #000,0 0 2px #000;white-space:nowrap;transform:translate(6px,-50%)">${lbl}</div>`,iconSize:[1,1],iconAnchor:[0,0]})}).addTo(map);
       S._relMotionLayers.push(tag);
+      }
     }
     if(b.perpMissMi!=null&&b.perpMissMi>0&&b.classification!=='direct'&&b.sideBearing!=null){
       const cp=destPoint(S.lat,S.lon,b.sideBearing,b.perpMissMi);
@@ -2822,8 +3531,12 @@ function buildRelMotionLayers(map){
       S._relMotionLayers.push(tick);
       const missMi=S.radarMetric?(b.perpMissMi*1.60934).toFixed(1)+' km':b.perpMissMi.toFixed(0)+' mi';
       const missLbl=`miss ${missMi} ${degToDir(b.sideBearing)}`;
-      const missTag=L.marker(cp,{pane,interactive:false,icon:L.divIcon({className:'',html:`<div style="font-size:9px;font-weight:600;color:${col};text-shadow:0 0 3px #000;white-space:nowrap;transform:translate(8px,-50%)">${missLbl}</div>`,iconSize:[1,1],iconAnchor:[0,0]})}).addTo(map);
-      S._relMotionLayers.push(missTag);
+      const _mp=map.latLngToContainerPoint(cp),_mw=missLbl.length*5;
+      if(!_relLblBoxes.some(q=>_mp.x<q.x+q.w+4&&_mp.x+_mw+4>q.x&&Math.abs(_mp.y-q.y)<12)){
+        _relLblBoxes.push({x:_mp.x,y:_mp.y,w:_mw});
+        const missTag=L.marker(cp,{pane,interactive:false,icon:L.divIcon({className:'',html:`<div style="font-size:9px;font-weight:600;color:${col};text-shadow:0 0 3px #000;white-space:nowrap;transform:translate(8px,-50%)">${missLbl}</div>`,iconSize:[1,1],iconAnchor:[0,0]})}).addTo(map);
+        S._relMotionLayers.push(missTag);
+      }
     }
   });
 }
@@ -2880,6 +3593,27 @@ function _lpHurrOpts(){
     +_lpSeg('Flow particles','flow',[{v:'on',l:'On'},{v:'off',l:'Off'}])
     +_lpSeg('History dots','dots',[{v:'on',l:'On'},{v:'off',l:'Off'}]);
 }
+// v6.91: basemap picker. Auto + four styles on the first row; keyed providers
+// appear on the second row only once a key exists, so the common case stays a
+// five-button choice instead of a settings maze.
+function _lpBasemap(){
+  const cur=basemapChoice(),act=basemapResolve();
+  const chip=(v,l,on)=>`<span onclick="setBasemapChoice('${v}')" style="flex:1;text-align:center;font-size:0.6em;padding:4px 2px;border-radius:6px;cursor:pointer;border:1px solid ${on?'var(--accent-cyan)':'var(--border-subtle)'};background:${on?'rgba(0,229,255,0.15)':'transparent'};color:${on?'var(--accent-cyan)':'var(--text-muted)'};font-weight:600">${l}</span>`;
+  let h='<div style="padding:3px 2px"><div style="display:flex;gap:3px">'
+    +[['auto','Auto'],['dark','Dark'],['osm','Streets'],['terrain','Terrain'],['satellite','Sat'],['none','Off']]
+      .map(o=>chip(o[0],o[1],cur===o[0])).join('')
+    +'</div>';
+  const keyed=['carto','stadia'].filter(id=>_bmKey(id));
+  if(keyed.length){
+    h+='<div style="display:flex;gap:3px;margin-top:3px">'
+      +keyed.map(id=>chip(id,BASEMAPS[id].label,cur===id)).join('')+'</div>';
+  }
+  h+=`<div style="font-size:0.55em;color:var(--text-muted);margin-top:4px;line-height:1.5">Showing: <b style="color:var(--text-secondary)">${(BASEMAPS[act]||{}).label||act}</b>${cur==='auto'?' · auto-selected':''}`
+    +`<br>Streets (OpenStreetMap) carries roads and names to z19 — the others stop near z15-16 and upscale past it.`
+    +`<br><span onclick="setBasemapKey('carto')" style="cursor:pointer;text-decoration:underline">CARTO key</span> · `
+    +`<span onclick="setBasemapKey('stadia')" style="cursor:pointer;text-decoration:underline">Stadia key</span></div></div>`;
+  return h;
+}
 function _layersPanelHTML(){
   const sec=(title,open,body)=>`<details ${open?'open':''} style="margin-bottom:4px"><summary style="font-size:0.7em;font-weight:700;color:var(--text-primary);cursor:pointer;padding:4px 2px">${title}</summary>${body}</details>`;
   const storms=
@@ -2896,7 +3630,8 @@ function _layersPanelHTML(){
     _lpLegacyRow('btn-nhc-tracks','🌀','All 🌀 overlays','_lpToggleNHC','font-size:15px;display:flex;align-items:center;justify-content:center;opacity:'+(S._showNHCTracks?1:0.4))+
     `<div id="lp-hurr-opts">${_lpHurrOpts()}</div>`;
   return `<div style="display:flex;justify-content:space-between;align-items:center;padding:0 2px 6px"><span style="font-size:0.7em;font-weight:800;letter-spacing:0.06em;color:var(--accent-cyan)">MAP LAYERS</span><span onclick="toggleLayersPanel()" style="cursor:pointer;color:var(--text-muted);padding:0 4px;font-size:0.85em">✕</span></div>`
-    +sec('⛈️ Storms',true,storms)+sec('📡 Radar',false,radar)+sec('🌀 Hurricane',true,hurr);
+    +sec('⛈️ Storms',true,storms)+sec('📡 Radar',false,radar)+sec('🌀 Hurricane',true,hurr)
+    +sec('🗺️ Basemap',false,_lpBasemap());
 }
 function _lpToggleNHC(){toggleNHCTracks(!S._showNHCTracks)}
 function _lpDo(fn){try{if(typeof window[fn]==='function')window[fn]()}catch(e){console.warn('[layers]',fn,e&&e.message)}_syncLayersPanel()}

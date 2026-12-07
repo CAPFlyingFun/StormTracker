@@ -1,5 +1,6 @@
-// Version: v6.73 (display) | cache-bust counter: 771 (used in ?v= query strings and SW cache name)
-const CACHE_NAME = 'stormtracker-v774';
+// Version: v7.86 (display) | cache-bust counter: 884 (used in ?v= query strings and SW cache name)
+const CACHE_NAME = 'stormtracker-v884';
+const APP_BASE = new URL('.', self.location.href).pathname;
 const STATIC_ASSETS = [
   '/StormTracker/',
   '/StormTracker/index.html',
@@ -12,12 +13,19 @@ const STATIC_ASSETS = [
   '/StormTracker/js/core.js',
   '/StormTracker/js/gauges.js',
   '/StormTracker/js/icons.js',
+  '/StormTracker/js/open-meteo-client.js',
   '/StormTracker/js/geo.js',
   '/StormTracker/js/settings.js',
   '/StormTracker/js/thresholds.js',
+  '/StormTracker/js/borders.js',
   '/StormTracker/js/weather.js',
   '/StormTracker/js/radar.js',
   '/StormTracker/js/tropical-model.js',
+  '/StormTracker/js/motion.js',
+  '/StormTracker/js/linemotion.js',
+  '/StormTracker/js/fronts.js',
+  '/StormTracker/js/velocity.js',
+  '/StormTracker/js/storm-lifecycle.js',
   '/StormTracker/js/storms.js',
   '/StormTracker/js/station.js',
   '/StormTracker/js/alerts.js',
@@ -42,6 +50,7 @@ const STATIC_ASSETS = [
   '/StormTracker/img/radar/stop.svg',
   '/StormTracker/img/radar/anim-loading.svg',
   '/StormTracker/img/radar/zones.svg',
+  '/StormTracker/img/radar/isobars.svg',
   '/StormTracker/img/radar/path-arrows.svg',
   '/StormTracker/img/radar/points.svg',
   '/StormTracker/img/radar/points-12.svg',
@@ -54,7 +63,7 @@ const STATIC_ASSETS = [
   '/StormTracker/img/radar/clear.svg',
   '/StormTracker/img/radar/terrain-3d.svg',
   '/StormTracker/img/radar/clutter.svg'
-];
+].map(asset => APP_BASE + asset.replace(/^\/StormTracker\/?/, ''));
 
 // v5.97: persist background PUSH notifications so the in-app 📢 panel can show
 // them on next open. The service worker can't touch localStorage, so it writes

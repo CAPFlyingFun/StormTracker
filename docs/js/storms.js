@@ -6,6 +6,49 @@
 function isUSLocation(lat,lon){
   return lat>=24&&lat<=50&&lon>=-125&&lon<=-66;
 }
+// v7.51: "US location weather radar override". A US user can make RainViewer
+// the default instead of NEXRAD. It only ever applies INSIDE NEXRAD coverage:
+// outside the US there is no NEXRAD to choose, so RainViewer wins regardless
+// of this setting. Both location paths (geo.js) ask this one function, so the
+// launch fix and a typed/picked location can never disagree.
+function usRadarPref(){
+  try{return localStorage.getItem('st_usRadar')==='rainviewer'?'rainviewer':'nexrad'}catch(e){return 'nexrad'}
+}
+function defaultRadarSource(lat,lon){
+  if(lat==null||lon==null||!isUSLocation(lat,lon))return 'rainviewer';
+  return usRadarPref();
+}
+function syncUsRadarBtns(){
+  const pref=usRadarPref();
+  ['nexrad','rainviewer'].forEach(id=>{
+    const b=document.getElementById('usr-'+id);
+    if(!b)return;
+    const on=id===pref;
+    b.style.background=on?'rgba(0,229,255,0.15)':'rgba(255,255,255,0.04)';
+    b.style.borderColor=on?'var(--accent-cyan)':'var(--border-subtle)';
+    b.style.color=on?'var(--accent-cyan)':'var(--text-muted)';
+  });
+  const st=document.getElementById('usr-status');
+  if(st){
+    const inUS=(S.lat!=null&&S.lon!=null&&isUSLocation(S.lat,S.lon));
+    st.textContent=(S.lat==null)?'':inUS
+      ?('📍 You are in NEXRAD coverage — using '+(pref==='nexrad'?'NEXRAD':'RainViewer')+'.')
+      :'📍 You are outside NEXRAD coverage — using RainViewer.';
+  }
+}
+function setUsRadarPref(v){
+  const want=(v==='rainviewer')?'rainviewer':'nexrad';
+  try{localStorage.setItem('st_usRadar',want)}catch(e){}
+  syncUsRadarBtns();
+  // Apply now if it changes what is on screen. Outside the US nothing changes.
+  if(S.lat==null||!isUSLocation(S.lat,S.lon)){
+    if(typeof toast==='function')toast('Saved — applies at US locations');
+    return;
+  }
+  const onRv=S.radarSource==='rainviewer';       // 'nexrad' and its 'noaa' fallback both count as NEXRAD
+  if((want==='rainviewer')!==onRv&&S.map&&typeof toggleRadarSource==='function')toggleRadarSource(S.map);
+}
+if(typeof window!=='undefined'){window.setUsRadarPref=setUsRadarPref;window.defaultRadarSource=defaultRadarSource;}
 function isNWSCoverage(lat,lon){
   if(lat>=24&&lat<=50&&lon>=-125&&lon<=-66)return true;
   if(lat>=51&&lat<=72&&lon>=-180&&lon<=-129)return true;
@@ -17,16 +60,16 @@ function isNWSCoverage(lat,lon){
   return false;
 }
 
-function loadTileImage(url){
+function loadTileImage(url,timeoutMs=15000){
   return new Promise((resolve)=>{
     const img=new Image();
     img.crossOrigin='anonymous';
     // v5.29: bound the tile load so one stalled image on a slow/flaky link
     // can't hang the whole Promise.all scan forever. A stuck tile resolves null
-    // (treated as "no returns here") after 15s instead of blocking the scan.
+    // (FAILED, not clear skies). NEXRAD gets the same 30s as its watchdog.
     let done=false;
     const finish=(v)=>{if(done)return;done=true;clearTimeout(to);resolve(v)};
-    const to=setTimeout(()=>{try{img.src=''}catch(e){}finish(null)},15000);
+    const to=setTimeout(()=>{try{img.src=''}catch(e){}finish(null)},timeoutMs);
     img.onload=()=>finish(img);
     img.onerror=()=>finish(null);
     img.src=url;
@@ -92,6 +135,13 @@ async function decodeRvRgba(buf){
   }
   return{w,h,data:rgba};
 }
+// v6.72: returns an ARRAY of points on success (possibly empty — a dry tile),
+// or NULL when the tile couldn't be fetched (timeout/network/decode). The old
+// code returned [] for both, so on a very slow connection a scan whose tiles
+// all timed out was indistinguishable from genuinely clear skies — and the
+// commit pipeline would wipe every existing storm and show "All Clear" while
+// it was raining. runRadarScan counts the nulls so commitScanResults can tell
+// a failed refresh from a dry one.
 async function scanTileForPoints(url,tx,ty,zoom,colorFn,minDbz,scanRadius,stepOverride,centerLat,centerLon){
   const tileSize=256,step=stepOverride||S._scanStep||2;
   // v5.44: center coords are passed in explicitly by runRadarScan so the
@@ -119,16 +169,29 @@ async function scanTileForPoints(url,tx,ty,zoom,colorFn,minDbz,scanRadius,stepOv
           if(dist<=scanRadius)pts.push({lat:ptLat,lng:ptLon,dbz,dist});
         }
       }
+      // v6.83: a garbled upstream tile (wall of uniform extreme dBZ) counts as
+      // FAILED, never as data — otherwise it becomes false storms and alerts.
+      if(typeof radarTileCorrupt==='function'&&radarTileCorrupt(pts)){S._corruptTiles=(S._corruptTiles||0)+1;return null}
       return pts;
-    }catch(e){return[]}
+    }catch(e){return null}   // timeout/network/decode — FAILED, not dry
   }
-  const img=await loadTileImage(url);
-  if(!img)return[];
+  const img=await loadTileImage(url,url.includes('/nexrad-')?RADAR_WATCHDOG_MS:15000);
+  if(!img)return null;       // load error or timeout — FAILED, not dry
   const c=document.createElement('canvas');c.width=tileSize;c.height=tileSize;
   const ctx=c.getContext('2d',{willReadFrequently:true});
+  // v7.38: a null 2d context is a FAILED tile, not a dry one. iOS Safari hands
+  // back null once enough canvases are live, and drawImage sits outside the
+  // try below — so this threw past scanTileForPoints entirely instead of
+  // counting as one failed tile. Same class of bug as the v7.25 taint fix.
+  if(!ctx){S._noCtxTiles=(S._noCtxTiles||0)+1;return null}
   ctx.drawImage(img,0,0);
   let data;
-  try{data=ctx.getImageData(0,0,tileSize,tileSize).data}catch(e){return[]}
+  // v7.25: an unreadable canvas is a FAILURE, not a dry tile. This returned []
+  // — the same value a genuinely clear tile returns — so if the provider ever
+  // dropped its CORS header (or answered an error page without one) every tile
+  // reported "no rain here", failedTiles stayed 0, and every outage test built
+  // on failed tiles passed a completely blank radar as clear skies.
+  try{data=ctx.getImageData(0,0,tileSize,tileSize).data}catch(e){return null}
   const pts=[];
   for(let x=0;x<tileSize;x+=step){
     for(let y=0;y<tileSize;y+=step){
@@ -144,21 +207,31 @@ async function scanTileForPoints(url,tx,ty,zoom,colorFn,minDbz,scanRadius,stepOv
       }
     }
   }
+  // v6.83: see the RainViewer branch — corrupted NEXRAD composite tiles (the
+  // common case: one bad site polluting nexrad-n0q) are failures, not data.
+  if(typeof radarTileCorrupt==='function'&&radarTileCorrupt(pts)){S._corruptTiles=(S._corruptTiles||0)+1;return null}
   return pts;
 }
 (function initAdaptiveScan(){
   S._scanStep=2;
   const t0=performance.now();
-  const c=document.createElement('canvas');c.width=256;c.height=256;
-  const ctx=c.getContext('2d',{willReadFrequently:true});
-  ctx.fillRect(0,0,256,256);
-  const d=ctx.getImageData(0,0,256,256).data;
-  let s=0;for(let i=0;i<d.length;i+=8)s+=d[i];
-  const ms=performance.now()-t0;
-  if(ms>50)S._scanStep=4;
-  else if(ms>20)S._scanStep=3;
-  else S._scanStep=2;
-  console.log('Adaptive scan: step='+S._scanStep+' (bench='+ms.toFixed(1)+'ms)');
+  // v7.38: this runs at load. An exception here does not just skip the bench —
+  // it aborts storms.js, so every function below this point never gets defined
+  // and the app has no storm scanning at all. Keep the default step and carry
+  // on instead.
+  try{
+    const c=document.createElement('canvas');c.width=256;c.height=256;
+    const ctx=c.getContext('2d',{willReadFrequently:true});
+    if(!ctx){console.warn('Adaptive scan: no 2d context — keeping step=2');return}
+    ctx.fillRect(0,0,256,256);
+    const d=ctx.getImageData(0,0,256,256).data;
+    let s=0;for(let i=0;i<d.length;i+=8)s+=d[i];
+    const ms=performance.now()-t0;
+    if(ms>50)S._scanStep=4;
+    else if(ms>20)S._scanStep=3;
+    else S._scanStep=2;
+    console.log('Adaptive scan: step='+S._scanStep+' (bench='+ms.toFixed(1)+'ms)');
+  }catch(e){console.warn('Adaptive scan bench failed — keeping step='+S._scanStep,e)}
 })();
 
 // v4.44: Optional Skylink (RapidAPI) winds-aloft provider. Returns FAA-standard
@@ -180,7 +253,7 @@ function toggleSkylinkKeyVis(){
   if(!inp)return;
   inp.type=inp.type==='password'?'text':'password';
 }
-// ⚡ Lightning (WarPulse) — user-supplied API key from lightning.warpulse.com,
+// ⚡ Lightning (WarPulse) — user-supplied API key from lightningapi.dev (WarPulse),
 // stored ONLY in localStorage ('st_lightningKey'). It is read locally and sent
 // only to the WarPulse lightning API (once the strike fetch is wired up); it is
 // never transmitted anywhere else and never leaves the device otherwise. Without
@@ -191,9 +264,12 @@ function saveLightningKey(v){
   try{localStorage.setItem('st_lightningKey',t)}catch(e){}
   // Fresh key = fresh start: clear any bad-key backoff and cached strikes,
   // then fetch immediately so the user sees live data without waiting a scan.
-  _ltgBackoffUntil=0;_ltgBadKeyWarned=false;_ltgLastAt=0;
+  _ltgBackoffUntil=0;_ltgBadKeyWarned=false;_ltgQuotaWarned=false;_ltgLastAt=0;S._ltgLastErr=null;
   if(!t){S._ltgStrikes=null;if(S.map&&typeof plotLightningStrikes==='function')plotLightningStrikes(S.map);if(typeof drawMiniSonar==='function')drawMiniSonar();}
-  else refreshLightningStrikes(true);
+  // v6.64: refetch either way — with a key this validates it immediately; with
+  // the key cleared, auto mode falls through to the free GOES GLM feed.
+  refreshLightningStrikes(true);
+  if(typeof _ltgSetStatus==='function')_ltgSetStatus();
   if(typeof toast==='function')toast(t?'✓ Lightning key saved':'Lightning key cleared');
 }
 function toggleLightningKeyVis(){
@@ -201,84 +277,369 @@ function toggleLightningKeyVis(){
   if(!inp)return;
   inp.type=inp.type==='password'?'text':'password';
 }
-// --- Live lightning strikes (WarPulse via the Cloudflare worker proxy) ---
-// WarPulse blocks browser CORS, so the fetch goes through the worker's
-// /lightning pass-through route; the key travels per-request in X-API-Key and
-// is never stored server-side. Quota safety (free plan = 50k units/month,
-// cost = ceil(flashes/100) per call, min 1): calls ride the scan pipeline,
-// throttled to one per 60s, since_minutes=15, limit=500 (free-plan cap).
+// --- ⚡ Real-time strike zone (v6.68) ---
+// One WarPulse proximity zone per user, created in-app with their OWN key
+// against their own account's zone allowance (Free plan = 1 zone). WarPulse
+// webhooks the worker the instant a strike lands inside the ~16 km zone,
+// which fast-tracks a background push scan — a real-time tripwire that works
+// with the app CLOSED (the in-app proximity alert needs the app open).
+// Modes: off / follow (re-anchors when the app's active location moves >5 mi)
+// / pin (fixed where it was created — there's no zone-update API, so a
+// re-anchor is delete + recreate, which also mints a fresh webhook secret).
+// The zone id + secret live in localStorage like the API key; the secret is
+// also registered with the worker (zone-register) purely so it can verify
+// webhook deliveries — the user's API key itself is relayed per-request and
+// never stored anywhere.
+const LTG_ZONE_RADIUS_KM=16, LTG_ZONE_MOVE_MI=5;
+function _ltgZoneState(){try{return JSON.parse(localStorage.getItem('st_ltgZone')||'null')||{mode:'off'}}catch(e){return{mode:'off'}}}
+function _ltgZoneSave(z){try{localStorage.setItem('st_ltgZone',JSON.stringify(z))}catch(e){}}
+function _ltgZoneBase(){return (typeof _pushApiUrl==='function')?_pushApiUrl():'https://stormtracker-proxy.joshua-622.workers.dev'}
+async function _ltgZoneCreate(lat,lon,mode){
+  const key=getLightningKey();
+  if(!key)throw new Error('add your WarPulse key first');
+  const base=_ltgZoneBase();
+  const opts={method:'POST',headers:{'X-API-Key':key,'Content-Type':'application/json'},
+    body:JSON.stringify({name:'StormTracker '+(mode==='follow'?'(follow)':'(pinned)'),
+      center_lat:+lat.toFixed(4),center_lon:+lon.toFixed(4),
+      radius_km:LTG_ZONE_RADIUS_KM,cooldown_minutes:5,
+      webhook_url:base+'/lightning-webhook'})};
+  if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)opts.signal=AbortSignal.timeout(12000);
+  const r=await fetch(base+'/zones',opts);
+  const j=await r.json().catch(()=>null);
+  // The pre-v6.68 worker answers unknown paths (incl. /zones) with HTTP 200 +
+  // a plain-text help page — non-JSON on a 200 means the worker deploy is
+  // pending, not that WarPulse misbehaved. Say so instead of "unexpected shape".
+  if(r.ok&&j===null)throw new Error('server update not deployed yet — try again after the next update');
+  if(!r.ok)throw new Error((j&&(j.detail||j.error||j.message))||('HTTP '+r.status));
+  const id=j&&(j.id!=null?j.id:j.zone_id);
+  const secret=j&&j.webhook_secret;
+  if(id==null||!secret)throw new Error('unexpected zone response shape');
+  // Register the delivery-verification secret with the worker; if that fails,
+  // roll the zone back so a zone never exists whose webhooks we can't verify.
+  const rr=await fetch(base+'/zone-register',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({zone_id:String(id),webhook_secret:secret})});
+  if(!rr.ok){
+    try{await fetch(base+'/zones/'+encodeURIComponent(id),{method:'DELETE',headers:{'X-API-Key':key}})}catch(e){}
+    throw new Error('worker registration failed (HTTP '+rr.status+')');
+  }
+  return{id:String(id),secret,lat,lon};
+}
+async function _ltgZoneDelete(z){
+  if(!z||!z.id)return;
+  const base=_ltgZoneBase();
+  const key=getLightningKey();
+  if(key){try{await fetch(base+'/zones/'+encodeURIComponent(z.id),{method:'DELETE',headers:{'X-API-Key':key}})}catch(e){}}
+  if(z.secret){try{await fetch(base+'/zone-unregister',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({zone_id:z.id,webhook_secret:z.secret})})}catch(e){}}
+}
+async function setLightningZoneMode(mode){
+  const m=(mode==='follow'||mode==='pin')?mode:'off';
+  const cur=_ltgZoneState();
+  try{
+    if(m==='off'){
+      if(cur.id)await _ltgZoneDelete(cur);
+      _ltgZoneSave({mode:'off'});
+      if(typeof toast==='function')toast('⚡ Real-time zone off');
+    }else{
+      if(S.lat==null||S.lon==null)throw new Error('set a location first');
+      if(!getLightningKey())throw new Error('add your WarPulse key first');
+      if(cur.id)await _ltgZoneDelete(cur);
+      const z=await _ltgZoneCreate(S.lat,S.lon,m);
+      _ltgZoneSave({mode:m,...z,at:Date.now()});
+      if(typeof toast==='function')toast(m==='follow'?'⚡ Zone following your location':'⚡ Zone pinned here');
+    }
+  }catch(e){
+    // Creation failed — reflect reality (no zone) rather than the picked mode.
+    _ltgZoneSave(cur.id?cur:{mode:'off'});
+    if(typeof toast==='function')toast('⚡ Zone: '+(e&&e.message||'failed'));
+  }
+  _ltgZoneSyncUI();
+}
+// Follow mode: re-anchor when the app's active location has moved. Called from
+// the lightning refresh path (rides every scan); throttled so a re-anchor
+// happens at most once per 10 min and only past the 5-mi threshold.
+let _ltgZoneSyncAt=0;
+async function ltgZoneSync(){
+  const z=_ltgZoneState();
+  if(z.mode!=='follow'||!z.id||S.lat==null||S.lon==null)return;
+  if(Date.now()-_ltgZoneSyncAt<10*60000)return;
+  if(haversine(S.lat,S.lon,z.lat,z.lon)<=LTG_ZONE_MOVE_MI)return;
+  _ltgZoneSyncAt=Date.now();
+  try{
+    await _ltgZoneDelete(z);
+    const nz=await _ltgZoneCreate(S.lat,S.lon,'follow');
+    _ltgZoneSave({mode:'follow',...nz,at:Date.now()});
+    console.log('[ltg] zone re-anchored to '+S.lat.toFixed(3)+','+S.lon.toFixed(3));
+  }catch(e){
+    console.warn('[ltg] zone re-anchor failed:',e&&e.message||e);
+    _ltgZoneSave({mode:'off'});
+    if(typeof toast==='function')toast('⚡ Zone re-anchor failed ('+(e&&e.message||'error')+') — real-time zone turned off');
+  }
+  _ltgZoneSyncUI();
+}
+function _ltgZoneSyncUI(){
+  const sel=document.getElementById('settings-lightning-zone');
+  const z=_ltgZoneState();
+  if(sel)sel.value=z.mode||'off';
+  const el=document.getElementById('lightning-zone-status');
+  if(!el)return;
+  if(z.mode==='off'||!z.id){el.style.display='none';el.textContent='';return}
+  const kmMi=S.radarMetric?LTG_ZONE_RADIUS_KM+' km':Math.round(LTG_ZONE_RADIUS_KM*0.6214)+' mi';
+  el.style.display='block';el.style.color='#4ade80';
+  el.textContent='🟢 Zone active ('+(z.mode==='follow'?'follows your location, re-anchors past '+LTG_ZONE_MOVE_MI+' mi':'pinned at '+z.lat.toFixed(3)+', '+z.lon.toFixed(3))+') — a strike within ~'+kmMi+' triggers a background alert within about a minute, even with the app closed.';
+}
+
+// --- Live lightning strikes: source chain (v6.64) ---
+// Three sources, one S._ltgStrikes consumer surface (map dots, sonar, AI):
+//   1. WarPulse (personal key, ground network, ~1 km) via the worker's
+//      /lightning CORS pass-through — key travels per-request in X-API-Key,
+//      never stored server-side. Quota safety: throttled to one call per 60s,
+//      since_minutes=15, limit=500.
+//   2. GOES GLM satellite (free, keyless, ~8–14 km geolocation) via the
+//      worker's /glm route — a GitHub Actions job (scanner/glm_fetch.py)
+//      refreshes the snapshot about every 5 min from NOAA's public bucket.
+//   3. Radar-derived estimate (cells ≥48 dBZ) — not observed strikes; always
+//      available, used when neither observed source has fresh data.
+// Settings → ⚡ Lightning picks the source: auto (WarPulse → GLM → estimate),
+// or pin any single one. S._ltgStrikes.src tags what's currently shown.
 const LTG_FRESH_MS=10*60000;   // strikes older than this = fall back to radar estimate
 const LTG_MIN_GAP_MS=60000;    // min spacing between API calls
-let _ltgLastAt=0,_ltgBackoffUntil=0,_ltgBadKeyWarned=false;
+let _ltgLastAt=0,_ltgBackoffUntil=0,_ltgBadKeyWarned=false,_ltgQuotaWarned=false;
+let _glmUnavailUntil=0;        // backoff for the keyless GLM endpoint
+function getLightningSource(){
+  try{const v=localStorage.getItem('st_ltgSource');if(v==='warpulse'||v==='glm'||v==='radar')return v}catch(e){}
+  return 'auto';
+}
+function setLightningSource(v){
+  const t=(v==='warpulse'||v==='glm'||v==='radar')?v:'auto';
+  try{localStorage.setItem('st_ltgSource',t)}catch(e){}
+  // Fresh source = fresh data: drop whatever the old source painted, lift GLM
+  // backoff so a pinned/auto GLM tries immediately, and refetch now.
+  S._ltgStrikes=null;_glmUnavailUntil=0;_ltgLastAt=0;
+  if(S.map&&typeof plotLightningStrikes==='function')plotLightningStrikes(S.map);
+  if(typeof drawMiniSonar==='function')drawMiniSonar();
+  if(t!=='radar')refreshLightningStrikes(true);
+  _ltgSetStatus();
+  const lbl={auto:'Auto (key → satellite → estimate)',warpulse:'WarPulse only',glm:'GOES satellite only',radar:'Radar estimate only'}[t];
+  if(typeof toast==='function')toast('⚡ Lightning source: '+lbl);
+}
+// v6.63: live status line under Settings → ⚡ Lightning. WarPulse answers 401/403
+// for an invalid key AND (like many APIs) 403 when the plan's monthly units run
+// out, so "rejected" alone is undiagnosable from the toast. This surfaces the
+// last real API outcome — live strike count, quota exhausted, or key rejected,
+// with the provider's own error text — so the user can tell which one happened.
+function _ltgSetStatus(){
+  const el=document.getElementById('lightning-key-status');
+  if(!el)return;
+  const src=getLightningSource();
+  const err=S._ltgLastErr;
+  const st=S._ltgStrikes;
+  let msg,col;
+  if(src==='radar'){col='';msg='Source pinned to the radar-derived estimate (cells ≥48 dBZ) — no observed-strike feeds are fetched.'}
+  else if(err&&getLightningKey()&&src!=='glm'){
+    const when=new Date(err.ts).toLocaleTimeString();
+    const det=err.detail?' — “'+err.detail+'”':'';
+    if(err.quota){col='#facc15';msg='⚠️ WarPulse quota reached (HTTP '+err.status+' at '+when+det+'). The key looks valid but the plan\'s monthly units appear used up. Check usage at lightningapi.dev.'}
+    else{col='#ef4444';msg='❌ WarPulse key rejected (HTTP '+err.status+' at '+when+det+'). Re-paste the key, or check it at lightningapi.dev.'}
+    if(src==='auto')msg+=' Auto mode is using the free GOES satellite feed (or the radar estimate) meanwhile.';
+  }else if(st&&st.flashes.length){
+    col='#4ade80';
+    const srcLbl=st.src==='glm'?('GOES GLM satellite'+(st.sat?' ('+st.sat+')':'')):('WarPulse'+(st.shared?' (built-in)':' (your key)'));
+    msg='✓ Live via '+srcLbl+' — '+st.flashes.length+' strike'+(st.flashes.length!==1?'s':'')+' (last 15 min), received '+new Date(st.ts).toLocaleTimeString();
+    if(st.src==='glm')msg+='. Satellite geolocation is ~8–14 km, coarser than a ground network.';
+  }else if(src==='glm'){
+    col='';msg='Using the free GOES GLM satellite feed — no key needed. Updates ~every 5 min; strikes appear when there\'s lightning in range. Radar estimate covers any gap.';
+  }else if(getLightningKey()){col='';msg='Key saved — waiting for the first strike fetch (runs with each radar scan).'}
+  else{col='';msg='No key needed — auto mode uses StormTracker\'s built-in WarPulse access when available, then the free GOES satellite feed, then the radar estimate.'}
+  el.style.display='block';
+  el.style.color=col||'var(--text-muted)';
+  el.textContent=msg;
+}
 function ltgLive(){return !!(S._ltgStrikes&&S._ltgStrikes.flashes.length&&Date.now()-S._ltgStrikes.ts<LTG_FRESH_MS)}
-async function refreshLightningStrikes(force){
+function _ltgBboxQS(){
+  const radMi=Math.max(S.scanRadius||80,60);
+  const latPad=radMi/69;
+  const lonPad=radMi/(69*Math.max(0.2,Math.cos(S.lat*Math.PI/180)));
+  return 'since_minutes=15&limit=500'
+    +'&min_lat='+(S.lat-latPad).toFixed(3)+'&max_lat='+(S.lat+latPad).toFixed(3)
+    +'&min_lon='+(S.lon-lonPad).toFixed(3)+'&max_lon='+(S.lon+lonPad).toFixed(3);
+}
+// Shared flash-list processor: both observed sources answer the same shape
+// ({flashes:[{lat,lon,flash_timestamp_utc}]}), so parsing, plotting, and the
+// proximity alert live here once. `ts` is the freshness anchor — Date.now()
+// for a direct WarPulse call, the snapshot's build time for GLM (so a stalled
+// GLM pipeline ages out via ltgLive() and the radar estimate takes over).
+function _ltgApplyFlashes(j,src,ts,sat){
+  const flashes=[];
+  for(const f of (j&&j.flashes)||[]){
+    if(typeof f.lat!=='number'||typeof f.lon!=='number')continue;
+    let t=0;
+    if(f.flash_timestamp_utc){
+      // Both feeds return "YYYY-MM-DD HH:MM:SS[.ffffff]" (UTC, space, no zone)
+      let s=String(f.flash_timestamp_utc).replace(' ','T');
+      if(!/[zZ]$|[+-]\d\d:?\d\d$/.test(s))s+='Z';
+      t=Date.parse(s)||0;
+    }
+    // Precompute polar coords relative to the fetch location once, so the
+    // sonar (redrawn every animation frame) doesn't haversine 500 strikes
+    // per frame. The bbox is centered on this same location, so these stay
+    // consistent with the data itself.
+    const distMi=haversine(S.lat,S.lon,f.lat,f.lon);
+    const bear=(bearingDeg(S.lat,S.lon,f.lat,f.lon)+360)%360;
+    flashes.push({lat:f.lat,lon:f.lon,t,distMi,bear});
+  }
+  S._ltgStrikes={ts:ts||Date.now(),flashes,src:src,sat:sat||null};
+  _ltgSetStatus();
+  // v7.25: fresh observed strikes are the moment to re-ask whether the radar
+  // picture is believable — the boot scan almost always commits before the
+  // first lightning fetch lands, so this is the only place the contradiction
+  // can be caught on a cold start.
+  if(typeof maybeRadarContradicted==='function'){try{maybeRadarContradicted()}catch(e){console.warn('[RADAR] contradiction check failed',e)}}
+  if(S.map&&typeof plotLightningStrikes==='function')plotLightningStrikes(S.map);
+  if(typeof drawMiniSonar==='function')drawMiniSonar();
+  if(S.storms&&S.storms.length){
+    if(typeof bumpStormScanId==='function')bumpStormScanId();
+    if(typeof renderStorms==='function')try{renderStorms()}catch(e){}
+    if(typeof checkStormLifecycleAlerts==='function')try{checkStormLifecycleAlerts()}catch(e){}
+    if(typeof refreshRainClock==='function')try{refreshRainClock(true)}catch(e){}
+  }
+  // v5.77: in-app lightning proximity alert (browser notification while the app
+  // is open — background push can't use the device-local key/feed). At most
+  // once per 10 min when a fresh observed strike lands within ~10 mi.
+  try{
+    let _near=Infinity,_nBrg=null;
+    for(const f of flashes){
+      const d=(f.distMi!=null)?f.distMi:haversine(S.lat,S.lon,f.lat,f.lon);
+      if(d<_near){_near=d;_nBrg=(f.bear!=null)?f.bear:bearingDeg(S.lat,S.lon,f.lat,f.lon);}
+    }
+    if(isFinite(_near)&&_near<=10&&Date.now()-(S._ltgNotifyAt||0)>10*60000){
+      S._ltgNotifyAt=Date.now();
+      const nd=S.radarMetric?(_near*1.60934).toFixed(1)+' km':_near.toFixed(1)+' mi';
+      const dirStr=(_nBrg!=null)?` to the ${degToDir(_nBrg)} (${Math.round(_nBrg)}°)`:'';
+      // GLM geolocation is ~8–14 km, so satellite distances are approximate.
+      const approx=src==='glm'?'~':'';
+      if(typeof _sendBrowserNotification==='function')_sendBrowserNotification('⚡ Lightning nearby',`Observed strike ${approx}${nd}${dirStr} away — seek shelter (30/30 rule).`);
+      if(typeof toast==='function')toast(`⚡ Real lightning ${approx}${nd}${dirStr}`);
+    }
+  }catch(e){}
+  return flashes.length;
+}
+// WarPulse (personal key). Returns true when it delivered usable data; false
+// lets auto mode fall through to GLM.
+async function _ltgFetchWarPulse(now){
   const key=getLightningKey();
-  if(!key||S.lat==null||S.lon==null)return;
+  if(now<_ltgBackoffUntil)return false;
+  try{
+    const base=(typeof _pushApiUrl==='function')?_pushApiUrl():'https://stormtracker-proxy.joshua-622.workers.dev';
+    // v6.73: SHARED-KEY mode. With no personal key, the call goes keyless and
+    // the worker signs it with StormTracker's WarPulse-provisioned shared key
+    // (arrangement approved by WarPulse support, Aug 2026) — lightning becomes
+    // built-in, no signup. Shared responses are edge-cached ~60 s per area and
+    // per-IP rate-limited server-side. A personal key still takes precedence:
+    // own quota, pure relay, no cache.
+    const opts={headers:{}};
+    if(key)opts.headers['X-API-Key']=key;
+    if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)opts.signal=AbortSignal.timeout(12000);
+    const r=await fetch(base+'/lightning?'+_ltgBboxQS(),opts);
+    if(!key&&r.status===503){
+      // Shared key not provisioned on the worker yet — quietly fall through to
+      // GLM. Long backoff so we don't knock every scan on a dormant feature.
+      _ltgBackoffUntil=now+30*60000;
+      console.log('[ltg] shared WarPulse key not provisioned yet — using satellite/estimate');
+      return false;
+    }
+    if(!key&&(r.status===429||r.status===401||r.status===403)){
+      // Shared-mode throttle or a shared-key problem — server-side concern,
+      // nothing the user can fix. Brief backoff, fall through to GLM.
+      _ltgBackoffUntil=now+(r.status===429?2:15)*60000;
+      console.warn('[ltg] shared relay HTTP '+r.status+' — falling back to satellite');
+      return false;
+    }
+    if(key&&(r.status===401||r.status===403||r.status===429)){
+      // v6.63: read the error BODY before deciding what to tell the user.
+      // WarPulse (like many APIs) can answer 403 for an exhausted monthly quota
+      // as well as for a bad key, so a bare status can't distinguish "your key
+      // is wrong" from "your free units ran out". Any 429, or an error detail
+      // mentioning quota/limit/usage, is treated as quota — everything else as
+      // a rejected key. The raw outcome lands in Settings → Lightning either way.
+      let detail='';
+      try{
+        const raw=await r.text();
+        try{const eb=JSON.parse(raw);detail=String((eb&&(eb.detail||eb.error||eb.message))||'').trim()}
+        catch(_){detail=(raw||'').slice(0,200).trim()}
+      }catch(e){}
+      const quotaLike=r.status===429||/quota|rate.?limit|limit (reached|exceeded)|exceed|usage|credit|too many|plan/i.test(detail);
+      S._ltgLastErr={status:r.status,detail:detail.slice(0,200),quota:quotaLike,ts:now};
+      _ltgSetStatus();
+      console.warn('[ltg] WarPulse HTTP '+r.status+(detail?' — '+detail:'')+(quotaLike?' → treating as quota exhausted':' → treating as rejected key'));
+      if(quotaLike){
+        _ltgBackoffUntil=now+60*60000;
+        if(!_ltgQuotaWarned){_ltgQuotaWarned=true;if(typeof toast==='function')toast('⚡ Lightning quota used up (HTTP '+r.status+') — details in Settings → Lightning')}
+      }else{
+        _ltgBackoffUntil=now+30*60000;
+        if(!_ltgBadKeyWarned){_ltgBadKeyWarned=true;if(typeof toast==='function')toast('⚡ Lightning key rejected (HTTP '+r.status+') — check Settings → Lightning')}
+      }
+      return false;
+    }
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();
+    const n=_ltgApplyFlashes(j,'warpulse',Date.now(),null);
+    if(S._ltgStrikes)S._ltgStrikes.shared=!key;   // built-in shared access vs the user's own key
+    // A successful call clears any earlier bad-key/quota verdict (and re-arms the
+    // one-shot warnings) so a transient provider error doesn't stick forever.
+    S._ltgLastErr=null;_ltgBadKeyWarned=false;_ltgQuotaWarned=false;
+    _ltgSetStatus();
+    console.log('[ltg] WarPulse'+(key?'':' (shared)')+': '+n+' live strikes (quota cost '+(r.headers.get('X-Quota-Cost')||'?')+(r.headers.get('X-Cache')==='HIT'?', cached':'')+')');
+    return true;
+  }catch(e){console.warn('[ltg] WarPulse fetch failed:',e&&e.message||e);return false}
+}
+// GOES GLM satellite snapshot (keyless). Returns true when a FRESH snapshot
+// came back — even with 0 flashes in range, that's a valid answer; the radar
+// estimate still covers display when the flash list is empty (ltgLive()=false).
+async function _ltgFetchGLM(now){
+  if(now<_glmUnavailUntil)return false;
+  try{
+    const base=(typeof _pushApiUrl==='function')?_pushApiUrl():'https://stormtracker-proxy.joshua-622.workers.dev';
+    const opts={};
+    if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)opts.signal=AbortSignal.timeout(10000);
+    const r=await fetch(base+'/glm?'+_ltgBboxQS(),opts);
+    if(r.status===404){_glmUnavailUntil=now+10*60000;console.log('[ltg] GLM: no snapshot yet (pipeline not running?) — retry in 10 min');return false}
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();
+    const snapTs=(j&&typeof j.updated==='number')?j.updated*1000:0;
+    if(!snapTs||now-snapTs>LTG_FRESH_MS){
+      console.log('[ltg] GLM snapshot stale ('+(snapTs?Math.round((now-snapTs)/60000)+' min old':'no timestamp')+') — ignoring');
+      _glmUnavailUntil=now+5*60000;
+      return false;
+    }
+    const n=_ltgApplyFlashes(j,'glm',snapTs,j.sat||null);
+    console.log('[ltg] GLM ('+(j.sat||'?')+'): '+n+' strikes in range, snapshot '+Math.round((now-snapTs)/1000)+'s old');
+    return true;
+  }catch(e){console.warn('[ltg] GLM fetch failed:',e&&e.message||e);_glmUnavailUntil=now+5*60000;return false}
+}
+async function refreshLightningStrikes(force){
+  if(S.lat==null||S.lon==null)return;
+  // v6.68: follow-mode zone re-anchor rides the same refresh path (internally
+  // throttled + distance-gated; fire-and-forget so it never delays strikes).
+  try{ltgZoneSync()}catch(e){}
+  const src=getLightningSource();
+  if(src==='radar'){
+    // Pinned to the estimate: make sure no stale observed strikes linger.
+    if(S._ltgStrikes){S._ltgStrikes=null;if(S.map&&typeof plotLightningStrikes==='function')plotLightningStrikes(S.map);if(typeof drawMiniSonar==='function')drawMiniSonar()}
+    return;
+  }
   const now=Date.now();
-  if(now<_ltgBackoffUntil)return;
   if(!force&&now-_ltgLastAt<LTG_MIN_GAP_MS)return;
   if(S._ltgFetching)return;
   S._ltgFetching=true;_ltgLastAt=now;
   try{
-    const radMi=Math.max(S.scanRadius||80,60);
-    const latPad=radMi/69;
-    const lonPad=radMi/(69*Math.max(0.2,Math.cos(S.lat*Math.PI/180)));
-    const base=(typeof _pushApiUrl==='function')?_pushApiUrl():'https://stormtracker-proxy.joshua-622.workers.dev';
-    const u=base+'/lightning?since_minutes=15&limit=500'
-      +'&min_lat='+(S.lat-latPad).toFixed(3)+'&max_lat='+(S.lat+latPad).toFixed(3)
-      +'&min_lon='+(S.lon-lonPad).toFixed(3)+'&max_lon='+(S.lon+lonPad).toFixed(3);
-    const opts={headers:{'X-API-Key':key}};
-    if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)opts.signal=AbortSignal.timeout(12000);
-    const r=await fetch(u,opts);
-    if(r.status===401||r.status===403){
-      _ltgBackoffUntil=now+30*60000;
-      if(!_ltgBadKeyWarned){_ltgBadKeyWarned=true;if(typeof toast==='function')toast('⚡ Lightning key rejected — check Settings → Lightning')}
-      return;
-    }
-    if(r.status===429){_ltgBackoffUntil=now+10*60000;console.warn('[ltg] quota/rate limited — backing off 10 min');return}
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    const j=await r.json();
-    const flashes=[];
-    for(const f of (j&&j.flashes)||[]){
-      if(typeof f.lat!=='number'||typeof f.lon!=='number')continue;
-      let t=0;
-      if(f.flash_timestamp_utc){
-        // API returns "2026-07-19 20:21:57.797745" (UTC, space, no zone marker)
-        let s=String(f.flash_timestamp_utc).replace(' ','T');
-        if(!/[zZ]$|[+-]\d\d:?\d\d$/.test(s))s+='Z';
-        t=Date.parse(s)||0;
-      }
-      // Precompute polar coords relative to the fetch location once, so the
-      // sonar (redrawn every animation frame) doesn't haversine 500 strikes
-      // per frame. The bbox is centered on this same location, so these stay
-      // consistent with the data itself.
-      const distMi=haversine(S.lat,S.lon,f.lat,f.lon);
-      const bear=(bearingDeg(S.lat,S.lon,f.lat,f.lon)+360)%360;
-      flashes.push({lat:f.lat,lon:f.lon,t,distMi,bear});
-    }
-    S._ltgStrikes={ts:Date.now(),flashes};
-    console.log('[ltg] '+flashes.length+' live strikes (quota cost '+(r.headers.get('X-Quota-Cost')||'?')+')');
-    if(S.map&&typeof plotLightningStrikes==='function')plotLightningStrikes(S.map);
-    if(typeof drawMiniSonar==='function')drawMiniSonar();
-    // v5.77: in-app lightning proximity alert (browser notification while the app
-    // is open — background push can't use the device-local WarPulse key). At most
-    // once per 10 min when a fresh observed strike lands within ~10 mi.
-    try{
-      let _near=Infinity,_nBrg=null;
-      for(const f of flashes){
-        const d=(f.distMi!=null)?f.distMi:haversine(S.lat,S.lon,f.lat,f.lon);
-        if(d<_near){_near=d;_nBrg=(f.bear!=null)?f.bear:bearingDeg(S.lat,S.lon,f.lat,f.lon);}
-      }
-      if(isFinite(_near)&&_near<=10&&Date.now()-(S._ltgNotifyAt||0)>10*60000){
-        S._ltgNotifyAt=Date.now();
-        const nd=S.radarMetric?(_near*1.60934).toFixed(1)+' km':_near.toFixed(1)+' mi';
-        const dirStr=(_nBrg!=null)?` to the ${degToDir(_nBrg)} (${Math.round(_nBrg)}°)`:'';
-        if(typeof _sendBrowserNotification==='function')_sendBrowserNotification('⚡ Lightning nearby',`Observed strike ${nd}${dirStr} away — seek shelter (30/30 rule).`);
-        if(typeof toast==='function')toast(`⚡ Real lightning ${nd}${dirStr}`);
-      }
-    }catch(e){}
-  }catch(e){console.warn('[ltg] fetch failed:',e&&e.message||e)}
-  finally{S._ltgFetching=false}
+    if(src==='warpulse'){await _ltgFetchWarPulse(now);return}
+    if(src==='glm'){await _ltgFetchGLM(now);return}
+    // auto: personal key first (best precision), free satellite otherwise —
+    // including when the key call fails or is backed off (quota/bad key).
+    if(await _ltgFetchWarPulse(now))return;
+    await _ltgFetchGLM(now);
+  }finally{S._ltgFetching=false}
 }
 function _ftToHPa(ft){
   // ISA: P = 1013.25 * (1 - 0.0065*h/288.15)^5.255 ; h in meters
@@ -352,7 +713,7 @@ async function fetchWindsAloftSkylink(lat,lon){
 // v4.43: NOAA GSL rucsoundings serves the same NCEP GFS model output that
 // NOMADS distributes, but as plain GSL-format text with CORS=*. Browser-
 // fetchable without GRIB2 parsing, fully independent of Open-Meteo's pipeline.
-async function fetchWindsAloftNOMADS(lat,lon){
+async function fetchWindsAloftGSL(lat,lon){
   const url='https://rucsoundings.noaa.gov/get_soundings.cgi?'
     +'data_source=GFS&latest=latest&n_hrs=1&fcst_len=shortest'
     +'&airport='+lat.toFixed(4)+','+lon.toFixed(4)
@@ -395,7 +756,61 @@ async function fetchWindsAloftNOMADS(lat,lon){
 // v4.43: Compute & store wind-shear, steering, and stormMovement from a
 // parsed aloftSpeeds array. Extracted so both Open-Meteo and NOMADS-GFS
 // providers can drive the same downstream consumers.
+// v7.09: last-good winds-aloft profile, persisted for the next launch.
+function _saveWindsAloft(aloftSpeeds,providerInfo,lat,lon){
+  if(!aloftSpeeds||aloftSpeeds.length<2)return;
+  if(providerInfo&&/last session/.test(providerInfo.label||''))return;   // don't re-save a restore under a new timestamp
+  try{localStorage.setItem('st_windAloft',JSON.stringify({ts:Date.now(),lat,lon,aloftSpeeds,provider:providerInfo.provider,host:providerInfo.host||null,label:providerInfo.label||providerInfo.provider}))}catch(e){}
+}
+function _loadSavedWindsAloft(lat,lon,maxAgeMs){
+  try{
+    const c=JSON.parse(localStorage.getItem('st_windAloft')||'null');
+    if(!c||!c.ts||!Array.isArray(c.aloftSpeeds)||c.aloftSpeeds.length<2)return null;
+    if(Date.now()-c.ts>=(maxAgeMs||30*60000))return null;
+    if(haversine(lat,lon,c.lat,c.lon)>=100)return null;
+    return c;
+  }catch(e){return null}
+}
+// v7.19: STALE last resort. Steering winds turn slowly — a couple of hours old
+// is a usable bearing, and vastly better than "steering unknown" with storms on
+// the dial. Used only after every provider has failed, labelled as such, and it
+// does NOT stop the retry loop: the moment a live profile lands it takes over.
+const _ALOFT_STALE_MAX_MS=3*3600000;
+function _useStaleWindsAloft(lat,lon){
+  const c=_loadSavedWindsAloft(lat,lon,_ALOFT_STALE_MAX_MS);
+  if(!c)return false;
+  const ageMin=Math.round((Date.now()-c.ts)/60000);
+  const ageTxt=ageMin>=60?(Math.round(ageMin/6)/10)+'h':ageMin+'m';
+  _applyAloftData(c.aloftSpeeds,{provider:c.provider,host:c.host||null,fetchedAt:c.ts,label:(c.label||c.provider)+' · last session ('+ageTxt+' old)'},lat,lon);
+  if(S._windCache)S._windCache.ts=c.ts;
+  S._aloftStale=true;
+  console.log('Winds aloft: every provider failed — falling back to the last session\'s profile ('+ageTxt+' old)');
+  if(typeof toast==='function')toast('💨 Using last session\'s winds ('+ageTxt+' old) — still retrying for live data');
+  return true;
+}
 function _applyAloftData(aloftSpeeds,providerInfo,lat,lon){
+  const _providerMeta=providerInfo||{provider:'unknown'};
+  S._aloftProviderInfo={provider:_providerMeta.provider||'unknown',host:_providerMeta.host||null,
+    label:_providerMeta.label||_providerMeta.provider||'Winds aloft',fetchedAt:Number(_providerMeta.fetchedAt)||Date.now(),
+    modelInitializedAt:_providerMeta.modelInitializedAt||null,
+    modelInitializationAvailable:!!(_providerMeta.modelInitializationAvailable&&_providerMeta.modelInitializedAt),
+    stale:/last session/i.test(_providerMeta.label||'')};
+  // v7.31: winds aloft retries Open-Meteo every 8 s and never gives up, so a
+  // LIVE open-meteo profile here is the earliest proof the service recovered.
+  // Tell the weather tab, which may still be sitting on a MET Norway partial.
+  try{
+    if(providerInfo&&providerInfo.provider==='open-meteo'&&!/last session/.test(providerInfo.label||'')
+       &&typeof notifyOpenMeteoAlive==='function')notifyOpenMeteoAlive('winds aloft');
+  }catch(e){}
+  // v7.33: a LIVE profile ends the outage — say so once, naming the source that
+  // actually delivered. A restored "last session" profile is not a recovery.
+  try{
+    if(providerInfo&&!/last session/.test(providerInfo.label||''))_aloftRestoredNotice(providerInfo.label||providerInfo.provider);
+  }catch(e){}
+  // v6.63: remember whether steering was already known — if this call is the
+  // moment motion FIRST resolves and storms are already on screen, their ETAs/
+  // tiers/dial were computed without it and must be refreshed (see bottom).
+  const _hadSteer=!!(S.stormMovement&&S.stormMovement.speed>=2);
   S._aloftData=aloftSpeeds;
   if(aloftSpeeds.length>=2){
     const sfc=aloftSpeeds.find(a=>a.p>=1000)||aloftSpeeds[0];
@@ -435,10 +850,28 @@ function _applyAloftData(aloftSpeeds,providerInfo,lat,lon){
   const spdMph=Math.round(spdKt*1.151);
   S.stormMovement={direction:Math.round(dir),speed:spdMph};
   S._windCache={lat,lon,ts:Date.now(),dir:Math.round(dir),speed:spdMph,provider:providerInfo.provider,host:providerInfo.host||null};
+  _saveWindsAloft(aloftSpeeds,providerInfo,lat,lon);   // v7.09: survives a relaunch
+  if(!/last session/.test(providerInfo.label||'')){S._aloftStale=false;S._aloftRetryN=0;S._aloftLastErr=null}
   console.log('[WindsAloft] Per-level: '+aloftSpeeds.map(a=>a.p+'hPa='+a.rawMs.toFixed(1)+'m/s@'+a.dir+'°').join(', '));
+  try{const cv=corfidiVectors();if(cv)console.log('[Corfidi] mean '+cv.mean.direction+'°/'+cv.mean.speed+'mph · LLJ '+cv.llj.direction+'°/'+cv.llj.speed+' · downwind(LINE) '+cv.downwind.direction+'°/'+cv.downwind.speed+' · upwind '+cv.upwind.direction+'°/'+cv.upwind.speed+(cv.training?' · TRAINING risk':'')+(cv.has300?'':' · no 300hPa'))}catch(e){}
   console.log('[WindsAloft] Steering ('+providerInfo.provider+(providerInfo.host?'/'+providerInfo.host:'')+'): '+steering.map(a=>a.p+'hPa').join(',')+' Vx='+ax.toFixed(2)+' Vy='+ay.toFixed(2)+' → '+spdKt.toFixed(1)+'kt '+Math.round(dir)+'° → '+spdMph+' mph');
   if(S.map&&S._showPathArrows)buildPathArrows(S.map);
   if(typeof _bootStepDone==='function')_bootStepDone('wind',`Winds aloft: ${spdMph} mph @ ${Math.round(dir)}° · ${providerInfo.label}`);
+  // v6.63: steering just became known for the first time. If a scan already
+  // rendered storms without it (slow connection: the 30 s gate fell through and a
+  // retry — or the next scan's own fetch — finally landed), queue ONE deferred
+  // full refresh so cards, badges AND the Rain Clock recompute with real motion.
+  // Previously only the background-retry path refreshed, so winds arriving via
+  // any other route left the dial stale until the next scan. Deferred a tick so
+  // in-scan callers (the winds-aloft gate) don't double-render mid-pipeline; on
+  // first boot S.storms is empty and this is a no-op.
+  if(!_hadSteer&&S.storms&&S.storms.length)_queueWindStormRefresh();
+}
+// Dedup'd deferred storm-surface refresh for late-arriving winds aloft.
+function _queueWindStormRefresh(){
+  if(S._windRefreshQueued)return;
+  S._windRefreshQueued=true;
+  setTimeout(()=>{S._windRefreshQueued=false;try{refreshStormViewsForWinds()}catch(e){}},0);
 }
 
 // v6.23: WINDS-ALOFT FIELD groundwork for the 200-mi outer awareness layer.
@@ -474,10 +907,156 @@ function _steeringAt(field, lat, lon) {
   return best ? { dir: best.dir, speed: best.speed, sampleMi: bd } : null;
 }
 
+// ==========================================================================
+// v7.80: Open-Meteo rate limits now have a provider cooldown, and the
+// unauthenticated customer endpoint is no longer retried after its HTTP 401.
+// NOAA GFS remains the alternate source; provider errors remain visible together.
+function _omAloftRetryDelay(rr,status){
+  const base=status===429
+    ?Math.min(30*60000,5*60000*Math.pow(2,Math.min(3,S._omAloft429Count||0)))
+    :(status===401||status===403)?15*60000:60000;
+  let headerMs=0;
+  try{
+    const value=rr&&rr.headers&&rr.headers.get('Retry-After');
+    if(value){
+      const seconds=Number(value),date=Date.parse(value);
+      headerMs=Number.isFinite(seconds)&&seconds>0?seconds*1000
+        :Number.isFinite(date)?Math.max(0,date-Date.now()):0;
+    }
+  }catch(e){}
+  return Math.min(60*60000,Math.max(base,headerMs));
+}
+async function _omAloftTry(host,params,timeoutMs){
+  const backoffUntil=S._omAloftRetryAt||0;
+  if(Date.now()<backoffUntil){
+    const status=S._omAloftRetryStatus||503;
+    return{err:new Error(host.fqdn+' cooling down after HTTP '+status),status};
+  }
+  const url='https://'+host.fqdn+'/v1/forecast?'+params;
+  try{
+    const rr=await fetch(url,{signal:AbortSignal.timeout(timeoutMs)});
+    if(!rr.ok){
+      const status=rr.status;
+      if(status===429)S._omAloft429Count=(S._omAloft429Count||0)+1;
+      if(status===429||status===401||status===403||status>=500){
+        S._omAloftRetryStatus=status;
+        S._omAloftRetryAt=Date.now()+_omAloftRetryDelay(rr,status);
+      }
+      return{err:new Error(host.fqdn+' HTTP '+status),status};
+    }
+    S._omAloftRetryAt=0;S._omAloftRetryStatus=0;S._omAloft429Count=0;
+    // v7.12: parse HERE. A 200 with a non-JSON body (edge challenge page,
+    // truncated reply) has to be THIS host's failure — thrown from below, it
+    // escaped past every remaining provider and killed the whole chain.
+    const txt=await rr.text();
+    let parsed=null;try{parsed=JSON.parse(txt)}catch(pe){parsed=null}
+    if(!parsed||typeof parsed!=='object'||!parsed.current){
+      console.log('Winds aloft: '+host.fqdn+' non-JSON body starts: '+JSON.stringify(String(txt).slice(0,100)));
+      return{err:new Error(host.fqdn+' returned '+(parsed?'no current block':'non-JSON')+' (HTTP '+rr.status+')')};
+    }
+    const c=parsed.current;
+    // v7.55: 300 hPa is only for the Corfidi cloud-layer mean (corfidiVectors).
+    // It is deliberately NOT added to the levels array: steering, bulk shear
+    // and the briefing all treat ~500 hPa as the top of the profile.
+    if(c.wind_speed_300hPa!=null&&c.wind_direction_300hPa!=null){
+      S._w300={rawMs:c.wind_speed_300hPa,dir:c.wind_direction_300hPa,ts:Date.now(),
+        lat:+params.get('latitude'),lon:+params.get('longitude')};
+      try{localStorage.setItem('st_w300',JSON.stringify(S._w300))}catch(e){}
+    }
+    const levels=[
+      {p:1013,sk:'wind_speed_10m',dk:'wind_direction_10m',w:0.5,isSfc:true},
+      {p:925,sk:'wind_speed_925hPa',dk:'wind_direction_925hPa',w:0.8},
+      {p:850,sk:'wind_speed_850hPa',dk:'wind_direction_850hPa',w:1.5},
+      {p:700,sk:'wind_speed_700hPa',dk:'wind_direction_700hPa',w:2.5},
+      {p:500,sk:'wind_speed_500hPa',dk:'wind_direction_500hPa',w:1.5}
+    ];
+    const out=[];
+    levels.forEach(l=>{
+      const spd=c[l.sk],dir=c[l.dk];
+      if(spd==null||dir==null)return;
+      out.push({p:l.p,spd:spd*3.6,dir,rawMs:spd,isSfc:!!l.isSfc});
+    });
+    if(out.length<2)return{err:new Error(host.fqdn+' returned only '+out.length+' usable level(s)')};
+    return{levels:out,host:host.tag,fetchedAt:Date.now()};
+  }catch(e){return{err:new Error(host.fqdn+' '+(e&&e.name==='TimeoutError'?'timed out':(e&&e.message)||'failed'))}}
+}
+// Resolves the instant ANY task yields usable levels. If they all fail it
+// resolves with EVERY error, so the user is told what each provider said
+// rather than only what the first one said.
+function _firstUsableAloft(tasks){
+  return new Promise(resolve=>{
+    let left=tasks.length;const errs=[];
+    if(!left){resolve({errs});return}
+    tasks.forEach(t=>{
+      const note=e=>{errs.push(t.label+': '+e);if(--left===0)resolve({errs})};
+      Promise.resolve(t.p).then(res=>{
+        if(res&&res.levels&&res.levels.length>=2){resolve({win:t,res});return}
+        note((res&&res.err&&res.err.message)||'no usable levels');
+      },e=>note((e&&e.message)||'failed'));
+    });
+  });
+}
+const _ALOFT_NOTICE_MS=60000;
+// v7.33: an outage speaks ONCE, then goes quiet. The 8 s retry cadence stays
+// (the owner asked for that in v7.11 and it is what eventually recovers the
+// data) but it no longer narrates every failure — during the Kaua'i hurricane
+// that was a toast every 8 seconds for as long as Open-Meteo was down. Now:
+// first failure says what broke and that it will keep trying in the
+// background; every later failure is console-only; and the moment winds land
+// again the app says which source it settled on.
+function _aloftOutageNotice(msg){
+  if(S._aloftOutage)return;                       // already told them
+  S._aloftOutage=true;
+  if(typeof toast==='function')toast('\u26A0\uFE0F Winds aloft unavailable'+(msg?' ('+msg+')':'')+' \u2014 retrying quietly in the background');
+}
+function _aloftRestoredNotice(label){
+  if(!S._aloftOutage)return;
+  S._aloftOutage=false;
+  if(typeof toast==='function')toast('\u2705 Winds aloft restored via '+(label||'a backup source')+' \u2014 storm motion is live again');
+}
+function _aloftAltNotice(why){
+  console.log('Winds aloft: Open-Meteo failed ('+why+') — trying the NOAA GSL sounding fallback');
+}
+function _aloftAltWon(label){
+  if(typeof toast!=='function')return;
+  if(S._aloftOutage)return;                 // v7.33: the restore notice covers it
+  if(S._aloftAltWonAt&&Date.now()-S._aloftAltWonAt<_ALOFT_NOTICE_MS)return;
+  S._aloftAltWonAt=Date.now();
+  toast('\u2713 Winds aloft via '+label+' (Open-Meteo unavailable)');
+}
+function _noaaAloftRetryAt(lat,lon){
+  let retryAt=Number(S._noaaAloftRetryAt)||0;
+  try{
+    const saved=JSON.parse(localStorage.getItem('st_noaaAloftRetry')||'null');
+    if(saved&&Number.isFinite(+saved.until)&&haversine(lat,lon,+saved.lat,+saved.lon)<100)retryAt=Math.max(retryAt,+saved.until);
+  }catch(e){}
+  return retryAt;
+}
+function _noaaAloftFailure(lat,lon,error){
+  const retryMs=error&&error.retryAfterMs||15*60000;
+  const until=Date.now()+Math.min(24*60*60000,Math.max(15*60000,retryMs));
+  S._noaaAloftRetryAt=until;
+  try{
+    localStorage.setItem('st_noaaAloftRetry',JSON.stringify({
+      lat:Math.round(lat*4)/4,lon:Math.round(lon*4)/4,until,
+      reason:(error&&error.message||'request failed').slice(0,120)
+    }));
+  }catch(e){}
+}
+function _noaaAloftSuccess(){
+  S._noaaAloftRetryAt=0;
+  try{localStorage.removeItem('st_noaaAloftRetry')}catch(e){}
+}
 async function fetchWindsAloft(overrideLat,overrideLon){
   const lat=overrideLat!=null?overrideLat:S.lat;
   const lon=overrideLon!=null?overrideLon:S.lon;
   if(!lat)return;
+  // v7.55: start the measured LINE (radar animation frames) right alongside
+  // the winds — it only needs the location, not a finished scan, so the
+  // measured answer can land about as fast as the Corfidi estimate.
+  if(lat===S.lat&&lon===S.lon&&typeof maybeLineMotionFromFrames==='function')try{maybeLineMotionFromFrames()}catch(e){}
+  if(lat===S.lat&&lon===S.lon&&typeof maybeFetchPressureGrid==='function')try{maybeFetchPressureGrid()}catch(e){}
+  if(lat===S.lat&&lon===S.lon&&typeof maybeFetchMeteogram==='function')try{maybeFetchMeteogram()}catch(e){}
   const cache=S._windCache;
   if(cache&&(Date.now()-cache.ts<30*60000)){
     const d=haversine(lat,lon,cache.lat,cache.lon);
@@ -487,15 +1066,31 @@ async function fetchWindsAloft(overrideLat,overrideLon){
       return;
     }
   }
+  // v7.09: the in-memory cache dies with the page and setLoc nulls it on every
+  // launch, so a boot ALWAYS refetched — and when Open-Meteo was down, the
+  // whole 30 s gate ran with nothing to fall back on. The last good profile now
+  // persists (st_windAloft) and serves a boot within the same 30-min / 100-mi
+  // rules as the in-memory cache, keeping its ORIGINAL timestamp so it still
+  // expires on schedule and the next scan refreshes it.
+  if(!cache){
+    const saved=_loadSavedWindsAloft(lat,lon,30*60000);
+    if(saved){
+       _applyAloftData(saved.aloftSpeeds,{provider:saved.provider,host:saved.host||null,fetchedAt:saved.ts,label:(saved.label||saved.provider)+' · last session'},lat,lon);
+      if(S._windCache)S._windCache.ts=saved.ts;
+      console.log('Winds aloft: restored last session ('+((Date.now()-saved.ts)/60000).toFixed(0)+'m old, '+saved.provider+')');
+      if(typeof _bootStepDone==='function')_bootStepDone('wind','Winds aloft (last session)');
+      return;
+    }
+  }
   if(typeof _bootStep==='function')_bootStep('wind','Getting winds aloft…');
   // v4.44: Skylink (RapidAPI) opt-in upgrade. When the user has saved a key,
-  // try Skylink first; on any error fall through to the existing free chain
-  // (Open-Meteo main → customer-api → NOMADS GFS for US).
+  // try Skylink first; on any error fall through to the free chain
+  // (Open-Meteo with rate-limit cooldown → global NOAA NOMADS GFS).
   if(getSkylinkKey()){
     if(typeof _bootStep==='function')_bootStep('wind','Getting winds aloft… (Skylink)');
     try{
       const skSpeeds=await fetchWindsAloftSkylink(lat,lon);
-      _applyAloftData(skSpeeds,{provider:'skylink',host:null,label:'Skylink'},lat,lon);
+      _applyAloftData(skSpeeds,{provider:'skylink',host:null,label:'Skylink',fetchedAt:Date.now()},lat,lon);
       console.log('Winds aloft: Skylink ✓ ('+skSpeeds.length+' levels)');
       return;
     }catch(e){
@@ -509,104 +1104,109 @@ async function fetchWindsAloft(overrideLat,overrideLon){
         'wind_speed_925hPa','wind_direction_925hPa',
         'wind_speed_850hPa','wind_direction_850hPa',
         'wind_speed_700hPa','wind_direction_700hPa',
-        'wind_speed_500hPa','wind_direction_500hPa'].join(','),
+        'wind_speed_500hPa','wind_direction_500hPa',
+        'wind_speed_300hPa','wind_direction_300hPa'].join(','),
       wind_speed_unit:'ms',forecast_days:'1',timezone:'auto'
     });
-    // v4.42: sibling-subdomain fallback. api.open-meteo.com sometimes
-    // returns HTTP 502 from nginx for stretches while customer-api stays up.
-    // Try main first, then fall over to customer-api on 5xx/timeout/network.
-    const _hosts=[{tag:'api',fqdn:'api.open-meteo.com'},{tag:'customer-api',fqdn:'customer-api.open-meteo.com'}];
-    let r=null,usedHost=null,lastErr=null;
-    for(let i=0;i<_hosts.length;i++){
-      const host=_hosts[i];
-      const _wUrl='https://'+host.fqdn+'/v1/forecast?'+params;
-      const timeoutMs=i===0?5000:6000;
-      try{
-        const rr=await fetch(_wUrl,{signal:AbortSignal.timeout(timeoutMs)});
-        if(!rr.ok){
-          lastErr=new Error('HTTP '+rr.status);
-          console.log('Winds aloft: '+host.fqdn+' returned HTTP '+rr.status);
-          // Only fall over on 5xx — 4xx is a bad-request signal the sibling host would also reject.
-          if(rr.status>=500&&rr.status<600&&i<_hosts.length-1){await new Promise(w=>setTimeout(w,500));continue}
-          break;
-        }
-        r=rr;usedHost=host.tag;
-        if(i>0)console.log('Winds aloft: fell over to '+host.fqdn+' successfully');
-        break;
-      }catch(e){
-        // Network/timeout/abort — always retry on next host
-        lastErr=e;
-        console.log('Winds aloft: '+host.fqdn+' failed ('+e.message+')');
-        if(i<_hosts.length-1)await new Promise(w=>setTimeout(w,500));
-      }
-    }
+    // The customer host now rejects unauthenticated requests (HTTP 401); this
+    // app has no customer credential, so NOMADS is the only useful alternate.
+    const _hosts=[{tag:'api',fqdn:'api.open-meteo.com'}];
+    const errs=[];
     let aloftSpeeds=null,provInfo=null;
-    if(r){
-      const d=await r.json();
-      const c=d.current;
-      const levels=[
-        {p:1013,sk:'wind_speed_10m',dk:'wind_direction_10m',w:0.5,isSfc:true},
-        {p:925,sk:'wind_speed_925hPa',dk:'wind_direction_925hPa',w:0.8},
-        {p:850,sk:'wind_speed_850hPa',dk:'wind_direction_850hPa',w:1.5},
-        {p:700,sk:'wind_speed_700hPa',dk:'wind_direction_700hPa',w:2.5},
-        {p:500,sk:'wind_speed_500hPa',dk:'wind_direction_500hPa',w:1.5}
-      ];
-      aloftSpeeds=[];
-      levels.forEach(l=>{
-        const spd=c[l.sk],dir=c[l.dk];
-        if(spd==null||dir==null)return;
-        aloftSpeeds.push({p:l.p,spd:spd*3.6,dir,rawMs:spd,isSfc:!!l.isSfc});
-      });
-      provInfo={provider:'open-meteo',host:usedHost,label:usedHost==='customer-api'?'Open-Meteo (customer-api)':'Open-Meteo'};
-    }
-    // v4.43: NOMADS GFS fallback for US locations when every Open-Meteo
-    // subdomain failed (or returned too few usable levels). Operationally
-    // independent NOAA pipeline, key-less, browser-fetchable.
-    if((!aloftSpeeds||aloftSpeeds.length<2)&&typeof isUSLocation==='function'&&isUSLocation(lat,lon)){
-      if(typeof _bootStep==='function')_bootStep('wind','Getting winds aloft… (NOMADS GFS)');
-      try{
-        aloftSpeeds=await fetchWindsAloftNOMADS(lat,lon);
-        provInfo={provider:'nomads-gfs',host:null,label:'NOMADS GFS'};
-        console.log('Winds aloft: NOMADS GFS ✓ ('+aloftSpeeds.length+' levels)');
-      }catch(e){
-        console.log('Winds aloft: NOMADS GFS failed ('+e.message+')');
-        lastErr=lastErr||e;
+    // 1) Primary host alone. When Open-Meteo is healthy this is still exactly
+    //    one request and nothing else is ever contacted.
+    const first=await _omAloftTry(_hosts[0],params,5000);
+    if(first.levels){
+      aloftSpeeds=first.levels;
+      provInfo={provider:'open-meteo',host:first.host,label:'Open-Meteo',fetchedAt:first.fetchedAt};
+    }else{
+      errs.push('Open-Meteo: '+first.err.message);
+      console.log('Winds aloft: '+first.err.message+' — trying NOAA GSL sounding');
+      _aloftAltNotice(first.err.message);
+      if(typeof _bootStep==='function')_bootStep('wind','Winds aloft: trying NOAA GSL sounding…');
+      // This endpoint is the legacy NOAA GSL sounding text service, not NOMADS.
+      // Persist its retry cooldown so a long Open-Meteo quota pause cannot turn
+      // into repeated NOAA requests every eight seconds.
+      const noaaUntil=_noaaAloftRetryAt(lat,lon);
+      const altP=noaaUntil>Date.now()
+        ?Promise.reject(new Error('NOAA GSL sounding cooling down until '+new Date(noaaUntil).toISOString()))
+        :fetchWindsAloftGSL(lat,lon).catch(e=>{_noaaAloftFailure(lat,lon,e);throw e});
+      const race=await _firstUsableAloft([{label:'NOAA GSL sounding (legacy)',p:altP,prov:{provider:'noaa-gsl-sounding',host:null,label:'NOAA GSL sounding (legacy)'}}]);
+      if(race.win){
+        _noaaAloftSuccess();
+        aloftSpeeds=race.res.levels;provInfo=Object.assign({fetchedAt:Date.now()},race.win.prov);
+        console.log('Winds aloft: '+race.win.label+' \u2713 ('+aloftSpeeds.length+' levels)');
+        if(race.win.prov.provider!=='open-meteo')_aloftAltWon(race.win.label);
+      }else{
+        for(const m of race.errs)errs.push(m);
       }
     }
     if(!aloftSpeeds||aloftSpeeds.length<2){
-      const msg=lastErr?lastErr.message:'all providers failed';
+      // Every provider's own reason, joined — so "both failed" can actually be
+      // read as both, instead of hiding the alternate behind Open-Meteo's error.
+      const msg=errs.join(' \u00B7 ')||'all providers failed';
       console.log('Winds aloft: all providers failed ('+msg+')');
+      S._aloftLastErr=msg;
+      // v7.35: the owner's ask — start radar frame correlation on the FIRST
+      // failure, not after the retries give up. It runs in the background and
+      // repaints when it lands, so a long Open-Meteo outage still gets real,
+      // measured storm motion instead of nothing.
+      if(typeof maybeStartFrameMotion==='function')maybeStartFrameMotion('winds aloft unavailable');
+      if(!S._aloftStale&&_useStaleWindsAloft(lat,lon)){_scheduleWindsAloftRetry(lat,lon,0);return}
       if(typeof _bootStepFail==='function')_bootStepFail('wind','Winds aloft failed ('+msg+')');
       _scheduleWindsAloftRetry(lat,lon,0);
       return;
     }
     _applyAloftData(aloftSpeeds,provInfo,lat,lon);
-  }catch(e){console.log('Winds aloft fetch failed:',e.message);if(typeof _bootStepFail==='function')_bootStepFail('wind','Winds aloft failed');_scheduleWindsAloftRetry(lat,lon,0)}
+  }catch(e){console.log('Winds aloft fetch failed:',e.message);S._aloftLastErr=e.message;if(typeof _bootStepFail==='function')_bootStepFail('wind','Winds aloft failed');_scheduleWindsAloftRetry(lat,lon,0)}
 }
 // v4.58: background retry for winds aloft. Mirrors the Open-Meteo background
 // retry in weather.js — when every aloft provider times out on a slow
 // connection, schedule a fresh attempt instead of giving up until the next
 // autorefresh. Storm-cone projections (which use the aloft vector to predict
 // where cells will track) silently quietly went stale otherwise.
-const _ALOFT_RETRY_DELAYS=[6000,15000,30000,60000];
+// v7.11: winds-aloft retry is a steady 8 s cadence with NO cap (owner: "keep
+// trying winds every ~8 s, toast each failure, keep retrying"). The old
+// 6/15/30/60 s ladder gave up after four tries (~2 min) and then only the
+// 10-min watchdog remained — during an Open-Meteo outage that meant storm
+// motion stayed empty for most of the outage. Each attempt still walks the
+// provider chain (Open-Meteo, with 429 backoff → NOMADS GFS), so "8 s" is the gap
+// AFTER an attempt settles. Pauses while the app is hidden; defers to the boot
+// gate while it is driving attempts (re-arms so the loop never dies).
+const _ALOFT_RETRY_MS=8000;
 function _scheduleWindsAloftRetry(lat,lon,attempt){
-  if(attempt>=_ALOFT_RETRY_DELAYS.length){console.log('Winds aloft retry: giving up after '+_ALOFT_RETRY_DELAYS.length+' attempts');return}
+  if(S._aloftRetryLat!==lat||S._aloftRetryLon!==lon){S._aloftRetryLat=lat;S._aloftRetryLon=lon;S._aloftRetryN=0}
   if(S._aloftRetryTimer){clearTimeout(S._aloftRetryTimer);S._aloftRetryTimer=null}
+  const now=Date.now();
+  const omClient=typeof OpenMeteoClient!=='undefined'?OpenMeteoClient.status('weather'):{};
+  const noaaAt=_noaaAloftRetryAt(lat,lon);
+  const due=[now+_ALOFT_RETRY_MS];
+  if(Number(omClient.blockedUntil)>now)due.push(Number(omClient.blockedUntil));
+  if(Number(S._omAloftRetryAt)>now)due.push(Number(S._omAloftRetryAt));
+  if(noaaAt>now)due.push(noaaAt);
+  const wait=Math.max(_ALOFT_RETRY_MS,Math.min(...due)-now);
   S._aloftRetryTimer=setTimeout(async()=>{
     S._aloftRetryTimer=null;
     // Bail if the user has moved or the cache filled in via some other path.
     if(S.lat!==lat||S.lon!==lon)return;
-    if(S._aloftData&&S._aloftData.length>=2)return;
-    console.log('Winds aloft retry '+(attempt+1)+'/'+_ALOFT_RETRY_DELAYS.length+'…');
-    const before=S._aloftData?S._aloftData.length:0;
-    await fetchWindsAloft(lat,lon);
-    if(S._aloftData&&S._aloftData.length>=2){
-      console.log('Winds aloft retry succeeded — refreshing ALL storm surfaces');
-      refreshStormViewsForWinds();
-    } else if((S._aloftData?S._aloftData.length:0)===before) {
-      _scheduleWindsAloftRetry(lat,lon,attempt+1);
+    if(S._aloftData&&S._aloftData.length>=2&&!S._aloftStale)return;
+    if(typeof document!=='undefined'&&document.hidden){_scheduleWindsAloftRetry(lat,lon,attempt);return}   // resume when visible
+    if(S._waGatePromise){_scheduleWindsAloftRetry(lat,lon,attempt);return}                                  // the gate is driving right now
+    const n=(S._aloftRetryN||0)+1;S._aloftRetryN=n;
+    console.log('Winds aloft retry '+n+'…');
+    try{await fetchWindsAloft(lat,lon)}catch(e){}
+    if(S.lat!==lat||S.lon!==lon)return;
+    if(S._aloftData&&S._aloftData.length>=2&&!S._aloftStale){
+      console.log('Winds aloft retry '+n+' succeeded — refreshing ALL storm surfaces');
+      if(typeof toast==='function')toast('💨 Winds aloft back (retry '+n+') — storm motion & ETAs updated');
+      S._aloftRetryN=0;
+      _queueWindStormRefresh();   // v6.63: same dedup'd path _applyAloftData uses
+    }else{
+      // fetchWindsAloft's failure path has already re-armed the next 8 s attempt
+      _aloftOutageNotice(S._aloftLastErr);   // v7.33: first failure only
+      if(!S._aloftRetryTimer)_scheduleWindsAloftRetry(lat,lon,attempt);
     }
-  },_ALOFT_RETRY_DELAYS[attempt]);
+  },wait);
 }
 // v5.29: complete storm-surface refresh for when winds aloft arrives AFTER a
 // scan already rendered (slow connection: the 30s gate fell through, or a
@@ -623,6 +1223,15 @@ function _scheduleWindsAloftRetry(lat,lon,attempt){
 // so route every late-winds refresh through here to keep map and counts in sync.
 function refreshStormViewsForWinds(){
   if(!(S.storms&&S.storms.length))return;
+  // v6.63: every per-storm motion product (_eta, _brief, _m, cone stats) is
+  // cached under S._stormScanId, which only a radar scan bumps. When winds aloft
+  // landed AFTER the scan had rendered, this refresh re-ran renderStorms but every
+  // calcStormETA()/calcStormETAForBriefing() call hit its same-scan cache and
+  // returned the pre-winds result (eta:null everywhere) — so the Rain Clock kept
+  // saying "No rain expected" until the NEXT scan while the steering hint below it
+  // already showed live storm motion. Invalidate the caches first so this refresh
+  // actually recomputes ETAs/tiers with the steering data that just arrived.
+  if(typeof bumpStormScanId==='function')bumpStormScanId();
   if(typeof renderStorms==='function')renderStorms();
   if(typeof drawMiniSonar==='function')drawMiniSonar();
   if(typeof refreshHeroFromZone==='function')refreshHeroFromZone();
@@ -645,6 +1254,20 @@ function refreshStormViewsForWinds(){
 // afterward so projections fill in once WA finally arrives.
 const _WA_GATE_BUDGET_MS=30000;
 const _WA_GATE_PAUSE_MS=3000;
+// v7.09: how long a scan waits for the gate AFTER its tiles have landed
+// before rendering without steering. On a slow tier the wait is shorter — the
+// link is the bottleneck, and points beat a spinner.
+const _WA_FIRST_PAINT_GRACE_MS=2500;
+function _waFirstPaintGrace(){
+  try{if(typeof netIsSlow==='function'&&netIsSlow())return 1000}catch(e){}
+  return _WA_FIRST_PAINT_GRACE_MS;
+}
+// Resolves to the gate's own boolean if it settles within ms, else 'pending'.
+function _waitWindsBounded(gateP,ms){
+  let settled=false;
+  const g=Promise.resolve(gateP).then(v=>{settled=true;return v},()=>{settled=true;return false});
+  return Promise.race([g,new Promise(r=>setTimeout(()=>r('pending'),ms))]).then(v=>settled?v:'pending');
+}
 // Winds-aloft is "ready" only when we have >=2 aloft levels AND that data was
 // fetched FOR the requested location. S._windCache records the lat/lon the aloft
 // data was fetched at and is cleared on every location change (setLoc /
@@ -682,6 +1305,8 @@ async function ensureWindsAloft(lat,lon,reqId){
       try{await fetchWindsAloft(lat,lon)}catch(e){}
       if(_waReady(lat,lon)){if(typeof _bootStepDone==='function')_bootStepDone('wind','Winds aloft ✓');return true}
       if(reqId!=null&&reqId!==S._locReqId)return false;
+      // v7.11: the boot-step strip is usually gone by now — say it out loud
+      _aloftOutageNotice(S._aloftLastErr);   // v7.33: first failure only
       const remain=deadline-Date.now();
       if(remain<=0)break;
       await new Promise(r=>setTimeout(r,Math.min(_WA_GATE_PAUSE_MS,remain)));
@@ -887,6 +1512,7 @@ function directImpactPct(diff){
 }
 S._scanHistory=[];
 S._cellTracks={};
+S._cellTrackIdByCell={};
 // v4.73: persistent per-cell track DB accumulating multiple position deltas so
 // a smoothed observed direction/speed + consistency/confidence can be built
 // over 2-3 scans. Winds-aloft stays the prior; observed motion is blended in
@@ -894,8 +1520,142 @@ S._cellTracks={};
 S._cellTrackDB={};
 S._cellTrackSeq=0;
 S._fleetHybrid=null;
+S._stormLifecycleAnalyzer=(typeof StormLifecycle!=='undefined'&&StormLifecycle.createAnalyzer)
+  ?StormLifecycle.createAnalyzer():null;
+function _stormObservedLightningTrend(storm,now){
+  now=now||Date.now();
+  const feed=S._ltgStrikes;
+  if(typeof ltgLive!=='function'||!ltgLive()||!feed||!storm||!StormLifecycle)return null;
+  const source=String(feed.src||'').toLowerCase();
+  if(source!=='warpulse'&&source!=='glm')return null;
+  const radiusMi=source==='glm'?12:8;
+  let recent=0,previous=0;
+  for(const flash of feed.flashes||[]){
+    if(!flash||!isFinite(flash.t)||flash.t<=0||now-flash.t<0||now-flash.t>10*60000)continue;
+    const d=typeof haversine==='function'?haversine(storm.lat,storm.lng!=null?storm.lng:storm.lon,flash.lat,flash.lon):Infinity;
+    if(d>radiusMi)continue;
+    if(now-flash.t<=5*60000)recent++;
+    else previous++;
+  }
+  return {source,receivedAt:feed.ts,recent,previous};
+}
+function _stormLifecycleRecordScan(){
+  const analyzer=S._stormLifecycleAnalyzer;
+  const meta=S._lastLifecycleScanMeta;
+  if(!analyzer||!meta||!Array.isArray(S.storms))return;
+  const pts=S._rawScanPts||[];
+  const cells=[];
+  const candidates=S.storms.filter(s=>s&&s.dbz>=25&&s.lat!=null&&(s.lng!=null||s.lon!=null))
+    .sort((a,b)=>b.dbz-a.dbz)
+    .slice(0,StormLifecycle.constants.MAX_TRACKS);
+  for(const s of S.storms)if(s)delete s._lifecycleTrackId;
+  for(const s of candidates){
+    const lng=s.lng!=null?s.lng:s.lon;
+    const key=`${s.lat.toFixed(2)}_${lng.toFixed(2)}`;
+    const trackId=(S._cellTrackIdByCell||{})[key];
+    const track=trackId&&(S._cellTrackDB||{})[trackId];
+    if(!track||track.lastTs!==S._scanHistory[S._scanHistory.length-1]?.ts)continue;
+    s._lifecycleTrackId=track.id;
+    const footprint=StormLifecycle.measureCellFootprint(s,pts,5);
+    if(footprint.area30==null)continue;
+    cells.push({id:track.id,peakDbz:s.dbz,area30:footprint.area30,area40:footprint.area40});
+  }
+  const band=StormLifecycle.extractDominantBand(pts,S.lat,S.lon,4);
+  S._lastLifecycleBand=band?{...band,recordedAt:Date.now()}:null;
+  try{analyzer.recordScan({meta,cells,band})}catch(e){console.warn('[Lifecycle] scan evidence rejected:',e.message)}
+}
+function getStormLifecycleSummary(storm){
+  if(!storm||!S._stormLifecycleAnalyzer||!storm._lifecycleTrackId){
+    return {status:'insufficient_data',label:'Insufficient data',confidence:'not rated',reason:'No matched storm track yet.',scanCount:0,evidence:[]};
+  }
+  return S._stormLifecycleAnalyzer.summary(storm._lifecycleTrackId,_stormObservedLightningTrend(storm));
+}
+function getDominantBandLifecycleSummary(){
+  if(!S._stormLifecycleAnalyzer)return {status:'insufficient_data',label:'Insufficient data',confidence:'not rated',reason:'Lifecycle analysis is unavailable.',scanCount:0,evidence:[]};
+  const band=S._lastLifecycleBand;
+  return S._stormLifecycleAnalyzer.summary('__dominant_band__',_stormObservedLightningTrend(band||{lat:S.lat,lon:S.lon}));
+}
+function getStormRelativeAirflow(storm,motion){
+  if(typeof StormLifecycle==='undefined'||!StormLifecycle.sampleStormRelativeAirflow)return {status:'unavailable',reason:'Analysis module unavailable.'};
+  const out=StormLifecycle.sampleStormRelativeAirflow(storm,S._pgrid,motion);
+  if(out&&out.status==='regional_model_context')out.motionSource=motion&&motion.source||'unknown';
+  return out;
+}
+function formatStormRelativeAirflow(airflow,metric){
+  if(!airflow||airflow.status!=='regional_model_context')return airflow&&airflow.reason?`Unavailable: ${airflow.reason}.`:'Unavailable from current wind data.';
+  const distance=v=>metric?Math.round(v*1.609)+' km':Math.round(v)+' mi';
+  const speed=v=>typeof fmtWind==='function'?fmtWind(Math.abs(v)*1.609344):Math.round(Math.abs(v)*(metric?1.609:1))+' '+(metric?'km/h':'mph');
+  const flowName={convergence:'converging',divergence:'diverging',crossflow:'crossflow',inflow:'partly inward',outflow:'partly outward',mixed:'mixed'};
+  const ringText=ring=>{
+    if(!ring)return 'unavailable';
+    if(ring.status==='insufficient_resolution')return `insufficient resolution (grid ~${distance(ring.resolutionMi)} spacing)`;
+    if(ring.status!=='available')return ring.reason||ring.status.replace(/_/g,' ');
+    const sectors=['ahead','behind','left','right'].map(name=>{
+      const p=ring.sectors&&ring.sectors[name];
+      if(!p)return `${name}: no sample`;
+      const radial=p.radialMph<=-2?'inward':p.radialMph>=2?'outward':'mostly crosswise';
+      return `${name} ${distance(p.distanceMi)} ${radial} ${speed(p.radialMph)}`;
+    });
+    return `${flowName[ring.type]||'mixed'}; ${sectors.join(', ')}`;
+  };
+  const dataAge=Math.max(0,Math.round((airflow.ageMs||0)/60000));
+  const downloadAge=Math.max(0,Math.round((airflow.downloadAgeMs||0)/60000));
+  const valid=airflow.validAt?new Date(airflow.validAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'unknown';
+  return `${airflow.source||'Regional model'} 10 m surface winds, grid ~${distance(airflow.resolutionMi)}; model data ${dataAge} min old, downloaded ${downloadAge} min ago, valid ${valid}; relative to ${airflow.motionSource||'estimated'} storm motion. 25 mi: ${ringText((airflow.requested||[]).find(r=>r.radiusMi===25))}. 50 mi: ${ringText((airflow.requested||[]).find(r=>r.radiusMi===50))}. Regional context near ${distance(airflow.regional&&airflow.regional.radiusMi||airflow.resolutionMi)}: ${ringText(airflow.regional)}.`;
+}
+function getStormLifecycleOverview(){
+  const key=[S._stormScanId||0,S._ltgStrikes&&S._ltgStrikes.ts||0,S._pgrid&&S._pgrid.downloadedAt||0,Math.floor(Date.now()/300000)].join('|');
+  if(S._stormLifecycleOverviewCache&&S._stormLifecycleOverviewCache.key===key)return S._stormLifecycleOverviewCache.value;
+  const candidates=(S.storms||[]).filter(s=>s&&s.dbz>=35&&s._lifecycleTrackId)
+    .sort((a,b)=>(a.distance||Infinity)-(b.distance||Infinity));
+  for(const storm of candidates){
+    const summary=getStormLifecycleSummary(storm);
+    if(summary.status!=='insufficient_data'){
+      const value={kind:'cell',storm,summary,airflow:getStormRelativeAirflow(storm,getHybridMovement(storm))};
+      S._stormLifecycleOverviewCache={key,value};return value;
+    }
+  }
+  if(candidates.length){
+    const storm=candidates[0];
+    const value={kind:'cell',storm,summary:getStormLifecycleSummary(storm),airflow:getStormRelativeAirflow(storm,getHybridMovement(storm))};
+    S._stormLifecycleOverviewCache={key,value};return value;
+  }
+  const band=getDominantBandLifecycleSummary();
+  const currentBand=S._lastLifecycleBand;
+  const bandMotion=(typeof lineMotionBest==='function'?lineMotionBest():null)||(typeof getSteeringMv==='function'?getSteeringMv():null);
+  const value=band.scanCount&&currentBand
+    ?{kind:'band',storm:null,summary:band,airflow:getStormRelativeAirflow(currentBand,bandMotion),feature:currentBand}
+    :null;
+  S._stormLifecycleOverviewCache={key,value};return value;
+}
+function checkStormLifecycleAlerts(){
+  let enabled=false;try{enabled=localStorage.getItem('st_stormLifecycleAlerts')==='1'}catch(e){}
+  if(!enabled||typeof _sendBrowserNotification!=='function')return;
+  const sent=S._stormLifecycleAlertState||(S._stormLifecycleAlertState={});
+  const now=Date.now();
+  for(const storm of (S.storms||[])){
+    if(!storm||!storm._lifecycleTrackId)continue;
+    const m=stormMaster(storm),summary=m&&m.lifecycle,b=m&&m.brief;
+    if(!summary)continue;
+    const id=String(storm._lifecycleTrackId),prev=sent[id]||{};
+    const state={status:summary.status,lastNotifiedStatus:prev.lastNotifiedStatus||null,lastAlertAt:prev.lastAlertAt||0};
+    sent[id]=state;
+    if(!['intensifying','regenerating'].includes(summary.status)||summary.confidence==='not rated')continue;
+    if(storm.dbz<40||storm.distance==null||storm.distance>30||!b||!(b.closingMph>0)||b.perpMissMi==null||b.perpMissMi>12)continue;
+    if(state.lastNotifiedStatus===summary.status)continue;
+    if(now-state.lastAlertAt<2*60*60*1000)continue;
+    state.lastNotifiedStatus=summary.status;
+    state.lastAlertAt=now;
+    const dir=typeof degToDir==='function'&&m.mv?degToDir(m.mv.direction):'toward your area';
+    _sendBrowserNotification(
+      'Observed storm trend — not an NWS warning',
+      `${summary.label}: a ${storm.dbz} dBZ tracked cell is moving ${dir} and may affect your area.`,
+      `${summary.label} is supported by multiple comparable radar scans and a fresh observed lightning trend. This is an observational trend, not an official warning. Check current NWS alerts.`
+    );
+  }
+}
 function recordScanSnapshot(){
-  if(!S.storms||!S.storms.length)return;
+  if(!Array.isArray(S.storms))return;
   const cells=S.storms.filter(s=>s.dbz>=25&&s.lat!=null&&s.lng!=null).map(s=>({lat:s.lat,lng:s.lng,dbz:s.dbz,distance:s.distance,bearing:s.bearing}));
   // v4.73: track the storm-field centroid so a big jump (Scan Here / HD Scan to a
   // different region) wipes the persistent track DB — otherwise old-region tracks
@@ -904,12 +1664,14 @@ function recordScanSnapshot(){
   if(cells.length){let sLat=0,sLng=0;for(const c of cells){sLat+=c.lat;sLng+=c.lng;}cLat=sLat/cells.length;cLng=sLng/cells.length;}
   const prev=S._scanHistory[S._scanHistory.length-1];
   if(cLat!=null&&prev&&prev.cLat!=null&&typeof haversine==='function'&&haversine(prev.cLat,prev.cLng,cLat,cLng)>50){
-    S._scanHistory=[];S._cellTrackDB={};S._cellTracks={};S._fleetHybrid=null;S._cellTrackSeq=0;
+    S._scanHistory=[];S._cellTrackDB={};S._cellTracks={};S._cellTrackIdByCell={};S._fleetHybrid=null;S._cellTrackSeq=0;
+    if(S._stormLifecycleAnalyzer)S._stormLifecycleAnalyzer.reset();
   }
   const snap={ts:Date.now(),cLat,cLng,cells};
   S._scanHistory.push(snap);
   if(S._scanHistory.length>5)S._scanHistory.shift();
   updateCellTracks();
+  _stormLifecycleRecordScan();
 }
 function _recomputeTrack(t){
   const ds=t.deltas;
@@ -929,9 +1691,10 @@ function _recomputeTrack(t){
 function updateCellTracks(){
   const hist=S._scanHistory;
   const curr=hist[hist.length-1];
-  if(!curr){S._cellTracks={};S._fleetHybrid=null;return;}
+  if(!curr){S._cellTracks={};S._cellTrackIdByCell={};S._fleetHybrid=null;return;}
   const now=curr.ts;
   const used={};
+  const idByCell={};
   for(const c of curr.cells){
     let best=null,bestD=Infinity;
     for(const id in S._cellTrackDB){
@@ -964,12 +1727,15 @@ function updateCellTracks(){
       best.toLat=c.lat;best.toLng=c.lng;best.dbz=c.dbz;best.lastTs=now;
       _recomputeTrack(best);
       used[best.id]=1;
+      idByCell[`${c.lat.toFixed(2)}_${c.lng.toFixed(2)}`]=best.id;
     }else{
       const id='ct'+(S._cellTrackSeq++);
       S._cellTrackDB[id]={id,fromLat:c.lat,fromLng:c.lng,toLat:c.lat,toLng:c.lng,dbz:c.dbz,lastTs:now,deltas:[],smoothedDir:null,smoothedSpd:0,consistency:0,confidence:0,updates:0};
       used[id]=1;
+      idByCell[`${c.lat.toFixed(2)}_${c.lng.toFixed(2)}`]=id;
     }
   }
+  S._cellTrackIdByCell=idByCell;
   for(const id in S._cellTrackDB){if((now-S._cellTrackDB[id].lastTs)/3600000>0.5)delete S._cellTrackDB[id];}
   const ids=Object.keys(S._cellTrackDB);
   if(ids.length>80){ids.sort((a,b)=>S._cellTrackDB[a].lastTs-S._cellTrackDB[b].lastTs);for(let i=0;i<ids.length-80;i++)delete S._cellTrackDB[ids[i]];}
@@ -978,7 +1744,7 @@ function updateCellTracks(){
     const t=S._cellTrackDB[id];
     if(t.smoothedDir==null||t.deltas.length<1)continue;
     const key=`${t.toLat.toFixed(2)}_${t.toLng.toFixed(2)}`;
-    tracks[key]={dir:Math.round(t.smoothedDir),speed:Math.round(t.smoothedSpd),fromLat:t.fromLat,fromLng:t.fromLng,toLat:t.toLat,toLng:t.toLng,dbz:t.dbz,confidence:Math.round(t.confidence*100)/100,consistency:Math.round(t.consistency*100)/100,updates:t.updates};
+    tracks[key]={id:t.id,dir:Math.round(t.smoothedDir),speed:Math.round(t.smoothedSpd),fromLat:t.fromLat,fromLng:t.fromLng,toLat:t.toLat,toLng:t.toLng,dbz:t.dbz,confidence:Math.round(t.confidence*100)/100,consistency:Math.round(t.consistency*100)/100,updates:t.updates};
     if(t.confidence>0)confCount++;
   }
   S._cellTracks=tracks;
@@ -1005,7 +1771,7 @@ function computeFleetHybrid(){
   const resultant=Math.sqrt(vx*vx+vy*vy)/spdW; // agreement across cells
   const avgConf=confSum/n;
   const conf=Math.max(0,Math.min(0.9,avgConf*resultant)); // cap so aloft keeps ≥10% on aggregate displays
-  S._fleetHybrid={direction:Math.round(dir),speed:Math.round(spdSum/spdW),confidence:Math.round(conf*100)/100,cells:n};
+  S._fleetHybrid={direction:Math.round(dir),speed:Math.round(spdSum/spdW),confidence:Math.round(conf*100)/100,cells:n,agreement:Math.round(resultant*100)/100};
 }
 function getCellTrack(storm){
   if(!S._cellTracks||!storm)return null;
@@ -1031,28 +1797,178 @@ function _aloftMv(){
 function getHybridMovement(storm){
   const aloft=_aloftMv();
   const ct=storm?getCellTrack(storm):null;
+  // v7.37: per-cell movement follows the SAME source rules as the dial. Until
+  // now every storm card, the radar popup, the ETAs and the cones read aloft
+  // directly, so the sonar could show measured motion while the cards beside it
+  // still said "aloft" — the owner watched them disagree by ~23°.
+  // And because frame correlation produces a FIELD, a cell uses the motion
+  // measured NEAR IT rather than the field average.
+  const _mSrc=(typeof getMotionSource==='function')?getMotionSource():'auto';
+  const _lat=storm?storm.lat:null, _lon=storm?(storm.lng!=null?storm.lng:storm.lon):null;
+  const fm=(_mSrc==='aloft')?null:((typeof frameMotionAt==='function')?frameMotionAt(_lat,_lon)
+    :((typeof frameMotionMv==='function')?frameMotionMv():null));
+  // Pinned to frames: the measurement wins outright, exactly as on the dial.
+  const trackEvidence=ct?{
+    matched:true,
+    confidence:ct.confidence,
+    updates:ct.updates,
+    consistency:ct.consistency,
+    reason:ct.confidence>0?'matched radar track contributes to motion'
+      :ct.updates<2?'matched once; more separated scans are needed'
+        :'matched track changes are not consistent enough to blend'
+  }:{matched:false,confidence:0,updates:0,consistency:0,reason:'no matched radar cell track'};
+  if(_mSrc==='frames'&&fm)return{direction:fm.direction,speed:fm.speed,source:'frames',confidence:fm.confidence,obsDir:ct?ct.dir:null,aloftDir:aloft?aloft.direction:null,local:!!fm.local,trackEvidence};
+  // Otherwise aloft leads; the measurement stands in when there is no forecast.
+  const base=aloft||(fm?{direction:fm.direction,speed:fm.speed,_frames:true}:null);
   if(ct&&ct.confidence>0){
     const w=ct.confidence;
-    if(!aloft)return{direction:ct.dir,speed:ct.speed,source:'observed',confidence:w,obsDir:ct.dir,aloftDir:null};
-    return{direction:Math.round(_blendDir(aloft.direction,ct.dir,w)),speed:Math.round(aloft.speed*(1-w)+ct.speed*w),source:w>=0.6?'observed':'hybrid',confidence:w,obsDir:ct.dir,aloftDir:aloft.direction};
+    if(!base)return{direction:ct.dir,speed:ct.speed,source:'observed',confidence:w,obsDir:ct.dir,aloftDir:null,trackEvidence};
+    return{direction:Math.round(_blendDir(base.direction,ct.dir,w)),speed:Math.round(base.speed*(1-w)+ct.speed*w),source:w>=0.6?'observed':(base._frames?'frames':'hybrid'),confidence:w,obsDir:ct.dir,aloftDir:aloft?aloft.direction:null,trackEvidence};
   }
-  if(aloft)return{direction:aloft.direction,speed:aloft.speed,source:'aloft',confidence:0,obsDir:ct?ct.dir:null,aloftDir:aloft.direction};
+  if(base)return{direction:base.direction,speed:base.speed,source:base._frames?'frames':'aloft',confidence:base._frames?(fm.confidence||0):0,obsDir:ct?ct.dir:null,aloftDir:aloft?aloft.direction:null,local:!!(base._frames&&fm.local),trackEvidence};
   return null;
 }
 // Fleet-level blend for aggregate displays (path arrows, sonar, 3D steering).
+// v7.34: quality bar for observed-only steering (no winds-aloft prior).
+const _OBS_MIN_CONF=0.2, _OBS_MIN_CELLS=3;
+// v7.36: which source owns storm direction. The two are genuinely different
+// questions, so this is a real choice rather than a quality dial:
+//   aloft  — where the ATMOSPHERE is pushing (a forecast model). Steady, works
+//            with no radar echoes at all, but it is a prediction.
+//   frames — where the echoes ACTUALLY WENT, measured by correlating
+//            consecutive radar frames. Ground truth, but it needs echoes on
+//            screen and it is blind to a storm that has not moved yet.
+//   auto   — aloft when it is there, measured motion when it is not.
+function getMotionSource(){
+  try{const v=localStorage.getItem('st_motionSource');if(v==='aloft'||v==='frames')return v}catch(e){}
+  return 'auto';
+}
+function setMotionSource(v){
+  const t=(v==='aloft'||v==='frames')?v:'auto';
+  try{localStorage.setItem('st_motionSource',t)}catch(e){}
+  // Picking "frames" must not mean "wait for Open-Meteo to break first" — go
+  // and measure now. The 5-minute gap guard inside stops this being abusive.
+  if(t==='frames'&&typeof maybeStartFrameMotion==='function')maybeStartFrameMotion('radar-frame motion selected');
+  if(typeof _queueWindStormRefresh==='function')_queueWindStormRefresh();
+  else{
+    if(typeof renderStorms==='function')try{renderStorms()}catch(e){}
+    if(typeof drawMiniSonar==='function')try{drawMiniSonar()}catch(e){}
+    if(typeof refreshRainClock==='function')try{refreshRainClock(true)}catch(e){}
+  }
+  if(typeof _motionSrcStatus==='function')_motionSrcStatus();
+  const lbl={auto:'Auto (winds aloft, then measured)',aloft:'Winds aloft only',frames:'Measured from radar frames'}[t];
+  if(typeof toast==='function')toast('\uD83E\uDDED Storm direction: '+lbl);
+}
+// Live status line under the picker, so the choice is never a guess.
+function _motionSrcStatus(){
+  const el=document.getElementById('motion-source-status');
+  if(!el)return;
+  const src=getMotionSource();
+  const fm=(typeof frameMotionMv==='function')?frameMotionMv():null;
+  const al=(typeof _aloftMv==='function')?_aloftMv():null;
+  const mv=(typeof getSteeringMv==='function')?getSteeringMv():null;
+  const dir=d=>(typeof degToDir==='function')?degToDir(d):Math.round(d)+'\u00B0';
+  let msg,col='';
+  if(mv){
+    const name=mv.source==='aloft'?'winds aloft':mv.source==='frames'?'radar frames':'radar-tracked cells';
+    col='#4ade80';
+    msg='\u2713 Using '+name+' \u2014 storms tracking '+dir(mv.direction)+' at '+Math.round(mv.speed)+' mph.';
+  }else{
+    col='#facc15';
+    msg='\u26A0\uFE0F No storm motion yet \u2014 '+(src==='frames'?'waiting for radar frames with echoes in them.':'waiting for winds aloft.');
+  }
+  if(src==='frames'&&!fm&&al)msg+=' Radar-frame motion is not available right now, so winds aloft is filling in.';
+  if(src==='aloft'&&!al&&fm)msg+=' Winds aloft is unavailable; measured motion is held back because you pinned this to winds aloft.';
+  if(fm)msg+=' Last frame measurement: '+dir(fm.direction)+' '+Math.round(fm.speed)+' mph ('+Math.round((fm.confidence||0)*100)+'% confidence).';
+  el.style.display='block';el.style.color=col||'var(--text-muted)';el.textContent=msg;
+}
+if(typeof window!=='undefined'){window.getMotionSource=getMotionSource;window.setMotionSource=setMotionSource;window._motionSrcStatus=_motionSrcStatus;}
+function _radarMotionEvidence(){
+  const curr=S._scanHistory&&S._scanHistory[S._scanHistory.length-1];
+  const tracks=Object.values(S._cellTrackDB||{}).filter(t=>curr&&t.lastTs===curr.ts);
+  const usable=tracks.filter(t=>t.confidence>0&&t.smoothedDir!=null);
+  if(usable.length)return {matchedTracks:tracks.length,usableTracks:usable.length,reason:'matched cell tracks are available'};
+  if(!tracks.length)return {matchedTracks:0,usableTracks:0,reason:'no cells matched between scans'};
+  if(tracks.some(t=>t.deltas.length<2))return {matchedTracks:tracks.length,usableTracks:0,reason:'matched tracks need at least three scans before motion confidence is assigned'};
+  return {matchedTracks:tracks.length,usableTracks:0,reason:'matched cell directions are inconsistent or cancel across the scan'};
+}
 function getSteeringMv(){
   const aloft=_aloftMv();
-  const fh=S._fleetHybrid;
+  // v7.35: frame correlation measures the IMAGE, so it outranks the cell
+  // tracker as the observed term — the tracker's band mis-pairing is exactly
+  // what it was built to replace.
+  // v7.36: the user's pick decides which measured source may speak, and
+  // whether it outranks the aloft forecast.
+  const _mSrc=(typeof getMotionSource==='function')?getMotionSource():'auto';
+  const _fmRaw=(_mSrc==='aloft')?null:((typeof frameMotionMv==='function')?frameMotionMv():null);
+  // "frames" means the measurement WINS when it exists — that is the whole
+  // point of choosing it. Aloft still covers the gap when nothing is measurable.
+  if(_mSrc==='frames'&&_fmRaw)return{direction:_fmRaw.direction,speed:_fmRaw.speed,source:'frames',confidence:_fmRaw.confidence};
+  // Otherwise aloft LEADS and the measurement only speaks when there is no
+  // aloft prior. Deliberately not blended: a forecast saying W and a
+  // measurement saying NE average to N, a direction neither source claims and
+  // the sky never did. The cell tracker keeps its old confidence blend, which
+  // is appropriate for a noisy observation nudging a forecast — a direct
+  // measurement is not that.
+  const fm=aloft?null:_fmRaw;
+  const fh=fm?{direction:fm.direction,speed:fm.speed,confidence:fm.confidence,cells:99,_frames:true}:S._fleetHybrid;
   if(fh&&fh.confidence>0&&aloft){
     const w=fh.confidence;
-    return{direction:Math.round(_blendDir(aloft.direction,fh.direction,w)),speed:Math.round(aloft.speed*(1-w)+fh.speed*w),source:w>=0.5?'observed':'hybrid',confidence:w};
+    return{direction:Math.round(_blendDir(aloft.direction,fh.direction,w)),speed:Math.round(aloft.speed*(1-w)+fh.speed*w),source:fh._frames?'frames':(w>=0.5?'observed':'hybrid'),confidence:w};
   }
-  if(fh&&fh.confidence>0&&!aloft)return{direction:fh.direction,speed:fh.speed,source:'observed',confidence:fh.confidence};
-  return aloft?{direction:aloft.direction,speed:aloft.speed,source:'aloft',confidence:0}:null;
+  // v7.34: with NO winds-aloft prior the observed vector speaks alone, so it has
+  // to clear a bar first. The old test was `confidence>0`, which let a single
+  // pair of mis-matched cells present a bearing as fact — that is how a wrong
+  // steering direction reached the dial during the Kaua'i hurricane. Three
+  // agreeing cells and a real confidence floor is a low bar, but it excludes the
+  // degenerate case. NOTE: it does NOT fix banded/rotating precipitation, where
+  // cells can mis-pair CONSISTENTLY along a band; only frame correlation does.
+  if(fh&&!aloft){
+    if(fh.confidence>=_OBS_MIN_CONF&&(fh.cells||0)>=_OBS_MIN_CELLS)
+      return{direction:fh.direction,speed:fh.speed,source:fh._frames?'frames':'observed',confidence:fh.confidence};
+    return null;                       // honestly unknown beats confidently wrong
+  }
+  return aloft?{direction:aloft.direction,speed:aloft.speed,source:'aloft',confidence:0,radarEvidence:_radarMotionEvidence()}:null;
 }
+// v7.33: THE app's single answer to "which way are storms moving?" — winds-aloft
+// steering when we have it, radar-observed cell motion when we don't, blended
+// when both. Every consumer must go through this. The text already did;
+// the DRAWINGS and projections did not — they read S.stormMovement, which only
+// winds aloft ever writes. So during an Open-Meteo outage the Watch window
+// printed a bearing while the dial refused to draw the wedge for it, and the
+// Rain Clock footed "Motion unknown" over a perfectly good observed vector.
+// v7.66: ONE arrival clock per storm. The storm card, the "inbound" banner and
+// the Rain Clock (dial, strip, close-cell headline) all read this, so the same
+// cell can no longer show 9:14 on one surface and 9:16 on another. Radar-age and
+// time-since-scan corrected, and pinned per storm key so a live countdown does
+// not jump on every redraw.
+function stormArrivalMs(s){
+  const e=s&&s._eta;if(!e||e.eta==null)return null;
+  if(!S._stormETAs)S._stormETAs={};
+  const sk=stormKey(s),now=Date.now();
+  const c=S._stormETAs[sk];
+  if(c&&c>now)return c;
+  const elapsedMin=S.scanTime?(now-S.scanTime)/60000:0;
+  const remainMin=Math.max(0,e.eta-elapsedMin-((typeof radarAgeMin==='function')?radarAgeMin():0));
+  const t=now+remainMin*60000;
+  S._stormETAs[sk]=t;
+  return t;
+}
+function stormArrivalMin(s){const t=stormArrivalMs(s);return t==null?null:Math.max(0,(t-Date.now())/60000);}
+if(typeof window!=='undefined'){window.stormArrivalMs=stormArrivalMs;window.stormArrivalMin=stormArrivalMin;}
+function steeringNow(){
+  if(typeof getSteeringMv==='function'){const m=getSteeringMv();if(m&&m.speed>=2)return m}
+  const sm=(typeof S!=='undefined')?S.stormMovement:null;
+  return (sm&&sm.speed>=2)?sm:null;
+}
+if(typeof window!=='undefined')window.steeringNow=steeringNow;
 function _movSourceBadge(h){
   if(!h||!h.source)return'';
-  if(h.source==='aloft')return ` <span style="font-size:0.72em;color:#7f8c9b;font-weight:600" title="${tStr('Direction from winds-aloft steering')}">· ${tStr('aloft')}</span>`;
+  if(h.source==='aloft'){
+    const reason=h.trackEvidence&&h.trackEvidence.reason||'no matched radar cell track';
+    return ` <span style="font-size:0.72em;color:#7f8c9b;font-weight:600" title="Steering direction from winds aloft; radar track confidence is zero because ${reason}.">· ${tStr('aloft')} · radar track insufficient</span>`;
+  }
+  if(h.source==='frames'){const _p=Math.round((h.confidence||0)*100);return ` <span style="font-size:0.72em;color:#f472b6;font-weight:700" title="Measured by correlating consecutive radar frames (${_p}%)">· 🛰️ radar frames ${_p}%</span>`;}
   const pct=Math.round((h.confidence||0)*100);
   const col=h.source==='observed'?'#22d3ee':'#a3e635';
   const lbl=h.source==='observed'?tStr('observed'):tStr('hybrid');
@@ -1478,19 +2394,27 @@ async function scanRadarForStorms(){
   const reqId=S._locReqId;
   if(!S._etaRescanInProgress)S._stormETAs={};
   clearViewScanCircle();
-  const useNexrad=S.radarSource==='nexrad';
+  const useNexrad=S.radarSource!=='rainviewer';   // v7.24: 'nexrad' or the probed 'noaa'
   showScanOverlay();
-  if(reqId!==S._locReqId){hideScanOverlay();return}
+  if(reqId!==S._locReqId){hideScanOverlay('cancelled',reqId);return}
   S._fullScanActive=true;
+  // v7.36: pinned to measured motion → re-measure alongside each scan so it
+  // stays current (the internal 5-minute gap guard keeps it cheap).
+  if(typeof getMotionSource==='function'&&getMotionSource()==='frames'&&typeof maybeStartFrameMotion==='function')
+    maybeStartFrameMotion('radar-frame motion selected');
   if(typeof _bootStep==='function')_bootStep('scan','Scanning radar…');
-  // v4.76: block on the winds-aloft gate before scanning/rendering any points,
-  // so storm steering / ETAs / cones never run without aloft data on first
-  // load. AFD is fetched in parallel since it doesn't gate point rendering.
+  // v7.09: the winds-aloft gate no longer holds the radar tiles hostage.
+  // v4.76 awaited the full 30 s gate (plus the AFD) before requesting a single
+  // tile, so an Open-Meteo outage meant 30-42 s of nothing, then a "winds
+  // aloft unavailable" toast, THEN the first storm point (owner trace, v7.09).
+  // Now the gate and the tile burst run together; once the tiles land the
+  // scan waits only a short grace for winds (healthy link: winds are back in
+  // ~1 s, so the first paint still carries motion), then renders regardless.
+  // Winds that arrive later re-render every storm surface through the
+  // existing late-arrival path (_applyAloftData → _queueWindStormRefresh).
+  // The AFD only feeds the AI briefing — it never needed to gate points.
   const _waGateP=ensureWindsAloft(S.lat,S.lon,reqId);
-  const _afdP=fetchAFD();
-  const _waOk=await _waGateP;await _afdP;
-  if(reqId!==S._locReqId){hideScanOverlay();return}
-  if(!_waOk)toast('⚠️ Winds aloft unavailable — storm motion & ETAs may be limited');
+  try{const _p=fetchAFD();if(_p&&_p.catch)_p.catch(()=>{})}catch(e){}
   scanStep(2,'Scanning radar tiles...');
   try{
     // v5.44: thin wrapper over the unified runRadarScan engine (radar.js).
@@ -1500,12 +2424,35 @@ async function scanRadarForStorms(){
       lat:S.lat,lon:S.lon,
       radiusMi:S.scanRadius,
       minDbz:(typeof STORM_MIN_DBZ!=='undefined')?STORM_MIN_DBZ:15,
-      source:useNexrad?'nexrad':'rainviewer'
+      source:useNexrad?S.radarSource:'rainviewer'
     });
-    if(!result){toast('No radar data available');S.storms=[];if(typeof bumpStormScanId==='function')bumpStormScanId();computeTopStorms();renderStorms();updateStormBadges();return}
+    if(reqId!==S._locReqId){hideScanOverlay('cancelled',reqId);return}
+    const _waOk=await _waitWindsBounded(_waGateP,_waFirstPaintGrace());
+    if(reqId!==S._locReqId){hideScanOverlay('cancelled',reqId);return}
+    if(_waOk==='pending'){
+      toast('⏳ Winds aloft still loading — storm motion & ETAs will fill in');
+      _waGateP.then(ok=>{
+        if(reqId!==S._locReqId)return;
+        if(ok){if(typeof _queueWindStormRefresh==='function')_queueWindStormRefresh()}
+        else toast('⚠️ Winds aloft unavailable — storm motion & ETAs may be limited');
+      }).catch(()=>{});
+    }else if(!_waOk)toast('⚠️ Winds aloft unavailable — storm motion & ETAs may be limited');
+    if(!result){
+      // v6.72: a failed refresh (couldn't even reach the radar service) must
+      // never erase the last good picture — the old code cleared every storm
+      // here and rendered "All Clear" mid-rain on a slow connection.
+      if(S.storms&&S.storms.length){
+        toast('📶 Radar unreachable — keeping last scan');
+        if(typeof _bootStepFail==='function')_bootStepFail('scan','Radar unreachable — kept last scan');
+      }else{
+        toast('No radar data available');
+      }
+      hideScanOverlay('failed',reqId);
+      return;
+    }
     if(!useNexrad)S.radarFrames=result.frames;
     const rawPoints=result.points;
-    console.log('[SCAN] src='+S.radarSource+' zoom='+result.zoom+' rawPoints='+rawPoints.length);
+    console.log('[SCAN] src='+S.radarSource+' zoom='+result.zoom+' rawPoints='+rawPoints.length+(result.failedTiles?' failedTiles='+result.failedTiles+'/'+result.totalTiles:''));
 
     // v5.46: unified commit pipeline (radar.js) — state + consumer updates in
     // ONE place; only the storms-scan extras (polygons, boot step, tiered
@@ -1513,18 +2460,24 @@ async function scanRadarForStorms(){
     const committed=await commitScanResults(rawPoints,{
       useNexrad,
       radarAgeMs:result.radarAgeMs,
+      actualSource:result.fellBackTo||S.radarSource,
+      radiusMi:S.scanRadius,
+      zoom:result.zoom,
+      step:S._scanStep||2,
+      failedTiles:result.failedTiles,
+      totalTiles:result.totalTiles,
       fullDetect:true,
       plotLabel:n=>`Plotting ${n} storm points...`,
       abortCheck:()=>reqId===S._locReqId
     });
-    if(!committed){hideScanOverlay();return}
-    const srcLabel=useNexrad?'NEXRAD':'RainViewer';
+    if(!committed){hideScanOverlay(reqId===S._locReqId?'failed':'cancelled',reqId);return}
+    const srcLabel=radarSrcLabel(result.fellBackTo||S.radarSource);
     if(S.map){plotSPCWatchPolygons(S.map);plotNWSWarningPolygons(S.map);plotSPCReports(S.map);plotNHCTracks(S.map)}
     // v6.23 (Stage 2): fire-and-forget the outer 80–200 mi awareness scan (gated to
     // tropical systems in range + zones on; throttled internally). Fully additive —
     // it can't affect the inner scan / storm cards / ETA above.
     if(typeof maybeRunOuterScan==='function')maybeRunOuterScan();
-    hideScanOverlay();
+    hideScanOverlay('done',reqId);
     toast(`${S.storms.length} cell${S.storms.length!==1?'s':''} found (${srcLabel})`);
     if(typeof _bootStepDone==='function')_bootStepDone('scan',`Radar scan: ${S.storms.length} cell${S.storms.length!==1?'s':''}`);
     if(S.map&&S._showPathArrows)setTimeout(()=>buildPathArrows(S.map),150);
@@ -1534,7 +2487,7 @@ async function scanRadarForStorms(){
     // v6.58: the one-shot 4-s winds retry that lived here was redundant —
     // fetchWindsAloft already chains _scheduleWindsAloftRetry (backoff + mutual
     // exclusion) on every failure path, and the 10-min watchdog covers staleness.
-  }catch(e){hideScanOverlay();toast('Radar scan failed: '+e.message);console.error('Scan error:',e);if(typeof _bootStepFail==='function')_bootStepFail('scan','Radar scan failed')}
+  }catch(e){hideScanOverlay('failed',reqId);toast('Radar scan failed: '+e.message);console.error('Scan error:',e);if(typeof _bootStepFail==='function')_bootStepFail('scan','Radar scan failed')}
   finally{S._fullScanActive=false}
 }
 
@@ -1647,38 +2600,81 @@ function loadImage(url){
 function tileXToLon(x,z){return x/Math.pow(2,z)*360-180}
 function tileYToLat(y,z){const n=Math.PI-2*Math.PI*y/Math.pow(2,z);return 180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)))}
 
+// v6.71: spatial-hash rewrite. The old version compared every point against
+// every other point (O(n²)) — at the 3–9k raw points a wet scan produces, that
+// was hundreds of ms to multi-second MAIN-THREAD freezes on phones (frozen
+// header/settings during scans). Both passes now bucket points on a coarse
+// grid and check only the 3×3 surrounding buckets; the ORIGINAL exact distance
+// formulas still make every keep/merge decision, and merge order ("first
+// accepted cell wins") is preserved via acceptance indexes — output verified
+// byte-identical to the old implementation across 6 synthetic fields
+// (500–9000 pts, both modes), at 4–13× the speed. Hashing uses ONE reference
+// cosine: per-point cosines shift the x coordinate by miles at |lng|≈90°,
+// scattering true neighbors into distant buckets; cell sizes carry a margin
+// for the ≤~2% metric skew that remains.
 function spacingFilter(points,hiRes){
-  const validPoints=points.filter(p=>{
-    if(p.dbz>=30)return true;
-    if(hiRes&&p.dbz>=20)return true;
-    const radius=p.dbz>=25?5:8;
-    let nearby=0;
-    for(const q of points){
-      if(q===p)continue;
-      const dx=(p.lat-q.lat)*69,dy=(p.lng-q.lng)*69*Math.cos(p.lat*Math.PI/180);
-      if(Math.sqrt(dx*dx+dy*dy)<radius)nearby++;
-      if(nearby>=1)return true;
-    }
-    return false;
+  let latSum=0;for(const p of points)latSum+=p.lat;
+  const cosRef=Math.cos((points.length?latSum/points.length:30)*Math.PI/180);
+  const gk=(x,y)=>x+':'+y;
+  // Pass 1: keep weak (<30 dBZ) points only if they have a neighbor within
+  // 5/8 mi. Grid cell 8.5 mi = largest radius + skew margin.
+  const CELL1=8.5;
+  const grid1=new Map();
+  const pts1=points.map(p=>{
+    const x=p.lng*69*cosRef,y=p.lat*69;
+    const cx=Math.floor(x/CELL1),cy=Math.floor(y/CELL1);
+    const k=gk(cx,cy);
+    let b=grid1.get(k);if(!b){b=[];grid1.set(k,b);}
+    const rec={p,cx,cy};
+    b.push(rec);
+    return rec;
   });
+  const validPoints=[];
+  for(const rec of pts1){
+    const p=rec.p;
+    if(p.dbz>=30||(hiRes&&p.dbz>=20)){validPoints.push(p);continue}
+    const radius=p.dbz>=25?5:8;
+    const cosP=Math.cos(p.lat*Math.PI/180);
+    let keep=false;
+    outer:
+    for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+      const b=grid1.get(gk(rec.cx+dx,rec.cy+dy));
+      if(!b)continue;
+      for(const q of b){
+        if(q===rec)continue;
+        const ddx=(p.lat-q.p.lat)*69,ddy=(p.lng-q.p.lng)*69*cosP;
+        if(Math.sqrt(ddx*ddx+ddy*ddy)<radius){keep=true;break outer}
+      }
+    }
+    if(keep)validPoints.push(p);
+  }
   validPoints.sort((a,b)=>b.dbz-a.dbz);
+  // Pass 2: strongest-first merge into the FIRST accepted cell within
+  // minSpacing — lowest acceptance index among nearby-bucket hits replicates
+  // the old array-order semantics exactly. Cell 1.9 mi = largest spacing + margin.
+  const CELL2=1.9;
+  const grid2=new Map();
   const out=[];
   for(const p of validPoints){
     const minSpacing=hiRes?(p.dbz>=45?0.3:p.dbz>=35?0.4:0.5):(p.dbz>=45?0.8:p.dbz>=35?1.2:1.8);
-    let merged=false;
-    for(const e of out){
-      if(haversine(p.lat,p.lng,e.lat,e.lng)<minSpacing){
-        e.pixels++;
-        if(p.dbz>e.dbz)e.dbz=p.dbz;
-        merged=true;break;
+    const x=p.lng*69*cosRef,y=p.lat*69;
+    const cx=Math.floor(x/CELL2),cy=Math.floor(y/CELL2);
+    let best=null;
+    for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+      const b=grid2.get(gk(cx+dx,cy+dy));
+      if(!b)continue;
+      for(const e of b){
+        if(haversine(p.lat,p.lng,e.lat,e.lng)<minSpacing&&(best===null||e._oi<best._oi))best=e;
       }
     }
-    if(!merged){
-      const dist=haversine(S.lat,S.lon,p.lat,p.lng);
-      const bear=bearingDeg(S.lat,S.lon,p.lat,p.lng);
-      out.push({lat:p.lat,lng:p.lng,dbz:p.dbz,distance:dist,bearing:bear,pixels:1});
-    }
+    if(best){best.pixels++;if(p.dbz>best.dbz)best.dbz=p.dbz;continue}
+    const e={lat:p.lat,lng:p.lng,dbz:p.dbz,distance:haversine(S.lat,S.lon,p.lat,p.lng),bearing:bearingDeg(S.lat,S.lon,p.lat,p.lng),pixels:1,_oi:out.length};
+    out.push(e);
+    const k=gk(cx,cy);
+    let b=grid2.get(k);if(!b){b=[];grid2.set(k,b);}
+    b.push(e);
   }
+  for(const e of out)delete e._oi;
   return out;
 }
 
@@ -1767,7 +2763,7 @@ function _computeHookScore(rawPts, cell) {
   asymmetryScore = 1 - coreCompactness;
   const intensityBonus = cell.dbz >= 55 ? 0.15 : cell.dbz >= 50 ? 0.1 : 0;
   let score = (hookArcFraction * 0.4) + (asymmetryScore * 0.2) + notchBonus + intensityBonus;
-  const mv = S.stormMovement;
+  const mv = (typeof steeringNow==='function') ? steeringNow() : S.stormMovement;   // v7.33
   if (mv && mv.speed >= 15) score += 0.05;
   if (_spcData && _spcData.watches) {
     const inTorWatch = _spcData.watches.some(w => w.type === 'tornado' && _isPointInSpcWatch(cell.lat, cell.lng, w));
@@ -2241,7 +3237,11 @@ async function fetchNHCData() {
     _recomputeNHCUserFields();
     return;
   }
-  _nhcData._lastFetch = now;
+  // v7.39: only a successful fetch buys the full 15-minute quiet window. This
+  // used to stamp _lastFetch before awaiting, so ONE failed attempt locked the
+  // tropical list to [] for a full 15 minutes even if the network recovered a
+  // second later. A failure now retries in 90 s.
+  _nhcData._lastFetch = now - (900000 - _NHC_RETRY_MS);
   try {
     const [gisRes, rssRes, surgeRes, jtwcRes, gdacsRes] = await Promise.allSettled([
       _fetchNHCGIS(),
@@ -2250,6 +3250,17 @@ async function fetchNHCData() {
       _fetchJTWCStorms(),
       _fetchGDACSStorms()
     ]);
+    // v7.39: remember which feeds actually answered. An empty tropical list is
+    // only "no storms" if at least one source SPOKE; if they all failed, the
+    // list is unknown — and the UI must say so instead of a green "Clear".
+    const _why = r => (r.status === 'rejected') ? ((r.reason && r.reason.message) || String(r.reason || 'failed')) : null;
+    _nhcData.health = {
+      gis:   { ok: gisRes.status === 'fulfilled' && !!gisRes.value, why: _why(gisRes) },
+      rss:   { ok: rssRes.status === 'fulfilled', why: _why(rssRes) },
+      jtwc:  { ok: jtwcRes.status === 'fulfilled', why: _why(jtwcRes) },
+      gdacs: { ok: gdacsRes.status === 'fulfilled', why: _why(gdacsRes) },
+      at: now
+    };
     const gis = gisRes.status === 'fulfilled' ? gisRes.value : null;
     const rssStorms = rssRes.status === 'fulfilled' ? rssRes.value : [];
     const surgeData = surgeRes.status === 'fulfilled' ? surgeRes.value : null;
@@ -2417,12 +3428,43 @@ async function fetchNHCData() {
     _nhcData.systems = _stormFreezeGate(storms);
     _nhcData.surgeRaw = surgeData;
     _recomputeNHCUserFields();
+    const _h = _nhcData.health;
+    const _dead = Object.keys(_h).filter(k => k !== 'at' && !_h[k].ok);
+    _nhcData.blackout = _dead.length === 4;   // gis + rss + jtwc + gdacs
+    if (_dead.length) {
+      _nhcData._lastFetch = now - (900000 - _NHC_RETRY_MS);   // partial → re-try soon
+      console.warn('[NHC] tropical source(s) down: ' + _dead.map(k => k + ' (' + (_h[k].why || 'no data') + ')').join(', '));
+    } else {
+      _nhcData._lastFetch = now;                              // full success → 15-min window
+    }
+    if (_nhcData.blackout) console.warn('[NHC] EVERY tropical source failed — the list is UNKNOWN, not empty.');
+    // A feed that carried storms but an EMPTY live list means the freeze /
+    // lifecycle gate swallowed all of them. That is a legitimate state, but it
+    // is indistinguishable from "no storms" on screen, so say it out loud.
+    else if (storms.length && !_nhcData.systems.length)
+      console.warn('[NHC] ' + storms.length + ' storm(s) in the feed but 0 live — all archived/dismissed. See the 📢 panel (Archived / Trash).');
     console.log('[NHC+JTWC+GDACS] Tropical systems:', storms.length, 'tracks:', (_nhcData.forecast||[]).length, 'cones:', (_nhcData.cones||[]).length, 'history:', (_nhcData.history||[]).length, 'JTWC:', jtwcStorms.length, 'GDACS:', gdacsStorms.length);
   } catch (e) {
-    console.log('[NHC] Fetch error:', e.message);
+    console.warn('[NHC] Fetch error:', e.message);
+    _nhcData.blackout = true;
+    _nhcData.health = { gis:{ok:false,why:e.message}, rss:{ok:false,why:e.message},
+                        jtwc:{ok:false,why:e.message}, gdacs:{ok:false,why:e.message}, at: Date.now() };
     if (!_nhcData.systems) _nhcData.systems = [];
   }
 }
+// v7.39: true when the last poll got nothing from ANY tropical source, so an
+// empty systems[] means "we don't know", not "no storms". The radar side
+// learned this lesson in v7.25 — a blank answer from a dead source must never
+// render as the all-clear.
+function tropicalBlackout() {
+  return !!(typeof _nhcData !== 'undefined' && _nhcData && _nhcData.blackout);
+}
+function tropicalDownSources() {
+  const h = (typeof _nhcData !== 'undefined' && _nhcData) ? _nhcData.health : null;
+  if (!h) return [];
+  return Object.keys(h).filter(k => k !== 'at' && h[k] && !h[k].ok);
+}
+if (typeof window !== 'undefined') { window.tropicalBlackout = tropicalBlackout; window.tropicalDownSources = tropicalDownSources; }
 async function _fetchNHCGIS() {
   const base = 'https://services9.arcgis.com/RHVPKKiFTONKtxq3/arcgis/rest/services/Active_Hurricanes_v1/FeatureServer';
   const q = 'where=1%3D1&outFields=*&f=geojson&resultRecordCount=500';
@@ -2739,7 +3781,9 @@ function _parseGdacsAnyDate(v) {
 async function _fetchGDACSStorms() {
   const out = [];
   try {
-    const res = await fetch('https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtypes=TC', { signal: AbortSignal.timeout(12000) });
+    // v7.54: GDACS now requires the SINGULAR 'eventtype' (the plural alone gets
+    // HTTP 400 "Eventtype is required."); both are sent so either spelling works.
+    const res = await fetch('https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtypes=TC&eventtype=TC', { signal: AbortSignal.timeout(12000) });
     if (!res.ok) return out;
     const data = await res.json();
     const byEvent = {};
@@ -3060,6 +4104,9 @@ function _stormAsOfHtml(s) {
 // ~6 h, so 12 h of byte-identical data is a definitive dead-feed signal. The
 // separate NHC GIS cone/track layers are authoritative and left untouched.
 const _STORM_FREEZE_MS = 12 * 3600000;
+// v7.39: how soon to re-try tropical after a failed fetch (vs the 15-min
+// success cadence).
+const _NHC_RETRY_MS = 90000;
 function _stormFingerprint(s) {
   // Round position to 0.1 deg so float noise isn't mistaken for movement;
   // include the intensity/motion fields a real advisory would revise.
@@ -3318,23 +4365,168 @@ function _stormTextSummary(s,_b,_sMv,eta){
   }
   return `${icon} ${strength} — ${distStr} to your ${posDir} (${Math.round(s.bearing)}°), ${moveClause}. ${impact}`;
 }
-// ── v6.1: Thunderstorm shear + storm-relative inflow (Stull, Practical
-// Meteorology §14.5). The winds-aloft profile (S._aloftData: surface / 925 /
-// 850 / 700 / 500 hPa ≈ the 0–6 km layer) tells us how a convective cell will
-// evolve, independent of the radar dBZ trend:
-//   • 0–6 km BULK SHEAR = vector diff (surface → ~500 hPa) → organization &
-//     longevity. WEAK (<10 m/s ≈ 20 kt): a single "pulse" cell rains into its
-//     own updraft and rides along WITH its boundary-layer fuel, depleting it →
-//     dies in ~15–60 min. MODERATE (10–18): organized multicell. STRONG
-//     (≥18 m/s ≈ 35 kt): tilted updraft, long-lived, supercell-capable.
-//   • MEAN 0–6 km WIND = the "normal" storm motion; a cell tracking to the
-//     RIGHT of it in strong shear is a right-moving supercell signature (Bunkers).
-//   • STORM-RELATIVE low-level inflow = low-level wind − the cell's own motion;
-//     near-zero means it's riding with its air (starving), large means it's
-//     ingesting fresh fuel (Stull's "vacuum cleaner").
-// Winds aloft are sampled at the user's location, so this is the LOCAL
-// environment — a good approximation across one radar scan, not a per-pixel value.
+// Environmental shear is sampled at the user's location. It describes the
+// broader setting only; it cannot establish an individual cell's lifecycle or
+// storm-relative inflow. Lifecycle labels require repeated radar evidence and
+// a separate, fresh observed-lightning trend.
 function _windToward(spdMs, dirFromDeg){ const r = dirFromDeg * Math.PI / 180; return { u: -spdMs * Math.sin(r), v: -spdMs * Math.cos(r) }; }
+// v7.55: LINE motion vs CELL motion — Corfidi vectors.
+// Cells ride the mean wind of the cloud layer; a LINE (MCS / squall line) moves
+// as cell motion PLUS propagation, because new cells keep forming where the
+// low-level jet feeds moist air into the system. Corfidi, Merritt & Fritsch
+// (1996, Weather and Forecasting 11:41-46) and Corfidi (2003, WAF 18:997-1017):
+//   V_cl  = mean 850-300 hPa wind (equal-weighted 850/700/500/300)
+//   V_llj = low-level jet, here the 850 hPa wind
+//   upwind   (back-building)       V_ub = V_cl - V_llj
+//   downwind (forward-propagating) V_dn = V_cl + V_ub = 2 V_cl - V_llj
+// The downwind vector is the one Corfidi (2003) recommends for cold-pool-driven
+// lines that race ahead of the mean wind, so it is the LINE arrow on the dial.
+// When 300 hPa is unavailable (NOMADS / Skylink / restored profile) the mean
+// falls back to 850-500 — noted in the result as has300:false.
+// The 10-kt "training" threshold on |V_ub| is app tuning, not a published
+// cutoff: a small upwind vector means new cells keep forming over the same ground.
+function corfidiVectors(){
+  const a=S._aloftData;if(!a||a.length<2)return null;
+  const at=p=>a.find(x=>x.p===p&&x.rawMs!=null&&x.dir!=null);
+  const l850=at(850),l700=at(700),l500=at(500);
+  if(!l850||!l700||!l500)return null;
+  const cl=[l850,l700,l500];let has300=false;
+  // v7.55: a relaunch restores the saved profile without 300 hPa — read the
+  // saved 300 hPa too, or the same winds give two different LINE answers
+  if(!S._w300){try{const j=JSON.parse(localStorage.getItem('st_w300'));if(j&&j.ts)S._w300=j}catch(e){}}
+  const w=S._w300;
+  if(w&&Date.now()-w.ts<90*60000&&S.lat!=null&&haversine(S.lat,S.lon,w.lat,w.lon)<60){cl.push(w);has300=true}
+  let u=0,v=0;for(const x of cl){const t=_windToward(x.rawMs,x.dir);u+=t.u;v+=t.v}
+  u/=cl.length;v/=cl.length;
+  const j=_windToward(l850.rawMs,l850.dir);
+  const up={u:u-j.u,v:v-j.v},dn={u:u+up.u,v:v+up.v};
+  const mv=o=>({direction:Math.round((Math.atan2(o.u,o.v)*180/Math.PI+360)%360),speed:Math.round(Math.hypot(o.u,o.v)*2.23694)});
+  return{mean:mv({u,v}),llj:mv(j),upwind:mv(up),downwind:mv(dn),has300,
+    training:Math.hypot(up.u,up.v)*1.94384<10};
+}
+if(typeof window!=='undefined')window.corfidiVectors=corfidiVectors;
+// v7.55: the LINE motion the app shows — MEASURED from the last two radar
+// scans when available (linemotion.js), Corfidi downwind vector otherwise.
+function lineMotionBest(){
+  const cv=corfidiVectors();
+  const m=(typeof lineMotionNow==='function')?lineMotionNow():null;
+  if(m)return{direction:m.direction,speed:m.speed,source:'radar',r:m.r,dtMin:m.dtMin,training:cv?cv.training:false};
+  if(cv&&cv.downwind.speed>=2)return{direction:cv.downwind.direction,speed:cv.downwind.speed,source:'corfidi',training:cv.training};
+  return null;
+}
+if(typeof window!=='undefined')window.lineMotionBest=lineMotionBest;
+// v7.55: WHEN (or whether) the line reaches you — owner's right-angle idea.
+// Every rain point is carried along the LINE vector V. Relative to the user,
+// its offset splits into ALONG-track (how far it must travel to draw level with
+// you) and CROSS-track (how far to the side it passes then):
+//   along = (user - p) · V̂      cross = |(user - p) × V̂|
+// A point with along > 0 and cross <= 3 mi will pass over you after along/|V|.
+// The earliest such point is the line's arrival; if none qualifies, the point
+// with the smallest cross-track says how far the line passes, and on which side.
+// It is an ESTIMATE: it assumes the rain area keeps its shape and speed. Storms
+// that grow, fade or pop up ahead of the line are not predicted.
+// Hit radius / horizon / rain floor are app tuning.
+const _LA_HIT_MI=3,_LA_MAX_H=6,_LA_MIN_DBZ=20;
+function lineArrivalEstimate(){
+  const lm=lineMotionBest();
+  const pts=S._rawScanPts;
+  if(!lm||!(lm.speed>=3)||!pts||!pts.length||S.lat==null)return null;
+  const lat0=S.lat,lon0=S.lon,kx=69.17*Math.cos(lat0*Math.PI/180),ky=69.0;
+  const th=lm.direction*Math.PI/180,vx=Math.sin(th),vy=Math.cos(th);
+  let best=null,pass=null,near=null;
+  for(const p of pts){
+    if(p.dbz<_LA_MIN_DBZ)continue;
+    const rx=-(p.lng-lon0)*kx,ry=-(p.lat-lat0)*ky;          // user minus point, miles
+    const d=Math.hypot(rx,ry);
+    if(!near||d<near.d)near={d,rx,ry,dbz:p.dbz};
+    const along=rx*vx+ry*vy,cross=Math.abs(rx*vy-ry*vx);
+    if(along<=0)continue;                                   // already level with / past you
+    const tH=along/lm.speed;
+    if(tH>_LA_MAX_H)continue;
+    if(cross<=_LA_HIT_MI){
+      if(!best||tH<best.tH)best={tH,dbz:p.dbz,fromDeg:(Math.atan2(-rx,-ry)*180/Math.PI+360)%360,mi:d};
+    }else if(!pass||cross<pass.cross){
+      // closest-approach point, as seen from the user
+      const cxp=-(rx-vx*along),cyp=-(ry-vy*along);
+      pass={cross,dirDeg:(Math.atan2(cxp,cyp)*180/Math.PI+360)%360,tH};
+    }
+  }
+  const ageMin=(S._radarAgeMs||0)/60000;
+  const out={speed:lm.speed,direction:lm.direction,source:lm.source,
+    estimateKind:'echo-path',minDbz:_LA_MIN_DBZ,corridorMi:_LA_HIT_MI,radarAgeMin:ageMin};
+  if(near){
+    // closing speed of the NEAREST rain: V · (unit vector from it to you)
+    out.nearestMi=near.d;
+    out.closingMph=Math.round(lm.speed*((near.rx*vx+near.ry*vy)/(near.d||1)));
+  }
+  if(best){
+    // strongest rain in the first 15 min of the arrival, so "storms with it" is honest
+    let peak=best.dbz;
+    for(const p of pts){if(p.dbz<=peak)continue;
+      const rx=-(p.lng-lon0)*kx,ry=-(p.lat-lat0)*ky,along=rx*vx+ry*vy,cross=Math.abs(rx*vy-ry*vx);
+      if(along>0&&cross<=_LA_HIT_MI&&along/lm.speed<=best.tH+0.25)peak=p.dbz}
+    out.arrival={etaMin:Math.max(0,Math.round(best.tH*60-ageMin)),fromDir:degToDir(best.fromDeg),fromDeg:best.fromDeg,mi:best.mi,peakDbz:peak};
+  }else if(pass){
+    out.pass={mi:Math.round(pass.cross),distanceMi:pass.cross,bearing:pass.dirDeg,dir:degToDir(pass.dirDeg),inMin:Math.max(0,Math.round(pass.tH*60-ageMin))};
+  }
+  return out;
+}
+if(typeof window!=='undefined')window.lineArrivalEstimate=lineArrivalEstimate;
+// v7.57: FRONT-style ETA — the owner's Magellan "VMG" idea. A squall line /
+// front is effectively an endless line, so it reaches you unless it moves
+// exactly parallel to itself. What matters is (a) your perpendicular distance
+// to the line and (b) the component of the line's motion NORMAL to it:
+//   ETA = distance-to-leading-edge / (V · n̂)
+// Motion ALONG the line (cells riding up the band) never brings it closer.
+// The line is the largest connected >=30 dBZ band (8-mi cells), its axis the
+// rain-weighted principal axis. Radar alone can only call it a line when the
+// band is clearly elongated: live data (2026-12-04) showed a broad shield at
+// 1.3-1.7:1 whose axis swung 160°->25° in an hour and ETA 8 h->39 h, so the
+// estimate is only offered at >=2:1 and >=60 mi long. The pressure trough
+// (frontal analysis) is the better source for long fronts. Gates are app tuning.
+const _FE_MIN_DBZ=30,_FE_CELL=8,_FE_MIN_ELONG=2.0,_FE_MIN_LEN=60,_FE_MIN_VN=0.5,_FE_MAX_H=72;
+function lineFrontEta(){
+  const lm=lineMotionBest();
+  const pts=S._rawScanPts;
+  if(!lm||!(lm.speed>=3)||!pts||!pts.length||S.lat==null)return null;
+  const lat0=S.lat,lon0=S.lon,kx=69.17*Math.cos(lat0*Math.PI/180),ky=69.0;
+  const cells=new Map();
+  for(const p of pts){if(p.dbz<_FE_MIN_DBZ)continue;const x=(p.lng-lon0)*kx,y=(p.lat-lat0)*ky;
+    const k=Math.floor(x/_FE_CELL)+','+Math.floor(y/_FE_CELL);let c=cells.get(k);if(!c)cells.set(k,c=[]);c.push({x,y,w:p.dbz-_FE_MIN_DBZ+1})}
+  // largest connected band (8-neighbour flood fill over occupied cells)
+  const seen=new Set();let best=null;
+  for(const k of cells.keys()){
+    if(seen.has(k))continue;const comp=[],st=[k];seen.add(k);let w=0;
+    while(st.length){const c=st.pop();comp.push(c);for(const p of cells.get(c))w+=p.w;
+      const ij=c.split(','),i=+ij[0],j=+ij[1];
+      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const n=(i+a)+','+(j+b);if(cells.has(n)&&!seen.has(n)){seen.add(n);st.push(n)}}}
+    if(!best||w>best.w)best={comp,w};
+  }
+  if(!best)return null;
+  const P=[];for(const c of best.comp)for(const p of cells.get(c))P.push(p);
+  if(P.length<100)return null;
+  let W=0,mx=0,my=0;for(const p of P){W+=p.w;mx+=p.w*p.x;my+=p.w*p.y}mx/=W;my/=W;
+  let sxx=0,syy=0,sxy=0;for(const p of P){const dx=p.x-mx,dy=p.y-my;sxx+=p.w*dx*dx;syy+=p.w*dy*dy;sxy+=p.w*dx*dy}
+  const h=Math.sqrt(((sxx-syy)/2)**2+sxy*sxy),l1=(sxx+syy)/2+h,l2=Math.max(1e-9,(sxx+syy)/2-h);
+  const elong=Math.sqrt(l1/l2),lenMi=4*Math.sqrt(l1/W);   // ±2σ along the axis
+  const ang=0.5*Math.atan2(2*sxy,sxx-syy);
+  const axis=Math.round(((90-ang*180/Math.PI)%180+180)%180);
+  const radarAgeMin=(S._radarAgeMs||0)/60000;
+  const out={axis,elong:+elong.toFixed(1),lenMi:Math.round(lenMi),isLine:elong>=_FE_MIN_ELONG&&lenMi>=_FE_MIN_LEN,
+    source:lm.source,minDbz:_FE_MIN_DBZ,minLengthMi:_FE_MIN_LEN,minElongation:_FE_MIN_ELONG,radarAgeMin};
+  if(!out.isLine)return out;
+  // unit normal pointing from the band toward the user
+  let nx=-Math.sin(ang),ny=Math.cos(ang);if(-mx*nx-my*ny<0){nx=-nx;ny=-ny}
+  const th=lm.direction*Math.PI/180,vn=lm.speed*(Math.sin(th)*nx+Math.cos(th)*ny);
+  const d=P.map(p=>-p.x*nx-p.y*ny).filter(v=>v>0).sort((a,b)=>a-b);
+  out.closingMph=+vn.toFixed(1);
+  out.alongMph=Math.round(Math.sqrt(Math.max(0,lm.speed*lm.speed-vn*vn)));
+  if(d.length<P.length*0.5){out.over=true;return out}       // you are inside / under the band
+  out.leadMi=Math.round(d[Math.floor(0.05*(d.length-1))]);  // leading edge, 5th percentile
+  if(vn>_FE_MIN_VN){const eh=out.leadMi/vn-radarAgeMin/60;if(eh<=_FE_MAX_H)out.etaMin=Math.max(0,Math.round(eh*60))}
+  return out;
+}
+if(typeof window!=='undefined')window.lineFrontEta=lineFrontEta;
 function computeShearProfile(){
   const a = S._aloftData;
   if(!a || a.length < 2) return null;
@@ -3358,29 +4550,12 @@ function _cellShearSignal(mv, dbz){
   if(dbz == null || dbz < 30) return null; // only genuinely convective cells
   const prof = computeShearProfile();
   if(!prof) return null;
-  let srInflowMs = null, rightMover = false;
-  if(mv && mv.speed >= 2 && mv.direction != null){
-    const cMs = mv.speed * 0.44704; // mph → m/s
-    const cu = cMs * Math.sin(mv.direction * Math.PI / 180), cv = cMs * Math.cos(mv.direction * Math.PI / 180); // toward
-    srInflowMs = Math.hypot(prof.lowU - cu, prof.lowV - cv);
-    const cross = prof.meanU * cv - prof.meanV * cu; // < 0 → cell is right of the mean wind
-    let dAng = Math.abs(mv.direction - prof.meanDirTo); if(dAng > 180) dAng = 360 - dAng;
-    rightMover = (prof.tier === 'strong' && cross < 0 && dAng >= 15 && dAng <= 90);
-  }
-  const starving = (srInflowMs != null && srInflowMs < 4); // riding with its own air
-  let trend, note;
-  if(prof.tier === 'weak' || starving){
-    trend = 'weakening';
-    note = (starving && prof.tier !== 'weak')
-      ? 'moving with the low-level flow — starving its own inflow, likely to weaken'
-      : 'weak shear — pulse cell, likely to weaken within ~30–60 min';
-  } else if(prof.tier === 'strong'){
-    trend = 'organized';
-    note = rightMover ? 'strong shear — supercell-capable, right-moving' : 'strong shear — supercell-capable, long-lived';
-  } else {
-    trend = 'steady'; note = 'moderate shear — organized multicell';
-  }
-  return { bulkShearMs: prof.bulkShearMs, tier: prof.tier, org: prof.org, srInflowMs, rightMover, trend, note, starving: !!starving };
+  const note=prof.tier==='weak'
+    ?'low local shear; this is environmental context, not observed cell weakening'
+    :prof.tier==='strong'
+      ?'higher local shear can support organization; it does not confirm cell longevity or rotation'
+      :'moderate local shear; this does not determine the cell’s observed lifecycle';
+  return { bulkShearMs: prof.bulkShearMs, tier: prof.tier, org: prof.org, trend:'environment', note };
 }
 // v5.99: THE single per-scan "master" record for a storm cell. Cards, the ETA
 // box, the ticker, notifications, the storm-cell alert gate and sorting all read
@@ -3410,7 +4585,8 @@ function stormMaster(storm){
     estDbzAtUser:brief?brief.estDbzAtUser:null,
     sideBearing:brief?brief.sideBearing:null,
     approaching:eta?eta.approaching:false,
-    shear:_cellShearSignal(mv,storm.dbz), // v6.1: convective shear/inflow read
+    shear:_cellShearSignal(mv,storm.dbz),
+    lifecycle:getStormLifecycleSummary(storm),
   };
   storm._m=m;storm._mScanId=S._stormScanId;
   return m;
@@ -3458,8 +4634,20 @@ function _renderTropicalSection() {
     return `<button onclick="setNHCRegionFilter('${r.id}')" style="font-size:0.6em;padding:2px 8px;border-radius:12px;border:1px solid ${isActive ? 'var(--accent-cyan)' : 'var(--border-subtle)'};background:${isActive ? 'rgba(0,229,255,0.15)' : 'var(--bg-surface)'};color:${isActive ? 'var(--accent-cyan)' : 'var(--text-muted)'};cursor:pointer;font-weight:${isActive ? '700' : '500'};white-space:nowrap">${r.label}${count ? ' (' + count + ')' : ''}</button>`;
   }).join('');
   if (!allSystems.length) {
+    // v7.39: distinguish "nothing out there" from "we could not ask". A green
+    // all-clear on a dead feed is exactly the failure the radar path fixed in
+    // v7.25 — a blank answer must never be presented as good news.
+    const _blk = (typeof tropicalBlackout === 'function') && tropicalBlackout();
+    const _down = (typeof tropicalDownSources === 'function') ? tropicalDownSources() : [];
+    const _lcArch = (typeof _loadStormLC === 'function')
+      ? Object.keys(_loadStormLC()).filter(k => { const st = _loadStormLC()[k].state; return st === 'archived' || st === 'deleted'; }).length : 0;
+    const body = _blk
+      ? `<div style="text-align:center;padding:16px;color:#f59e0b;font-size:0.8em">⚠️ Tropical data unavailable<div style="font-size:0.8em;color:var(--text-muted);margin-top:4px">Every source failed to answer — this is NOT an all-clear. Retrying in the background.</div></div>`
+      : `<div style="text-align:center;padding:16px;color:var(--accent-green);font-size:0.8em">✅ No active tropical systems</div>`
+        + (_lcArch ? `<div style="font-size:0.6em;color:var(--text-muted);text-align:center;padding:0 8px 4px">${_lcArch} storm${_lcArch > 1 ? 's' : ''} in Archived / Trash — open 📢 to review or restore</div>` : '')
+        + (_down.length ? `<div style="font-size:0.6em;color:#f59e0b;text-align:center;padding:0 8px 4px">⚠️ ${_down.join(', ')} unavailable — coverage may be incomplete</div>` : '');
     return `<div class="card mt-12"><div class="card-title"><span class="icon">🌀</span> Tropical Cyclones</div>
-      <div style="text-align:center;padding:16px;color:var(--accent-green);font-size:0.8em">✅ No active tropical systems</div>
+      ${body}
       <div style="font-size:0.6em;color:var(--text-muted);text-align:center;padding:0 8px 8px">Data: NHC + JTWC + GDACS</div></div>`;
   }
   let html = `<div class="card mt-12"><div class="card-title flex-between"><span><span class="icon">🌀</span> Tropical Cyclones (${systems.length}${S._nhcRegionFilter !== 'all' ? '/' + allSystems.length : ''})</span><label style="display:flex;align-items:center;gap:4px;font-size:0.65em;font-weight:500;color:var(--text-muted);cursor:pointer"><span>Map</span><input type="checkbox" ${S._showNHCTracks ? 'checked' : ''} onchange="toggleNHCTracks(this.checked)" class="accent-cyan-check"></label></div>`;
@@ -4205,7 +5393,7 @@ function _applyStormFilter(storms,f){
     return est>=f.minDbz;
   });
   if(f.maxDist>0)out=out.filter(s=>s.distance<=f.maxDist);
-  const _fHasMv=S.stormMovement&&S.stormMovement.speed&&S.stormMovement.speed>=2;
+  const _fHasMv=!!steeringNow();                       // v7.33: observed motion counts too
   const _fHasAl=S._upperWindDir!=null;
   const noMv=!_fHasMv&&!_fHasAl;
   if(S._coneFocus&&S.lat!=null&&S.lon!=null){
@@ -4281,9 +5469,9 @@ function buildStormForecastLines(plain){
   const _shown=Array.isArray(S._inboundShown)?S._inboundShown:null;
   const approaching=(_shown?_shown.slice():storms.filter(s=>{const e=s._eta;return e&&e.approaching&&e.eta!=null})).filter(s=>s&&s._eta&&s._eta.eta!=null);
   if(!approaching.length)return{lines:[],empty:true};
-  approaching.sort((a,b)=>a._eta.eta-b._eta.eta);
+  approaching.sort((a,b)=>stormArrivalMin(a)-stormArrivalMin(b));
   const light=approaching.filter(s=>s.dbz<40);
-  const moderate=approaching.filter(s=>s.dbz>=41&&s.dbz<52);
+  const moderate=approaching.filter(s=>s.dbz>=40&&s.dbz<52);   // v7.66: 40 dBZ fell between the bands
   const modSevere=approaching.filter(s=>s.dbz>=52&&s.dbz<60);
   const severe=approaching.filter(s=>s.dbz>=60&&s.dbz<65);
   const extreme=approaching.filter(s=>s.dbz>=65);
@@ -4291,9 +5479,9 @@ function buildStormForecastLines(plain){
   const fmtEtaShort=(min)=>{const s=Math.round(min*60);const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return(h>0?String(h).padStart(2,'0')+'h:':'')+String(m).padStart(2,'0')+'m:'+String(sec).padStart(2,'0')+'s';};
   const fmtTime=(min)=>fmtClockShort(new Date(now+min*60000));
   const tierSpan=(min)=>{
-    // v4.72: subtract the canonical radar age so these header ETAs match the
-    // storm cards / Rain Clock (radar data is a few minutes old at scan time).
-    const _m=Math.max(0,min-radarAgeMin());
+    // v7.66: `min` is already the shared arrival (stormArrivalMin), the same
+    // clock the storm cards and the Rain Clock read.
+    const _m=Math.max(0,min);
     if(plain)return`${fmtEtaShort(_m)} (${fmtTime(_m)})`;
     const tgt=now+_m*60000;
     return`<span class="tier-eta-cd" data-tier-target="${tgt}"><b>${fmtEtaShort(_m)}</b> (${fmtTime(_m)})</span>`;
@@ -4314,23 +5502,23 @@ function buildStormForecastLines(plain){
   const lines=[];
   if(light.length){
     const first=light[0];
-    lines.push(`${lbl('🔵','Light rain','#00F8FF','Light rain')} inbound${countTag(light)}${maxTag(light)}${etaLine(first._eta.eta)}`);
+    lines.push(`${lbl('🔵','Light rain','#00F8FF','Light rain')} inbound${countTag(light)}${maxTag(light)}${etaLine(stormArrivalMin(first))}`);
   }
   if(moderate.length){
     const first=moderate[0];
-    lines.push(`${lbl('🟡','Moderate to heavy','#F5FF00','Moderate to heavy')} cells inbound${countTag(moderate)}${maxTag(moderate)}${etaLine(first._eta.eta)}`);
+    lines.push(`${lbl('🟡','Moderate to heavy','#F5FF00','Moderate to heavy')} cells inbound${countTag(moderate)}${maxTag(moderate)}${etaLine(stormArrivalMin(first))}`);
   }
   if(modSevere.length){
     const first=modSevere[0];
-    lines.push(`${lbl('🟠','Moderate to severe','#E63A2C','Moderate to severe')} cells inbound${countTag(modSevere)}${maxTag(modSevere)}${etaLine(first._eta.eta)}`);
+    lines.push(`${lbl('🟠','Moderate to severe','#E63A2C','Moderate to severe')} cells inbound${countTag(modSevere)}${maxTag(modSevere)}${etaLine(stormArrivalMin(first))}`);
   }
   if(severe.length){
     const first=severe[0];
-    lines.push(`${lbl('🔴','Severe','#FF0200','Severe')} cells inbound (hail possible)${countTag(severe)}${maxTag(severe)}${etaLine(first._eta.eta)}`);
+    lines.push(`${lbl('🔴','Severe','#FF0200','Severe')} cells inbound (hail possible)${countTag(severe)}${maxTag(severe)}${etaLine(stormArrivalMin(first))}`);
   }
   if(extreme.length){
     const first=extreme[0];
-    lines.push(`${lbl('🟣','Extreme','#FF00F5','Extreme')} cells inbound (hail likely)${countTag(extreme)}${maxTag(extreme)}${etaLine(first._eta.eta)}`);
+    lines.push(`${lbl('🟣','Extreme','#FF00F5','Extreme')} cells inbound (hail likely)${countTag(extreme)}${maxTag(extreme)}${etaLine(stormArrivalMin(first))}`);
   }
   return{lines,empty:false};
 }
@@ -4399,6 +5587,16 @@ function updateStormFilter(action){
   },150);
 }
 S._stormFilter=_loadStormFilter();
+function tsStormSummary(storms){
+  const cells=storms.filter(cell=>Number.isFinite(cell.distance)&&Number.isFinite(cell.dbz)&&Number.isFinite(cell.bearing));
+  if(!cells.length)return '';
+  const closest=cells.reduce((a,b)=>b.distance<a.distance?b:a);
+  const strongest=cells.reduce((a,b)=>b.dbz>a.dbz||(b.dbz===a.dbz&&b.distance<a.distance)?b:a);
+  const position=cell=>degToDir(cell.bearing)+' ('+Math.round(cell.bearing)+'°) @ '+fmtStormDist(cell.distance);
+  return `<section class="card ts-summary"><h2>⚡ Storm Summary</h2>
+    <div><span>🎯 Closest Storm</span><strong>${position(closest)}</strong><small>${closest.dbz} dBZ</small></div>
+    <div><span>⚡ Strongest Storm</span><strong>${strongest.dbz} dBZ</strong><small>${position(strongest)}</small></div></section>`;
+}
 function _renderStormsCore(){
   const el=document.getElementById('page-storms');
   S._inboundShown=null;
@@ -4411,7 +5609,7 @@ function _renderStormsCore(){
       <div class="alert-banner safe"><span class="alert-icon">✅</span><div class="alert-text"><span class="alert-title">All Clear</span><br>No storm cells detected within ${S.radarMetric?(S.scanRadius*1.60934).toFixed(0)+' km':S.scanRadius+' mi'}.</div></div>
       <div class="card"><div class="card-title"><span class="icon">🛰️</span> Radar Storm Scanner</div>
         <div class="empty-state"><div class="empty-icon">${neonWx(1,isCurrentlyDay(),48)}</div>
-          <p>Scans ${S.radarSource==='nexrad'?'NEXRAD':'RainViewer'} radar tiles for precipitation.<br>
+          <p>Scans ${radarSrcLabel()} radar tiles for precipitation.<br>
           Tap 📍 on the radar map to scan around your location.<br><br>
           <strong>Scan radius: ${S.scanRadius} mi</strong></p></div></div>`;
     return;
@@ -4515,15 +5713,7 @@ function _renderStormsCore(){
           mvLine+=`<div class="storm-detail" style="grid-column:span 2"><div class="storm-detail-label">${tStr('Status')}</div><div class="storm-detail-val" style="color:#f97316;font-size:0.85em">⚠️ ${tStr('Overhead · Moving away')}</div></div>`;
         }else if(isApproaching(s)){
           const sk=stormKey(s);
-          let targetMs;
-          if(S._stormETAs[sk]&&S._stormETAs[sk]>Date.now()){
-            targetMs=S._stormETAs[sk];
-          }else{
-            const elapsedMin=S.scanTime?(Date.now()-S.scanTime)/60000:0;
-            const remainMin=Math.max(0,eta.eta-elapsedMin-radarAgeMin());
-            targetMs=Date.now()+remainMin*60000;
-            S._stormETAs[sk]=targetMs;
-          }
+          const targetMs=stormArrivalMs(s);
           eta._targetMs=targetMs;
           const remainMin=(targetMs-Date.now())/60000;
           const arrivalTime=fmtArrivalTime(remainMin);
@@ -4548,15 +5738,26 @@ function _renderStormsCore(){
         const estCat=stormCat(_b.estDbzAtUser);
         estLine=`<div style="margin-top:4px;font-size:0.7em;color:var(--text-secondary)">${tStr('Est. at you')}: <span style="color:${estCat.color};font-weight:700">${_b.estDbzAtUser} dBZ</span> <span style="color:${estCat.color}">(${tStr(estCat.label)})</span></div>`;
       }
-      // v6.1: convective shear / inflow read (Stull §14.5) — organization & longevity
       let shearLine='';
-      const _sh=(typeof stormMaster==='function')?(stormMaster(s).shear):null;
+      const _master=(typeof stormMaster==='function')?stormMaster(s):null;
+      const _sh=_master&&_master.shear;
       if(_sh){
-        const col=_sh.trend==='organized'?'#f97316':_sh.trend==='weakening'?'#4ade80':'#facc15';
-        const ic=_sh.trend==='organized'?'🌀':_sh.trend==='weakening'?'🌥️':'⛈️';
+        const col=_sh.tier==='strong'?'#f97316':_sh.tier==='weak'?'#7dd3fc':'#facc15';
         const f=S.radarMetric?3.6:2.237,u=S.radarMetric?'km/h':'mph';
-        const inflow=(_sh.srInflowMs!=null)?` · inflow ${Math.round(_sh.srInflowMs*f)} ${u}`:'';
-        shearLine=`<div style="margin-top:4px;font-size:0.68em;color:var(--text-secondary);line-height:1.4" title="0–6 km bulk wind shear (Stull, Practical Meteorology §14.5). Weak → short-lived 'pulse' cell that depletes its own fuel; strong → tilted updraft, long-lived / supercell-capable. Storm-relative inflow = whether it's ingesting fresh low-level fuel. Uses winds aloft at your location — a local-environment estimate.">${ic} Shear ${Math.round(_sh.bulkShearMs*f)} ${u} <span style="color:${col};font-weight:700">(${_sh.tier})</span> — ${_sh.note}${inflow}</div>`;
+        shearLine=`<div style="margin-top:4px;font-size:0.68em;color:var(--text-secondary);line-height:1.4" title="Environmental shear from the wind profile at your location. This is not a measured cell lifecycle or storm-center inflow profile.">🌬️ Local shear context: ${Math.round(_sh.bulkShearMs*f)} ${u} <span style="color:${col};font-weight:700">(${_sh.tier})</span> — ${_sh.note}</div>`;
+      }
+      let lifecycleLine='';
+      const _life=_master&&_master.lifecycle;
+      if(s.dbz>=35&&_life){
+        const text=_life.status==='insufficient_data'
+          ?`Insufficient evidence — ${_life.reason||'need more comparable observations'}`
+          :`${_life.label} · ${_life.confidence}; ${_life.radarSource||'radar'} ${Math.round((_life.radarAgeMs||0)/60000)} min old + observed ${_life.lightningSource||'lightning'} agree`;
+        lifecycleLine=`<div style="margin-top:4px;font-size:0.68em;color:${_life.status==='insufficient_data'?'var(--text-muted)':'#a5f3fc'};line-height:1.35" title="Observed trend only: requires at least three comparable radar scans and a fresh independent lightning trend. This is not an official warning.">📈 Observed lifecycle: ${text}</div>`;
+      }
+      let airflowLine='';
+      const _overview=typeof getStormLifecycleOverview==='function'?getStormLifecycleOverview():null;
+      if(s.dbz>=35&&_overview&&_overview.kind==='cell'&&_overview.storm===s&&typeof formatStormRelativeAirflow==='function'){
+        airflowLine=`<details style="margin-top:4px;font-size:0.65em;color:var(--text-secondary);line-height:1.35"><summary style="cursor:pointer">🌐 Storm-relative airflow context</summary><div style="padding:4px 0 0 14px" title="Regional model context only; not a storm-scale wind observation.">${_scopeEscapeHtml(formatStormRelativeAirflow(_overview.airflow,!!S.radarMetric))}</div></details>`;
       }
       const hex=dbzHex(s.dbz);
       const isHook=s._rotation;
@@ -4607,6 +5808,8 @@ function _renderStormsCore(){
         <div class="storm-header"><span style="font-weight:700">${cellIcon} ${cellName}</span>${hookBadge}${clsBadge}<span class="storm-badge" style="background:${hex}22;color:${hex};border:1px solid ${hex}44">${tStr(cat.label)}</span></div>
         ${_textBlock}
         ${shearLine}
+         ${lifecycleLine}
+         ${airflowLine}
         ${_detailBlock}
         <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px">
           <span class="text-hint">
@@ -4665,6 +5868,9 @@ function _renderStormsCore(){
   for(const s of _fUniq){const k=_tierOf(s);(_grouped[k]||_grouped.distant).push(s);}
   const tierSecs=XTRK_TIERS.map(_t=>({key:_t.key,items:_grouped[_t.key].sort(_byXtk),label:`${_t.emoji} ${_t.plain}`,color:_t.color}));
   const gDirect=_grouped.direct;
+  // v7.66: keep the tier groups so the Rain Clock strip and the play-test log
+  // read the SAME storm set the Storm Points tabs show (not a parallel list).
+  S._stormTiers=_grouped;
   // v5.76: header pill / Rain Clock "inbound" set = the Direct tier (cells whose
   // track threads within 1.5 mi of you), so the badge matches the Direct tab
   // instead of showing 0 (the old inbound set used a different approach calc).
@@ -4772,20 +5978,21 @@ function _renderStormsCore(){
   const filterNote=filteredCount<totalCount?` <span class="c-muted-85">(showing ${filteredCount}/${totalCount})</span>`:'';
   const smartSummary=_smartStormSummary(storms);
   const noWindBanner=(!mv||mv.speed<2)?`<div style="padding:8px 12px;background:rgba(255,204,0,0.08);border:1px solid rgba(255,204,0,0.2);border-radius:8px;font-size:0.78em;line-height:1.5;margin-bottom:8px;color:#facc15">💨 Wind data unavailable or calm — ETA and approach calculations are limited.${S._filterApproachBypassed?' <strong>"Approaching only" filter bypassed</strong> — showing all storms.':''}</div>`:'';
-  el.innerHTML=`${zoneAlert}
+  el.innerHTML=`${zoneAlert}${tsLayout?tsStormSummary(storms):''}
     <div class="alert-banner ${sev}">
       <span class="alert-icon">${sev==='danger'?'🚨':sev==='warning'?'⚠️':'📡'}</span>
       <div class="alert-text"><span class="alert-title">${storms.length} Cell${storms.length>1?'s':''} Detected${storms.length?' <span class="c-muted-85">(Min: '+Math.min(...storms.map(s=>s.dbz))+' dBZ | Max: '+Math.max(...storms.map(s=>s.dbz))+' dBZ)</span>':''}${stormCount?' · '+stormCount+' Storm'+(stormCount>1?'s':''):''}</span>${filterNote}${inboundCapped.length?' · <span style="color:#ef4444">'+inboundCapped.length+' inbound</span>':''}${_coneLineHtml}<br>Within ${S.radarMetric?(S.scanRadius*1.60934).toFixed(0)+' km':S.scanRadius+' mi'}${mv&&mv.speed>=2?' · Moving '+degToDir(mv.direction)+' ('+Math.round(mv.direction)+'°) at '+(S.radarMetric?Math.round(mv.speed*1.60934)+' km/h':mv.speed+' mph'):''}<br><span id="auto-scan-status" class="c-muted-sm"></span></div>
     </div>
     ${noWindBanner}${smartSummary}
-    ${_renderFilterBar(sf)}
+    ${tsLayout?'':_renderFilterBar(sf)}
     ${(()=>{const hidden=totalCount-filteredCount;if(S._coneFocus){return`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;margin-bottom:6px;background:rgba(34,211,238,0.08);border:1px solid rgba(34,211,238,0.3);border-radius:6px;font-size:0.75em;color:#22d3ee"><span>🎯 Focused on the ${filteredCount} cell${filteredCount!==1?'s':''} whose cone covers you</span><a href="#" onclick="event.preventDefault();toggleConeFocus()" style="color:var(--accent-cyan);font-weight:600;text-decoration:none">Reset ✕</a></div>`}if(hidden>0&&_stormFilterActive(sf)){return`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;margin-bottom:6px;background:rgba(148,163,184,0.08);border:1px solid rgba(148,163,184,0.22);border-radius:6px;font-size:0.75em;color:var(--text-secondary)"><span>🙈 ${hidden} cell${hidden>1?'s':''} hidden by filters${sf.approachOnly?' — not on a path toward you; uncheck "Approaching only" to see every cell on radar':''}</span><a href="#" onclick="event.preventDefault();clearStormFilters()" style="color:var(--accent-cyan);font-weight:600;text-decoration:none">Clear filters</a></div>`}return''})()}
-    <div class="card"><div class="card-title"><span class="icon">🌪️</span> Storm Points</div>
+    <div class="card"><div class="card-title"><span class="icon">🌪️</span> ${tsLayout?'Storm Cells ('+storms.length+')':'Storm Points'}</div>
+      ${tsLayout?_renderFilterBar(sf):''}
       ${groupHtml}
     </div>
     ${gridHtml}
     <div style="font-size:0.65em;color:var(--text-muted);text-align:center;padding:4px">
-      ${(typeof ltgLive==='function'&&ltgLive())?`⚡ ${S._ltgStrikes.flashes.length} live strike${S._ltgStrikes.flashes.length!==1?'s':''} (last 15 min) &middot; Observed via WarPulse<br>`:`⚡ Lightning on storms ≥40 dBZ &middot; Radar-derived, not observed<br>`}
+      ${(typeof ltgLive==='function'&&ltgLive())?`⚡ ${S._ltgStrikes.flashes.length} live strike${S._ltgStrikes.flashes.length!==1?'s':''} (last 15 min) &middot; Lightning data: ${S._ltgStrikes.src==='glm'?('NOAA GOES GLM satellite'+(S._ltgStrikes.sat?' ('+S._ltgStrikes.sat+')':'')):'<a href="https://lightningapi.dev/" target="_blank" rel="noopener" style="color:#facc15;text-decoration:none">WarPulse Lightning API</a>'}<br>`:`⚡ Lightning on storms ≥40 dBZ &middot; Radar-derived, not observed<br>`}
       Impact % based on direction, distance, speed &amp; intensity via winds aloft
     </div>`;
   startEtaCountdowns();

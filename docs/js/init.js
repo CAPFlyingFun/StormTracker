@@ -252,7 +252,32 @@ function _applyNetAdaptations(){
   }
   _netPrevTier=t;
 }
-function _recheckNet(){ return _runConnectionSpeedTest().then(()=>{_applyNetAdaptations();}); }
+// v6.87: two guards against the false "🐢 slow → ⚡ normal" cycle that hit
+// most loads. (1) Never measure while the app's own radar scan is saturating
+// the link (runRadarScan stamps S._netBusyUntil) — the probe just queues
+// behind our tiles and blames the network for our own traffic; defer and
+// retry once the burst is done. (2) A downgrade to slow/verySlow from a good
+// tier needs TWO consecutive bad samples ~8s apart before it's believed (and
+// toasted); recovery upgrades apply immediately.
+let _netConfirming=false;
+function _recheckNet(){
+  if(typeof S!=='undefined'&&(S._netBusyUntil||0)>Date.now()){
+    setTimeout(()=>{if(!document.hidden)_recheckNet();},12000);
+    return Promise.resolve();
+  }
+  return _runConnectionSpeedTest().then(()=>{
+    const t=netTier();
+    const wasGood=!(_netPrevTier==='slow'||_netPrevTier==='verySlow'||_netPrevTier==='offline');
+    if((t==='slow'||t==='verySlow')&&wasGood&&_netPrevTier!==null&&!_netConfirming){
+      _netConfirming=true;
+      S._netSpeed=_netPrevTier;              // hold the good tier until confirmed
+      setTimeout(()=>{if(!document.hidden)_recheckNet();},8000);
+      return;
+    }
+    _netConfirming=false;
+    _applyNetAdaptations();
+  });
+}
 function _netMonitorStart(){
   if(_netMonitorTimer)return;
   _applyNetAdaptations();                                   // reflect the boot reading immediately
@@ -283,7 +308,17 @@ async function init(){
         const gps=await _silentGpsOnLoad();
         if(gps){
           if(gps.coords.altitude!=null)S._gpsAltitude=gps.coords.altitude;
-          reverseGeo(gps.coords.latitude,gps.coords.longitude);
+          // v7.32: a launch fix is a circle. If the saved address is inside it,
+          // that address is the more precise answer — otherwise reverse-geocode
+          // the fix, and say so when it is too coarse to name a street.
+          const fix=_resolveLaunchFix(gps,saved);
+          if(fix.snapped){
+            console.log('Auto-GPS: fix ±'+(fix.accuracyM!=null?Math.round(fix.accuracyM):'?')+' m contains the saved location — keeping the saved address');
+            setLoc(fix.lat,fix.lon,fix.name||saved.name);
+          }else{
+            if(fix.coarse&&typeof toast==='function')toast('\uD83D\uDCCD GPS fix is approximate (\u00B1'+_fmtAccuracy(fix.accuracyM)+') \u2014 tap the location bar if it lands on the wrong street');
+            reverseGeo(fix.lat,fix.lon);
+          }
           return;
         }
       }
@@ -608,7 +643,7 @@ function stormThreatScore(dbz,distance,bearing){
   const intens=Math.min(50,Math.max(0,((dbz-15)/45)*50));
   let impactScore=0;
   const etas=S._stormETAs||{};
-  const mv=S.stormMovement;
+  const mv=(typeof steeringNow==='function')?steeringNow():S.stormMovement;   // v7.33
   if(mv&&mv.speed>=2){
     const bearToUser=(bearing+180)%360;
     const diff=Math.abs(((mv.direction-bearToUser+180)%360)-180);
@@ -1032,7 +1067,7 @@ function renderTerrain3D(){
     }
   }
 
-  const mv=S.stormMovement;
+  const mv=(typeof steeringNow==='function')?steeringNow():S.stormMovement;   // v7.33
   if(mv&&mv.speed>=2){
     const dir=(mv.direction)*Math.PI/180;
     const aLen=40*zoom;

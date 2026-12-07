@@ -948,6 +948,87 @@ function calcDewC(tc,rh){const a=17.27,b=237.7,g=(a*tc)/(b+tc)+Math.log(Math.min
 // ==========================================
 function _isDesktop(){return window.innerWidth>=1024}
 
+const tsLayout = document.documentElement.dataset.layout === 'ts';
+const layoutPicker = document.getElementById('interface-layout');
+layoutPicker.value = tsLayout ? 'ts' : 'html';
+layoutPicker.addEventListener('change', () => {
+  try {
+    localStorage.setItem('st_interfaceLayout', layoutPicker.value);
+  } catch (_) {
+    layoutPicker.value = tsLayout ? 'ts' : 'html';
+    toast('Unable to save this layout on this device.');
+    return;
+  }
+  window.location.reload();
+});
+
+if (tsLayout) {
+  const alertsPage = document.getElementById('page-alerts');
+  const aiPage = document.createElement('section');
+  aiPage.id = 'page-ai';
+  aiPage.className = 'section-page';
+  aiPage.setAttribute('aria-label', 'AI weather assistant');
+  alertsPage.before(aiPage);
+  const overlay = document.getElementById('ai-chat-overlay');
+  const panel = overlay.firstElementChild;
+  panel.classList.add('ts-assistant');
+  aiPage.append(panel);
+  panel.querySelector('.overlay-close-btn').remove();
+
+  const nav = document.querySelector('.bottom-nav');
+  const aiTab = nav.querySelector('#nav-ai') || document.createElement('button');
+  aiTab.id = 'nav-ai';
+  aiTab.className = 'nav-item';
+  aiTab.dataset.page = 'ai';
+  aiTab.setAttribute('aria-label', 'AI assistant');
+  aiTab.innerHTML = '<span class="nav-icon">🤖</span><span class="nav-label">AI</span>';
+  if (!aiTab.parentElement) nav.querySelector('[data-page="alerts"]').before(aiTab);
+  const tabs = ['radar','weather','station','storms','ai','alerts'];
+  const glyphs = ['📡','🌤️','🏠','🌩️','🤖','🚨'];
+  tabs.forEach((page,i) => {
+    const tab = nav.querySelector('[data-page="'+page+'"]');
+    tab.dataset.glyph = glyphs[i];
+    nav.append(tab);
+  });
+  nav.querySelector('[data-page="3d"]').remove();
+  const locationCard = document.createElement('details');
+  locationCard.className = 'ts-location';
+  locationCard.innerHTML = '<summary><span>📍</span><span class="ts-place"><strong id="ts-place"></strong><small id="ts-radius"></small></span></summary><div class="ts-location-actions"></div>';
+  document.querySelector('.container').prepend(locationCard);
+  const actions = locationCard.lastElementChild;
+  for (const [id,label] of [['btn-loc-open','Location'],['btn-travel','Travel'],['btn-notif','Notifications']]) {
+    const control = document.getElementById(id);
+    control.append(document.createTextNode(' '+label));
+    actions.append(control);
+  }
+  const status = document.querySelector('.header-status');
+  actions.prepend(status);
+  const title = document.querySelector('.header-center');
+  title.insertAdjacentHTML('beforeend','<small>Real-Time Storm Detection</small>');
+  const keys = document.createElement('button');
+  keys.className = 'header-loc-btn';
+  keys.textContent = '🔑';
+  keys.setAttribute('aria-label','AI provider settings');
+  keys.onclick = () => {
+    toggleSettingsPanel();
+    document.getElementById('settings-ai-provider')?.scrollIntoView({block:'center'});
+  };
+  document.getElementById('btn-settings').before(keys);
+  new MutationObserver(updateTsLocation).observe(status,{childList:true,subtree:true,characterData:true});
+  updateTsLocation();
+}
+
+function updateTsLocation(){
+  if(!tsLayout)return;
+  const place=document.getElementById('ts-place');
+  if(!place)return;
+  place.textContent=S.locName || (Number.isFinite(S.lat)&&Number.isFinite(S.lon)?S.lat.toFixed(4)+', '+S.lon.toFixed(4):'Choose location');
+  const range=Math.round(S.scanRadius*(S.radarMetric?1.60934:1))+(S.radarMetric?' km':' mi');
+  const source=typeof radarSrcLabel==='function'?radarSrcLabel():S.radarSource;
+  document.getElementById('ts-radius').textContent=range+' Detection Radius · '+source;
+  const meta=document.getElementById('ts-radar-meta');
+  if(meta)meta.textContent='Range: '+range+' · Radar source: '+source;
+}
 document.querySelectorAll('.nav-item').forEach(btn=>{
   btn.addEventListener('click',()=>{
     const page=btn.dataset.page;
@@ -1074,6 +1155,13 @@ function _ensure3DLoaded(){
   });
 }
 function switchPage(page){
+  if(!tsLayout&&page==='ai'){toggleAIChat();return}
+  if(tsLayout){
+    updateTsLocation();
+    document.documentElement.classList.toggle('ai-tab-open',page==='ai');
+    if(page==='ai')_applyAIPanelMode();
+  }
+  S.activePage=page;if(typeof applyAppBg==='function')try{applyAppBg()}catch(e){}
   if(_isDesktop()){
     const target=document.getElementById('page-'+page);
     if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
@@ -1094,13 +1182,14 @@ function switchPage(page){
     else{initRadar()}
   }
   if(page==='weather'){startSonarSweep();if(typeof refreshRainClock==='function')refreshRainClock(true)}else{stopSonarSweep()}
-  if(page==='station'){const navBtn=document.getElementById('nav-station');if(navBtn&&navBtn.style.display==='none'){switchPage('weather');return}if(S.lat&&(!S.station||S._stationLocKey!==S.lat+','+S.lon))fetchStation()}
+  if(page==='station'){const navBtn=document.getElementById('nav-station');if(!tsLayout&&navBtn&&navBtn.style.display==='none'){switchPage('weather');return}if(S.lat&&(!S.station||S._stationLocKey!==S.lat+','+S.lon))fetchStation()}
   if(page==='alerts'&&S.lat){fetchAlerts();fetchHazards()}
   if(page==='storms'&&S.lat)renderStorms();
   if(page==='3d'){_ensure3DLoaded();}else{if(typeof deactivate3DView==='function')deactivate3DView();}
   if(_curLang!=='en'){setTimeout(()=>quickTranslate(),200);setTimeout(()=>quickTranslate(),800)}
 }
 function updateStormBadges(){
+  if(tsLayout)updateTsLocation();
   // v4.67: the pill mirrors the Storms-tab "inbound" cards (S._inboundShown,
   // the filtered+capped inbound set) so the header number matches the cards and
   // honors the user's active storm filter. Falls back to the unfiltered
@@ -1124,4 +1213,267 @@ function updateStormBadges(){
   if(navIcon)navIcon.textContent=inbound>0?sevIcon:'🌪️';
   const hdrLightning=document.getElementById('header-lightning');
   if(hdrLightning)hdrLightning.className=inbound>0?'lightning-active':'';
+}
+// ═══ v6.91: BASEMAP PROVIDERS ═══════════════════════════════════════════════
+// CARTO began requiring an API key on basemaps.cartocdn.com — unauthenticated
+// tiles now come back stamped "API KEY REQUIRED" — and their docs say the
+// raster basemaps are being retired outright. So the map background stops being
+// one hard-coded URL pasted into three files and becomes a pluggable choice:
+// Auto picks the best provider available and benches one that starts failing,
+// or you pin a style by hand from the layers panel.
+//
+// Auto deliberately defaults to a KEYLESS provider. A watermarked CARTO tile is
+// a 200 OK carrying a picture, not an HTTP error, so no amount of tile-error
+// handling can detect it — the only robust answer is not to depend on a key we
+// don't have. Esri's legacy tiled services need no key; they are also no longer
+// updated and could be withdrawn, which is exactly what the fallback chain and
+// the manual override are for.
+const BASEMAPS={
+  auto:{label:'Auto'},
+  // v7.45: Esri's Canvas basemaps are PUBLISHED as LOD 0-16, but the cache is
+  // regional — Pensacola was refusing a zoom it is supposed to serve, and the
+  // refusal arrives as an image carrying the message rather than an HTTP error,
+  // so the v7.44 back-off guard never sees it. Ask one level shallower and let
+  // Leaflet upscale past it (which is the behaviour anyway above maxNative).
+  dark:{label:'Dark',maxNative:15,
+    tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'],
+    attrib:'Esri, HERE, Garmin, © OpenStreetMap contributors',
+    licence:{name:'ODbL',url:'https://www.openstreetmap.org/copyright'}},
+  terrain:{label:'Terrain',maxNative:15,
+    tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',
+           'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'],
+    attrib:'Esri, USGS, NOAA, © OpenStreetMap contributors',
+    licence:{name:'ODbL',url:'https://www.openstreetmap.org/copyright'}},
+  satellite:{label:'Satellite',maxNative:17,
+    tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+           'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],
+    attrib:'Esri, Maxar, Earthstar Geographics'},
+  stadia:{label:'Stadia',maxNative:20,keyStore:'st_stadiaKey',keyOptional:true,
+    tiles:['https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png'],
+    attrib:'© Stadia Maps, © OpenMapTiles, © OpenStreetMap contributors',
+    licence:{name:'ODbL',url:'https://www.openstreetmap.org/copyright'}},
+  carto:{label:'CARTO',maxNative:19,keyStore:'st_cartoKey',
+    tiles:['https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'],
+    attrib:'© CARTO, © OpenStreetMap contributors',
+    licence:{name:'ODbL',url:'https://www.openstreetmap.org/copyright'}},
+  // v7.47: the street-level option — Esri's Canvas styles carry almost no road
+  // detail at the zoom where you are placing a pin on a driveway, which is what
+  // the location picker is for.
+  //
+  // v7.45 pointed this at tile.openstreetmap.org. That was wrong. The OSMF
+  // copyright page states plainly: "Although OpenStreetMap is open data, we
+  // cannot provide a free-of-charge map API or map tiles for third-parties."
+  // Their tile servers are donated infrastructure for OSM's own site, not a CDN
+  // for other people's apps, and a published PWA is exactly the third party they
+  // mean. The DATA is free; their SERVING of it is not on offer.
+  //
+  // So this now draws from Esri's World Street Map — a service meant to be
+  // consumed by third parties, keyless, already the vendor the rest of this file
+  // depends on. It is OSM-derived in many regions, so the OSM credit and the
+  // ODbL link below are still required, and are still given.
+  osm:{label:'Streets',maxNative:17,dim:true,
+    tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],
+    attrib:'Esri, HERE, Garmin, USGS, NGA, © OpenStreetMap contributors',
+    licence:{name:'ODbL',url:'https://www.openstreetmap.org/copyright'}},
+  // Auto-only backstop, and a deliberately DIFFERENT vendor: if Esri's legacy
+  // tiled services are ever withdrawn they all go together, so the fallback has
+  // to come from somewhere else entirely. USGS National Map is free, keyless and
+  // public domain; it is US-only, which is fine for a NEXRAD app, and it is a
+  // light-styled map so it renders through the dim filter to match the app.
+  usgs:{label:'USGS',maxNative:16,dim:true,autoOnly:true,
+    tiles:['https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}'],
+    attrib:'USGS The National Map (US coverage)'},
+  none:{label:'Off',tiles:[],attrib:''}
+};
+function basemapChoice(){try{return localStorage.getItem('st_basemap')||'auto'}catch(e){return 'auto'}}
+function _bmKey(id){
+  const d=BASEMAPS[id];
+  if(!d||!d.keyStore)return '';
+  try{return (localStorage.getItem(d.keyStore)||'').trim()}catch(e){return ''}
+}
+// Providers that started erroring are benched for 12 h rather than forever — a
+// CDN hiccup shouldn't permanently demote a provider the user chose.
+function _bmBad(){try{return JSON.parse(localStorage.getItem('st_bmBad')||'{}')}catch(e){return {}}}
+function _bmMarkBad(id){
+  const m=_bmBad();m[id]=Date.now()+12*3600000;
+  try{localStorage.setItem('st_bmBad',JSON.stringify(m))}catch(e){}
+}
+function _bmIsBad(id){const m=_bmBad();return !!(m[id]&&m[id]>Date.now())}
+// opts.preferDeep: this map is for picking a spot, not watching weather, so a
+// style that actually draws streets at z19 wins — but only when the user is on
+// Auto. A pinned choice (Satellite is a perfectly good way to place a pin) is
+// theirs to keep. v7.45.
+function basemapResolve(opts){
+  const c=basemapChoice();
+  if(c!=='auto'&&BASEMAPS[c]){
+    // a pinned keyed provider with no key would just render watermarks
+    if(BASEMAPS[c].keyStore&&!BASEMAPS[c].keyOptional&&!_bmKey(c))return 'dark';
+    return c;
+  }
+  const order=[];
+  if(opts&&opts.preferDeep&&!_bmIsBad('osm'))order.push('osm');
+  if(_bmKey('carto'))order.push('carto');
+  if(_bmKey('stadia'))order.push('stadia');
+  // keyless chain: preferred dark style, then a different vendor entirely.
+  // Someone opening a shared link has set nothing up, so Auto has to land on a
+  // working map by itself — 'none' is the last resort, not the second step.
+  // v7.45: OSM sits between the Esri canvas and the US-only USGS backstop — if
+  // Esri is marked bad, streets at z19 beat a topo sheet that stops at z16.
+  order.push('dark','osm','usgs');
+  for(const id of order){if(!_bmIsBad(id))return id}
+  return 'none';
+}
+function _bmUrl(tpl,keyStr){
+  let u=tpl.replace('{r}',(window.devicePixelRatio>1)?'@2x':'');
+  if(keyStr){
+    // a pasted full URL wins outright, so a provider whose key parameter we get
+    // wrong is still usable without a code change
+    if(/^https?:/i.test(keyStr))return keyStr;
+    const k=encodeURIComponent(keyStr);
+    u+=(u.indexOf('?')<0?'?':'&')+'api_key='+k+'&key='+k;
+  }
+  return u;
+}
+function applyBasemap(map,opts){
+  if(!map||typeof L==='undefined')return null;
+  opts=opts||{};
+  const id=basemapResolve(opts);
+  const def=BASEMAPS[id]||BASEMAPS.dark;
+  if(map._bmLayers){for(const l of map._bmLayers){try{map.removeLayer(l)}catch(e){}}}
+  map._bmLayers=[];map._bmId=id;map._bmOpts=opts;
+  const keyStr=_bmKey(id);
+  const maxZoom=opts.maxZoom||19;
+  (def.tiles||[]).forEach((tpl,i)=>{
+    // v7.44: honour anything we have already learned about this service's real
+    // depth. Esri's published LOD is not a promise — it changed under us, and
+    // "zoom level unsupported" was being read as a dead basemap.
+    const _bmKeyId='bm:'+id+':'+i;
+    const _bmWant=Math.min(maxZoom,def.maxNative||maxZoom);
+    const _bmLearned=(typeof depthCapGet==='function')?depthCapGet(_bmKeyId):null;
+    const layer=L.tileLayer(_bmUrl(tpl,keyStr),{
+      maxZoom:maxZoom,
+      maxNativeZoom:(_bmLearned!=null&&_bmLearned<_bmWant)?_bmLearned:_bmWant,
+      subdomains:'abc',
+      opacity:(id==='terrain'&&i===0)?0.9:1,
+      className:def.dim?'bm-dim':'',
+      // Leaflet's own control (the location-picker map) renders attribution as
+      // HTML; the radar map builds its own line in _bmSyncAttrib. Same credit,
+      // same linked name, both maps.
+      attribution:_bmAttribHtml(def)
+    });
+    // v7.44: a refusal while we are asking deeper than z10 is almost always a
+    // ZOOM limit, not an outage — step down a level and keep the provider. Esri
+    // started refusing a zoom its published LOD said it served, and the old
+    // handler read that as a dead basemap and blacklisted it for 12 hours.
+    // The guard steps down first and only calls it an outage at the floor; it
+    // runs even on a manually pinned basemap, because picking "Dark" is a choice
+    // of provider, not a demand for a zoom it will not serve.
+    if(typeof attachDepthGuard==='function'){
+      attachDepthGuard(layer,_bmKeyId,10,()=>{
+        if(basemapChoice()!=='auto')return;    // a manual pick is the user's call
+        _bmMarkBad(id);
+        try{applyBasemap(map,opts)}catch(e){}
+      });
+    }
+    layer.addTo(map);
+    try{layer.bringToBack()}catch(e){}
+    map._bmLayers.push(layer);
+  });
+  _bmSyncAttrib();
+  return id;
+}
+// Attribution is a licence condition for every provider here, and the radar map
+// runs with Leaflet's own attribution control disabled, so it gets its own line
+// under the map instead.
+// ODbL asks for two things — credit OpenStreetMap, and make clear the data is
+// under the Open Database Licence. v7.47 did that with a separate "· ODbL"
+// chip bolted onto the end. v7.48 does what OSM's own attribution guidelines
+// actually recommend: make the NAME the link, pointed at the copyright page,
+// which is where the licence is explained. One link, no bolted-on chip, and
+// still both halves of the condition.
+const _OSM_TOKEN='OpenStreetMap';
+// Build the attribution as DOM nodes with the OSM name linked in place. These
+// are our own constants, but an attribution line is not worth an HTML sink.
+function _bmAttribNodes(def,doc){
+  const frag=doc.createDocumentFragment();
+  const txt=def.attrib||'';
+  const url=def.licence&&def.licence.url;
+  const i=url?txt.indexOf(_OSM_TOKEN):-1;
+  if(i<0){if(txt)frag.appendChild(doc.createTextNode(txt));return frag}
+  if(i>0)frag.appendChild(doc.createTextNode(txt.slice(0,i)));
+  const a=doc.createElement('a');
+  a.href=url;
+  a.target='_blank';
+  a.rel='noopener noreferrer';
+  a.textContent=_OSM_TOKEN;
+  a.title='OpenStreetMap data, Open Database Licence (ODbL)';
+  a.style.color='inherit';
+  a.style.textDecoration='underline';
+  frag.appendChild(a);
+  const rest=txt.slice(i+_OSM_TOKEN.length);
+  if(rest)frag.appendChild(doc.createTextNode(rest));
+  return frag;
+}
+// The same thing as an HTML string, for Leaflet's own attribution control
+// (the location-picker map), which renders HTML rather than taking nodes.
+function _bmAttribHtml(def){
+  const txt=def.attrib||'';
+  const url=def.licence&&def.licence.url;
+  if(!url||txt.indexOf(_OSM_TOKEN)<0)return txt;
+  return txt.replace(_OSM_TOKEN,
+    '<a href="'+url+'" target="_blank" rel="noopener noreferrer"'
+    +' title="OpenStreetMap data, Open Database Licence (ODbL)">'+_OSM_TOKEN+'</a>');
+}
+function _bmSyncAttrib(){
+  const el=document.getElementById('basemap-attrib');
+  if(!el)return;
+  const def=BASEMAPS[basemapResolve()]||{};
+  while(el.firstChild)el.removeChild(el.firstChild);
+  if(!def.attrib)return;
+  el.appendChild(document.createTextNode('Map: '));
+  el.appendChild(_bmAttribNodes(def,document));
+}
+function setBasemapChoice(id){
+  if(!BASEMAPS[id])return;
+  try{localStorage.setItem('st_basemap',id)}catch(e){}
+  try{localStorage.removeItem('st_bmBad')}catch(e){}   // a manual pick clears the bench
+  try{if(S.map)applyBasemap(S.map,S.map._bmOpts||{maxZoom:11})}catch(e){}
+  try{if(S._pickMap)applyBasemap(S._pickMap,{maxZoom:19})}catch(e){}
+  try{if(typeof _syncLayersPanel==='function')_syncLayersPanel()}catch(e){}
+  // the 3D view paints its ground plane once per open, so only rebuild it when
+  // it is actually on screen
+  try{
+    if(typeof buildMapGround3D==='function'&&S.lat!=null){
+      const c=document.getElementById('view3d-container');
+      if(c&&c.offsetParent!==null)buildMapGround3D(S.lat,S.lon);
+    }
+  }catch(e){}
+}
+function setBasemapKey(id){
+  const d=BASEMAPS[id];
+  if(!d||!d.keyStore)return;
+  const cur=_bmKey(id);
+  const v=window.prompt(d.label+' key — paste the key, or a full tile URL template if your key uses a different parameter. Leave blank to remove.',cur||'');
+  if(v==null)return;
+  try{
+    if(v.trim())localStorage.setItem(d.keyStore,v.trim());
+    else localStorage.removeItem(d.keyStore);
+  }catch(e){}
+  setBasemapChoice(v.trim()?id:basemapChoice());
+}
+// The 3D view paints its ground plane by hand from raw tile images, so it needs
+// the resolved URL rather than a Leaflet layer.
+function basemapTileUrl(z,x,y){
+  const id=basemapResolve(),def=BASEMAPS[id]||BASEMAPS.dark;
+  const tpl=(def.tiles&&def.tiles[0])||'';
+  if(!tpl)return '';
+  const srv=['a','b','c'][(Math.abs(x)+Math.abs(y))%3];
+  return _bmUrl(tpl,_bmKey(id))
+    .replace('{s}',srv).replace('{z}',z).replace('{x}',x).replace('{y}',y);
+}
+if(typeof window!=='undefined'){
+  window.BASEMAPS=BASEMAPS;window.basemapChoice=basemapChoice;
+  window.basemapResolve=basemapResolve;window.applyBasemap=applyBasemap;
+  window.setBasemapChoice=setBasemapChoice;window.setBasemapKey=setBasemapKey;
+  window.basemapTileUrl=basemapTileUrl;
 }

@@ -3,7 +3,10 @@
 //   2. Push-subscription API (D1-backed) for multi-user background storm alerts
 //
 // D1 binding:   env.DB           (see schema.sql / wrangler.toml)
-// Secret:       env.SCANNER_SECRET  (shared with the GitHub Actions scanner)
+// Secrets:      env.SCANNER_SECRET      (shared with the GitHub Actions scanner)
+//               env.WARPULSE_SHARED_KEY (signs keyless /lightning requests —
+//                                        dashboard-added Aug 2026; any wrangler
+//                                        deploy binds it to the live version)
 //
 // Public endpoints (called by the static PWA):
 //   POST /subscribe     { subscription, lat, lon, name, thresholds, code? } -> { ok, code }
@@ -16,8 +19,13 @@ const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, x-scanner-secret, X-API-Key',
+  'Access-Control-Expose-Headers': 'X-RateLimit-Cost, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Window, X-RateLimit-Reset, Retry-After, X-StormTracker-Cache, X-StormTracker-Fetched-At, X-StormTracker-Data-Age-Ms, X-StormTracker-Estimated-Cost, X-StormTracker-Budget-Deferred',
   'Access-Control-Max-Age': '86400',
 };
+const WX_DAILY_LIMIT = 10000;
+const WX_SAFE_BUDGET = Math.min(6500, WX_DAILY_LIMIT - 500);
+const WX_INFLIGHT = new Map();
+const WX_CLIENT_RATE = new Map();
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -153,6 +161,307 @@ async function metaSet(env, key, value) {
     .bind(key, String(value)).run();
 }
 
+// Open-Meteo's free quota counts weighted locations, not just HTTP requests.
+// Keep this estimator in sync with docs/js/open-meteo-client.js; it is the
+// fallback whenever the provider omits its cost headers.
+function _wxEstimateCost(path, params) {
+  const lats = (params.get('latitude') || '').split(',').filter(Boolean);
+  const lons = (params.get('longitude') || '').split(',').filter(Boolean);
+  const locations = Math.max(1, lats.length, lons.length);
+  if (path === '/v1/elevation') return locations;
+  const fields = ['current', 'minutely_15', 'hourly', 'daily', 'weekly', 'monthly'];
+  const variables = fields.reduce((sum, field) => sum + (params.get(field) || '').split(',').filter(Boolean).length, 0);
+  const modelCount = (params.get('models') || '').split(',').filter(Boolean).length || 1;
+  const days = Math.max(1,
+    Number(params.get('past_days') || 0) + Number(params.get('forecast_days') || 0),
+    (Number(params.get('past_hours') || 0) + Number(params.get('forecast_hours') || 0)) / 24);
+  return locations * Math.max(1, (variables * modelCount / 10) * Math.max(1, days / 14));
+}
+
+function _wxHash(value) {
+  // Two independent 32-bit hashes keep D1 keys short without retaining raw
+  // coordinates or long multi-location query strings.
+  let a = 2166136261, b = 2246822519;
+  for (let i = 0; i < value.length; i++) {
+    const c = value.charCodeAt(i);
+    a = Math.imul(a ^ c, 16777619);
+    b = Math.imul(b ^ (c + i), 3266489917);
+  }
+  return (a >>> 0).toString(36) + (b >>> 0).toString(36);
+}
+
+function _wxNormalizeParams(params) {
+  const lats = (params.get('latitude') || '').split(',').filter(Boolean).map(Number);
+  const lons = (params.get('longitude') || '').split(',').filter(Boolean).map(Number);
+  if (!lats.length || !lons.length || lats.some(v => !Number.isFinite(v)) || lons.some(v => !Number.isFinite(v))) {
+    throw new Error('valid latitude and longitude are required');
+  }
+  const count = Math.max(lats.length, lons.length);
+  if (count === 1) {
+    params.set('latitude', (Math.round(lats[0] * 100) / 100).toFixed(2));
+    params.set('longitude', (Math.round(lons[0] * 100) / 100).toFixed(2));
+    return;
+  }
+  // Multi-point weather grids are shared by shifting the whole grid to a
+  // quarter-degree center. This retains spacing/order and never stores the
+  // device's exact location in D1.
+  const n = Math.round(Math.sqrt(count));
+  if (n * n === count && lats.length === count && lons.length === count) {
+    const center = Math.floor(n / 2) * n + Math.floor(n / 2);
+    const targetLat = Math.round(lats[center] * 4) / 4;
+    const targetLon = Math.round(lons[center] * 4) / 4;
+    const dLat = targetLat - lats[center], dLon = targetLon - lons[center];
+    params.set('latitude', lats.map(v => (v + dLat).toFixed(3)).join(','));
+    params.set('longitude', lons.map(v => (v + dLon).toFixed(3)).join(','));
+    return;
+  }
+  params.set('latitude', lats.map(v => (Math.round(v * 100) / 100).toFixed(2)).join(','));
+  params.set('longitude', lons.map(v => (Math.round(v * 100) / 100).toFixed(2)).join(','));
+}
+
+function _wxKind(path, params) {
+  const count = Math.max((params.get('latitude') || '').split(',').filter(Boolean).length,
+    (params.get('longitude') || '').split(',').filter(Boolean).length);
+  if (path === '/v1/elevation') return 'elevation';
+  if (path === '/v1/marine') return 'marine';
+  if (count > 1) return 'pressure-grid';
+  if (Number(params.get('past_days') || 0) >= 20) return 'history';
+  if (/wind_speed_(925|850|700|500|300)hPa/.test(params.get('current') || '')) return 'winds-aloft';
+  if (/hrrr/i.test(params.get('models') || '')) return 'optional-model';
+  return 'point-forecast';
+}
+
+function _wxBaseTtl(kind) {
+  if (kind === 'pressure-grid') return 2 * 3600000;
+  if (kind === 'winds-aloft') return 30 * 60000;
+  if (kind === 'point-forecast' || kind === 'optional-model') return 15 * 60000;
+  if (kind === 'history') return 6 * 3600000;
+  if (kind === 'marine') return 30 * 60000;
+  return 7 * 86400000;
+}
+
+async function _wxUsage(env) {
+  const key = 'wx:usage:' + new Date().toISOString().slice(0, 10);
+  const raw = await metaGet(env, key);
+  return { key, used: Math.max(0, Number(raw) || 0) };
+}
+
+async function _wxReserve(env, key, cost, ceiling) {
+  await env.DB.prepare('INSERT OR IGNORE INTO meta (key, value) VALUES (?, ?)').bind(key, '0').run();
+  const result = await env.DB.prepare(
+    'UPDATE meta SET value = CAST(value AS REAL) + ? WHERE key = ? AND CAST(value AS REAL) + ? <= ?'
+  ).bind(cost, key, cost, ceiling).run();
+  return Number(result && result.meta && result.meta.changes) > 0;
+}
+
+async function _wxAdjustUsage(env, key, delta) {
+  await env.DB.prepare('UPDATE meta SET value = CAST(MAX(0, CAST(value AS REAL) + ?) AS TEXT) WHERE key = ?')
+    .bind(delta, key).run();
+}
+
+async function _wxMaxUsage(env, key, observed) {
+  await env.DB.prepare('UPDATE meta SET value = CAST(MAX(CAST(value AS REAL), ?) AS TEXT) WHERE key = ?')
+    .bind(observed, key).run();
+}
+
+function _wxRateLimited(ip, now) {
+  const key = _wxHash(ip || 'unknown');
+  let bucket = WX_CLIENT_RATE.get(key);
+  if (!bucket || now - bucket.startedAt >= 60000) {
+    bucket = { startedAt: now, count: 0 };
+    WX_CLIENT_RATE.set(key, bucket);
+  }
+  bucket.count++;
+  if (WX_CLIENT_RATE.size > 2048) {
+    for (const [entryKey, entry] of WX_CLIENT_RATE) {
+      if (now - entry.startedAt > 120000) WX_CLIENT_RATE.delete(entryKey);
+    }
+  }
+  return bucket.count > 60;
+}
+
+function _wxResponse(body, status, headers) {
+  return new Response(body, {
+    status,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS, ...(headers || {}) },
+  });
+}
+
+function _wxStaleResponse(entry, now, stale) {
+  return _wxResponse(entry.body, 200, {
+    'X-StormTracker-Cache': stale ? 'STALE' : 'HIT',
+    'X-StormTracker-Fetched-At': String(entry.fetchedAt),
+    'X-StormTracker-Data-Age-Ms': String(Math.max(0, now - entry.fetchedAt)),
+    'X-StormTracker-Estimated-Cost': String(entry.cost || 0),
+  });
+}
+
+async function _weatherApi(request, env) {
+  if (!env.DB) {
+    return _wxResponse(JSON.stringify({ error: true, reason: 'weather cache database unavailable' }), 503,
+      { 'X-StormTracker-Budget-Deferred': '1', 'Retry-After': '60' });
+  }
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: 'bad json' }, 400); }
+  const path = body && body.path;
+  if (!['/v1/forecast', '/v1/marine', '/v1/elevation'].includes(path)) return json({ error: 'unsupported weather path' }, 400);
+  if (typeof body.query !== 'string' || body.query.length > 20000) return json({ error: 'invalid weather query' }, 400);
+  const params = new URLSearchParams(body.query);
+  if (params.has('apikey')) return json({ error: 'API keys must not be sent through the public weather cache' }, 400);
+  try { _wxNormalizeParams(params); } catch (error) { return json({ error: error.message }, 400); }
+  const kind = _wxKind(path, params);
+  const locations = Math.max((params.get('latitude') || '').split(',').filter(Boolean).length,
+    (params.get('longitude') || '').split(',').filter(Boolean).length);
+  if (locations > 361 || (params.get('forecast_days') && Number(params.get('forecast_days')) > 10)
+    || (params.get('past_days') && Number(params.get('past_days')) > 31)) {
+    return json({ error: 'weather request exceeds the public cache limits' }, 400);
+  }
+  params.sort();
+  const canonical = path + '?' + params.toString();
+  const cacheKey = 'wx:cache:' + _wxHash(canonical);
+  const now = Date.now();
+  const usage = await _wxUsage(env);
+  const ratio = usage.used / WX_SAFE_BUDGET;
+  let ttl = _wxBaseTtl(kind);
+  if (kind === 'pressure-grid') {
+    if (ratio >= 0.7) ttl = 6 * 3600000;
+    else if (ratio >= 0.45) ttl = 4 * 3600000;
+  }
+  let cached = null;
+  try {
+    const raw = await metaGet(env, cacheKey);
+    if (raw) cached = JSON.parse(raw);
+  } catch (_) {}
+  if (cached && now - cached.fetchedAt <= ttl) return _wxStaleResponse(cached, now, false);
+
+  let blocked = null;
+  try { blocked = JSON.parse((await metaGet(env, 'wx:blocked')) || 'null'); } catch (_) {}
+  if (blocked && Number(blocked.until) > now) {
+    if (cached && now - cached.fetchedAt <= 6 * 3600000) return _wxStaleResponse(cached, now, true);
+    return _wxResponse(JSON.stringify({ error: true, reason: 'Open-Meteo paused until quota reset or retry time.' }), 429,
+      { 'X-StormTracker-Budget-Deferred': '1', 'Retry-After': String(Math.ceil((blocked.until - now) / 1000)) });
+  }
+  if (cached && now - cached.fetchedAt <= 6 * 3600000
+    && (kind === 'pressure-grid' && ratio >= 0.85 || kind === 'optional-model' && ratio >= 0.65)) {
+    return _wxStaleResponse(cached, now, true);
+  }
+
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const isScanner = !!(env.SCANNER_SECRET && request.headers.get('x-scanner-secret') === env.SCANNER_SECRET);
+  if (!isScanner && _wxRateLimited(ip, now)) {
+    return _wxResponse(JSON.stringify({ error: true, reason: 'weather cache request rate limited' }), 429,
+      { 'Retry-After': '60', 'X-StormTracker-Budget-Deferred': '1' });
+  }
+
+  const inflight = WX_INFLIGHT.get(cacheKey);
+  if (inflight) return (await inflight).clone();
+  const promise = (async () => {
+    const leaseKey = 'wx:lease:' + cacheKey.slice('wx:cache:'.length);
+    const token = `${now}-${Math.random().toString(36).slice(2)}`;
+    let hasLease = false;
+    try {
+      const lease = await env.DB.prepare(
+        "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value WHERE CAST(json_extract(meta.value, '$.until') AS INTEGER) <= ?"
+      ).bind(leaseKey, JSON.stringify({ token, until: now + 20000 }), now).run();
+      hasLease = Number(lease && lease.meta && lease.meta.changes) > 0;
+      if (!hasLease) {
+        for (let i = 0; i < 8; i++) {
+          await new Promise(resolve => setTimeout(resolve, 250));
+          const raw = await metaGet(env, cacheKey);
+          if (raw) {
+            const fresh = JSON.parse(raw);
+            if (Date.now() - fresh.fetchedAt <= ttl) return _wxStaleResponse(fresh, Date.now(), false);
+          }
+        }
+        if (cached && Date.now() - cached.fetchedAt <= 6 * 3600000) return _wxStaleResponse(cached, Date.now(), true);
+        return _wxResponse(JSON.stringify({ error: true, reason: 'regional weather refresh already in progress' }), 503,
+          { 'Retry-After': '5', 'X-StormTracker-Budget-Deferred': '1' });
+      }
+
+      const estimatedCost = _wxEstimateCost(path, params);
+      const ceiling = WX_SAFE_BUDGET;
+      const reserved = await _wxReserve(env, usage.key, estimatedCost, ceiling);
+      if (!reserved) {
+        if (cached && Date.now() - cached.fetchedAt <= 6 * 3600000) return _wxStaleResponse(cached, Date.now(), true);
+        return _wxResponse(JSON.stringify({ error: true, reason: 'daily weather budget reached; using independent fallbacks' }), 503,
+          { 'X-StormTracker-Budget-Deferred': '1', 'Retry-After': '600' });
+      }
+
+      const host = path === '/v1/marine' ? 'https://marine-api.open-meteo.com' : 'https://api.open-meteo.com';
+      let upstream;
+      try {
+        upstream = await fetch(host + path + '?' + params.toString(), {
+          headers: { Accept: 'application/json', 'User-Agent': 'StormTracker weather cache' },
+        });
+      } catch (error) {
+        await _wxAdjustUsage(env, usage.key, -estimatedCost);
+        if (cached && Date.now() - cached.fetchedAt <= 6 * 3600000) return _wxStaleResponse(cached, Date.now(), true);
+        return _wxResponse(JSON.stringify({ error: true, reason: 'Open-Meteo network request failed' }), 502,
+          { 'X-StormTracker-Budget-Deferred': '1' });
+      }
+      const rawQuotaCost = upstream.headers.get('X-RateLimit-Cost');
+      const quotaCost = rawQuotaCost == null ? NaN : Number(rawQuotaCost);
+      const actualCost = Number.isFinite(quotaCost) && quotaCost >= 0 ? quotaCost : estimatedCost;
+      if (upstream.status === 429) {
+        await _wxAdjustUsage(env, usage.key, -estimatedCost);
+        const windowSeconds = Number(upstream.headers.get('X-RateLimit-Window')) || 0;
+        const resetSeconds = Number(upstream.headers.get('X-RateLimit-Reset')) || 0;
+        const retryRaw = upstream.headers.get('Retry-After');
+        const retrySeconds = Number(retryRaw);
+        const retryDate = Date.parse(retryRaw || '');
+        const retryMs = Number.isFinite(retrySeconds) && retrySeconds > 0 ? retrySeconds * 1000
+          : Number.isFinite(retryDate) ? Math.max(0, retryDate - now) : 0;
+        let reason = '';
+        try { reason = (await upstream.clone().json()).reason || ''; } catch (_) {}
+        const daily = windowSeconds >= 43200 || /daily.{0,30}(limit|quota)|(?:limit|quota).{0,30}daily/i.test(reason);
+        const until = daily
+          ? Math.max(resetSeconds * 1000, Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate() + 1) + 10 * 60000)
+          : now + Math.max(30000, retryMs);
+        await metaSet(env, 'wx:blocked', JSON.stringify({ until, reason: daily ? 'daily-quota' : 'transient-rate-limit' }));
+        const headers = new Headers(upstream.headers);
+        headers.set('X-StormTracker-Budget-Deferred', '1');
+        headers.set('Retry-After', String(Math.max(1, Math.ceil((until - now) / 1000))));
+        headers.set('Cache-Control', 'no-store');
+        Object.entries(CORS).forEach(([key, value]) => headers.set(key, value));
+        return new Response(await upstream.text(), { status: 429, headers });
+      }
+      await _wxAdjustUsage(env, usage.key, actualCost - estimatedCost);
+      const rateWindow = Number(upstream.headers.get('X-RateLimit-Window')) || 0;
+      const rateLimit = Number(upstream.headers.get('X-RateLimit-Limit'));
+      const remaining = Number(upstream.headers.get('X-RateLimit-Remaining'));
+      if (rateWindow >= 43200 && Number.isFinite(rateLimit) && Number.isFinite(remaining)) {
+        await _wxMaxUsage(env, usage.key, rateLimit - remaining);
+      }
+      const text = await upstream.text();
+      const fetchedAt = Date.now();
+      if (upstream.ok && text.length < 1800000) {
+        try {
+          await metaSet(env, cacheKey, JSON.stringify({ body: text, fetchedAt, cost: actualCost }));
+        } catch (error) {
+          console.warn('weather cache write failed:', error.message);
+        }
+      }
+      const headers = new Headers(upstream.headers);
+      headers.set('X-StormTracker-Cache', 'MISS');
+      headers.set('X-StormTracker-Fetched-At', String(fetchedAt));
+      headers.set('X-StormTracker-Data-Age-Ms', '0');
+      headers.set('X-StormTracker-Estimated-Cost', String(actualCost));
+      headers.set('Cache-Control', 'no-store');
+      Object.entries(CORS).forEach(([key, value]) => headers.set(key, value));
+      return new Response(text, { status: upstream.status, headers });
+    } finally {
+      if (hasLease) {
+        try {
+          await env.DB.prepare("DELETE FROM meta WHERE key = ? AND json_extract(value, '$.token') = ?")
+            .bind(leaseKey, token).run();
+        } catch (_) {}
+      }
+    }
+  })().finally(() => WX_INFLIGHT.delete(cacheKey));
+  WX_INFLIGHT.set(cacheKey, promise);
+  return (await promise).clone();
+}
+
 // Cron heartbeat: dispatch a scan only when the current cadence says it's due.
 async function maybeTriggerScan(env) {
   if (!env.DB) { await triggerScan(env); return; } // no state store — behave as before
@@ -213,30 +522,109 @@ async function proxyAWC(kind, url) {
   }
 }
 
-// ⚡ WarPulse lightning proxy — pure pass-through. The user's own API key
-// arrives in the X-API-Key request header (stored only on their device) and is
-// forwarded verbatim to api.warpulse.com; it is never logged or stored here.
-// WarPulse sends no Access-Control-Allow-Origin header, so browsers can't call
-// it directly — this route only adds CORS + relays the x-quota-cost header.
-async function proxyLightning(url, request) {
-  const key = request.headers.get('X-API-Key') || '';
-  if (!key) return json({ error: 'missing X-API-Key header' }, 400);
+// ⚡ WarPulse lightning proxy — TWO modes, one route (v6.73):
+//
+// 1. PERSONAL KEY (X-API-Key header present): pure pass-through, exactly as
+//    always — the user's own key, forwarded verbatim, nothing stored or cached
+//    server-side. The original EULA constraint still applies verbatim to this
+//    mode: do NOT add caching or auth to personal-key requests.
+//
+// 2. SHARED KEY (no X-API-Key header): signs the upstream call with the
+//    account's WarPulse-provisioned shared key (env.WARPULSE_SHARED_KEY),
+//    making lightning a built-in feature — no per-user signup. This mode and
+//    BOTH of its guardrails were EXPLICITLY APPROVED by WarPulse support
+//    (Niall, email Aug 2026: "go ahead with both... No need to keep the
+//    Worker a pure relay for this key"):
+//      - per-IP rate limiting (4 req/min; scanner-secret calls exempt) so a
+//        bad actor can't burn the shared quota, and
+//      - a ~60 s per-area response cache so several users near the same spot
+//        share one upstream call — cuts WarPulse's load and our quota burn.
+//    Until the shared key secret is set, shared-mode requests answer 503 and
+//    clients quietly fall through to the GLM satellite feed.
+//    (The /glm routes below remain unrelated — our own snapshot of
+//    public-domain NOAA data, cacheable freely.)
+const LTG_UPSTREAM = 'https://api.lightningapi.dev/v1/flashes'; // new hostname per their docs (api.warpulse.com retires early 2027)
+const LTG_CACHE_TTL_MS = 60000;
+const LTG_RL_PER_MIN = 4;
+async function _ltgRateLimited(env, request) {
+  try {
+    if (!env.DB) return false;
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    const minute = Math.floor(Date.now() / 60000);
+    // Same salted-hash treatment as the usage counters — no raw IPs stored,
+    // and the rows self-expire (pruned two minutes later).
+    const data = new TextEncoder().encode(`${env.SCANNER_SECRET || 'st'}:rl:${minute}:${ip}`);
+    const dig = await crypto.subtle.digest('SHA-256', data);
+    const h = [...new Uint8Array(dig)].slice(0, 10).map(b => b.toString(16).padStart(2, '0')).join('');
+    const key = 'rl:' + minute + ':' + h;
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)').run();
+    const row = await env.DB.prepare('SELECT value FROM meta WHERE key = ?').bind(key).first();
+    const n = row ? (parseInt(row.value, 10) || 0) : 0;
+    if (n >= LTG_RL_PER_MIN) return true;
+    await env.DB.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+      .bind(key, String(n + 1)).run();
+    if (n === 0) { // once per ip/minute: prune stale limiter rows
+      try { await env.DB.prepare("DELETE FROM meta WHERE key LIKE 'rl:%' AND key < ?").bind('rl:' + (minute - 2) + ':').run(); } catch (e) {}
+    }
+    return false;
+  } catch (e) { return false; } // limiter failure must never block real data
+}
+// Per-area cache key: bbox coords rounded to 0.05° (~3.5 mi) + window/limit —
+// coalesces GPS jitter so neighbors share an entry without mixing far areas.
+function _ltgCacheKeyOf(p) {
+  const r = (k) => { const v = parseFloat(p.get(k)); return isFinite(v) ? (Math.round(v * 20) / 20).toFixed(2) : 'x'; };
+  return `ltgc:${p.get('since_minutes') || '15'}:${p.get('limit') || '500'}:${r('min_lat')}:${r('max_lat')}:${r('min_lon')}:${r('max_lon')}`;
+}
+async function proxyLightning(url, request, env, ctx) {
+  let key = request.headers.get('X-API-Key') || '';
+  const personal = !!key;
+  const isScanner = !!(env && env.SCANNER_SECRET && request.headers.get('x-scanner-secret') === env.SCANNER_SECRET);
   const p = new URLSearchParams();
   for (const k of ['since_minutes', 'min_lat', 'max_lat', 'min_lon', 'max_lon', 'limit']) {
     const v = url.searchParams.get(k);
     if (v != null && v !== '') p.set(k, v);
   }
+  let cacheKey = null;
+  if (!personal) {
+    if (!env || !env.WARPULSE_SHARED_KEY) return json({ error: 'shared lightning key not configured' }, 503);
+    if (!isScanner && await _ltgRateLimited(env, request)) return json({ error: 'rate limited' }, 429);
+    key = env.WARPULSE_SHARED_KEY;
+    cacheKey = _ltgCacheKeyOf(p);
+    try {
+      const raw = env.DB ? await metaGet(env, cacheKey) : null;
+      if (raw) {
+        const c = JSON.parse(raw);
+        if (c && Date.now() - c.ts < LTG_CACHE_TTL_MS && typeof c.body === 'string') {
+          return new Response(c.body, {
+            headers: { 'Content-Type': 'application/json', 'X-Quota-Cost': '0', 'X-Cache': 'HIT',
+              'Access-Control-Expose-Headers': 'X-Quota-Cost, X-Cache', 'Cache-Control': 'no-store', ...CORS },
+          });
+        }
+      }
+    } catch (e) {}
+  }
   try {
-    const resp = await fetch('https://api.warpulse.com/v1/flashes?' + p.toString(), {
+    const resp = await fetch(LTG_UPSTREAM + '?' + p.toString(), {
       headers: { 'X-API-Key': key, 'Accept': 'application/json' },
     });
     const body = await resp.text();
+    if (!personal && resp.ok && env && env.DB && ctx && body.length < 400000) {
+      const store = JSON.stringify({ ts: Date.now(), body });
+      ctx.waitUntil((async () => {
+        try {
+          await metaSet(env, cacheKey, store);
+          // Light prune: cached areas older than 5 min are dead weight.
+          await env.DB.prepare("DELETE FROM meta WHERE key LIKE 'ltgc:%' AND key != ? AND json_extract(value,'$.ts') < ?").bind(cacheKey, Date.now() - 5 * 60000).run();
+        } catch (e) {}
+      })());
+    }
     return new Response(body, {
       status: resp.status,
       headers: {
         'Content-Type': resp.headers.get('Content-Type') || 'application/json',
         'X-Quota-Cost': resp.headers.get('x-quota-cost') || '',
-        'Access-Control-Expose-Headers': 'X-Quota-Cost',
+        'X-Cache': personal ? 'BYPASS' : 'MISS',
+        'Access-Control-Expose-Headers': 'X-Quota-Cost, X-Cache',
         'Cache-Control': 'no-store',
         ...CORS,
       },
@@ -244,6 +632,234 @@ async function proxyLightning(url, request) {
   } catch (e) {
     return json({ error: 'upstream: ' + e.message }, 502);
   }
+}
+
+// 🛰️ GOES GLM lightning snapshot — free, keyless observed strikes.
+// The glm-lightning GitHub Actions job (scanner/glm_fetch.py) POSTs a compact
+// flash snapshot here every ~5 min (auth: the same x-scanner-secret as the push
+// scanner); the app reads it back via GET /glm with the SAME query/response
+// shape as the WarPulse /lightning proxy, so the client parses both with one
+// code path. Stored as one JSON blob in the existing D1 `meta` table.
+async function glmIngest(request, env) {
+  if (!env.DB) return json({ error: 'D1 not configured' }, 500);
+  if (!env.SCANNER_SECRET || request.headers.get('x-scanner-secret') !== env.SCANNER_SECRET) {
+    return json({ error: 'unauthorized' }, 401);
+  }
+  const raw = await request.text();
+  if (raw.length > 900000) return json({ error: 'snapshot too large' }, 413);
+  let snap;
+  try { snap = JSON.parse(raw); } catch { return json({ error: 'bad json' }, 400); }
+  if (!snap || typeof snap.updated !== 'number' || !Array.isArray(snap.flashes)) {
+    return json({ error: 'updated + flashes[] required' }, 400);
+  }
+  await metaSet(env, 'glm:latest', raw);
+  return json({ ok: true, flashes: snap.flashes.length });
+}
+
+async function glmServe(url, env) {
+  if (!env.DB) return json({ error: 'D1 not configured' }, 500);
+  const raw = await metaGet(env, 'glm:latest');
+  if (!raw) return json({ error: 'no GLM snapshot yet' }, 404);
+  let snap;
+  try { snap = JSON.parse(raw); } catch { return json({ error: 'corrupt snapshot' }, 500); }
+  const q = (k, d) => { const v = parseFloat(url.searchParams.get(k)); return isFinite(v) ? v : d; };
+  const minLat = q('min_lat', -90), maxLat = q('max_lat', 90);
+  const minLon = q('min_lon', -180), maxLon = q('max_lon', 180);
+  const sinceMin = Math.min(60, Math.max(1, q('since_minutes', 15)));
+  const limit = Math.min(2000, Math.max(1, Math.round(q('limit', 500))));
+  const cutoff = Math.floor(Date.now() / 1000) - sinceMin * 60;
+  const out = [];
+  // Snapshot is chronological; walk newest-first so the limit keeps the newest.
+  for (let i = snap.flashes.length - 1; i >= 0 && out.length < limit; i--) {
+    const f = snap.flashes[i];
+    if (!f || f.t < cutoff) continue;
+    if (f.lat < minLat || f.lat > maxLat || f.lon < minLon || f.lon > maxLon) continue;
+    // flash_timestamp_utc mirrors WarPulse's "YYYY-MM-DD HH:MM:SS" shape so the
+    // client's existing timestamp parsing works unchanged.
+    const d = new Date(f.t * 1000).toISOString().replace('T', ' ').slice(0, 19);
+    out.push({ lat: f.lat, lon: f.lon, flash_timestamp_utc: d, energy_fj: f.e });
+  }
+  return new Response(JSON.stringify({
+    source: 'glm', sat: snap.sat || null, updated: snap.updated,
+    granules: snap.granules || null, flashes: out,
+  }), {
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=30', ...CORS },
+  });
+}
+
+// ⚡ WarPulse Storm Proximity Alert webhook — real-time lightning tripwire.
+// A WarPulse "zone" (created from the account dashboard/API: center + radius,
+// webhook_url = this route) POSTs here the INSTANT a strike lands inside the
+// zone — seconds-level latency, quota-free, with WarPulse's own per-zone
+// cooldown. COMPLIANCE: the payload is WarPulse data under the account owner's
+// key, so it is used ONLY as a trigger — verify the signature, record a debug
+// breadcrumb, and dispatch the scanner immediately; the push alert itself is
+// built by the scanner from our own sources (GLM/radar) with its normal
+// dedupe/cooldowns. No WarPulse data is relayed to other users (see the EULA
+// note on proxyLightning above).
+// Setup: create the zone (see GLM_LIGHTNING_SETUP.md), then store its
+// webhook_secret as the WARPULSE_WEBHOOK_SECRET worker secret. Deliveries are
+// HMAC-signed (X-Lightning-Signature: sha256=<hex HMAC-SHA256 of the raw
+// body>) and rejected unless the signature verifies. WarPulse requires a <5 s
+// response, so the scan dispatch runs via ctx.waitUntil after answering.
+function _timingSafeEq(a, b) {
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+async function _hmacHex(secret, body) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(body));
+  return 'sha256=' + [...new Uint8Array(mac)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// --- In-app zone management (v6.68) ---
+// The app can create/list/delete each user's OWN WarPulse proximity zone
+// (their key, their account's zone allowance) — the zones API blocks browser
+// CORS like the flashes API, so these are the same DUMB-RELAY pattern as
+// /lightning: the user's key arrives per-request in X-API-Key, is forwarded
+// verbatim to WarPulse, and is never stored (see the EULA note above — that
+// constraint applies to these routes too). Using the api.lightningapi.dev
+// hostname per their docs (api.warpulse.com retires early 2027).
+const ZONES_API = 'https://api.lightningapi.dev/developer/zones';
+async function proxyZones(request, env, zoneId) {
+  const key = request.headers.get('X-API-Key') || '';
+  if (!key) return json({ error: 'missing X-API-Key header' }, 400);
+  const target = zoneId ? `${ZONES_API}/${encodeURIComponent(zoneId)}` : ZONES_API;
+  const init = { method: request.method, headers: { 'X-API-Key': key, 'Accept': 'application/json' } };
+  if (request.method === 'POST') {
+    init.headers['Content-Type'] = 'application/json';
+    init.body = await request.text();
+  }
+  try {
+    const resp = await fetch(target, init);
+    const body = await resp.text();
+    return new Response(body, {
+      status: resp.status,
+      headers: { 'Content-Type': resp.headers.get('Content-Type') || 'application/json', 'Cache-Control': 'no-store', ...CORS },
+    });
+  } catch (e) {
+    return json({ error: 'upstream: ' + e.message }, 502);
+  }
+}
+// Per-zone webhook-secret registry, so /lightning-webhook can verify
+// deliveries from EVERY user's zone (each zone has its own secret, shown once
+// at creation). The secret stored here is OUR delivery-verification credential
+// — never the user's API key. Registration is insert-only (a conflicting
+// re-register must present the existing secret) and unregistration must
+// present the secret, so a stranger can neither hijack nor evict a zone
+// they don't own — zone ids look guessable, secrets are not.
+const ZONES_TABLE = 'CREATE TABLE IF NOT EXISTS webhook_zones (zone_id TEXT PRIMARY KEY, secret TEXT NOT NULL, created INTEGER)';
+async function zoneRegister(request, env) {
+  if (!env.DB) return json({ error: 'D1 not configured' }, 500);
+  let b; try { b = await request.json(); } catch { return json({ error: 'bad json' }, 400); }
+  const id = b && b.zone_id != null ? String(b.zone_id).slice(0, 64) : '';
+  const secret = b && typeof b.webhook_secret === 'string' ? b.webhook_secret.slice(0, 256) : '';
+  if (!id || !secret) return json({ error: 'zone_id and webhook_secret required' }, 400);
+  await env.DB.prepare(ZONES_TABLE).run();
+  const row = await env.DB.prepare('SELECT secret FROM webhook_zones WHERE zone_id = ?').bind(id).first();
+  if (row && !_timingSafeEq(row.secret, secret)) return json({ error: 'zone already registered' }, 409);
+  await env.DB.prepare('INSERT INTO webhook_zones (zone_id, secret, created) VALUES (?, ?, ?) ON CONFLICT(zone_id) DO NOTHING')
+    .bind(id, secret, Date.now()).run();
+  return json({ ok: true });
+}
+async function zoneUnregister(request, env) {
+  if (!env.DB) return json({ error: 'D1 not configured' }, 500);
+  let b; try { b = await request.json(); } catch { return json({ error: 'bad json' }, 400); }
+  const id = b && b.zone_id != null ? String(b.zone_id).slice(0, 64) : '';
+  const secret = b && typeof b.webhook_secret === 'string' ? b.webhook_secret : '';
+  if (!id || !secret) return json({ error: 'zone_id and webhook_secret required' }, 400);
+  await env.DB.prepare(ZONES_TABLE).run();
+  const row = await env.DB.prepare('SELECT secret FROM webhook_zones WHERE zone_id = ?').bind(id).first();
+  if (!row) return json({ ok: true, note: 'not registered' });
+  if (!_timingSafeEq(row.secret, secret)) return json({ error: 'secret mismatch' }, 403);
+  await env.DB.prepare('DELETE FROM webhook_zones WHERE zone_id = ?').bind(id).run();
+  return json({ ok: true });
+}
+async function lightningWebhook(request, env, ctx) {
+  const body = await request.text();
+  const sig = request.headers.get('X-Lightning-Signature') || '';
+  // Parse first ONLY to read zone_id for secret lookup — nothing from the
+  // payload is trusted until a signature verifies against a known secret.
+  let p; try { p = JSON.parse(body); } catch { return json({ error: 'bad json' }, 400); }
+  let verified = false;
+  // v6.68: per-zone secrets from the in-app registry take priority; the env
+  // secret still covers a manually-created (dashboard) zone.
+  if (env.DB && p && p.zone_id != null) {
+    try {
+      await env.DB.prepare(ZONES_TABLE).run();
+      const row = await env.DB.prepare('SELECT secret FROM webhook_zones WHERE zone_id = ?').bind(String(p.zone_id)).first();
+      if (row && _timingSafeEq(sig, await _hmacHex(row.secret, body))) verified = true;
+    } catch (e) {}
+  }
+  if (!verified && env.WARPULSE_WEBHOOK_SECRET && _timingSafeEq(sig, await _hmacHex(env.WARPULSE_WEBHOOK_SECRET, body))) verified = true;
+  if (!verified) return json({ error: 'bad signature' }, 401);
+  ctx.waitUntil((async () => {
+    try {
+      if (env.DB) {
+        await metaSet(env, 'ltg_webhook_last', JSON.stringify({
+          at: Date.now(), delivery_id: p.delivery_id ?? null, zone: p.zone_name || null,
+          flash: p.flash || null, distance_km: p.distance_km ?? null,
+        }));
+        // Debounce: WarPulse's per-zone cooldown already limits firings, but
+        // several zones (or a retry) can land together — one scan covers all.
+        const last = parseInt((await metaGet(env, 'ltg_webhook_dispatch')) || '0', 10) || 0;
+        if (Date.now() - last < 60000) return;
+        await metaSet(env, 'ltg_webhook_dispatch', String(Date.now()));
+        // Pull the next scheduled tick forward too — the strike IS the schedule.
+        await metaSet(env, 'scan_last_dispatch', String(Date.now()));
+        await metaSet(env, 'scan_next_due', String(Date.now() + 5 * 60000 - CADENCE_GRACE_MS));
+      }
+      await triggerScan(env); // scanner alerts from its own sources (GLM/radar)
+    } catch (e) { console.log('webhook dispatch failed: ' + e.message); }
+  })());
+  return json({ ok: true, delivery_id: p.delivery_id ?? null });
+}
+
+// 📊 Anonymous usage counters — daily + current active users, no PII.
+// The app has no accounts/cookies and that stays true: each browser request to
+// a strike route records SHA-256(secret : day : ip) truncated to 12 bytes — a
+// salted hash that can't be reversed to an IP, and whose identifiers rotate
+// every day by construction (the day is in the hash input). Raw IPs are never
+// stored. GET /stats returns aggregates only: today's distinct devices/calls,
+// devices active in the last 10 min, and a 7-day history. Rows older than 60
+// days are pruned. Non-browser callers (the scanner, CI, curl) are excluded
+// via the Mozilla UA check so the counts approximate real app users.
+const USAGE_TABLE = 'CREATE TABLE IF NOT EXISTS usage_daily (day TEXT, iphash TEXT, calls INTEGER NOT NULL DEFAULT 0, last_seen INTEGER, PRIMARY KEY (day, iphash))';
+async function recordUsage(env, request) {
+  try {
+    if (!env.DB) return;
+    const ua = request.headers.get('User-Agent') || '';
+    if (!ua.includes('Mozilla')) return; // scanner/CI traffic must not inflate user counts
+    const ip = request.headers.get('CF-Connecting-IP') || '';
+    if (!ip) return;
+    const now = Date.now();
+    const day = new Date(now).toISOString().slice(0, 10);
+    const data = new TextEncoder().encode(`${env.SCANNER_SECRET || 'st'}:${day}:${ip}`);
+    const dig = await crypto.subtle.digest('SHA-256', data);
+    const h = [...new Uint8Array(dig)].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
+    await env.DB.prepare(USAGE_TABLE).run();
+    await env.DB
+      .prepare('INSERT INTO usage_daily (day, iphash, calls, last_seen) VALUES (?, ?, 1, ?) ON CONFLICT(day, iphash) DO UPDATE SET calls = calls + 1, last_seen = excluded.last_seen')
+      .bind(day, h, now).run();
+  } catch (e) { /* counting must never break the data path */ }
+}
+async function serveStats(env) {
+  if (!env.DB) return json({ error: 'D1 not configured' }, 500);
+  await env.DB.prepare(USAGE_TABLE).run();
+  try { await env.DB.prepare("DELETE FROM usage_daily WHERE day < date('now', '-60 day')").run(); } catch (e) {}
+  const today = new Date().toISOString().slice(0, 10);
+  const t = await env.DB.prepare('SELECT COUNT(*) AS users, COALESCE(SUM(calls), 0) AS calls FROM usage_daily WHERE day = ?').bind(today).first();
+  const act = await env.DB.prepare('SELECT COUNT(*) AS n FROM usage_daily WHERE day = ? AND last_seen > ?').bind(today, Date.now() - 10 * 60000).first();
+  const week = (await env.DB.prepare('SELECT day, COUNT(*) AS users, SUM(calls) AS calls FROM usage_daily GROUP BY day ORDER BY day DESC LIMIT 7').all()).results || [];
+  return new Response(JSON.stringify({
+    today: { day: today, users: t ? t.users : 0, strikeCalls: t ? t.calls : 0 },
+    activeNow: act ? act.n : 0,
+    last7Days: week,
+    note: 'Distinct devices per day via salted daily IP hash (no raw IPs stored, identifiers rotate daily). Counts browsers hitting the lightning routes; scanner/CI excluded.',
+  }, null, 2), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60', ...CORS } });
 }
 
 export default {
@@ -260,9 +876,18 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
 
     // ---- AWC proxy (unchanged) ----
+    if (path === '/weather' && request.method === 'POST') return _weatherApi(request, env);
     if (path === '/metar') return proxyAWC('metar', url);
     if (path === '/taf') return proxyAWC('taf', url);
-    if (path === '/lightning' && request.method === 'GET') return proxyLightning(url, request);
+    if (path === '/lightning' && request.method === 'GET') { ctx.waitUntil(recordUsage(env, request)); return proxyLightning(url, request, env, ctx); }
+    if (path === '/glm-ingest' && request.method === 'POST') return glmIngest(request, env);
+    if (path === '/glm' && request.method === 'GET') { ctx.waitUntil(recordUsage(env, request)); return glmServe(url, env); }
+    if (path === '/stats' && request.method === 'GET') return serveStats(env);
+    if (path === '/lightning-webhook' && request.method === 'POST') return lightningWebhook(request, env, ctx);
+    if (path === '/zones' && (request.method === 'POST' || request.method === 'GET')) return proxyZones(request, env, null);
+    if (path.startsWith('/zones/') && request.method === 'DELETE') return proxyZones(request, env, path.slice('/zones/'.length));
+    if (path === '/zone-register' && request.method === 'POST') return zoneRegister(request, env);
+    if (path === '/zone-unregister' && request.method === 'POST') return zoneUnregister(request, env);
 
     // ---- Device Link relay: ephemeral, zero-knowledge settings hand-off ----
     // One device PUTs an already-encrypted blob under an opaque id, gets a short
@@ -783,7 +1408,7 @@ Rules:
     }
 
     return new Response(
-      'StormTracker Worker\n\nProxy:\n  /metar?ids=KPNS&format=raw\n  /taf?ids=KPNS&format=raw\n\nDevice Link (ephemeral, zero-knowledge):\n  POST /link-put  { id, blob, ttl? } -> { ok, ttl }\n  POST /link-get  { id }             -> { ok, blob }  (one-time read)\n\nPush API:\n  POST /subscribe\n  POST /unsubscribe\n  POST /feed-token    { endpoint } -> { token }\n  GET  /feed?token=...  (public RSS 2.0)\n  GET  /subscriptions (scanner)\n  POST /mark-alert    (scanner)\n  POST /feed-update   (scanner)\n  POST /scan-cadence  (scanner)\n  GET/POST /scan-due  (scanner)\n',
+      'StormTracker Worker\n\nProxy:\n  /metar?ids=KPNS&format=raw\n  /taf?ids=KPNS&format=raw\n\nLightning:\n  GET  /lightning?since_minutes=15&limit=500&min_lat=... (X-API-Key header; WarPulse relay)\n  GET  /glm?since_minutes=15&limit=500&min_lat=...       (keyless; GOES GLM snapshot)\n  POST /glm-ingest    (scanner)\n  POST /lightning-webhook  (WarPulse zone alerts; HMAC-verified)\n  POST/GET /zones + DELETE /zones/{id}  (X-API-Key relay; user zone mgmt)\n  POST /zone-register | /zone-unregister  (webhook-secret registry)\n  GET  /stats         (anonymous usage counts: daily/active users)\n\nDevice Link (ephemeral, zero-knowledge):\n  POST /link-put  { id, blob, ttl? } -> { ok, ttl }\n  POST /link-get  { id }             -> { ok, blob }  (one-time read)\n\nPush API:\n  POST /subscribe\n  POST /unsubscribe\n  POST /feed-token    { endpoint } -> { token }\n  GET  /feed?token=...  (public RSS 2.0)\n  GET  /subscriptions (scanner)\n  POST /mark-alert    (scanner)\n  POST /feed-update   (scanner)\n  POST /scan-cadence  (scanner)\n  GET/POST /scan-due  (scanner)\n',
       { headers: { 'Content-Type': 'text/plain', ...CORS } }
     );
   },

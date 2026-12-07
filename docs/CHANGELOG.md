@@ -3,37 +3,236 @@
 This file tracks per-version changes for the static site under `docs/`.
 Newest first. Service-worker cache name follows the version (e.g., `stormtracker-v542` for v4.46).
 
-  ## v6.76
+  ## v7.86
 
-  **Stuck in Settings after weather loaded (iOS) — fixed.**
+  **Show how much radar history the storm-trend analysis has collected.**
 
-  - `#app-loading` (fullscreen loading screen) sat at `z-index:9999` — the
-    *same* level as `#settings-panel`, but later in the DOM, so it painted and
-    hit-tested **above** Settings whenever both were up. During its 420ms
-    `.fade-out` window it was invisible but still tap-blocking. It is now
-    `z-index:9998` (below Settings) and `.fade-out` adds
-    `pointer-events:none`.
-  - Removed `backdrop-filter` blur from the tap-critical fixed surfaces:
-    `.app-header` (blur(20px) — it blurred nothing anyway, since the header
-    is a flex sibling above the scroll container), the inline
-    `#settings-panel` (blur(8px) → backdrop darkened 0.88→0.94), and
-    `.settings-overlay` (blur(8px) → 0.92→0.95). Fixed overlays with
-    `backdrop-filter` are a known iOS Safari hit-test desync: when the DOM
-    behind them repaints heavily (exactly what happens when the weather
-    render lands), taps can land on stale layout. `#settings-panel` also
-    gets `transform:translateZ(0)` for its own compositing layer.
-  - Matches the field report: Settings opened fine while weather was still
-    loading, then became unresponsive the moment the weather render landed.
+  - When a trend is not ready, the Radar Sonar now reports comparable scan
+    count and the observation span, distinguishing early collection from other
+    evidence gaps such as stale lightning.
+  - Keep the lifecycle evidence thresholds unchanged; this only clarifies what
+    the analysis is waiting for.
+  - Carry forward iOS tap-safety protections for the header, Settings overlays,
+    and the fading loading screen.
 
-  Cache `?v=774`, SW `stormtracker-v774`.
+  Cache `?v=884`, SW `stormtracker-v884`.
 
-  ## v6.75
+  ## v7.85
 
-  **WarPulse links point at lightningapi.dev; Settings names the partnership.**
-  (Entry backfilled — shipped without a CHANGELOG.md section.) All WarPulse
-  attribution links now point to https://lightningapi.dev/ and Settings → ⚡
-  Lightning explains the shared-key arrangement. Cache `?v=773`, SW
-  `stormtracker-v773`.
+  **Show observed storm trends only when independent evidence agrees.**
+
+  - Storm lifecycle labels require at least three comparable radar scans over
+    time and a fresh observed-lightning trend. Missing, stale, mixed-source, or
+    incomplete evidence is labeled insufficient rather than inferred from shear.
+  - Distinguish developing, intensifying, steady, weakening, dissipating, and
+    regenerating cells, plus the dominant coherent echo band when measurable.
+  - Label local wind shear as environmental context, not a measured cell trend.
+    Storm-relative 25/50 mi airflow is shown only when the grid can resolve it;
+    ahead/behind/left/right speeds, data age, source and validity are disclosed;
+    the existing coarse grid is identified as regional 10 m surface context.
+  - Add an optional, off-by-default in-app notification for well-supported,
+    inbound intensifying cells. It is explicitly separate from NWS warnings and
+    background push alerts.
+  - Keep lifecycle history in memory only, bound it to five scans per track,
+    and add synthetic tests for trends, data quality, airflow directions, and
+    coarse-grid limits. No per-storm weather requests are added.
+
+  Cache `?v=883`, SW `stormtracker-v883`.
+
+  ## v7.84
+
+  **Clarify radar motion sources and separate distinct rain and front estimates.**
+
+  - Explain whether CELLS, LINE, UPPER, and SURFACE come from radar motion or
+    the same winds-aloft profile. A missing radar contribution is no longer
+    shown as zero confidence in the overall estimate.
+  - Match nearest echoes to nearby storm tracks before describing them as
+    moving closer or away; otherwise leave local motion unresolved.
+  - Label the first tracked-cell center ETA, the dBZ-based rain window, a
+    projected echo path, and a connected-band edge as different estimates.
+    Echo-path and connected-band text now state their thresholds and radar-age
+    adjustment rather than calling every projected echo a line edge.
+  - Show the selected front forecast source, data and download age, valid
+    period, and model-run time when supplied. When the source or known run
+    changes, identify that change instead of attributing it to radar-cell speed.
+  - Remove unsupported short-range accuracy wording and avoid calling a
+    short lead time “high confidence.”
+  - Add deterministic motion, echo-path, front-provenance, and update-change
+    regression tests.
+
+  Cache `?v=882`, SW `stormtracker-v882`.
+
+  ## v7.83
+
+  **Make radar movement directions consistent and easy to read.**
+
+  - Show CELLS, LINE, UPPER, and SURFACE in matching compact bands outside
+    the clock ring, with prominent speed and explicit `To:` and `From:` rows.
+  - Normalize bearings and display reciprocal headings correctly: storm motion
+    points toward its destination, while meteorological wind bearings describe
+    where the wind comes from.
+  - Keep training and gradient-wind notes below the dial rather than crowding
+    the movement indicators.
+  - Add direction reciprocity, unknown-value, settings, and mobile layout checks.
+
+  Cache `?v=881`, SW `stormtracker-v881`.
+
+  ## v7.82
+
+  **Protect Open-Meteo's daily allowance while keeping independent weather sources available.**
+
+  - Add a shared request broker with weighted-call estimates, cached responses,
+    duplicate-request suppression, persistent daily quota pauses, and
+    `Retry-After` handling. Unauthenticated customer-endpoint requests are no
+    longer attempted.
+  - Cache pressure grids for two hours, lengthening to four or six hours as
+    estimated usage rises. Point forecasts cache for about 15 minutes and upper
+    winds for about 30 minutes; the existing app refresh cadence is unchanged.
+  - Add a D1-backed Worker `/weather` route for shared pressure-grid, upper-wind,
+    and scanner data. It rounds coordinates for regional reuse, coalesces refreshes,
+    persists provider cooldowns, and defers requests before the 6,500-call safety
+    budget. Browser main forecasts remain direct to avoid pooling every user's
+    traffic through one Worker egress.
+  - Preserve forecast and pressure-grid responses in browser storage; display
+    data source, download age, forecast validity, and whether model initialization
+    time is supplied. MET Norway fallback leaves unavailable values blank and
+    explicitly marks the few derived values. Older saved forecasts gain
+    conservative provenance and validity labels on restore.
+  - Keep the Rain Clock radar-driven when hourly forecast data is absent, but no
+    longer label a usable MET Norway forecast as "waiting on Open-Meteo."
+  - Keep unknown precipitation, wind, and dew-point values as unknown in the
+    Rain Clock, rainfall chart, trend labels, and AI briefing instead of turning
+    missing data into zero or a fabricated measurement.
+  - Keep NEXRAD's own radar-tile path and 30-second watchdog independent from
+    Open-Meteo quota/error handling; forecast or upper-wind failures do not
+    directly switch radar sources.
+  - Make the service worker precache paths match both the GitHub Pages subpath
+    and Replit's root preview path.
+  - Add a compact Settings diagnostic for request pause state, weighted
+    per-device usage, last forecast age/source, and cache status.
+  - Identify the existing US winds fallback accurately as the legacy NOAA GSL
+    sounding endpoint (not NOMADS) and persist a 15-minute retry cooldown after
+    failures. This does not add a GRIB2 extraction pipeline.
+  - Add mocked client/Worker tests and 24-/48-hour weighted-usage simulations,
+    including multi-region budget deferrals.
+
+  Cache `?v=880`, SW `stormtracker-v880`.
+
+  ## v7.81
+
+  **Restore the v7.73 Open-Meteo main-weather recovery path while keeping the v7.80 fixes.**
+
+  - Retry the public Open-Meteo models once, then try the sibling customer host
+    as v7.73 did; this restores the main-weather path reported as working.
+  - Keep the v7.80 Air Mass fallback, radar loading/status fixes, and layout changes.
+
+  Cache `?v=879`, SW `stormtracker-v879`.
+
+  ## v7.80
+
+  **Keep the air-mass forecast useful through provider outages and prevent radar status from sticking.**
+
+  - Stop retrying the unauthenticated Open-Meteo customer endpoint; cool down
+    rate-limited weather and wind requests, and reuse current hourly,
+    same-location cached, or pressure-grid forecast data when available.
+  - Keep the upper wind arrows out of the centered NOW clock label on narrow screens.
+  - Let NEXRAD tiles load for 30 seconds, keep the radar step active through that
+    window, and clear or label the scan status when the scan ends.
+
+  Cache `?v=878`, SW `stormtracker-v878`.
+
+  ## v7.79
+
+  **Refresh NEXRAD storm scans with a fresh tile URL.**
+
+  - Ordinary NEXRAD scans now add a unique cache-busting token to IEM tile
+    requests, avoiding stale reflectivity from intermediary caches.
+  - A manual retry starts a fresh 20-second startup window; late tiles from a
+    timed-out attempt cannot mark the fallback attempt healthy.
+
+  Cache `?v=877`, SW `stormtracker-v877`.
+
+  ## v7.78
+
+  **Give slow NEXRAD imagery time to load before switching sources.**
+
+  - The no-imagery fallback waits 20 seconds from the first actual radar
+    request, rather than 10 seconds from selecting a location.
+  - NEXRAD tile loads also allow 20 seconds instead of 15.
+  - The first usable tile stops the startup fallback timer without waiting
+    for the entire scan. Clear decoded tiles count as success.
+  - Late NEXRAD tile completions from an old location cannot stop the new
+    location's timer. RainViewer fallback remains available on failure.
+
+  Cache `?v=876`, SW `stormtracker-v876`.
+
+  ## v7.77
+
+  **Keep the rain-arrival and clock badges readable on the sonar.**
+
+  - Rain-arrival badges now find a clear position using measured label sizes,
+    with a pointer to the exact arrival time on the ring.
+  - Clock badges stay within the canvas, including wider 12-hour times.
+  - NEXRAD requests and the existing automatic radar fallback are unchanged.
+
+  Cache `?v=875`, SW `stormtracker-v875`.
+
+  ## v7.76
+
+  **Weather directions now include their compass bearing.**
+
+  - Direction labels in the Weather dashboard and radar sonar pair the compass
+    direction with its degree bearing, including wind, nearest rain, watch, and
+    rain-band motion.
+  - Front outlook wording now spells out “about” for dew-point changes.
+
+  Cache `?v=874`, SW `stormtracker-v874`.
+
+  ## v7.75
+
+  **The AI assistant now has a place in the default bottom navigation.**
+
+  - The default layout opens AI from a labeled navigation tab instead of a
+    floating button.
+  - The TypeScript-style layout keeps its existing AI tab and behavior.
+
+  Cache `?v=873`, SW `stormtracker-v873`.
+
+  ## v7.74
+
+  **The TypeScript-style Weather dashboard gets a closer visual match.**
+
+  - Weather cards now use clearer slate-blue surfaces, consistent borders,
+    calmer section headers, and more legible metric tiles in the TypeScript-style
+    layout.
+  - The Weather tab stays in a predictable single-column flow on desktop, while
+    the existing large condition icon and all radar/weather behavior remain.
+
+  Cache `?v=872`, SW `stormtracker-v872`.
+
+  ## v7.73
+
+  **Rain, movement, and front details now share one weather outlook.**
+
+  - The Weather page folds radar location/motion, forecast timing, and the
+    air-mass/front outlook into the single Line Approaching card. The separate
+    Where to watch / Rain-band motion / Air-mass forecast block is removed.
+  - The third front/air-mass part remains visible when model guidance is
+    unavailable, with an explicit notice instead of silently disappearing.
+  - Line movement no longer repeats the arrival estimate already shown above.
+
+  Cache `?v=871`, SW `stormtracker-v871`.
+
+  ## v7.72
+
+  **Weather briefings reduce repeated rain and front details.**
+
+  - The System Briefing no longer repeats the storm ETA in its safety paragraph;
+    it keeps practical advice and points back to the storm summary for timing.
+  - AI briefings are instructed to combine overlapping rain location, movement,
+    timing, and frontal details into one outlook instead of repeating stacked sections.
+
+  Cache `?v=870`, SW `stormtracker-v870`.
 
   ## v6.74
 
@@ -1045,7 +1244,7 @@ Changes (all in `docs/js/weather.js`):
 
 - **Dynamic span (1h–12h)** — `_rainClockProject()` now looks at the furthest inbound storm's ETA and picks the smallest "nice" span that contains it (1h, 2h, 3h, 4h, 6h, 8h, or 12h). So a storm 20 min out gets a tight 1-hour dial (great resolution), while a storm 5 hours out gets a 6-hour dial — and it's drawn at its true position, not the edge. Falls back to the familiar 3-hour dial when there's no inbound rain.
 - **Everything scales to the span** — the 6 outer clock labels space themselves evenly across the chosen span (30 min apart on a 3 h dial, 2 h apart on a 12 h dial), the card title shows the live span ("Rain Clock · 6h"), the per-minute arc, windows, and rain-amount estimate all integrate over the full span, and the center/text summaries say "next N hours" to match.
-- **Confidence note** — the dial is a *live-radar projection*: extremely accurate in the very short term, less certain the further out it reaches (a cell that's "arriving" can weaken, build, or veer before it gets here). A caption under the dial now reads "≈95% accurate within 30 min · further out is a live-radar projection — storms can still weaken, build, or shift," and each cell in the tap-details list is tagged **High confidence** (within ~30 min) or **Projection · may shift** (beyond).
+- **Original confidence note (withdrawn in v7.84)** — this release added a short-range accuracy percentage and a **High confidence** tag based on lead time alone. No verification dataset supported those claims, so v7.84 removed them and now describes the timing as an uncalibrated estimate.
 - **Label-clock fix** — the per-minute tick that refreshes the wall-clock times under each label assumed a fixed hourly spacing; it now reads each label's actual offset, so the times stay correct on any span.
 
 ## v4.69

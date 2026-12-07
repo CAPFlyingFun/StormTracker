@@ -1,6 +1,6 @@
 // StormTracker — Tutorial, Changelog, Settings Panel
 const TUTORIAL_SECTIONS=[
-  {title:'🏠 Getting Started',text:'StormTracker detects storms around your location using live radar data. On first launch, allow GPS access or search for your location using the 🗺️ button in the header. The app scans for precipitation within an 80-mile radius and shows results across five tabs. All settings — units, gauge style, time format, AI, alerts, and more — are accessible via the ⚙️ gear icon in the header.'},
+  {title:'🏠 Getting Started',text:'StormTracker detects storms around your location using live radar data. On first launch, allow GPS access or search for your location using the 🗺️ button in the header. The app scans for precipitation within an 80-mile radius and uses bottom tabs for Weather, Radar, Storms, 3D, and AI; US Alerts are available when supported. All settings — units, gauge style, time format, AI, alerts, and more — are accessible via the ⚙️ gear icon in the header.'},
   {title:'🌤️ Weather Tab',text:'Your main dashboard. Shows current conditions (temperature, wind, humidity, pressure), a <b>wind gauge</b> with real-time animated direction, and a <b>Radar Sonar</b> mini-map.<br><br><b>New in v2.84:</b> The hero section now includes <b>Fog Risk</b> (multi-factor assessment: spread + wind + time of day + cloud cover), <b>Atmospheric Stability</b> (Stable / Cond. Unstable / Unstable based on FAA weather theory), <b>estimated cloud base</b> (spread × 400ft), and <b>temperature inversion detection</b> warnings. All values respect your Imperial/Metric unit settings.<br><br><b>Wind Gauge:</b> Choose from 5 switchable styles in Settings — <b>Neon</b> (default animated ring), <b>Marine</b> (nautical compass with LED digits), <b>Minimal</b> (clean arc with arrow), <b>G1000</b> (Garmin-style 3-panel with compass rose, speed tape, and pressure tape), and <b>Speedometer</b> (classic dial with sweeping needle). The G1000 also supports <b>Gyro Compass</b> mode — point your phone at a storm and the compass rotates with you.<br><br><b>Radar Sonar:</b> A bird\'s-eye view showing storm cells as colored blips and arrows for approaching storms. Use <b>+/−</b> buttons to zoom between 15 and 80 miles. Tap the ⚙️ gear on the sonar to customize sweep speed, fade duration, dot opacity, glow intensity, grid brightness, dBZ floor, and overlay toggles. Tap "Open Radar →" to jump to the full map.'},
   {title:'📡 Radar Tab',text:'The full interactive map. Storm cells appear as colored arrows showing movement direction. A <b>cyan crosshair</b> marks the exact map center for precise targeting. The sidebar buttons control different layers:<br>• <b>📍</b> — Return to Home location (auto-saved from your first GPS/search)<br>• <b>🔍</b> — Scan Here: grabs current map center as new scan location<br>• <b>🔦</b> — HD Scan: opens target picker (Home / Current Location / Map Center) for 15-mile high-res analysis at zoom 12<br>• <b>NEX/SRC</b> — Switch between NEXRAD (US) and RainViewer (global) radar<br>• <b>MI</b> — Toggle miles/kilometers<br>• <b>✈️</b> — Show nearby airports<br>• <b>▶️</b> — Animate radar over time<br>• <b>ZN</b> — Toggle color-coded storm zones<br>• <b>➤</b> — Toggle the ILS approach cone (dynamic length — extends 10mi past the farthest inbound storm)<br>• <b>12▶/PT</b> — Cycle storm points: off → top 12 inbound → all<br>• <b>RDR</b> — Toggle radar overlay tiles<br>• <b>🕳️</b> — Clutter toggle (appears when ≤12 returns below 22 dBZ or ≤8 below 31 dBZ are detected as likely false radar echoes). Tap to show/hide these minor returns.<br><br><b>HD Scan System:</b> After each regular scan, the app checks for nearby storms and offers tiered high-resolution scans — <b>15mi</b> (asks), <b>10mi</b> (asks), and <b>5mi</b> (auto-triggers after 5 seconds when storms are very close). HD scans sync the sonar zoom to 15mi for maximum detail.'},
   {title:'➤ ILS Approach Cone',text:'The animated cone on the radar shows where storms are heading relative to you. It\'s inspired by an airport ILS (Instrument Landing System) — a cone of dots extends from the storm source through your location. <b>White dots</b> = no storms approaching. <b>Colored dots</b> = intensity-matched to approaching storm dBZ levels. The cone is always on once wind data is received.'},
@@ -11,13 +11,44 @@ const TUTORIAL_SECTIONS=[
   {title:'🧭 Travel Mode',text:'Tap the 🧭 compass icon in the header to activate. Your GPS position is tracked live, and weather/radar data refreshes automatically as you move. Choose refresh intervals from 5 minutes to 1 hour. The travel indicator bar shows your speed, GPS accuracy, and next refresh. Great for road trips or outdoor activities.'},
   {title:'📢 Threat Ticker',text:'The scrolling bar below the header shows real-time status:<br>• <b>Green</b> — All clear, no storms detected<br>• <b>Blue</b> — Storms nearby but not heading your way<br>• <b>Light blue</b> — Light rain approaching with ETA<br>• <b>Yellow/Orange/Red</b> — Severe storms approaching with NWS-style warnings<br><br>ETA in the ticker matches the storm cards: a <b>direct</b> hit (X-TRK ≤ 1.5 mi) carries a live countdown, a <b>nearby</b> pass (1.5–6 mi) shows a fixed possible arrival time with a "path may shift" nudge, and anything passing wider than 6 mi shows no ETA.<br><br>The ticker rotates through 25+ contextual messages including live weather data, radar status, station info, educational tips, and fun weather facts.<br><br><b>📢 Notifications panel:</b> Tap the bell in the header to open a running log of every alert (storm cells, hurricanes, rain/lightning) — including the phone notifications that fired while the app was closed. Each entry keeps the full detail (the phone version is trimmed so it doesn\'t get cut off); share or delete individual entries, or Clear all. The red badge counts unread alerts. Weather alerts no longer pop up as on-screen toasts — they go straight to your phone and this panel.'},
   {title:'🌐 Language & Units',text:'Tap the flag icon 🇺🇸 in the header to switch between 20 languages. The app auto-detects your browser language on first visit.<br><br><b>Units:</b> Open Settings ⚙️ to choose Imperial, Metric, or Auto (switches automatically based on your location). Custom mode lets you mix and match individual unit preferences for temperature, wind, pressure, visibility, and precipitation.<br><br><b>Time Format:</b> Choose Auto (follows your system), 12-hour, or 24-hour format in Settings. All times throughout the app — radar timestamps, storm ETAs, sunrise/sunset, forecast hours, station observations — respect your choice.'},
-  {title:'🤖 AI Weather Assistant',text:'Add your OpenAI API key in Settings to unlock the AI assistant. Tap the purple 🤖 button (bottom-right) to open the chat.<br>• Ask about current conditions, storms, forecasts, or safety<br>• The AI has access to all your live weather data: storms, ETAs, alerts, METAR, forecasts, terrain analysis, and cell tracking<br>• Choose tone (Professional/Friendly/Humorous) and detail level in Settings<br>• Quick question buttons for fast answers<br>• Your API key is stored on your device only — never shared with anyone except OpenAI'},
+  {title:'🤖 AI Weather Assistant',text:'Add your OpenAI API key in Settings to unlock the AI assistant. Tap the 🤖 AI tab in the bottom navigation to open the chat.<br>• Ask about current conditions, storms, forecasts, or safety<br>• The AI has access to all your live weather data: storms, ETAs, alerts, METAR, forecasts, terrain analysis, and cell tracking<br>• Choose tone (Professional/Friendly/Humorous) and detail level in Settings<br>• Quick question buttons for fast answers<br>• Your API key is stored on your device only — never shared with anyone except OpenAI'},
   {title:'⚙️ Settings Panel',text:'The unified Settings panel (gear icon in header) gives you control over everything:<br>• <b>Units</b> — Imperial/Metric/Auto/Custom with individual dropdowns<br>• <b>Time Format</b> — Auto/12h/24h<br>• <b>Wind Gauge Style</b> — Neon, Marine, Minimal, G1000, Speedometer<br>• <b>Compass Mode</b> — Enable gyro compass for G1000 gauge<br>• <b>Auto Refresh</b> — Set idle refresh interval (15m to 6h)<br>• <b>Travel Mode</b> — Configure GPS refresh interval<br>• <b>AI Assistant</b> — API key, tone, detail level<br>• <b>Tutorial & What\'s New</b> — Access this guide or the changelog anytime'},
   {title:'🗺️ 2.5D Storm View',text:'Tap the <b>3D</b> button on the radar map sidebar to open the 2.5D isometric storm view. Storms appear as weather emojis floating at different heights based on intensity:<br>• ☁️ Light (15-30 dBZ) — low, small<br>• 🌧️ Moderate (31-45 dBZ) — medium height, rain streaks<br>• ⛈️ Heavy (46-55 dBZ) — tall with dark shadows<br>• 🌩️ Severe (56+ dBZ) — tallest with red glow<br>• ⚡ Lightning on cells ≥40 dBZ<br><br>Approaching storms bob gently to draw attention. Concentric distance rings show range, and a north arrow provides orientation. <b>Drag</b> to rotate the view, <b>pinch</b> to zoom, and <b>tap</b> any storm emoji for details (dBZ, distance, direction, ETA).'},
   {title:'💡 Tips',text:'• Storm intensity is measured in <b>dBZ</b> (decibels of reflectivity). Higher = stronger: 15-30 light rain, 30-45 moderate, 45-55 heavy, 55+ severe/hail.<br>• The <b>Impact %</b> shown on storms estimates the likelihood of affecting your exact location. NWS warning polygons and terrain effects are factored in.<br>• Scan circle on the radar shows your current detection range.<br>• The sonar mini-map on the Weather tab updates with every scan — use the +/− buttons to zoom in for detail or out for a wider view.<br>• Use the <b>sonar settings gear</b> to customize the sweep animation, dot glow, grid brightness, and more.<br>• The ⚡ lightning icon on storm cells indicates radar-derived lightning potential (≥40 dBZ).<br>• Install StormTracker as a <b>standalone app</b> on your phone — tap "Add to Home Screen" in your browser menu for the best experience.'}
 ];
 const CHANGELOG=[
-  {ver:'v6.76',date:'2026-08-18',items:['🔧 <b>Stuck in Settings after weather loaded — fixed (iPhone)</b><br>Two more invisible tap-thieves found and removed. First, the fullscreen loading screen ("Fetching weather data…") sat at the <i>same</i> stacking level as the Settings panel but painted on top of it — and during its half-second fade-out it was invisible yet still swallowing every tap, so if it overlapped the moment you were in Settings, the ✕ button went dead. The loading screen now sits below Settings and lets taps pass through while fading. Second, the header and the Settings panel used a background-blur effect that iPhone Safari is known to mis-handle: when the page behind them repaints heavily — exactly what happens the instant the weather finishes rendering — their tap targets can drift away from where the buttons are drawn. The blur is gone from both (the backdrop is imperceptibly darker instead), so taps land where they should even mid-load.'],},
+  {v:'7.86',date:'2026-12-06',items:[
+    '<b>Storm-trend evidence progress</b><br>When an observed lifecycle trend is not ready, the Radar Sonar now shows how many comparable scans it has collected and how much of the required 15-minute span is covered. Other evidence gaps remain explicit; the evidence rules are unchanged. The synced Replit branch also retains iOS tap-safety protections for fixed overlays.'
+  ]},
+  {v:'7.85',date:'2026-12-06',items:[
+    '<b>Evidence-based storm lifecycle trends</b><br>Cell and coherent-band trends now require multiple comparable radar scans plus a fresh, independent observed-lightning trend. Local wind shear is labeled as environmental context, not proof that a cell is weakening or strengthening. Storm-relative airflow is reported only at distances the wind grid can resolve; coarse data is labeled as regional surface context. Optional inbound intensification notifications are off by default and are not NWS warnings or background push alerts.'
+  ]},
+  {v:'7.84',date:'2026-12-06',items:[
+    '<b>Clearer radar motion and rain timing</b><br>Sonar notes now identify whether each movement value comes from radar or winds aloft; nearest-echo direction uses a matched local storm track or stays unresolved. Cell-center arrival, the dBZ rain window, projected echo paths, and connected-band edges are labeled separately. Front guidance shows source, data/download age, validity, and model-run time when available. Removed unverified accuracy claims.'
+  ]},
+  {v:'7.83',date:'2026-12-06',items:[
+    '<b>Clear movement indicators</b><br>CELLS, LINE, UPPER, and SURFACE now show speed plus explicit To: and From: directions in readable rows outside the clock ring. Wind-from bearings are converted to reciprocal movement headings; training and gradient-wind notes sit below the dial.'
+  ]},
+  {v:'7.82',date:'2026-12-06',items:[
+    '<b>Weather quota protection</b><br>Cached forecasts and regional atmospheric data, persistent quota cooldowns, and provider/data-age diagnostics reduce unnecessary Open-Meteo requests while retaining independent weather fallbacks.'
+  ]},
+  {ver:'v7.79',date:'2026-12-06',items:['<b>Refresh NEXRAD storm scans with a fresh tile URL</b><br>Regular NEXRAD scans now use a unique cache-busting token per scan, avoiding stale reflectivity from intermediary caches. A manual retry also gets a fresh 20-second startup window.']},
+  {ver:'v7.78',date:'2026-12-06',items:['<b>More time for NEXRAD to load</b><br>NEXRAD gets 20 seconds from its first actual radar request, not 10 seconds from location selection. Tiles also get 20 seconds, and the first usable tile stops the startup fallback timer while the rest of the scan finishes.']},
+  {ver:'v7.77',date:'2026-12-06',items:['<b>Clearer sonar clock labels</b><br>The rain-arrival badge finds space away from clock badges and points back to its exact time. Wide 12-hour labels stay inside the dial canvas. Radar sources and automatic fallback are unchanged.']},
+  {ver:'v7.76',date:'2026-12-06',items:['🧭 <b>Weather directions now include their degree bearing</b><br>Wind, nearest-rain, watch, and rain-band directions show a compass label with degrees. Dew-point changes now say “about” instead of using “~”.']},
+  {ver:'v7.75',date:'2026-12-06',items:['🤖 <b>AI assistant is now a bottom-navigation tab</b><br>The default layout opens the assistant from the AI tab instead of a floating button. The TypeScript-style layout keeps its existing AI tab.']},
+  {ver:'v7.74',date:'2026-12-06',items:['🎨 <b>TypeScript-style Weather dashboard refresh</b><br>The TypeScript-style layout now uses clearer slate-blue cards, calmer section headers, more legible metric tiles, and a consistent Weather-tab flow. The large condition icon and all weather/radar behavior remain unchanged.']},
+  {ver:'v7.73',date:'2026-12-06',items:['🌧️ <b>Weather outlook combined into one three-part card</b><br>Radar location and movement, forecast timing, and the air-mass/front outlook now share the Line Approaching card. The separate lower sections are removed, and missing front guidance is stated explicitly.']},
+  {ver:'v7.72',date:'2026-12-06',items:['🌧️ <b>Rain and front details no longer repeat across briefing sections</b><br>The on-device briefing keeps the rain ETA in the storm summary and leaves safety copy action-focused. AI briefings are instructed to combine overlapping rain movement, timing, and frontal details into one concise outlook.']},
+  {ver:'v6.87',date:'2026-08-22',items:['🐢 <b>False "slow connection" alarms fixed</b><br>Most loads showed a phantom cycle: fine at first, "🐢 Slow connection" ~30 seconds in, "⚡ back to normal" ~30 seconds later. The connection monitor\'s speed probe was firing while the app\'s own radar scan was downloading dozens of tiles — the probe queued behind our own traffic, measured the jam, and blamed your internet. Two fixes: the monitor now <b>waits out the app\'s own download bursts</b> before measuring (the radar scan tells it when the pipe is busy), and a downgrade to slow needs <b>two consecutive bad readings</b> ~8 seconds apart before it\'s believed — one contended sample no longer flips the chip or toasts. Real slow connections are still detected (just confirmed once), and recovery back to normal still applies immediately.'],},
+  {ver:'v6.86',date:'2026-08-22',items:['👆 <b>Tap the radar for the words</b><br>Tap the Storm Scope radar itself to flip between the compact summary and the Rain Clock\'s full plain-language arrival details ("Moderate rain in 40 min, starting around 2:15 PM, lasting about 25 min…") right below the dial — tap again to tuck them away. No settings digging required (we know nobody opens settings first 🤣). A small "⇄ tap the radar for arrival details" hint sits under the card so the gesture is discoverable. With the ring turned off, the tap flips the classic Rain Clock card\'s dial/text view instead, so the gesture always does the right thing.'],},
+  {ver:'v6.85',date:'2026-08-22',items:['🛰️ <b>Storm Scope goes solo — one card, top of the tab</b><br>The merge is complete: with the time ring on, the Radar Sonar moves up to the top of the Weather tab where the Rain Clock lived, the Rain Clock card hides (its engine keeps running underneath — it drives the ring), and all its words move in below the sonar: the headline ("No rain expected next 12 hours" / "Rain starting at…"), nearest precipitation, the 👀 watch hint, and the accuracy/radar-age notes. Turn the ring off in the sonar ⚙️ and the classic two-card layout comes right back — nothing was deleted. Also: the 👀 watch sector narrowed from a 45° cone to <b>30° (±15°)</b> per request — a tighter, more honest slice of sky. (And yes, the sector pointing NNW rather than due N was correct — storms steering SSE at 160° means new development arrives from ~340°, which is NNW.)'],},
+  {ver:'v6.84',date:'2026-08-22',items:['🕐 <b>Storm Scope — the Rain Clock now wraps around the sonar</b><br>Your idea, built: space in the center, time on the edge, one instrument. The sonar\'s outer rim is now the Rain Clock\'s dial — colored arcs show when rain arrives over the next hours (green→yellow→orange→red by intensity, same windows as the Rain Clock card, top = now, clockwise = later), with a ▲ now-marker and +time labels around the ring. And when the app says "keep an eye to the NNW," you no longer have to imagine where that is: a 👀 <b>watch sector</b> is drawn right on the dial — a shaded wedge on the side new storms would arrive from, straight from the same steering-wind math as the footer hint. Both are toggleable in the sonar ⚙️ (Rain Clock Ring, Watch Sector) and switch the sonar back to its classic full-size layout when off. Canvas-only drawing at under a millisecond per frame — smooth everywhere. Also today (server-side, no update needed): push alert times read "ETA 23:36" instead of "ETA 2336", and lightning alerts only fire when the storm is under 2 hours out.'],},
+  {ver:'v6.83',date:'2026-08-19',items:['🛡️ <b>Corrupted radar data can no longer fake storms or trigger alerts</b><br>Spotted live today: a malfunctioning radar site (KEVX at Eglin AFB) fed garbage into the multi-radar NEXRAD composite, painting a huge wall of fake extreme-dBZ blocks east of Pensacola — which the scan dutifully turned into a line of "inbound storms" with lightning estimates. Physics is the tell: real extreme cores (giant hail, hurricane eyewalls) only ever cover a small slice of a radar tile\'s echo, while corruption paints 60+ dBZ across huge uniform blocks. Every scanned tile is now screened for that signature; a garbled tile is treated exactly like a failed download — no storms, no lightning estimate, no push alert from it, and the keep-last-good rule from v6.72 holds your previous clean scan. You\'ll see a toast ("📡 garbled radar tile ignored — NEXRAD composite is sending bad data") so you know the app saw the same junk you did and refused to believe it. The background push scanner applies the identical screen (shared code, covered by the test suite), so notifications are protected too. Real severe weather is untouched — the thresholds sit far above anything genuine storms produce.'],},
+  {ver:'v6.82',date:'2026-08-19',items:['🔥 <b>The REAL frozen-buttons culprit — found in the sonar, fixed in two lines</b><br>The commit history finally gave it up: on Aug 18, the lightning-attribution update (v6.66) changed the little caption under the sonar so that it was being torn down and rebuilt <b>60 times every second</b> — including a full link element — from the moment the weather loaded, forever, on the Weather tab only. iPhone Safari cancels any tap that overlaps page rebuilding, and at 60 rebuilds a second <i>every</i> tap overlapped one: header, Settings, bottom tabs — everything died while scrolling kept working. The dates match the bug\'s first appearance to the day. The caption now only redraws when its text actually changes (about once per scan instead of sixty times a second). The earlier fixes (gauge pause, Settings scroll-freeze removal) were real smaller hazards and stay in — but this was the big one.'],},
+  {ver:'v6.81',date:'2026-08-19',items:['🔓 <b>Settings no longer wedges iPhone touch — the second half of the freeze</b><br>Sharp field experiment (thank you!): opening Settings from the Weather tab between the location loading and the radar finishing locked everything, while the identical move from the Radar or Storms tabs was fine. The difference turned out to be one line: opening Settings froze the app\'s main scroll area (to stop the page behind from scrolling), and on iPhone, freezing a momentum-scroll container tears down and rebuilds Safari\'s scroll machinery — which is only risky when that container is actually scrollable (the tall Weather tab) and downright dangerous while the weather content is still loading and changing height beneath it. Safari could wedge the entire page\'s touch handling in response. The freeze-line is gone; scroll-bleed behind Settings was already prevented two other ways, so nothing is lost. Combined with v6.80\'s gauge fix, both halves of the frozen-buttons mystery are now closed.'],},
+  {ver:'v6.80',date:'2026-08-19',items:['🎯 <b>THE frozen-buttons bug — found and fixed</b><br>Root cause, at last: with any wind-gauge style other than Neon (Marine, Minimal, G1000, Speedometer), the gauge animation tore down and rebuilt its entire display every 150–300ms, forever, starting the moment weather data loaded. iPhone Safari cancels a tap whenever the page is being rebuilt between finger-down and finger-up — and at that rate a rebuild landed inside <i>every</i> tap — so with the gauge on screen (the Weather tab, or Settings floating over it) every button went dead while scrolling kept working. That is why it only hit the Weather tab, only after loading, only on iPhone, and why it "started" when the gauge style was changed rather than with any app version. The gauge now pauses its rebuild for the fraction of a second your finger is on the screen and catches up right after the tap lands — visually identical, and taps always go through. It also stops rebuilding pointlessly while hidden on other tabs, which saves a little battery too.'],},
+  {ver:'v6.79',date:'2026-08-19',items:['⏪ <b>Rollback to the last solid build</b><br>Versions 6.76–6.78 stacked up attempted fixes and diagnostics for the frozen-buttons bug, and things got worse instead of better — so this version is exactly the v6.75 app again (built-in WarPulse lightning, the new lightningapi.dev links, the toast tap-fix, everything up to that point), with nothing from the three experimental versions. If buttons still misbehave on this build, that tells us the problem predates the experiments; if they don\'t, one of those three versions caused it and we\'ll find which. Either way: solid ground first.'],},
   {ver:'v6.75',date:'2026-08-18',items:['🔗 <b>WarPulse links updated to their new home</b><br>WarPulse\'s lightning service now lives at <a href="https://lightningapi.dev/" target="_blank" rel="noopener">lightningapi.dev</a> (approved by their team), so every attribution link — on the radar map, the sonar, the storm panel, and in Settings — now points there. The Settings → ⚡ Lightning section also spells out the arrangement: lightning is powered by WarPulse and built in for everyone, and if you\'d like your own key (your own quota, no shared cache, and it powers real-time zones) you can grab one free at lightningapi.dev and support them.'],},
   {ver:'v6.74',date:'2026-08-18',items:['👆 <b>Header buttons unresponsive on the Weather tab — fixed</b><br>Two culprits, both squashed. First, toast pop-ups (the little "radar unreachable" / "winds aloft" pills) float directly over the header row and were silently catching taps — including while fading in or out at full transparency. On the Weather tab, where load-time toasts queue up one after another on a slow connection, the settings/location/notification buttons could be unreachable for many seconds at a time. Toasts are informational only, so they now let every tap pass straight through to whatever is underneath. Second, the header carried a leftover sticky-positioning style that on iOS Safari can make a blurred header\'s tap targets drift out of sync with where it\'s drawn; the header now renders on its own fixed layer so taps always land where the buttons are. Buttons also respond faster on iPhone — the 350ms double-tap-zoom delay no longer applies to them.'],},
   {ver:'v6.73',date:'2026-08-18',items:['⚡🤝 <b>Lightning is becoming built-in — official shared access from WarPulse</b><br>WarPulse approved a shared-key partnership for StormTracker (with a one-year free license and a raised 500k/month call limit): once their team delivers the key, every user gets real ground-network strikes (~1 km precision) with <b>no signup and no API key</b> — the Auto chain becomes built-in WarPulse → GOES satellite → radar estimate. The plumbing shipped now, WarPulse-approved guardrails included: responses are cached ~60 seconds per area so neighbors share one call, and per-IP rate limiting protects the shared quota. Background push alerts also switch from the satellite to the ground network for sharper distances. A personal key remains optional (own quota, no shared cache) and is still what powers real-time zones. Until the key is provisioned, everything behaves exactly as today.'],},
@@ -456,13 +487,21 @@ function showTutorialDirect(){
 function toggleSettingsPanel(){
   const p=document.getElementById('settings-panel');
   if(!p)return;
-  const c=document.querySelector('.container');
   const vis=p.style.display==='flex';
   if(vis){
     p.style.display='none';
-    if(c)c.style.overflowY='';
   }else{
-    if(c)c.style.overflowY='hidden';
+    // v6.81: do NOT toggle .container's overflowY here. Flipping overflow on
+    // a -webkit-overflow-scrolling:touch scroller tears down and rebuilds the
+    // iOS scroll context, and Safari is known to wedge the page's entire
+    // touch handling when that happens — worst of all mid-load, while
+    // renderWeather passes are still changing the container's scrollHeight
+    // under the frozen overflow. That matched the field repro exactly:
+    // opening Settings from the WEATHER tab (container scrollable) before
+    // radar finished → total lock; from Radar/Storms (container not
+    // scrollable, toggle a no-op) → fine. Background scroll-bleed is already
+    // prevented twice: the overlay's ontouchmove preventDefault and the
+    // scroll area's edge-guard + overscroll-behavior:contain.
     p.style.display='flex';
     syncSettingsPanel();
   }
@@ -490,7 +529,36 @@ function setScanRange(v){
   if(typeof toast==='function')toast('📡 Scan range: '+unit+' — rescanning…');
   if(typeof scanRadarForStorms==='function')scanRadarForStorms();
 }
+function syncWeatherProviderDiagnostics(){
+  const el=document.getElementById('weather-provider-diagnostics');
+  if(!el)return;
+  if(typeof OpenMeteoClient==='undefined'){
+    el.textContent='Request broker has not loaded.';
+    return;
+  }
+  const status=OpenMeteoClient.status('weather');
+  const now=Date.now();
+  const source=S._lastWeatherData&&S._lastWeatherData._providerMeta
+    ?_weatherMetaAgeText(S._lastWeatherData)
+    :'No forecast response has been stored yet.';
+  const usage=Math.round(Number(status.estimatedUsed)||0);
+  const budget=Math.round(Number(status.safeBudget)||0);
+  let requestState='Ready; cached data may avoid a provider request.';
+  if(status.disabled)requestState='Open-Meteo is disabled for this test.';
+  else if(Number(status.blockedUntil)>now){
+    const until=new Date(status.blockedUntil).toLocaleTimeString();
+    requestState=(status.globalReason==='daily-quota'?'Daily limit reached; all Open-Meteo requests paused':'Temporarily paused')+' until '+until+'.';
+  }
+  const cache=S._lastWeatherData&&S._lastWeatherData._providerMeta&&S._lastWeatherData._providerMeta.cache;
+  el.innerHTML=`<div><strong>Request state:</strong> ${escHtml(requestState)}</div>
+    <div><strong>Estimated use:</strong> ${usage.toLocaleString()} / ${budget.toLocaleString()} weighted units today (browser direct calls)</div>
+    <div><strong>Last forecast:</strong> ${escHtml(source)}${cache?' · cache '+escHtml(cache):''}</div>`;
+}
+
 function syncSettingsPanel(){
+  try{if(typeof syncUsRadarBtns==='function')syncUsRadarBtns()}catch(e){}
+  try{if(typeof syncAppBgUI==='function')syncAppBgUI()}catch(e){}
+  try{syncWeatherProviderDiagnostics()}catch(e){}
   syncAISettings();
   syncUnitSelects();
   syncGaugeStyleBtns();
@@ -679,3 +747,48 @@ function rebootStartup(){
   S._windCache=null;S._aloftData=null;
   Promise.resolve(setLoc(S.lat,S.lon,S.locName)).finally(()=>{S._rebooting=false});
 }
+// v7.65: Background & card colours — one set for every tab, or per-tab
+// overrides (owner). Stored as {all:{bg,card}, weather:{…}, …}; a tab's own
+// value beats "all". Cards are the --bg-card / --bg-surface variables, so
+// setting them on #page-<tab> recolours every card inside that tab; the
+// surface shade is derived a touch lighter than the card so nested panels
+// still read as nested. The body takes the ACTIVE tab's background so the area
+// below a short page matches on phones (desktop stacks every page).
+const _APPBG_DEFAULT={bg:'#05080f',card:'#0a1020'},_APPBG_TABS=['weather','radar','storms','3d','alerts'];
+function appBgGet(){try{const j=JSON.parse(localStorage.getItem('st_appBg'));if(!j||typeof j!=='object')return{};
+  for(const k in j)if(typeof j[k]==='string')j[k]={bg:j[k]};   // v7.65 draft stored plain strings
+  return j}catch(e){return{}}}
+function _appShade(hex,amt){const n=parseInt(hex.replace('#',''),16);const f=v=>Math.max(0,Math.min(255,Math.round(v+amt)));
+  return'#'+[f(n>>16&255),f(n>>8&255),f(n&255)].map(v=>v.toString(16).padStart(2,'0')).join('')}
+function _appVars(o){let v='';if(o&&o.card)v+='--bg-card:'+o.card+';--bg-surface:'+_appShade(o.card,4)+';';return v}
+function applyAppBg(){
+  const c=appBgGet(),all=c.all||{};
+  let css='';
+  if(all.bg)css+='body{background:'+all.bg+'!important}#radar-map{background:'+all.bg+'}';
+  if(all.card)css+=':root{'+_appVars(all)+'}';
+  for(const t of _APPBG_TABS){const o=c[t]||{};let r='';if(o.bg)r+='background:'+o.bg+';';r+=_appVars(o);if(r)css+='#page-'+t+'{'+r+'}'}
+  let st=document.getElementById('app-bg-style');
+  if(!st){st=document.createElement('style');st.id='app-bg-style';document.head.appendChild(st)}
+  st.textContent=css;
+  const act=(typeof S!=='undefined'&&S.activePage)||'weather',o=c[act]||{};
+  document.body.style.background=o.bg||all.bg||'';
+}
+function setAppBg(scope,part,val){
+  const c=appBgGet(),o=c[scope]||{};
+  if(val)o[part]=val;else delete o[part];
+  if(Object.keys(o).length)c[scope]=o;else delete c[scope];
+  try{localStorage.setItem('st_appBg',JSON.stringify(c))}catch(e){}
+  applyAppBg();syncAppBgUI();
+}
+function setAppBgPreset(bg,card){
+  const sc=document.getElementById('appbg-scope'),scope=sc?sc.value:'all';
+  setAppBg(scope,'bg',bg);setAppBg(scope,'card',card);
+}
+function syncAppBgUI(){
+  const sc=document.getElementById('appbg-scope');if(!sc)return;
+  const c=appBgGet(),o=c[sc.value]||{},all=c.all||{};
+  const ib=document.getElementById('appbg-color'),ic=document.getElementById('appcard-color');
+  if(ib)ib.value=o.bg||all.bg||_APPBG_DEFAULT.bg;
+  if(ic)ic.value=o.card||all.card||_APPBG_DEFAULT.card;
+}
+try{applyAppBg()}catch(e){}

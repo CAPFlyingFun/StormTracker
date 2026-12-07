@@ -61,7 +61,7 @@ function toggleAIKeyVis(id){
 }
 function updateAIFab(){
   const fab=document.getElementById('ai-fab');
-  if(fab)fab.style.display='block';
+  if(fab)fab.style.display=document.getElementById('nav-ai')?'none':'block';
 }
 function syncAISettings(){
   const prov=document.getElementById('settings-ai-provider');
@@ -83,7 +83,40 @@ function syncAISettings(){
   if(sk&&typeof getSkylinkKey==='function')sk.value=getSkylinkKey();
   const lk=document.getElementById('settings-lightning-key');
   if(lk&&typeof getLightningKey==='function')lk.value=getLightningKey();
+  const ls=document.getElementById('settings-lightning-source');
+  if(ls&&typeof getLightningSource==='function')ls.value=getLightningSource();
+  const ms=document.getElementById('settings-motion-source');
+  if(ms&&typeof getMotionSource==='function')ms.value=getMotionSource();
+  if(typeof _motionSrcStatus==='function')try{_motionSrcStatus()}catch(e){}
+  if(typeof _ltgSetStatus==='function')_ltgSetStatus();   // v6.63: last lightning-source outcome (live / quota / rejected)
+  if(typeof _ltgZoneSyncUI==='function')_ltgZoneSyncUI(); // v6.68: real-time zone mode + status
   if(typeof syncBriefingModeUI==='function')syncBriefingModeUI();
+  _refreshLiveUsers();   // v6.67: community counts at the bottom of Settings
+}
+// v6.67: live-user line at the bottom of Settings — anonymous counts from the
+// worker's GET /stats (salted daily IP hashes server-side; no accounts, no
+// cookies, no raw IPs — see worker/index.js). Hidden entirely when the worker
+// doesn't answer (old deploy / offline), throttled to one fetch per minute to
+// match the endpoint's own 60 s edge cache.
+let _liveUsersAt=0;
+async function _refreshLiveUsers(){
+  const el=document.getElementById('live-users-line');
+  if(!el)return;
+  const now=Date.now();
+  if(now-_liveUsersAt<60000)return;
+  _liveUsersAt=now;
+  try{
+    const base=(typeof _pushApiUrl==='function')?_pushApiUrl():'https://stormtracker-proxy.joshua-622.workers.dev';
+    const opts={};
+    if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)opts.signal=AbortSignal.timeout(6000);
+    const r=await fetch(base+'/stats',opts);
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();
+    if(!j||!j.today)throw new Error('bad shape');
+    el.textContent=`🟢 ${j.activeNow} active now · ${j.today.users} device${j.today.users!==1?'s':''} today`;
+    el.title='Anonymous counts — distinct devices via a daily-rotating hash, no IPs or accounts stored.';
+    el.style.display='block';
+  }catch(e){el.style.display='none';_liveUsersAt=0}
 }
 function clearAIChat(){
   _aiChatHistory.length=0;
@@ -92,6 +125,7 @@ function clearAIChat(){
   addAIMsg('system','🤖 AI Weather Assistant ready. Ask me anything about the current weather, storms, or conditions at your location.');
 }
 function toggleAIChat(){
+  if(tsLayout){switchPage('ai');return;}
   const o=document.getElementById('ai-chat-overlay');
   if(!o)return;
   _aiChatOpen=!_aiChatOpen;
@@ -99,6 +133,12 @@ function toggleAIChat(){
   if(_aiChatOpen){
     _applyAIPanelMode();
   }
+  const aiTab=document.getElementById('nav-ai');
+  if(aiTab)aiTab.setAttribute('aria-pressed',String(_aiChatOpen));
+  const returnPage=S.activePage&&S.activePage!=='ai'?S.activePage:'weather';
+  document.querySelectorAll('.bottom-nav .nav-item').forEach(btn=>{
+    btn.classList.toggle('active',_aiChatOpen?btn===aiTab:btn.dataset.page===returnPage);
+  });
 }
 // v4.60: panel has two distinct modes driven entirely by the presence
 // (or absence) of an OpenAI API key. When there's no key the chat input,
@@ -345,6 +385,99 @@ function _tropicalQuadrant(sys){
   return {quadrant,confidence,userDir,rel:Math.round(rel),note};
 }
 
+
+// v6.94: DERIVED FACTS. Everything here is a CLASSIFICATION the app already
+// computes and the model previously had to infer from prose + raw numbers —
+// which is where the briefing's mistakes came from: it read a high
+// "stability" rating as high stability, called a VFR station MVFR-ish from an
+// estimated cloud base, described 1.8 mph of vector difference as a shear
+// type, and turned a "20 to 60 NM" marine ZONE into a "20-60 kt" wind range.
+// Handing over the finished classifications leaves the model free to explain
+// the weather without re-deriving (and re-mixing) the units.
+function _aiDerivedFacts(){
+  const L=[];
+  // --- observed storm lifecycle and bounded storm-relative airflow ---
+  try{
+    const life=typeof getStormLifecycleOverview==='function'?getStormLifecycleOverview():null;
+    if(life&&life.summary){
+      const s=life.summary,subject=life.kind==='band'?'dominant coherent echo band':'tracked storm cell';
+      L.push(`  observed_storm_lifecycle: ${subject} — ${s.status==='insufficient_data'?'INSUFFICIENT DATA: '+(s.reason||'need more comparable observations'):s.label+' ('+s.confidence+'; '+(s.radarSource||'radar')+' sample '+Math.round((s.radarAgeMs||0)/60000)+' min old; observed '+(s.lightningSource||'lightning')+')'}; requires at least three comparable radar scans and a fresh independent observed-lightning trend. Not an official NWS warning.`);
+      if(typeof formatStormRelativeAirflow==='function'){
+        L.push(`  storm_relative_airflow: ${formatStormRelativeAirflow(life.airflow,!!S.radarMetric)} Do not infer storm-center inflow beyond the sampled distances.`);
+      }
+    }
+  }catch(e){}
+  // --- flight category: the METAR-based classification is authoritative ---
+  try{
+    if(S.station&&typeof getFltCatDetail==='function'){
+      const st=S.station;
+      const visSM=st.visMeter!=null?(st.visMeter/1609.34):null;
+      const f=getFltCatDetail(visSM,st);
+      let ceilFt=null;
+      if(st.clouds&&st.clouds.length){
+        for(const c of st.clouds){
+          const amt=(c.amount||c.cover||'').toUpperCase();
+          const b=(c.base&&c.base.value!=null)?c.base.value*3.281:(typeof c.base==='number'?c.base:null);
+          if((amt==='BKN'||amt==='OVC'||amt==='VV')&&b!=null){ceilFt=Math.round(b);break}
+        }
+      }
+      if(f)L.push(`  flight_category: ${f.cat} (${f.reason||'—'}) — station ${S.stationId||'?'}`);
+      L.push(`  observed_ceiling_ft: ${ceilFt!=null?ceilFt:'none (no BKN/OVC/VV layer reported — there is NO ceiling)'}`);
+      L.push(`  ceiling_rule: VFR >3000 ft & >5 sm · MVFR 1000-3000 ft or 3-5 sm · IFR 500-999 ft or 1-3 sm · LIFR <500 ft or <1 sm`);
+      // an estimated base is not a ceiling; flag the conflict rather than
+      // leaving the model to reconcile two numbers that disagree
+      const _t=st.temp!=null?st.temp:(S.weather&&S.weather.temperature_2m);
+      const _d=st.dewp!=null?st.dewp:(S.weather&&S.weather.dew_point_2m);
+      if(_t!=null&&_d!=null){
+        const estFt=Math.round(Math.max(0,(_t-_d))*400);
+        L.push(`  estimated_cloud_base_ft: ~${estFt} (spread x 400 — a MODEL ESTIMATE, NOT a ceiling and NOT a flight-category input)`);
+        if(ceilFt==null&&estFt<3000){
+          L.push(`  CAUTION: the estimate above is low but the station reports no ceiling. State the flight_category above; do NOT downgrade it from the estimate, and do NOT quote the estimate as a ceiling.`);
+        }
+      }
+    }else{
+      L.push(`  flight_category: unavailable (no METAR station data) — do NOT infer one from model cloud cover`);
+    }
+  }catch(e){}
+  // --- instability ---
+  try{
+    if(typeof getStabilityData==='function'){
+      const st=getStabilityData();
+      if(st){
+        const cape=st.cape||0,li=st.li;
+        let cls='stable';
+        if((li!=null&&li<=-6)||cape>=2500)cls='strongly unstable';
+        else if((li!=null&&li<=-3)||cape>=1500)cls='moderately to strongly unstable';
+        else if((li!=null&&li<=-1)||cape>=500)cls='marginally unstable';
+        else if(li!=null&&li<2)cls='near-neutral';
+        L.push(`  instability_class: ${cls} (CAPE ${cape} J/kg, LI ${li!=null?li.toFixed(1):'?'}). Negative LI = UNSTABLE. Describe this as INSTABILITY, never as "stability is high".`);
+      }
+    }
+  }catch(e){}
+  // --- deep-layer shear ---
+  try{
+    if(S._windShear&&S._windShear.speedDiff!=null){
+      const ms=S._windShear.speedDiff/3.6,dd=S._windShear.dirDiff||0;
+      const cls=ms<4?'negligible':ms<10?'weak':ms<18?'moderate':'strong';
+      L.push(`  shear_class: ${cls} (vector ${ms.toFixed(1)} m/s / ${Math.round(ms*1.94384)} kt, ${dd}° directional change)`
+        +(cls==='negligible'?`. Too small to have a "type" — do NOT call it speed shear or directional shear; say there is essentially none.`:''));
+    }
+  }catch(e){}
+  // --- the top storm's two different dBZ numbers, spelled out ---
+  try{
+    const top=(S._topStorms||[])[0];
+    if(top&&typeof calcStormETAForBriefing==='function'){
+      const b=calcStormETAForBriefing(top);
+      if(b){
+        L.push(`  storm_peak_dbz: ${top.dbz} (intensity of the cell itself, where it is now)`);
+        if(b.estDbzAtUser!=null)L.push(`  storm_impact_dbz: ${b.estDbzAtUser} (intensity expected AT YOUR LOCATION — this is the number that describes what you will experience)`);
+        if(b.closenessPct!=null)L.push(`  track_closeness_pct: ${b.closenessPct} (how centred the track is on you — a GEOMETRY figure, never an intensity or a probability)`);
+      }
+    }
+  }catch(e){}
+  if(!L.length)return[];
+  return ['\n=== DERIVED FACTS (authoritative — use these classifications verbatim; do NOT recompute or re-derive them from the raw numbers elsewhere in this context) ==='].concat(L);
+}
 function buildWeatherContext(){
   const parts=[];
   const now=new Date();
@@ -352,6 +485,7 @@ function buildWeatherContext(){
   if(S.locName)parts.push(`Location: ${S.locName} (${S.lat?.toFixed(4)}, ${S.lon?.toFixed(4)})`);
   parts.push(`Scan radius: ${S.radarMetric?(S.scanRadius*1.60934).toFixed(0)+' km':S.scanRadius+' miles'}`);
   parts.push(`USER UNITS: temperature=${TEMP_UNITS[S.tempUnit]}, wind=${WIND_UNITS[S.windUnit]}, pressure=${PRES_UNITS[S.presUnit]}, visibility=${VIS_UNITS[S.visUnit]}, precipitation=${PRECIP_UNITS[S.precipUnit]}, distance=${S.radarMetric?'km':'mi'}`);
+  try{const _df=_aiDerivedFacts();if(_df.length)parts.push(..._df)}catch(e){}
 
   try{
   if(S.weather){
@@ -434,9 +568,10 @@ function buildWeatherContext(){
     }
   }
 
-  // LIGHTNING — real observed WarPulse strikes (client-side, last 15 min). Only
-  // present when the user has a key and fresh data; otherwise the AI relies on
-  // the radar-derived storm intensity for convective/lightning reasoning.
+  // LIGHTNING — real observed strikes (WarPulse ground network or GOES GLM
+  // satellite, last 15 min). Only present when a source has fresh data;
+  // otherwise the AI relies on radar-derived storm intensity for
+  // convective/lightning reasoning.
   try{
     if(typeof ltgLive==='function'&&ltgLive()&&S._ltgStrikes&&S._ltgStrikes.flashes.length&&S.lat!=null){
       const fl=S._ltgStrikes.flashes;
@@ -447,7 +582,8 @@ function buildWeatherContext(){
         if(d<=10)w10++; if(d<=25)w25++;
       }
       const nd=S.radarMetric?(nearest*1.60934).toFixed(1)+' km':nearest.toFixed(1)+' mi';
-      parts.push(`\nLIGHTNING (REAL observed strikes via WarPulse, last 15 min — NOT a radar estimate):`);
+      const _lsrc=S._ltgStrikes.src==='glm'?('GOES GLM satellite'+(S._ltgStrikes.sat?' ('+S._ltgStrikes.sat+')':'')+', geolocation ~8-14 km'):'WarPulse ground network';
+      parts.push(`\nLIGHTNING (REAL observed strikes via ${_lsrc}, last 15 min — NOT a radar estimate):`);
       parts.push(`  Total: ${fl.length} strike${fl.length!==1?'s':''} · within 10 mi: ${w10} · within 25 mi: ${w25}`);
       if(isFinite(nearest))parts.push(`  Nearest strike: ${nd} to the ${degToDir(nBrg)}`);
       parts.push(`  Treat lightning within ~10 mi as an active outdoor-safety hazard (30/30 rule); prefer this observed data over radar-implied lightning when both are present.`);
@@ -505,19 +641,27 @@ function buildWeatherContext(){
     if(h48&&h48.time){
       const now48=Date.now();
       if(h48.precipitation&&typeof fmtPrecip==='function'){
-        let sum48=0,peakHrMm=0,firstWetMin=null;
+        let sum48=0,peakHrMm=0,firstWetMin=null,knownPrecipHours=0,missingPrecipHours=0;
         for(let i=0;i<h48.time.length;i++){
           const ts=new Date(h48.time[i]).getTime(); if(isNaN(ts))continue;
           const off=(ts-now48)/60000; if(off<-60||off>48*60)continue;
-          const mm=h48.precipitation[i]||0;
+          const raw=h48.precipitation[i];
+          if(raw==null||!Number.isFinite(Number(raw))){missingPrecipHours++;continue}
+          knownPrecipHours++;
+          const mm=Number(raw);
           if(mm>0){ sum48+=mm; if(mm>peakHrMm)peakHrMm=mm; if(firstWetMin==null&&off>5&&mm>=0.5)firstWetMin=off; }
         }
         if(sum48>0.05){
           const _c=(min)=>fmtClock(new Date(now48+min*60000));
           parts.push(`\nFORECAST RAIN — NEXT 48 h (matches the app's Total Precipitation graph; longer-range than the Rain Clock nowcast):`);
           parts.push(`  Model-estimated total: ${fmtPrecip(sum48)}${peakHrMm>0?`, heaviest hour ~${fmtPrecip(peakHrMm)}/hr`:''}.${firstWetMin!=null?` First meaningful rain around ${_c(firstWetMin)}.`:''}`);
+          if(missingPrecipHours)parts.push(`  Coverage is partial: ${knownPrecipHours} hourly amounts are known and ${missingPrecipHours} are unavailable. Do not treat missing hours as dry; the displayed total is only the known-hour sum.`);
           parts.push(`  These are MODEL GRID estimates, not measured amounts — in scattered convection, actual totals vary sharply over short distances. Present them as potential ("storms could locally drop around ${fmtPrecip(sum48)}"), never as an exact amount that WILL fall at the user's address.`);
           parts.push(`  When the Rain Clock's short-range total is small but this 48 h total is larger, the wetter rain is arriving BEYOND the dial's window — describe the fuller picture from this line, and be explicit about WHEN (today vs tonight vs tomorrow).`);
+        }else if(missingPrecipHours){
+          parts.push(`\nFORECAST RAIN — NEXT 48 h: precipitation coverage is incomplete (${knownPrecipHours} hourly amounts known; ${missingPrecipHours} unavailable). Do not say the period is dry or treat missing hours as zero.`);
+        }else if(knownPrecipHours){
+          parts.push(`\nFORECAST RAIN — NEXT 48 h: the available hourly model values show no measurable precipitation. This does not rule out rain outside the model coverage.`);
         }
       }
       // v6.62: hourly rain CHANCES (PoP), independent of modeled amounts. The
@@ -685,12 +829,19 @@ function buildWeatherContext(){
           eta=`, part of a broader rain band — no fixed ETA (cores may merge/weaken/regenerate before reaching you)`;
           miss='';
         }
-        const pct=b.closenessPct!=null?` (${b.closenessPct}% max intensity at user)`:'';
-        const estDbz=b.estDbzAtUser!=null?`, ~${b.estDbzAtUser} dBZ expected at user`:'';
+        // v6.94: this is TRACK CLOSENESS, not intensity. Mislabelling it
+        // "% max intensity at user" put an unresolvable contradiction in the
+        // context — 92% "intensity" beside "~15 dBZ expected" from a 45 dBZ
+        // cell — and the model repeated it verbatim, correctly.
+        const pct=b.closenessPct!=null?` (track closeness ${b.closenessPct}% — how centred the projected track is on you: 100% = dead-on, 50% = ~1.5 mi off. NOT an intensity figure)`:'';
+        const estDbz=b.estDbzAtUser!=null?`, expected intensity AT YOUR LOCATION ~${b.estDbzAtUser} dBZ (the cell's own peak is ${s.dbz} dBZ)`:'';
         const mov=(b.movSpdMph&&b.movDirDeg!=null)?` (motion ${degToDir(b.movDirDeg)} @ ${b.movSpdMph} mph)`:'';
-        const _shm=(typeof stormMaster==='function')?(stormMaster(s).shear):null; // v6.1: convective shear/inflow read
-        const shear=_shm?` [0–6km shear ${Math.round(_shm.bulkShearMs*2.237)} mph, ${_shm.tier} — ${_shm.trend}: ${_shm.note}]`:'';
-        parts.push(`  ${e} ${lbl}${pct}: ${s.dbz} dBZ cell at ${fmtD(s.distance)} ${degToDir(s.bearing)} closing ${close}${eta}${miss}${estDbz}${mov}${shear}.`);
+        const _master=(typeof stormMaster==='function')?stormMaster(s):null;
+        const _shm=_master&&_master.shear;
+        const shear=_shm?` [local environmental shear ${Math.round(_shm.bulkShearMs*2.237)} mph, ${_shm.tier}; not a cell lifecycle measurement]`:'';
+        const _lc=_master&&_master.lifecycle;
+        const lifecycle=_lc?` [observed lifecycle: ${_lc.status==='insufficient_data'?'insufficient data — '+_lc.reason:_lc.label+' ('+_lc.confidence+')'}]`:'';
+        parts.push(`  ${e} ${lbl}${pct}: ${s.dbz} dBZ cell at ${fmtD(s.distance)} ${degToDir(s.bearing)} closing ${close}${eta}${miss}${estDbz}${mov}${shear}${lifecycle}.`);
       }
       if(inboundRest.length){
         const peak=Math.max(...inboundRest.map(it=>it.s.dbz));
@@ -824,7 +975,7 @@ function buildWeatherContext(){
       let _src='';
       if(_aiMv.source==='observed')_src=` (radar-observed cell motion, ${Math.round((_aiMv.confidence||0)*100)}% confidence)`;
       else if(_aiMv.source==='hybrid')_src=` (blend of winds-aloft + observed motion, ${Math.round((_aiMv.confidence||0)*100)}% confidence)`;
-      else if(_aiMv.source==='aloft')_src=` (estimated from winds-aloft steering)`;
+      else if(_aiMv.source==='aloft')_src=` (estimated from winds-aloft steering; radar motion unavailable: ${_aiMv.radarEvidence&&_aiMv.radarEvidence.reason||'insufficient matched-cell evidence'})`;
       parts.push(`  General storm movement: ${degToDir(_aiMv.direction)} at ${fmtWind(_aiMv.speed*1.60934)}${_src}`);
     }
     // STORMS TAB FORECAST — the exact tier-labeled bullets shown at the top of
@@ -948,7 +1099,7 @@ function buildWeatherContext(){
     if(stab.humid!=null)parts.push(`  Relative Humidity: ${stab.humid}%`);
     if(stab.dewp!=null)parts.push(`  Dew Point: ${fmtTemp(stab.dewp)}`);
     if(stab.temp!=null&&stab.dewp!=null)parts.push(`  Temp-Dewpoint Spread: ${fmtTempDiff(stab.temp-stab.dewp)}`);
-    parts.push(`\n2. ATMOSPHERIC STABILITY (${stab.stabRat}/10):`);
+    parts.push(`\n2. ATMOSPHERIC INSTABILITY (${stab.stabRat}/10 — HIGHER = MORE UNSTABLE, i.e. more favourable for storms. Never describe a high number here as "high stability"):`);
     parts.push(`  CAPE: ${stab.cape||0} J/kg`);
     parts.push(`  Lifted Index: ${stab.li!=null?stab.li.toFixed(1)+'°C ('+cToF(stab.li)+'°F)':'?'} (negative = unstable)`);
     if(stab.cin!=null)parts.push(`  Convective Inhibition (CIN): ${stab.cin} J/kg`);
@@ -958,7 +1109,13 @@ function buildWeatherContext(){
       const _shMs=(S._windShear.speedDiff!=null)?(S._windShear.speedDiff/3.6):null; // km/h → m/s
       const _shBand=_shMs==null?'':(_shMs<10?'weak (single-pulse cells)':_shMs<18?'moderate (organized multicell)':'strong (supercell-capable)');
       const _dirDiff=S._windShear.dirDiff||0;
-      const _mostly=_dirDiff<30?' — almost pure SPEED shear (winds nearly aligned; limited storm rotation)':_dirDiff<60?' — mixed speed + directional shear':' — strong DIRECTIONAL shear (favors rotating storms)';
+      // v6.94: only describe the KIND of shear once there is enough of it to
+      // have a kind. Below ~4 m/s the vector difference is noise, and calling
+      // that "almost pure speed shear" reads as a finding rather than an
+      // absence — the briefing said exactly that over a 1.8 mph difference.
+      const _mostly=(_shMs!=null&&_shMs<4)
+        ? ' — NEGLIGIBLE shear overall: neither speed nor directional shear is meaningful at this magnitude. Do not characterise the shear type; say there is essentially no deep-layer shear.'
+        : (_dirDiff<30?' — mostly SPEED shear (winds nearly aligned; limited storm rotation)':_dirDiff<60?' — mixed speed + directional shear':' — strong DIRECTIONAL shear (favors rotating storms)');
       parts.push(`  0–6 km bulk wind shear (vector): ${fmtWind(S._windShear.speedDiff)}${_shMs!=null?` (${_shMs.toFixed(1)} m/s / ${Math.round(_shMs*1.94384)} kt)`:''}, ${_dirDiff}° directional change`);
       if(_shBand)parts.push(`  Convective classification: ${_shBand}${_mostly}. Bands: <10 m/s weak · 10–18 moderate · ≥18 strong.`);
     }
@@ -1082,6 +1239,7 @@ How you communicate:
   ORDERING: The "Active Threats & Storm Tracking" section MUST lead with the inbound summary (DIRECT / NEAR DIRECT / NEAR MISS cells, ≤12 mi miss), highlighting the soonest and strongest cells rather than listing each one. Then MISS / DISTANT / FAR / PASSING / MOVING AWAY summarized together as the "Elsewhere on Radar" scene (these are NOT inbound — do not count them in any "N inbound cells" claim). Do NOT spend more lines on the non-inbound scene than on the inbound summary. Cards with projected dBZ-at-user below 15 are hidden from the user — do not mention them.
 - Impact score interpretation: every storm line gives you a percentage labelled "max intensity at user" plus an estimated dBZ ("~NN dBZ expected at user"). This is closeness-to-track × intensity. Use the estimated dBZ when describing what the user will actually experience at their location — do NOT quote the storm's peak dBZ as if that's what will hit the user when the projected miss is more than ~1 mi. Example: a 55 dBZ cell with projected miss 1.8 mi has ~52 dBZ expected at user (60% max-intensity) — describe the user experience as "heavy rain / 52 dBZ at your location" not "55 dBZ severe core overhead".
 - Never invent ETAs, closing speeds, or miss distances. If the storm line does not give you an ETA, you must not state one.
+- OBSERVED LIFECYCLE: use the observed_storm_lifecycle derived fact verbatim when present. If it says insufficient data, do not infer a cell is developing, intensifying, steady, weakening, dissipating, or regenerating from wind shear, instability, model output, or a single radar scan. Local shear is environmental context only, not an observed cell trend. A weakening label is not an all-clear and does not rule out new development. These labels are not official NWS warnings.
 - Risk Assessment intensity wording: when stating that storms do not exceed a given dBZ threshold (e.g. "no storms exceed 55 dBZ"), you MUST qualify whether the statement applies to inbound storms only or to all storms on radar. If stronger cells exist on radar but are classified PASSING or MOVING AWAY, explicitly call that out. Preferred phrasing: "No inbound storms exceed 55 dBZ. The only stronger cells are NE of your position and are moving away — not projected to affect you." Never make a bare intensity claim that could be read as contradicting the Active Threats section.
 - CERTAINTY CALIBRATION — radar is now, not a promise: radar shows what EXISTS at this moment; it cannot rule out the next few hours. When nothing is inbound but RAIN CHANCES carry ≥20% for the period, or the air is clearly unstable, the correct claim is "no storm is currently affecting or approaching your location, though new isolated development remains possible" — never a flat "no rain is coming" / "today stays dry". Motion verdicts ("passing", "receding") describe each cell's CURRENT projected track — in weak-flow environments cells can pop up, collapse, or shift on an outflow boundary, so state them as projections, not guarantees. Avoid categorical negatives about flooding: when heavy downpours are possible, prefer "widespread flooding is not indicated, though brief street ponding is possible where a slow-moving storm sits over the same spot" over "this is not a flash-flood scenario".
 - Emoji coding for storms — INTENSITY, not proximity: prefix every individual cell you mention with the emoji for its RAIN INTENSITY (dBZ), matching the emoji already on each cell's data line — 🔵 light (<31), 🟢 moderate (31–44), 🟡 heavy (45–54), 🟠 very intense (55–64: strong core, NOT automatically severe), 🔴 extreme (65+). NEVER use the emoji to signal how close a cell's track comes — a light-rain cell aimed straight at you is 🔵, and a heavy cell passing wide is still 🟡. Proximity is conveyed in WORDS: its ETA and projected miss (and for non-inbound cells, the motion word "passing"/"moving away"). So the red circle means HEAVY, never "on-target". Example inbound: "🟡 [!dbz:48]48 dBZ[/!] heavy cell 14 mi NW closing at +25 mph, ETA ~34 min". Example elsewhere: "🟠 [!dbz:55]55 dBZ[/!] very intense cell NE, passing wide (miss ~12 mi), receding at -18 mph — not headed your way". Always include the signed closing speed (+ for inbound, − for receding).
@@ -1106,6 +1264,11 @@ How you communicate:
 - HEAT INDEX TIMING: heat-index / "feels-like" values apply to the AFTERNOON PEAK (see TODAY'S PEAK HEAT). Never derive a 100°+ heat index from the current or overnight temperature — state the peak value with its approximate time of day (e.g. "heat index near 103°F this afternoon, around 3 PM"), and keep the current/overnight temperature separate.
 - Rip Current Statements: if an alert with event "Rip Current Statement" appears in ACTIVE NWS ALERTS, include the exact expiration time from the alert's Ends/Expires field. Do not paraphrase to "later today".
 - Aviation section: when storms within ~30 mi are APPROACHING DIRECTLY or NEAR MISS, lead with convective hazards (turbulence, lightning, IFR in TSRA, possible convective downdrafts) rather than the VFR/MVFR ceiling-visibility category. It is misleading to call conditions VFR while thunderstorms are expected — if you mention the flight category, immediately qualify it with the convective threat.
+- NEVER REUSE A NUMBER IN A DIFFERENT UNIT. A figure keeps the unit it was given in. Marine zone names carry DISTANCES ("waters from X out 20 NM", "20 to 60 NM") — those are how far offshore the zone lies, NOT wind speeds; writing "winds 20-60 kts" from a "20-60 NM" zone is a serious safety error. The same rule covers dBZ vs percent, miles vs minutes, feet vs metres, and closeness vs probability: if you did not receive a number in the unit you are about to write, do not write it.
+- USE THE DERIVED FACTS BLOCK. Where DERIVED FACTS gives a classification (flight_category, instability_class, shear_class, storm_impact_dbz, track_closeness_pct), state THAT — do not re-derive it from the raw numbers elsewhere in the context, and do not contradict it. If a raw number seems to disagree with a derived fact, the derived fact wins and the discrepancy is not worth narrating.
+- INSTABILITY vs STABILITY: negative Lifted Index and high CAPE mean the atmosphere is UNSTABLE. A high instability rating is never "high stability". Say "moderately unstable" / "strongly unstable", and tie it to the numbers.
+- SHEAR NEEDS MAGNITUDE BEFORE IT HAS A TYPE: only call shear "speed" or "directional" when shear_class is weak or above. When shear_class is negligible, say there is essentially no deep-layer shear — do not name a type, which reads as a finding when it is an absence.
+- STORM INTENSITY — TWO DIFFERENT NUMBERS: a cell's peak dBZ describes the cell where it is now; storm_impact_dbz describes what reaches YOU. Lead with the impact figure when saying what the user will experience, and never present a track-closeness percentage as an intensity, a probability, or a confidence.
 - AVIATION — CEILING & ICING DISCIPLINE: a "ceiling" is the lowest BROKEN or OVERCAST layer in the METAR. If the observation shows only FEW/SCT, there is NO ceiling — do not report one, and never present model cloud cover as an observed ceiling (if you use it, label it "model estimate"). Do NOT mention icing unless the data actually supports it (a freezing level low enough to matter for the altitudes being discussed, or an icing AIRMET) — warm-season low-level flight around convection is a turbulence/downdraft story, not an icing story. Don't assert "no turbulence expected outside convection" as a fact; attribute it ("no turbulence indicators in this data — check PIREPs/AIRMETs").
 - AVIATION — EVIDENCE-GATE THE STRONG CLAIMS: do NOT assert "severe turbulence", "microbursts", or a categorical no-go ("do not attempt VFR", "remain grounded until 6 PM") unless the data supports it (a SIGMET/AIRMET, PIREP, TAF, active NWS warning, or a strong shear/DCAPE signal). With weak shear and reflectivity alone, say "possible convective downdrafts and turbulence near the cells" and recommend the pilot obtain an official FAA/1800wxbrief briefing, current TAFs and SIGMETs before flight — frame it as "VFR flight through the rainband window would carry substantial risk", not a personal dispatch order. Do NOT promise conditions improve after a specific clock hour unless a TAF or forecast explicitly says so.
 - Marine section: when storms are approaching or grazing, explicitly note that gusty outflow winds (and a possible wind shift) may arrive before the storm core itself reaches the coast/water. Boaters should reduce sail and seek shelter ahead of the visible cell.
@@ -1156,7 +1319,9 @@ RULES:
 - Reference specific numbers from the data whenever possible
 - TROPICAL SYSTEMS — VITALS + TORNADO THREAT: for any tropical storm/hurricane affecting or approaching the user, (1) report its max sustained wind, PEAK GUSTS, and MIN CENTRAL PRESSURE from the TROPICAL SYSTEMS data — and if a value is "not published", say so rather than omitting it or guessing; and (2) ALWAYS address the tornado threat — tropical systems commonly spawn brief tornadoes in their outer rain bands, with the risk highest in the RIGHT-FRONT quadrant relative to motion. Use the precomputed "USER QUADRANT" from the TROPICAL SYSTEMS data to say which quadrant the user is in — do NOT infer the quadrant yourself, and do NOT assume "right-front" by default; if the computed quadrant is left-front/rear or "uncertain", say that plainly (the tornado risk is correspondingly lower or indeterminate). If a Tornado Watch/Warning is in the alerts, lead with it; otherwise state the potential in plain terms (usually low but non-zero in the outer bands, and lower still outside the right-front quadrant) and what to do if a warning is issued. If the risk is genuinely negligible, say "tornadoes are not expected" — never leave tornadoes out of a tropical briefing entirely, and include a tornado line in any Risk Assessment summary.
 - Work with the data you have; briefly disclose a missing, stale, or unavailable source ONLY when it materially changes your confidence or the conclusion (e.g. "the nearest weather station is 60 mi away, so overhead conditions are estimated"). Don't clutter a calm briefing with caveats that don't matter.
+- ONE COMBINED RAIN OUTLOOK: When the same rain event appears in the Rain Clock / inline weather summary and the briefing, explain it once in one concise paragraph. Combine the nearest-rain location and motion, first rain time, and any related frontal passage; add distinct wind or dew-point changes there only once. Do not stack separate "Where to watch", "Rain-band motion", or "Air-mass forecast" paragraphs that repeat those facts. If a fact is already visible in the inline summary, point to that summary instead of repeating its number or time. Keep safety guidance, but do not repeat the rain ETA there.
 - GEOGRAPHY YOU CAN'T VERIFY: you are given the USER's coordinates, but NOT coordinates for the cities/highways/counties named inside alerts or the AFD. So you may state a distance/direction to such a landmark ONLY when the data explicitly provides that relationship. Otherwise, relay the official place name as written and describe its position in general terms you can support (e.g. "to your west, inland") — never fabricate a specific mileage or precise bearing to a landmark you haven't been given coordinates for.
+- ONE COMBINED RAIN OUTLOOK: When the same rain event appears in the Rain Clock / inline weather summary and the briefing, explain it once in one concise paragraph. Combine the nearest-rain location and motion, first rain time, and any related frontal passage; add distinct wind or dew-point changes there only once. Do not stack separate "Where to watch", "Rain-band motion", or "Air-mass forecast" paragraphs that repeat those facts. If a fact is already visible in the inline summary, point to that summary instead of repeating its number or time. Keep safety guidance, but do not repeat the rain ETA there.
 - LENGTH & NO REPETITION: aim for 700–1000 words for standard detail (hard cap ~1000), under 400 for minimal, under 2000 for technical. State each safety action and each fact ONCE — do not repeat "secure loose items", "stay indoors", "avoid the water", or the rain timing across multiple sections. The Risk Assessment table SUMMARIZES the briefing in one row per hazard; it must NOT restate the full paragraphs above it.
 - For safety-critical situations, err on the side of caution
 - If all conditions are calm and clear, a 3-4 sentence summary is perfectly fine — don't pad`;

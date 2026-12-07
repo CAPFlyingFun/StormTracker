@@ -218,6 +218,13 @@ const LTG_RADIUS = 80;
 // safety, even if it isn't approaching — a close strike shouldn't be hidden just
 // because it isn't heading straight at the user.
 const LTG_NEAR = 15;
+// v6.84: lightning pushes only fire for threats within 2 hours. A cell 5+
+// hours out is forecast material for the Rain Clock, not a phone buzz —
+// storms weaken, build and shift long before then (user request after an
+// "ETA 23:36" alert arrived at 17:46). Approaching cells with no computable
+// ETA still qualify when close (≤30 mi ≈ an hour at typical storm motion).
+const LTG_MAX_ETA_MIN = 120;
+const LTG_NOETA_MAX_MI = 30;
 // Awareness ("nearby strong storms not heading at you") thresholds. A cell counts
 // as STRONG at the Heavy band floor (>=45 dBZ, matching the lightning corridor).
 // The alert covers strong cells inside the user's radius that are NOT inbound and
@@ -355,7 +362,10 @@ function fmtArrivalClock(etaMin, tz, h24) {
       const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d);
       const hh = (p.find(x => x.type === 'hour') || {}).value || '';
       const mm = (p.find(x => x.type === 'minute') || {}).value || '';
-      return hh && mm ? `${hh}${mm}` : '';
+      // v6.84: colon is load-bearing — "ETA 2336" reads as miles at a glance
+      // on a lock screen; "ETA 23:36" reads as a time. (rainclock.js already
+      // formats with the colon; this now matches.)
+      return hh && mm ? `${hh}:${mm}` : '';
     }
     return new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: true }).format(d);
   } catch (e) { return ''; }
@@ -437,15 +447,21 @@ function dirLong(deg) { const a = degToDir(deg); return DIR_LONG[a] || a; }
 // tier. AWARENESS RULE: always surface the NEAREST strong cell within 15 mi,
 // approaching or not, so a close strike is never hidden just because it isn't in
 // the user's cone. If nothing is within 15 mi, fall back to the nearest
-// approaching cell in the 80 mi corridor so distant inbound lightning still
+// approaching cell in the 80 mi corridor — v6.84: gated to ETA ≤ 2 h (or
+// ≤ 30 mi when ETA is unknown), so far-future inbound lightning still
 // warns. Cells arriving within 15 min are flagged as the urgent set to act on.
 function fmtLightning(personal, tz, h24) {
   const strong = personal.filter(c => c.dbz >= 45);
   if (!strong.length) return null;
   // Nearest strong cell within 15 mi (any direction) — pure awareness.
   const near = strong.filter(c => c.distance <= LTG_NEAR).sort((a, b) => a.distance - b.distance);
-  // Approaching strong cells bearing down out to the 80 mi corridor.
-  const corridor = strong.filter(c => c.approaching && c.distance <= LTG_RADIUS).sort((a, b) => a.distance - b.distance);
+  // Approaching strong cells bearing down out to the 80 mi corridor — but only
+  // ones that could actually matter soon (ETA ≤ 2 h, or ≤ 30 mi when ETA is
+  // unknown). Farther cells stay on the Rain Clock; they don't buzz the phone.
+  const corridor = strong
+    .filter(c => c.approaching && c.distance <= LTG_RADIUS)
+    .filter(c => (c.etaMin != null ? c.etaMin <= LTG_MAX_ETA_MIN : c.distance <= LTG_NOETA_MAX_MI))
+    .sort((a, b) => a.distance - b.distance);
   if (!near.length && !corridor.length) return null;
 
   // Lead with the closest cell overall: an in-range (≤15 mi) awareness cell if
@@ -486,6 +502,100 @@ function fmtLightning(personal, tz, h24) {
     cks,
     display: `⚡ ${strength} with lightning detected ${degToDir(lead.bearing)} @ ${dist} mi`,
     body: `${leadSentence}${extra}${advice}`,
+  };
+}
+
+// --- Real observed lightning via the GOES GLM snapshot (v6.64) ---
+// The glm-lightning job keeps a fresh flash snapshot in the worker; this pulls
+// the strikes around a scan group's location so the ⚡ push can lead with REAL
+// observed lightning instead of the radar estimate. Keyless — it's our own
+// endpoint — and any failure just means the estimate path runs as before.
+const LTG_OBS_MI = 10;         // observed-strike alert ring (matches the in-app alert)
+const LTG_OBS_FRESH_MS = 10 * 60 * 1000; // stale snapshot = ignore, fall back to estimate
+function _obsBbox(lat, lon) {
+  const padMi = 30; // covers the 10 mi ring + the 25 mi context count
+  const latPad = padMi / 69;
+  const lonPad = padMi / (69 * Math.max(0.2, Math.cos(lat * Math.PI / 180)));
+  return `&min_lat=${(lat - latPad).toFixed(3)}&max_lat=${(lat + latPad).toFixed(3)}`
+    + `&min_lon=${(lon - lonPad).toFixed(3)}&max_lon=${(lon + lonPad).toFixed(3)}`;
+}
+// v6.73: WarPulse ground network via the worker's SHARED key (arrangement
+// approved by WarPulse — Niall, Aug 2026, explicitly including scanner use:
+// "you can put the background scanner on the shared key too"). The scanner
+// authenticates with x-scanner-secret, which exempts it from the per-IP rate
+// limit. 503 = shared key not provisioned yet → GLM fallback takes over.
+async function fetchWarPulseStrikes(lat, lon) {
+  const u = `${WORKER_URL}/lightning?since_minutes=15&limit=500` + _obsBbox(lat, lon);
+  const r = await fetch(u, {
+    headers: { 'x-scanner-secret': SCANNER_SECRET },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (r.status === 503) return null; // shared key not configured yet
+  if (!r.ok) throw new Error(`warpulse HTTP ${r.status}`);
+  const j = await r.json();
+  const strikes = [];
+  for (const f of (j.flashes || [])) {
+    if (typeof f.lat !== 'number' || typeof f.lon !== 'number') continue;
+    strikes.push({ lat: f.lat, lon: f.lon });
+  }
+  return { src: 'warpulse', sat: null, updated: Date.now(), strikes };
+}
+async function fetchGlmStrikes(lat, lon) {
+  const u = `${WORKER_URL}/glm?since_minutes=15&limit=500` + _obsBbox(lat, lon);
+  const r = await fetch(u, { signal: AbortSignal.timeout(10000) });
+  if (r.status === 404) return null; // no snapshot yet (pipeline just deployed)
+  if (!r.ok) throw new Error(`glm HTTP ${r.status}`);
+  const j = await r.json();
+  const snapTs = (j && typeof j.updated === 'number') ? j.updated * 1000 : 0;
+  if (!snapTs || Date.now() - snapTs > LTG_OBS_FRESH_MS) return null; // stale — estimate wins
+  const strikes = [];
+  for (const f of (j.flashes || [])) {
+    if (typeof f.lat !== 'number' || typeof f.lon !== 'number') continue;
+    strikes.push({ lat: f.lat, lon: f.lon });
+  }
+  return { src: 'glm', sat: j.sat || 'GOES', updated: snapTs, strikes };
+}
+// Observed-strike source chain for pushes: WarPulse ground network (shared key)
+// first — better precision for the alert use case — GLM satellite as fallback.
+// Any failure in one source falls through to the next; both failing means the
+// radar-estimated ⚡ path runs exactly as before.
+async function fetchObservedStrikes(lat, lon) {
+  try {
+    const wp = await fetchWarPulseStrikes(lat, lon);
+    if (wp) return wp;
+  } catch (e) { console.warn(`  warpulse strikes failed: ${e.message}`); }
+  return fetchGlmStrikes(lat, lon);
+}
+// Observed-strike push body for one subscriber. Fires when a real strike landed
+// within LTG_OBS_MI in the last 15 min. GLM geolocates from orbit at ~8–14 km,
+// so distances are worded as approximate. Dedupe keys use 45° sectors + 5 mi
+// buckets over the in-ring strikes; the 'ltg_' prefix keeps keyKind() = 'ltg'
+// so the existing 30-min ltg cooldown and severe-escalation rules apply.
+function fmtLightningObserved(obs, lat, lon) {
+  const withDist = obs.strikes.map(s => ({
+    distance: haversine(lat, lon, s.lat, s.lon),
+    bearing: bearingDeg(lat, lon, s.lat, s.lon),
+  }));
+  const near = withDist.filter(s => s.distance <= LTG_OBS_MI).sort((a, b) => a.distance - b.distance);
+  if (!near.length) return null;
+  const lead = near[0];
+  const dist = Math.max(1, Math.round(lead.distance));
+  const w25 = withDist.filter(s => s.distance <= 25).length;
+  const cks = [...new Set(near.map(s => `ltg_o${Math.round(s.bearing / 45)}_${Math.round(s.distance / 5)}`))];
+  const context = w25 > near.length ? ` (${w25} within 25 mi)` : '';
+  // Wording tracks the source's precision: WarPulse's ground network resolves
+  // ~1 km (state distances plainly); GLM sees optically from orbit at ~8–14 km
+  // (distances stay "~approximate").
+  const sat = obs.src === 'glm';
+  const approx = sat ? '~' : '';
+  const srcTag = sat ? ' (satellite)' : '';
+  const srcSentence = sat
+    ? `Detected by the ${obs.sat} satellite (locations approximate).`
+    : 'Detected by the WarPulse ground network.';
+  return {
+    cks,
+    display: `⚡ Lightning OBSERVED ${approx}${dist} mi ${degToDir(lead.bearing)}${srcTag}`,
+    body: `Real lightning observed ${approx}${dist} mi to the ${dirLong(lead.bearing)} — ${near.length} strike${near.length !== 1 ? 's' : ''} within ${LTG_OBS_MI} mi in the last 15 min${context}. ${srcSentence} Move indoors now and wait 30 min after the last strike.`,
   };
 }
 
@@ -673,6 +783,19 @@ async function run() {
     // Rain directly overhead also warrants at least the yellow (mid) cadence.
     if (overheadDbz != null && overheadDbz >= 20) maxThreat = Math.max(maxThreat, 1);
 
+    // 5. Real observed lightning, one fetch per group (v6.73): WarPulse ground
+    // network via the shared key first, GLM satellite as fallback. null (both
+    // unavailable) means the radar-estimated ⚡ path below runs as before.
+    let glm = null;
+    try {
+      glm = await fetchObservedStrikes(o.lat, o.lon);
+      if (glm) console.log(`  strikes (${glm.src}): ${glm.strikes.length} in range${glm.src === 'glm' ? ` (snapshot ${Math.round((Date.now() - glm.updated) / 60000)} min old)` : ''}`);
+    } catch (e) { console.warn(`  observed strikes ${key} failed: ${e.message}`); }
+    // Observed lightning near the group location = red (fast) scan cadence.
+    if (glm && glm.strikes.some(s => haversine(o.lat, o.lon, s.lat, s.lon) <= LTG_OBS_MI)) {
+      maxThreat = Math.max(maxThreat, 2);
+    }
+
     for (const sub of members) {
       const st = epState.get(sub.endpoint);
       if (!st || st.dead) continue; // endpoint already dead/pruned this run
@@ -696,6 +819,18 @@ async function run() {
       // and the 'rov' line). These hold the legacy items as a no-regression
       // fallback in case the projection can't build a timeline.
       let scItem = null, rovItem = null, rcHits = [];
+
+      // --- ⚡ Lightning: observed strikes first, radar estimate as fallback ---
+      // v6.64: when the GLM snapshot is fresh and a REAL strike landed within
+      // ~10 mi, that leads the ⚡ push (worded as observed, satellite-sourced).
+      // Otherwise the long-standing radar-derived corridor estimate (inside the
+      // cells block below) fires exactly as before — GLM detection efficiency
+      // isn't 100%, so the estimate is never suppressed, only outranked.
+      let ltgItem = null;
+      if (glm && glm.strikes.length) {
+        const obs = fmtLightningObserved(glm, sub.lat, sub.lon);
+        if (obs) ltgItem = { kind: 'ltg', cat: 'ltg', urgency: 'high', cks: obs.cks, sig: 'ltg:obs', display: obs.display, titleSingle: '⚡ Lightning Nearby', body: obs.body };
+      }
 
       // --- Storm cells + estimated lightning ---
       if (cells.length) {
@@ -749,11 +884,14 @@ async function run() {
           rcHits = hits;
         }
 
-        // Lightning runs off the full corridor (approaching strong cells out to
-        // 80 mi), independent of the user's dBZ/impact filter, so a strong cell
-        // bearing down can warn even if it hasn't met the storm-alert bar yet.
-        const ltg = fmtLightning(personal, tz, h24);
-        if (ltg) items.push({ kind: 'ltg', cat: 'ltg', urgency: 'high', cks: ltg.cks, sig: 'ltg', display: ltg.display, titleSingle: '⚡ Lightning Nearby', body: ltg.body });
+        // Lightning estimate runs off the full corridor (approaching strong
+        // cells out to 80 mi), independent of the user's dBZ/impact filter, so
+        // a strong cell bearing down can warn even if it hasn't met the
+        // storm-alert bar yet. Skipped when an OBSERVED strike already leads.
+        if (!ltgItem) {
+          const ltg = fmtLightning(personal, tz, h24);
+          if (ltg) ltgItem = { kind: 'ltg', cat: 'ltg', urgency: 'high', cks: ltg.cks, sig: 'ltg', display: ltg.display, titleSingle: '⚡ Lightning Nearby', body: ltg.body };
+        }
 
         // --- Awareness: strong storms nearby that are NOT heading at the user ---
         // Strong cells inside the user's radius that are parallel/passing/receding
@@ -773,6 +911,9 @@ async function run() {
           }
         }
       }
+      // One ⚡ item per digest, whichever source produced it (observed strikes
+      // fire even on a cell-less radar scan — GLM sees what radar hasn't yet).
+      if (ltgItem) items.push(ltgItem);
 
       // --- Rain right over you (radar dBZ on the exact spot, no inbound needed) ---
       // Fires whenever the overhead radar value lands in an enabled band, even

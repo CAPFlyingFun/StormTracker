@@ -1256,7 +1256,7 @@ async function _fetchRvScanFrames(forceRefresh){
     return{frames:_rvScanFramesCache.frames,tilePath:_rvScanFramesCache.tilePath};
   }
   try{
-    const opts=forceRefresh?{cache:'no-store'}:{signal:AbortSignal.timeout(6000)};
+    const opts={signal:AbortSignal.timeout(6000),...(forceRefresh?{cache:'no-store'}:{})};
     const rv=await fetch('https://api.rainviewer.com/public/weather-maps.json',opts).then(r=>r.json());
     const past=rv.radar?.past||[];
     const nowcast=rv.radar?.nowcast||[];
@@ -1444,6 +1444,10 @@ async function commitScanResults(rawPoints,opts){
   // (few/no failed tiles) still clears storms exactly as before.
   if(opts.failedTiles&&opts.totalTiles){
     const failFrac=opts.failedTiles/opts.totalTiles;
+    if(failFrac>=1){
+      console.warn('[SCAN] every tile failed; refusing to commit empty radar');
+      return false;
+    }
     const prevPts=(S._rawScanPts&&S._rawScanPts.length)||0;
     const nearEmpty=rawPoints.length<Math.max(20,prevPts*0.2);
     if(failFrac>=0.4&&prevPts>0&&nearEmpty){
@@ -1477,6 +1481,7 @@ async function commitScanResults(rawPoints,opts){
     detectWarningRotation(S.storms); // v4.82: rotation gated on active NWS Tornado Warning
   }
   S.scanTime=Date.now();S.lastScanMs=Date.now();S._lastScanWasHiRes=!!opts.hiRes;
+  S._lastRadarCoverage={lat:S.lat,lon:S.lon,at:S.scanTime,failed:Number(opts.failedTiles)||0,total:Number(opts.totalTiles)||0};
   S._radarAgeMs=(opts.radarAgeMs!=null)?opts.radarAgeMs:((typeof computeRadarAgeMs==='function')?computeRadarAgeMs(!!opts.useNexrad):RADAR_LATENCY_MS);
   const actualSource=String(opts.actualSource||(opts.useNexrad?S.radarSource:'rainviewer')||'unknown').toLowerCase();
   const failed=Number(opts.failedTiles)||0,total=Number(opts.totalTiles)||0;

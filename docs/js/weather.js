@@ -4171,7 +4171,7 @@ function _scopeWatchHistoryGroup(){
   if(!wd||!Number.isFinite(wd.fromDeg))return '';
   const dir=(Math.round(wd.fromDeg)+360)%360;
   const radius=S.scanRadius||80;
-  const w=same&&h.watch&&h.watch.dir===dir?h.watch:null;
+  const w=same&&h.requestedRadius===radius&&h.watch&&h.watch.dir===dir?h.watch:null;
   const c=S._lastRadarCoverage,d=S._rainClockData;
   const valid=!!(d&&d.radarReady&&c&&Math.abs(c.lat-S.lat)<0.00001&&Math.abs(c.lon-S.lon)<0.00001&&Date.now()-c.at<=15*60000);
   const complete=valid&&c.total>0&&c.failed===0;

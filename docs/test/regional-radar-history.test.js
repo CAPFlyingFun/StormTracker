@@ -21,3 +21,18 @@ test('regional trends require enough recent comparable frames',()=>{
  assert.equal(ctx._fmRegionalTrend(rows.slice(1),now),null);
  assert.equal(ctx._fmRegionalTrend(rows,now+26*60000),null);
 });
+
+test('primary and extended sectors do not double count pixels or failed coverage',()=>{
+ const grid={tiles:4,g:[50,40,35,60,0]};
+ const m=ctx._fmWatchMetrics(grid,new Uint8Array([1,2,2,0,1]));
+ assert.equal(m.primary.peak,50);assert.equal(m.primary.area30,1);
+ assert.equal(m.extended.peak,40);assert.equal(m.extended.area30,2);
+ assert.equal(ctx._fmWatchMetrics({...grid,tiles:3},new Uint8Array(5)),null);
+});
+test('watch sector wraps around north and limits radius to valid mosaic',()=>{
+ const g=ctx._fmWatchMasks(512,512,7,63,63,0,0,0,200);
+ assert.ok(g.radius>10&&g.radius<=200);
+ assert.equal(g.mask[200*512+256],1);
+ assert.equal(g.mask[312*512+256],0);
+ assert.equal(g.mask[200*512+320],2);
+});

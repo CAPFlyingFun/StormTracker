@@ -40,13 +40,11 @@ function presentationContext(overrides = {}) {
   return context;
 }
 
-test('Radar Sonar keeps lifecycle progress plain and places diagnostics in a closed disclosure', () => {
+test('Radar Sonar hides unrated lifecycle progress and retains diagnostics', () => {
   const context = presentationContext();
   const brief = context._scopeLifecycleGroup();
   const technical = context._scopeTechnicalAnalysis(null, null, '');
-  assert.match(brief, /Analyzing storm development/);
-  assert.match(brief, /1 of 3 scans collected/);
-  assert.doesNotMatch(brief, /Need three comparable/);
+  assert.equal(brief, '');
   assert.match(technical, /<details class="sonar-technical">/);
   assert.doesNotMatch(technical, /<details[^>]*\sopen/);
   assert.match(technical, /1 comparable radar observation over 0 min/);
@@ -66,7 +64,8 @@ test('Not rated distinguishes stale, incomplete and conflicting evidence', () =>
     const context = presentationContext({
       getStormLifecycleOverview: () => ({ summary: { status: 'insufficient_data', reason } }),
     });
-    assert.match(context._scopeLifecycleGroup(), expected);
+    assert.equal(context._scopeLifecycleGroup(), '');
+    assert.ok(context._scopeTechnicalAnalysis(null,null,'').includes(reason));
   }
 });
 
@@ -215,7 +214,7 @@ test('No-arrival summaries retain guidance, forecast information and expanded ba
   assert.match(output,/Where to watch.*Watch WSW/);
   assert.match(output,/Data limitations.*Hourly rain forecast is unavailable/);
   assert.doesNotMatch(output,/<strong>Rain forecast<\/strong>/);
-  assert.match(output,/Storm development.*1 of 3 scans collected/);
+  assert.doesNotMatch(output,/<strong>Storm development<\/strong>/);
   assert.match(output,/Rain-band motion and geometry.*73 mi S/);
   assert.doesNotMatch(output,/<details[^>]*\sopen/);
 });
@@ -264,4 +263,15 @@ test('Quiet valid data does not create fixed placeholders or generic warning pan
   const output=context._scopeTechnicalAnalysis(null,null,'Arrival times shifted ~1&nbsp;min earlier');
   assert.match(output,/~1 min earlier/);
   assert.doesNotMatch(output,/&amp;nbsp;/);
+});
+
+test('Only rated lifecycle results appear in the main summary',()=>{
+  for(const status of ['developing','intensifying','steady','weakening','dissipating','regenerating']){
+    const context=presentationContext({getStormLifecycleOverview:()=>({summary:{status,label:status,confidence:'moderate evidence'}})});
+    assert.match(context._scopeLifecycleGroup(),/Storm development/);
+  }
+  for(const status of ['insufficient_data','unavailable','unknown']){
+    const context=presentationContext({getStormLifecycleOverview:()=>({summary:{status,label:status,confidence:'not rated'}})});
+    assert.equal(context._scopeLifecycleGroup(),'');
+  }
 });

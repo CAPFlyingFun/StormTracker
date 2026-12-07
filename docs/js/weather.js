@@ -4163,12 +4163,12 @@ function _scopeWatchLivePoints(points,lat,lon,dir,radius){
   }
   return result;
 }
-function _scopeWatchHistoryGroup(){
+function _scopeWatchHistoryGroup(la,fe){
   const h=S._regionalRadarHistory;
   const same=h&&h.key===[S._locReqId,S.lat,S.lon].join('|');
   if(same&&typeof maybeRefreshWatchHistory==='function')maybeRefreshWatchHistory();
   const wd=typeof watchDirHint==='function'&&typeof getSteeringMv==='function'?watchDirHint(getSteeringMv()):null;
-  if(!wd||!Number.isFinite(wd.fromDeg))return '';
+  if(!wd||!Number.isFinite(wd.fromDeg))return _scopeBriefWatch(la,fe);
   const dir=(Math.round(wd.fromDeg)+360)%360;
   const radius=S.scanRadius||80;
   const w=same&&h.requestedRadius===radius&&h.watch&&h.watch.dir===dir?h.watch:null;
@@ -4185,12 +4185,15 @@ function _scopeWatchHistoryGroup(){
     const r=w&&w[key];
     if(r&&Date.now()-r.validAt<=25*60000){
       const latest=r.rows[r.rows.length-1];
-      if(latest.peak===0)parts.push('History: no echoes in latest sampled frame (within '+distance(w.radius)+').');
+      if(latest.peak===0){
+        if(!(complete&&live&&!live[key]&&w.radius>=radius))parts.push('History: no echoes in latest sampled frame (within '+distance(w.radius)+').');
+      }
       else parts.push('History: '+r.label.toLowerCase()+' over '+r.spanMin+' min within '+distance(w.radius)+'.');
     }
     return parts.join(' ');
   };
-  return _scopeBriefItem('👀 Primary watch · '+_dirWithDegrees(dir,wd.from),body('primary',15),'trend')+
+  const primary=['Primary · '+_dirWithDegrees(dir,wd.from)+'.',body('primary',15), 'Watch this direction for possible new storm development.',_scopeWatchMotionText(fe)].filter(Boolean).join(' ');
+  return _scopeBriefItem('👀 Watch directions',primary,'trend')+
     _scopeBriefItem('Extended watch area',body('extended',70),'trend');
 }
 function _scopeRegionalHistoryGroup(){
@@ -4256,12 +4259,14 @@ function _scopeBriefWatch(la,fe){
   const parts=[];
   const wd=typeof watchDirHint==='function'?watchDirHint(typeof getSteeringMv==='function'?getSteeringMv():null):null;
   if(wd&&wd.text)parts.push(wd.fromDeg!=null?'Watch '+_dirWithDegrees(wd.fromDeg,wd.from)+' for possible new storm development.':wd.text);
+  parts.push(_scopeWatchMotionText(fe));
+  return _scopeBriefItem('👀 Watch directions',parts.filter(Boolean).join(' '),'');
+}
+function _scopeWatchMotionText(fe){
   const cv=(_sonarCfg.showLineMotion!==false&&typeof lineMotionBest==='function')?lineMotionBest():null;
-  if(cv&&cv.speed>=2){
-    const subject=fe&&fe.isLine?'connected band':'radar echo field';
-    parts.push((cv.source==='radar'?'Radar-measured ':'Estimated ')+subject+' motion is '+_dirWithDegrees(cv.direction)+' at '+Math.round(cv.speed)+' mph.');
-  }
-  return _scopeBriefItem('Where to watch',parts.join(' '),'');
+  if(!cv||!(cv.speed>=2))return '';
+  const subject=fe&&fe.isLine?'connected band':'radar echo field';
+  return (cv.source==='radar'?'Radar-measured ':'Estimated ')+subject+' motion is '+_dirWithDegrees(cv.direction)+' at '+Math.round(cv.speed)+' mph.';
 }
 function _scopeForecastState(){
   const d=S._rainClockData;
@@ -4741,9 +4746,8 @@ function _scopeWatchLine(la,fe){
   const items=[
     _scopeBriefRainBand(la,fe),
     _scopeLifecycleGroup(),
-    _scopeWatchHistoryGroup(),
+    _scopeWatchHistoryGroup(la,fe),
     _scopeRegionalHistoryGroup(),
-    _scopeBriefWatch(la,fe),
     _scopeBriefTrainingRisk(),
     _scopeBriefForecast(),
     _scopeBriefOutlook(),

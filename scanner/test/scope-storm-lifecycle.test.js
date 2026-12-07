@@ -162,6 +162,22 @@ test('returns insufficient data for stale lightning, stale radar, short history,
   assert.equal(result.scanCount, 1);
 });
 
+test('explains radar scan progress while lifecycle evidence is insufficient', () => {
+  assert.equal(Lifecycle.lifecycleProgressMessage({
+    status: 'insufficient_data', scanCount: 1, spanMs: 0,
+    reason: 'Need three comparable radar scans.',
+  }), 'Collecting radar history: 1/3 comparable scans; 0/15 min observed.');
+  assert.equal(Lifecycle.lifecycleProgressMessage({
+    status: 'insufficient_data', scanCount: 3, spanMs: 10 * 60_000,
+    reason: 'Radar observations are too close together.',
+  }), 'Radar history: 3 scans; 10/15 min observed. Waiting for a longer span.');
+  assert.equal(Lifecycle.lifecycleProgressMessage({
+    status: 'insufficient_data', scanCount: 3, spanMs: 20 * 60_000,
+    reason: 'Observed lightning data is stale.',
+  }), 'Insufficient data: Observed lightning data is stale (3 scans over 20 min).');
+  assert.equal(Lifecycle.lifecycleProgressMessage({status: 'intensifying'}), '');
+});
+
 test('does not accept incomplete or stale radar scans as lifecycle evidence', () => {
   const analyzer = Lifecycle.createAnalyzer();
   analyzer.recordScan(frame(12_000_000, { dbz: 30, area30: 4, area40: 0 }, { meta: { qualityOk: false } }));

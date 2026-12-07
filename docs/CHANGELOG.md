@@ -3,6 +3,18 @@
 This file tracks per-version changes for the static site under `docs/`.
 Newest first. Service-worker cache name follows the version (e.g., `stormtracker-v542` for v4.46).
 
+  ## v7.86
+
+  **Show how much radar history the storm-trend analysis has collected.**
+
+  - When a trend is not ready, the Radar Sonar now reports comparable scan
+    count and the observation span, distinguishing early collection from other
+    evidence gaps such as stale lightning.
+  - Keep the lifecycle evidence thresholds unchanged; this only clarifies what
+    the analysis is waiting for.
+
+  Cache `?v=884`, SW `stormtracker-v884`.
+
   ## v7.85
 
   **Show observed storm trends only when independent evidence agrees.**

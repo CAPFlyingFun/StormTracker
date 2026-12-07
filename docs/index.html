@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
-<title>StormTracker v7.85</title>
+<title>StormTracker v7.86</title>
 <meta name="description" content="Real-time storm detection with live radar, weather alerts, and storm tracking. No account required.">
 <meta name="theme-color" content="#0a1020">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -28,7 +28,7 @@ try {
   document.documentElement.dataset.layout = localStorage.getItem('st_interfaceLayout') === 'ts' ? 'ts' : 'html';
 } catch (_) { document.documentElement.dataset.layout = 'html'; }
 </script>
-<link rel="stylesheet" href="css/style.css?v=883-storm-lifecycle">
+<link rel="stylesheet" href="css/style.css?v=884-storm-trend-progress">
 </head>
 <body>
 <div class="toast-container" id="toast-container"></div>
@@ -39,7 +39,7 @@ try {
     <span class="storm-count-badge" id="header-storm-count" onclick="switchPage('storms')"></span>
   </div>
   <div class="header-center">
-    <h1><span id="header-lightning">⚡</span> StormTracker <span style="font-size:0.45em;font-weight:500;color:var(--text-muted);vertical-align:middle">v7.85</span></h1>
+    <h1><span id="header-lightning">⚡</span> StormTracker <span style="font-size:0.45em;font-weight:500;color:var(--text-muted);vertical-align:middle">v7.86</span></h1>
     <div class="header-status">
       <span class="status-dot" id="status-dot"></span>
       <span id="status-text">Initializing...</span>
@@ -840,32 +840,32 @@ try {
   </div>
 </div>
 
-<script src="js/radar-shared.js?v=883" defer></script>
-<script src="js/core.js?v=883" defer></script>
-<script src="js/gauges.js?v=883" defer></script>
-<script src="js/icons.js?v=883" defer></script>
-<script src="js/open-meteo-client.js?v=883" defer></script>
-<script src="js/geo.js?v=883" defer></script>
-<script src="js/settings.js?v=883" defer></script>
-<script src="js/thresholds.js?v=883" defer></script>
-<script src="js/borders.js?v=883" defer></script>
-<script src="js/weather.js?v=883" defer></script>
-<script src="js/radar.js?v=883" defer></script>
-<script src="js/tropical-model.js?v=883" defer></script>
-<script src="js/motion.js?v=883" defer></script>
-<script src="js/linemotion.js?v=883" defer></script>
-<script src="js/fronts.js?v=883" defer></script>
-<script src="js/velocity.js?v=883" defer></script>
-<script src="js/storm-lifecycle.js?v=883" defer></script>
-<script src="js/storms.js?v=883" defer></script>
-<script src="js/station.js?v=883" defer></script>
-<script src="js/alerts.js?v=883" defer></script>
-<script src="js/briefingEngine.js?v=883" defer></script>
-<script src="js/ai.js?v=883" defer></script>
-<script src="js/push.js?v=883" defer></script>
-<script src="js/qrcode.js?v=883" defer></script>
-<script src="js/devicelink.js?v=883" defer></script>
-<script src="js/init.js?v=883" defer></script>
+<script src="js/radar-shared.js?v=884" defer></script>
+<script src="js/core.js?v=884" defer></script>
+<script src="js/gauges.js?v=884" defer></script>
+<script src="js/icons.js?v=884" defer></script>
+<script src="js/open-meteo-client.js?v=884" defer></script>
+<script src="js/geo.js?v=884" defer></script>
+<script src="js/settings.js?v=884" defer></script>
+<script src="js/thresholds.js?v=884" defer></script>
+<script src="js/borders.js?v=884" defer></script>
+<script src="js/weather.js?v=884" defer></script>
+<script src="js/radar.js?v=884" defer></script>
+<script src="js/tropical-model.js?v=884" defer></script>
+<script src="js/motion.js?v=884" defer></script>
+<script src="js/linemotion.js?v=884" defer></script>
+<script src="js/fronts.js?v=884" defer></script>
+<script src="js/velocity.js?v=884" defer></script>
+<script src="js/storm-lifecycle.js?v=884" defer></script>
+<script src="js/storms.js?v=884" defer></script>
+<script src="js/station.js?v=884" defer></script>
+<script src="js/alerts.js?v=884" defer></script>
+<script src="js/briefingEngine.js?v=884" defer></script>
+<script src="js/ai.js?v=884" defer></script>
+<script src="js/push.js?v=884" defer></script>
+<script src="js/qrcode.js?v=884" defer></script>
+<script src="js/devicelink.js?v=884" defer></script>
+<script src="js/init.js?v=884" defer></script>
 <script>
 // Clean service-worker registration. sw.js calls skipWaiting() on install and
 // clients.claim() on activate (and its activate handler prunes old caches), so a
@@ -875,7 +875,7 @@ try {
 // background-notification connection on each app open and forced a fragile rebuild.
 if('serviceWorker' in navigator){
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('sw.js?v=883')
+    navigator.serviceWorker.register('sw.js?v=884')
       .then(function(reg){try{reg.update();}catch(e){}})
       .catch(function(e){console.log('SW register failed:',e);});
   });

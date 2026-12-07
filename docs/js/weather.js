@@ -4143,7 +4143,9 @@ function _scopeLifecycleGroup(){
   if(!overview||!overview.summary)return '';
   const s=overview.summary;
   const observed=s.status==='insufficient_data'
-    ?`Insufficient data — ${s.reason||'more comparable observations are needed'}.`
+    ?(typeof StormLifecycle!=='undefined'&&typeof StormLifecycle.lifecycleProgressMessage==='function'
+      ?StormLifecycle.lifecycleProgressMessage(s)
+      :`Insufficient data — ${s.reason||'more comparable observations are needed'}.`)
     :`${s.label} from ${s.scanCount} radar scans; latest ${s.radarSource||'radar'} sample is ${Math.round((s.radarAgeMs||0)/60000)} min old, with fresh observed ${s.lightningSource==='glm'?'GOES lightning':'lightning'} (${s.confidence}).`;
   const flow=typeof formatStormRelativeAirflow==='function'
     ?' '+formatStormRelativeAirflow(overview.airflow,!!S.radarMetric)

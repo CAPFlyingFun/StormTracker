@@ -138,6 +138,21 @@
     };
   }
 
+  function lifecycleProgressMessage(summary) {
+    if (!summary || summary.status !== 'insufficient_data') return '';
+    const scanCount = Math.max(0, Math.floor(finite(summary.scanCount) ? summary.scanCount : 0));
+    const spanMs = Math.max(0, finite(summary.spanMs) ? summary.spanMs : 0);
+    const spanMinutes = Math.round(spanMs / 60000);
+    if (scanCount < 3) {
+      return `Collecting radar history: ${scanCount}/3 comparable scans; ${spanMinutes}/15 min observed.`;
+    }
+    if (spanMs < 15 * 60 * 1000) {
+      return `Radar history: ${scanCount} scans; ${spanMinutes}/15 min observed. Waiting for a longer span.`;
+    }
+    const reason = String(summary.reason || 'more comparable observations are needed').replace(/[.!?]+$/, '');
+    return `Insufficient data: ${reason} (${scanCount} scans over ${spanMinutes} min).`;
+  }
+
   function analyzeHistory(history, lightning, now) {
     now = finite(now) ? now : Date.now();
     history = (history || []).filter(row => row && finite(row.validAt) && finite(row.peakDbz) && finite(row.area30));
@@ -423,6 +438,7 @@
   return {
     createAnalyzer,
     analyzeHistory,
+    lifecycleProgressMessage,
     classifyFlowSectors,
     measureCellFootprint,
     extractDominantBand,

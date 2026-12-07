@@ -383,6 +383,79 @@ function _fmRegionalTrend(rows,now){
     Math.abs(delta)<=3&&Math.abs(fraction)<=0.2?'Little change in radar intensity and coverage':'Mixed radar changes';
   return {label,rows,source:'RainViewer',validAt:b.time*1000,spanMin:Math.round((b.time-a.time)/60)};
 }
+// All history frames use identical geometry, even when the steering changes.
+function _fmWatchMasks(W,H,z,tx0,ty0,lat,lon,dir,radius){
+  const world=256*Math.pow(2,z),rad=Math.PI/180;
+  const mask=new Uint8Array(W*H);
+  const originX=(lon+180)/360*world-tx0*256;
+  const originY=(1-Math.log(Math.tan(lat*rad)+1/Math.cos(lat*rad))/Math.PI)/2*world-ty0*256;
+  // Use only a circle completely inside the downloaded mosaic. Never call
+  // uncovered parts dry. The Mercator local scale is conservative at its
+  // northern edge; radius is reported as sampled, not the live sonar radius.
+  const edgeLat=_fmPxToLatLon(tx0*256,ty0*256,z)[0];
+  const southLat=_fmPxToLatLon(tx0*256,(ty0+H/256)*256,z)[0];
+  const scale=Math.min(_fmMetresPerPx(edgeLat,z),_fmMetresPerPx(southLat,z))/1609.344;
+  const covered=Math.floor(Math.min(originX,originY,W-originX,H-originY)*scale);
+  const usedRadius=Math.min(radius,covered);
+  if(!(usedRadius>=10))return null;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const ll=_fmPxToLatLon(tx0*256+x+0.5,ty0*256+y+0.5,z);
+    const a=lat*rad,b=ll[0]*rad,d=((ll[1]-lon+540)%360-180)*rad;
+    const q=Math.sin((b-a)/2)**2+Math.cos(a)*Math.cos(b)*Math.sin(d/2)**2;
+    const distance=3958.76*2*Math.asin(Math.sqrt(Math.min(1,Math.max(0,q))));
+    if(distance>usedRadius)continue;
+    const bearing=(Math.atan2(Math.sin(d)*Math.cos(b),Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(d))/rad+360)%360;
+    const offset=Math.abs((bearing-dir+540)%360-180);
+    mask[y*W+x]=offset<=15?1:offset<=70?2:0;
+  }
+  return {mask,radius:usedRadius};
+}
+function _fmWatchMetrics(grid,mask){
+  if(!grid||grid.tiles!==_FM_TILES*_FM_TILES||grid.g.length!==mask.length)return null;
+  const primary={peak:0,area30:0,area40:0},extended={peak:0,area30:0,area40:0};
+  for(let i=0;i<mask.length;i++){
+    if(!mask[i])continue;
+    const v=grid.g[i];
+    const m=mask[i]===1?primary:extended;
+    m.peak=Math.max(m.peak,v);if(v>=30)m.area30++;if(v>=40)m.area40++;
+  }
+  return {primary,extended};
+}
+// Cached local mosaics permit a changed bearing to be recomputed without
+// downloading frames again. Do the expensive work outside the render path.
+function _fmRefreshWatchHistory(state){
+  if(!state||!state.mosaics||state.mosaics.length<3)return;
+  if(typeof watchDirHint!=='function'||typeof getSteeringMv!=='function')return;
+  const wd=watchDirHint(getSteeringMv());
+  if(!wd||!Number.isFinite(wd.fromDeg)){state.watch=null;return}
+  const dir=Math.round(wd.fromDeg)%360;
+  const radius=Number.isFinite(S.scanRadius)?S.scanRadius:200;
+  const signature=dir+'|'+radius+'|'+state.mosaics.map(f=>f.time).join(',');
+  if(state.watchSignature===signature)return;
+  state.watchSignature=signature;
+  const first=state.mosaics[0].grid;
+  const geometry=_fmWatchMasks(first.W,first.H,state.z,state.tx0,state.ty0,state.lat,state.lon,dir,radius);
+  if(!geometry){state.watch=null;return}
+  const primary=[],extended=[];
+  for(const f of state.mosaics){
+    const m=_fmWatchMetrics(f.grid,geometry.mask);
+    if(m){primary.push({time:f.time,...m.primary});extended.push({time:f.time,...m.extended})}
+  }
+  state.watch={dir,radius:geometry.radius,primary:_fmRegionalTrend(primary,Date.now()),extended:_fmRegionalTrend(extended,Date.now())};
+}
+function maybeRefreshWatchHistory(){
+  if(typeof S==='undefined')return;
+  const h=S._regionalRadarHistory;
+  if(!h||h.key!==[S._locReqId,S.lat,S.lon].join('|')||h.watchQueued)return;
+  h.watchQueued=true;
+  setTimeout(()=>{
+    h.watchQueued=false;
+    if(S._regionalRadarHistory!==h||h.key!==[S._locReqId,S.lat,S.lon].join('|'))return;
+    try{const before=h.watchSignature;_fmRefreshWatchHistory(h);
+      if(before!==h.watchSignature&&typeof refreshRainClock==='function')refreshRainClock(true);
+    }catch(e){console.warn('[Watch history]',e.message)}
+  },0);
+}
 async function maybeRegionalRadarHistory(){
   if(typeof S==='undefined'||!Number.isFinite(S.lat)||!Number.isFinite(S.lon))return;
   const lat=S.lat,lon=S.lon,req=S._locReqId;
@@ -399,18 +472,20 @@ async function maybeRegionalRadarHistory(){
     const fx=(lon+180)/360*n,fy=(1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n;
     const tx0=Math.max(0,Math.min(n-T,Math.round(fx-T/2))),ty0=Math.max(0,Math.min(n-T,Math.round(fy-T/2)));
     const rows=[];
+    Object.assign(state,{mosaics:[],lat,lon,z,tx0,ty0});
     for(const frame of frames.slice().reverse()){
       if(!current())return;
       const g=await _fmFetchGrid(frame.path,z,tx0,ty0,T);
       if(!current())return;
       const m=_fmRegionalMetrics(g);
-      if(m)rows.unshift({time:frame.time,...m});
+      if(m){rows.unshift({time:frame.time,...m});state.mosaics.unshift({time:frame.time,grid:g});}
       const trend=_fmRegionalTrend(rows,Date.now());
-      if(trend){state.result=trend;if(typeof refreshRainClock==='function')try{refreshRainClock(true)}catch(e){}}
+      if(trend){state.result=trend;maybeRefreshWatchHistory();if(typeof refreshRainClock==='function')try{refreshRainClock(true)}catch(e){}}
       // Yield between mosaics; never hold the live scan pipeline.
       await new Promise(resolve=>setTimeout(resolve,0));
     }
     state.result=_fmRegionalTrend(rows,Date.now());
+    maybeRefreshWatchHistory();
   }catch(e){console.warn('[Regional radar history]',e.message)}
   finally{
     if(current()){state.loading=false;if(typeof refreshRainClock==='function')try{refreshRainClock(true)}catch(e){}}

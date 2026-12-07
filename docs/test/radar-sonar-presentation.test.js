@@ -31,6 +31,9 @@ function presentationContext(overrides = {}) {
     _frontModelData: () => null,
     _frontModelProvenance: () => '',
     _frontEstimateUpdateNote: () => '',
+    _sonarCfg: {},
+    _dirWithDegrees: (deg, dir) => (dir || 'ENE')+' ('+deg+'°)',
+    _passDistance: value => value+' mi',
     ...overrides,
   });
   vm.runInContext(weather.slice(start, end), context);
@@ -42,7 +45,8 @@ test('Radar Sonar keeps lifecycle progress plain and places diagnostics in a clo
   const brief = context._scopeLifecycleGroup();
   const technical = context._scopeTechnicalAnalysis(null, null, '');
   assert.match(brief, /Trend not rated yet; gathering radar history/);
-  assert.doesNotMatch(brief, /1 comparable radar observation|0 min|Need three comparable/);
+  assert.match(brief, /1\/3 comparable scans · 0\/15 min observed/);
+  assert.doesNotMatch(brief, /Need three comparable/);
   assert.match(technical, /<details class="sonar-technical">/);
   assert.doesNotMatch(technical, /<details[^>]*\sopen/);
   assert.match(technical, /1 comparable radar observation over 0 min/);
@@ -90,7 +94,7 @@ test('Main summary retains stale and unavailable radar warnings', () => {
     [{ ready: true, stale: true }, /Radar data is stale/],
     [{ ready: true, motionUnknown: true }, /Storm motion is unknown/],
     [{ ready: true, radarReady: false }, /Radar data is unavailable/],
-    [{ ready: true, forecast: true }, /Timing and amount can shift/],
+    [{ ready: true, forecast: true, forecastReady: false }, /Hourly rain forecast is unavailable/],
   ]) {
     const context = presentationContext({ S: { _rainClockData: data } });
     assert.match(context._scopeBriefUncertainty(), expected);
@@ -119,4 +123,138 @@ test('Responsive layout responds to card width and preserves live canvas markup'
   assert.match(weather, /<canvas id="mini-sonar-canvas" onclick="_scopeTap\(event\)"/);
   assert.match(weather, /const expanded=!!\(disclosure&&disclosure.open\)/);
   assert.match(weather, /if\(updated\)updated.open=expanded/);
+});
+
+test('Forecast availability is separate from forecast rain and radar arrivals', () => {
+  for (const [data, expected, absent] of [
+    [{ ready: true, forecastReady: false, fcReady: false, windows: [{startMin: 10, endMin: 20}] }, /UNAVAILABLE/, /NO RAIN/],
+    [{ ready: true, forecastReady: true, forecastPartial: true, fcReady: true, missingForecastHours: 3 }, /PARTIAL/, /NO RAIN/],
+    [{ ready: true, forecastReady: true, forecastPartial: true, fcReady: false }, /PARTIAL/, /NO RAIN/],
+    [{ ready: true, forecastReady: true, forecastPartial: false, fcReady: false }, /NO RAIN IN AVAILABLE HOURS/, /UNAVAILABLE|PARTIAL/],
+    [{ ready: false }, /^$/, /NO RAIN/],
+  ]) {
+    const context = presentationContext({ S: { _rainClockData: data } });
+    const snapshot=JSON.stringify(context.S);
+    assert.match(context._scopeForecastState().label, expected);
+    assert.doesNotMatch(context._scopeForecastState().label, absent);
+    assert.equal(JSON.stringify(context.S), snapshot, 'Presentation must not mutate weather data');
+  }
+  const context=presentationContext({S:{_rainClockData:{ready:true,forecastReady:true,fcReady:true,fcFirstMin:3}}});
+  assert.match(context._scopeBriefForecast(), /rain this hour.*separate from radar arrivals/);
+});
+
+test('The actual legend uses availability instead of treating a missing forecast as dry weather', () => {
+  const context=presentationContext({S:{_rainClockData:{ready:true,forecastReady:false,fcReady:false}}});
+  const start=weather.indexOf('function _scopeLegend(){');
+  const end=weather.indexOf('// long ETA',start);
+  vm.runInContext(weather.slice(start,end),context);
+  assert.match(context._scopeLegend(), /FORECAST · UNAVAILABLE/);
+  assert.doesNotMatch(context._scopeLegend(), /NONE IN|NO RAIN/);
+  context.S._rainClockData={ready:true,forecastReady:true,forecastPartial:true,fcReady:true};
+  assert.match(context._scopeLegend(), /FORECAST · PARTIAL/);
+});
+
+test('Compact guidance retains the original steering explanation and independent line motion', () => {
+  const context=presentationContext({
+    watchDirHint: () => ({text:'Watch WSW (249°); cells steer ENE (69°) at 45 mph.'}),
+    getSteeringMv: () => ({direction:69,speed:45}),
+    lineMotionBest: () => ({direction:74,speed:38,source:'radar'}),
+  });
+  const output=context._scopeBriefWatch({pass:{distanceMi:73,bearing:180,dir:'S'}},null);
+  assert.match(output, /Watch WSW \(249°\).*45 mph/);
+  assert.match(output, /Radar-measured radar echo field motion.*74°.*38 mph/);
+  assert.match(output, /closest pass: 73 mi S \(180°\)/);
+  context.lineMotionBest=()=>({direction:74,speed:38,source:'corfidi'});
+  assert.match(context._scopeBriefWatch(null,null), /Estimated radar echo field motion/);
+  context.watchDirHint=()=>null;
+  context.lineMotionBest=()=>null;
+  assert.equal(context._scopeBriefWatch(null,null),'');
+});
+
+test('Previously computed recent fronts remain model estimates, not observed passage claims', () => {
+  const context=presentationContext({
+    _frontModelData:()=>({}),
+    frontPassages:()=>({events:[{type:'cold',t:Date.now()-3600000,dTdF:-15}],horizonH:30}),
+    _frontWhen:()=> 'today at 05:30',
+  });
+  const output=context._scopeBriefOutlook();
+  assert.match(output,/Earlier model estimate: cold-front passage today at 05:30/);
+  assert.match(output,/Passage is not confirmed/);
+  assert.doesNotMatch(output,/No additional frontal passage|No cold-front/);
+  assert.doesNotMatch(output,/Dew points dropped|observed passage/);
+});
+
+test('A previous displayed estimate survives the future-only event list without crossing locations', () => {
+  const previous={location:'30.000,-87.000',eventAt:Date.now()-3600000,recordedAt:Date.now()-7200000};
+  const context=presentationContext({
+    S:{lat:30,lon:-87},
+    _frontModelData:()=>({}),
+    frontPassages:()=>({events:[],horizonH:30}),
+    _frontWhen:()=> 'today at 05:30',
+    localStorage:{getItem:()=>JSON.stringify(previous)},
+  });
+  assert.match(context._scopeBriefOutlook(),/Earlier model estimate: frontal passage/);
+  context.S.lat=31;
+  assert.doesNotMatch(context._scopeBriefOutlook(),/Earlier model estimate/);
+  context.S.lat=30;
+  previous.eventAt=Date.now()-7*3600000;
+  assert.doesNotMatch(context._scopeBriefOutlook(),/Earlier model estimate/);
+});
+
+test('No-arrival summaries retain guidance, forecast information and expanded band explanations', () => {
+  const context=presentationContext({
+    S:{_rainClockData:{ready:true,forecastReady:false}},
+    watchDirHint:()=>({text:'Watch WSW (249°).'}),
+    lineMotionBest:()=>({direction:74,speed:38,source:'radar'}),
+    _lineArrivalTxt:()=> 'The echo field passes 73 mi S using radar-measured motion.',
+  });
+  const start=weather.indexOf('function _scopeWatchLine(');
+  const end=weather.indexOf('function _syncStormScope(',start);
+  vm.runInContext(weather.slice(start,end),context);
+  const output=context._scopeWatchLine(null,null);
+  assert.match(output,/Where to watch.*Watch WSW/);
+  assert.match(output,/Data limitations.*Hourly rain forecast is unavailable/);
+  assert.doesNotMatch(output,/<strong>Rain forecast<\/strong>/);
+  assert.match(output,/Storm development.*1\/3 comparable scans/);
+  assert.match(output,/Rain-band motion and geometry.*73 mi S/);
+  assert.doesNotMatch(output,/<details[^>]*\sopen/);
+});
+
+test('Front sections are dynamic, with no permanent cold-front or empty outlook panel', () => {
+  const context=presentationContext({
+    _frontModelData:()=>({}),
+    frontPassages:()=>({events:[],horizonH:30}),
+    _frontWhen:()=> 'today at 10:30',
+  });
+  assert.equal(context._scopeBriefOutlook(),'');
+  context._frontModelData=()=>null;
+  assert.equal(context._scopeBriefOutlook(),'');
+  context._frontModelData=()=>({});
+  context.frontPassages=()=>({events:[{type:'warm',t:Date.now()+3600000}],horizonH:30});
+  assert.match(context._scopeBriefOutlook(),/Warm front at your location/);
+  assert.doesNotMatch(context._scopeBriefOutlook(),/Cold front|No cold/);
+  context.frontPassages=()=>({events:[{type:'weak',t:Date.now()+3600000}],horizonH:30});
+  assert.match(context._scopeBriefOutlook(),/<strong>Wind shift<\/strong>/);
+  assert.doesNotMatch(context._scopeBriefOutlook(),/<strong>Cold/);
+  context.frontPassages=()=>({events:[
+    {type:'warm',t:Date.now()+3600000},
+    {type:'cold',t:Date.now()+7200000},
+  ],horizonH:30});
+  assert.match(context._scopeBriefOutlook(),/Warm front at your location/);
+});
+
+test('Quiet valid data does not create fixed placeholders or generic warning panels', () => {
+  const context=presentationContext({
+    S:{_rainClockData:{ready:true,radarReady:true,forecastReady:true,fcReady:false,windows:[]}},
+    getStormLifecycleOverview:()=>null,
+  });
+  assert.equal(context._scopeBriefForecast(),'');
+  assert.equal(context._scopeBriefUncertainty(),'');
+  assert.equal(context._scopeLifecycleGroup(),'');
+  assert.match(context._scopeForecastState().label,/NO RAIN IN AVAILABLE HOURS/);
+  context.S._rainClockData.forecastPartial=true;
+  assert.match(context._scopeBriefUncertainty(),/Data limitations.*incomplete/);
+  assert.equal(context._scopeBriefForecast(),'');
+  context.S._rainClockData.fcReady=true;
+  assert.match(context._scopeBriefForecast(),/Rain forecast.*incomplete/);
 });

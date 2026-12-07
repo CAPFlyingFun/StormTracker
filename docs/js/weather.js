@@ -4143,7 +4143,7 @@ function _scopeGroup(label, body){
 function _scopeLifecycleGroup(){
   if(typeof getStormLifecycleOverview!=='function')return '';
   const overview=getStormLifecycleOverview();
-  if(!overview||!overview.summary)return _scopeBriefItem('Storm development','Trend data is not available yet.','caution');
+  if(!overview||!overview.summary)return '';
   const s=overview.summary;
   let observed='';
   if(s.status==='insufficient_data'){
@@ -4161,6 +4161,9 @@ function _scopeLifecycleGroup(){
   }else{
     observed=`${s.label||'Storm trend updated'}.`;
   }
+  if(s.status==='insufficient_data'&&Number.isFinite(s.scanCount)&&Number.isFinite(s.spanMs)){
+    observed+=' '+Math.max(0,s.scanCount)+'/3 comparable scans · '+Math.max(0,Math.round(s.spanMs/60000))+'/15 min observed.';
+  }
   return _scopeBriefItem('Storm development',observed,'trend');
 }
 function _scopeBriefItem(label,body,kind){
@@ -4175,29 +4178,67 @@ function _scopeRelationShort(relation){
 function _scopeBriefOutlook(){
   const model=_frontModelData();
   const fp=(typeof frontPassages==='function'&&model)?frontPassages(model):null;
-  if(!fp)return _scopeBriefItem('Cold-front outlook','Forecast outlook is not available right now.','caution');
+  if(!fp)return '';
   const ageMs=model._ageMs!=null?model._ageMs:model.fetchedAt!=null?Math.max(0,Date.now()-Number(model.fetchedAt)):null;
   const ageNote=ageMs!=null&&ageMs>3*3600000?' Using forecast data '+Math.round(ageMs/3600000)+' hours old.':'';
-  const event=fp.events.find(e=>e.type==='cold'&&e.t>=Date.now());
+  // Display already-computed events (or the last displayed estimate), never
+  // rerun detection on past hours or treat a model estimate as an observation.
+  const now=Date.now();
+  let recent=fp.events.filter(e=>e.type!=='weak'&&e.t<now&&now-e.t<=6*3600000).sort((a,b)=>b.t-a.t)[0];
+  if(!recent){
+    try{
+      const previous=JSON.parse(localStorage.getItem('st_frontEstimateSnapshot')||'null');
+      const location=(S.lat||0).toFixed(3)+','+(S.lon||0).toFixed(3);
+      if(previous&&previous.location===location&&Number.isFinite(previous.eventAt)
+        &&previous.eventAt<now&&now-previous.eventAt<=6*3600000
+        &&Number.isFinite(previous.recordedAt)&&previous.recordedAt<=now&&now-previous.recordedAt<=24*3600000){
+        recent={t:previous.eventAt};
+      }
+    }catch(e){}
+  }
+  const recentNote=recent?'Earlier model estimate: '+(recent.type==='cold'?'cold-front':recent.type==='warm'?'warm-front':'frontal')+' passage '+_frontWhen(recent.t)+'. Passage is not confirmed by this forecast. ':'';
+  const event=fp.events.find(e=>(e.type==='cold'||e.type==='warm')&&e.t>=now);
   if(event){
     const timing=_frontWhen(event.t).replace(' at ',' · ');
     let outlook='Passage estimated '+timing+'.';
     if(event.windTo!=null)outlook+=' Winds from '+_dirWithDegrees(event.windTo)+(event.windAfterMph?' at '+event.windAfterMph+' mph':'')+' after passage.';
     if(event.dTdF!=null&&Number.isFinite(Number(event.dTdF)))outlook+=' Dew points '+(event.dTdF<0?'drop':'rise')+' about '+Math.abs(event.dTdF)+'°F.';
-    return _scopeBriefItem('Cold-front outlook',outlook+ageNote,'front');
-  }
-  const any=fp.events.find(e=>e.type!=='weak'&&e.t>=Date.now());
-  if(any&&any.type==='warm'){
-    let outlook='No cold front is forecast; a warm-front passage is possible '+_frontWhen(any.t)+'.';
-    if(any.windTo!=null)outlook+=' Winds from '+_dirWithDegrees(any.windTo)+(any.windAfterMph?' at '+any.windAfterMph+' mph':'')+' after passage.';
-    if(any.dTdF!=null&&Number.isFinite(Number(any.dTdF)))outlook+=' Dew points '+(any.dTdF<0?'drop':'rise')+' about '+Math.abs(any.dTdF)+'°F.';
-    return _scopeBriefItem('Cold-front outlook',outlook+ageNote,'front');
+    return _scopeBriefItem(event.type==='cold'?'Cold front at your location':'Warm front at your location',recentNote+outlook+ageNote,'front');
   }
   const weak=fp.events.find(e=>e.type==='weak'&&e.t>=Date.now());
-  if(weak)return _scopeBriefItem('Cold-front outlook','No defined front is forecast; a weak wind shift may occur '+_frontWhen(weak.t)+'.'+ageNote,'front');
-  const horizon=Number(fp.horizonH);
-  const period=Number.isFinite(horizon)&&horizon>0?' in the available '+Math.max(1,Math.round(horizon/24))+'-day outlook':' in the available forecast';
-  return _scopeBriefItem('Cold-front outlook','No cold-front passage is indicated'+period+'.'+ageNote,'front');
+  if(weak)return _scopeBriefItem('Wind shift',recentNote+'A weak wind shift may occur '+_frontWhen(weak.t)+'; no defined frontal passage is indicated.'+ageNote,'front');
+  return recentNote?_scopeBriefItem('Earlier front estimate',recentNote.trim()+ageNote,'front'):'';
+}
+function _scopeBriefWatch(la,fe){
+  const parts=[];
+  const wd=typeof watchDirHint==='function'?watchDirHint(typeof getSteeringMv==='function'?getSteeringMv():null):null;
+  if(wd&&wd.text)parts.push(wd.text);
+  const cv=(_sonarCfg.showLineMotion!==false&&typeof lineMotionBest==='function')?lineMotionBest():null;
+  if(cv&&cv.speed>=2){
+    const subject=fe&&fe.isLine?'connected band':'radar echo field';
+    parts.push((cv.source==='radar'?'Radar-measured ':'Estimated ')+subject+' motion is '+_dirWithDegrees(cv.direction)+' at '+Math.round(cv.speed)+' mph.');
+  }
+  if(la&&la.pass&&!la.arrival){
+    const pass=la.pass;
+    parts.push('Echo-field closest pass: '+_passDistance(pass.distanceMi??pass.mi)+' '+_dirWithDegrees(pass.bearing,pass.dir)+' away (projected).');
+  }
+  return _scopeBriefItem('Where to watch',parts.join(' '),'');
+}
+function _scopeForecastState(){
+  const d=S._rainClockData;
+  if(!d||!d.ready)return {label:'',body:''};
+  if(!d.forecastReady)return {label:'FORECAST · UNAVAILABLE',body:'Hourly rain forecast is unavailable. Radar tracking remains separate; missing forecast hours are not dry-weather predictions.'};
+  if(d.forecastPartial)return {label:'FORECAST · PARTIAL',body:'Hourly rain forecast is incomplete; some hours are unknown'+(Number.isFinite(d.missingForecastHours)?' ('+d.missingForecastHours+' missing)':'')+'. Radar tracking remains separate.'};
+  if(d.fcReady){
+    const timing=d.fcFirstMin==null?'Rain is shown in the hourly forecast.':d.fcFirstMin<=5?'The model suggests rain this hour.':'The model suggests rain around '+(typeof fmtClock==='function'?fmtClock(new Date(Date.now()+d.fcFirstMin*60000)):'in '+Math.round(d.fcFirstMin)+' min')+'.';
+    return {label:'FORECAST',body:timing+' Model timing is separate from radar arrivals.'};
+  }
+  return {label:'FORECAST · NO RAIN IN AVAILABLE HOURS',body:'No rain is shown in the available hourly forecast within the dial window; this is not a guarantee of dry weather.'};
+}
+function _scopeBriefForecast(){
+  const state=_scopeForecastState();
+  const d=S._rainClockData;
+  return d&&d.fcReady&&d.forecastReady?_scopeBriefItem('Rain forecast',state.body,d.forecastPartial?'caution':''):'';
 }
 function _scopeBriefTrainingRisk(){
   const cv=(_sonarCfg.showLineMotion!==false&&typeof lineMotionBest==='function')?lineMotionBest():null;
@@ -4214,13 +4255,13 @@ function _scopeBriefRainBand(la,fe){
 }
 function _scopeBriefUncertainty(){
   const d=S._rainClockData;
-  if(!d||!d.ready)return _scopeBriefItem('Forecast uncertainty','Rain timing is not available yet.','caution');
-  if(d.stale&&!d.forecast)return _scopeBriefItem('Forecast uncertainty','Radar data is stale; arrival timing needs a fresh scan.','caution');
-  if(d.motionUnknown)return _scopeBriefItem('Forecast uncertainty','Storm motion is unknown; radar arrival projections are limited.','caution');
-  if(d.radarReady===false&&!d.forecast)return _scopeBriefItem('Forecast uncertainty','Radar data is unavailable; current rain cannot be confirmed.','caution');
-  if(d.forecast)return _scopeBriefItem('Forecast uncertainty','Timing and amount can shift as the forecast updates.','caution');
-  if(d.windows&&d.windows.length)return _scopeBriefItem('Forecast uncertainty','Echoes can weaken, build, or shift before arrival.','caution');
-  return _scopeBriefItem('Forecast uncertainty','Radar is a recent snapshot, not a guarantee of later conditions.','caution');
+  if(!d||!d.ready)return '';
+  const warnings=[];
+  if(d.stale&&!d.forecast)warnings.push('Radar data is stale; arrival timing needs a fresh scan.');
+  if(d.motionUnknown)warnings.push('Storm motion is unknown; radar arrival projections are limited.');
+  if(d.radarReady===false&&!d.forecast)warnings.push('Radar data is unavailable; current rain cannot be confirmed.');
+  if(d.forecastReady===false||d.forecastPartial)warnings.push(_scopeForecastState().body);
+  return _scopeBriefItem('Data limitations',warnings.join(' '),'caution');
 }
 function _scopeTechnicalAnalysis(la,fe,foot){
   const overview=typeof getStormLifecycleOverview==='function'?getStormLifecycleOverview():null;
@@ -4275,6 +4316,10 @@ function _scopeTechnicalAnalysis(la,fe,foot){
     const fp=frontPassages(model),event=fp&&fp.events.find(e=>e.type!=='weak'&&e.t>=Date.now())||fp&&fp.events.find(e=>e.type==='weak'&&e.t>=Date.now());
     const update=_frontEstimateUpdateNote(model,event).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
     if(update)sections.push(`<h4>Forecast estimate changes</h4><p>${_scopeEscapeHtml(update)}</p>`);
+  }
+  if(typeof _lineArrivalTxt==='function'){
+    const explanation=_lineArrivalTxt(la,fe);
+    if(explanation)sections.push(`<h4>Rain-band motion and geometry</h4><p>${_scopeEscapeHtml(explanation.trim())}</p>`);
   }
   const technicalFoot=(foot||'').replace(/Radar-based estimate[^<]*/g,'').replace(/Forecast-based[^<]*/g,'')
     .replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
@@ -4479,15 +4524,14 @@ function _scopeSummaryCells(){
 function _scopeLegend(){
   const d=S._rainClockData;
   const fc=!!(d&&d.ready&&d.fcReady);
+  const forecastState=_scopeForecastState().label;
   return `<div style="display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;margin-top:7px;font-size:0.5em;letter-spacing:0.08em;color:var(--text-muted);font-weight:700">`
     +`<span style="color:var(--text-secondary)">dBZ</span><span>LIGHT</span>`
     +`<span style="display:inline-block;width:84px;height:6px;border-radius:3px;border:1px solid rgba(255,255,255,0.14);background:linear-gradient(90deg,#4ade80 0%,#facc15 45%,#fb923c 75%,#f87171 100%)"></span>`
     +`<span>HEAVY</span>`
-    +(fc
-      ?`<span style="display:inline-flex;align-items:center;gap:4px"><span style="display:inline-block;width:16px;border-top:2px dashed #7fb0e0"></span>FORECAST</span>`
-      :(d&&d.ready
-        ?`<span style="display:inline-flex;align-items:center;gap:4px;opacity:0.6"><span style="display:inline-block;width:16px;border-top:2px dashed var(--text-muted)"></span>FORECAST · NONE IN ${(typeof _rcSpanLabel==='function')?_rcSpanLabel(d.span||720).toUpperCase():''}</span>`
-        :''))
+    +(forecastState
+      ?`<span style="display:inline-flex;align-items:center;gap:4px;${fc?'':'opacity:0.72'}"><span style="display:inline-block;width:16px;border-top:2px dashed ${fc?'#7fb0e0':'var(--text-muted)'}"></span>${forecastState}</span>`
+      :'')
     +`</div>`;
 }
 // long ETA, Magellan style: minutes, then h, then days+h
@@ -4650,7 +4694,9 @@ function _scopeWatchLine(la,fe){
   const items=[
     _scopeBriefRainBand(la,fe),
     _scopeLifecycleGroup(),
+    _scopeBriefWatch(la,fe),
     _scopeBriefTrainingRisk(),
+    _scopeBriefForecast(),
     _scopeBriefOutlook(),
     _scopeBriefUncertainty(),
   ].filter(Boolean);

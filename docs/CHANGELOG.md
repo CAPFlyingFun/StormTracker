@@ -3,6 +3,24 @@
 This file tracks per-version changes for the static site under `docs/`.
 Newest first. Service-worker cache name follows the version (e.g., `stormtracker-v542` for v4.46).
 
+  ## v7.88
+
+  **Restore dynamic guidance without changing the weather engine.**
+
+  - Show front guidance only for an actual cold front, warm front, wind shift,
+    or recent model estimate. No permanent Cold Front or empty outlook panel.
+  - Restore watch-direction explanations, independent echo-field motion,
+    closest-pass context, and comparable-scan progress in the compact summary.
+  - Distinguish unavailable, partial, and no-rain hourly forecasts. Keep real
+    data limitations visible without adding generic placeholder sections.
+  - Label earlier predicted front passages as unconfirmed model estimates,
+    with location and age checks; do not treat them as observed passages.
+  - Preserve the new dial layout and collapsed technical explanations.
+    Weather calculations, provider requests, quota protection, radar tracking,
+    and fallbacks are unchanged.
+
+  Cache `?v=886`, SW `stormtracker-v886`.
+
   ## v7.87
 
   **A compact Radar Sonar summary, with technical detail on demand.**

@@ -17,6 +17,9 @@ const TUTORIAL_SECTIONS=[
   {title:'💡 Tips',text:'• Storm intensity is measured in <b>dBZ</b> (decibels of reflectivity). Higher = stronger: 15-30 light rain, 30-45 moderate, 45-55 heavy, 55+ severe/hail.<br>• The <b>Impact %</b> shown on storms estimates the likelihood of affecting your exact location. NWS warning polygons and terrain effects are factored in.<br>• Scan circle on the radar shows your current detection range.<br>• The sonar mini-map on the Weather tab updates with every scan — use the +/− buttons to zoom in for detail or out for a wider view.<br>• Use the <b>sonar settings gear</b> to customize the sweep animation, dot glow, grid brightness, and more.<br>• The ⚡ lightning icon on storm cells indicates radar-derived lightning potential (≥40 dBZ).<br>• Install StormTracker as a <b>standalone app</b> on your phone — tap "Add to Home Screen" in your browser menu for the best experience.'}
 ];
 const CHANGELOG=[
+  {v:'7.88',date:'2026-12-07',items:[
+    '<b>Dynamic Radar Sonar guidance restored</b><br>Front guidance appears only for an actual cold front, warm front, wind shift or recent unconfirmed model estimate. Restored watch-direction and rain-band motion context plus scan-history progress. Forecast labels distinguish missing or partial data from no forecast rain. Weather calculations, radar tracking and provider protections are unchanged.'
+  ]},
   {v:'7.87',date:'2026-12-07',items:[
     '<b>Radar Sonar field brief</b><br>A compact weather summary separates storm development, rain-band outlook, training risk and cold-front guidance. Technical Analysis &amp; Data Sources starts collapsed and retains sampling, evidence, timing methods, provider provenance and forecast age. Live radar, movement indicators, calculations and provider protections are unchanged.'
   ]},

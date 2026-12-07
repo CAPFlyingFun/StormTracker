@@ -211,7 +211,8 @@ test('No-arrival summaries retain guidance, forecast information and expanded ba
   const end=weather.indexOf('function _syncStormScope(',start);
   vm.runInContext(weather.slice(start,end),context);
   const output=context._scopeWatchLine(null,null);
-  assert.match(output,/Where to watch.*Watch WSW/);
+  assert.match(output,/Watch directions.*Watch WSW/);
+  assert.doesNotMatch(output,/<strong>Where to watch<\/strong>/);
   assert.match(output,/Data limitations.*Hourly rain forecast is unavailable/);
   assert.doesNotMatch(output,/<strong>Rain forecast<\/strong>/);
   assert.doesNotMatch(output,/<strong>Storm development<\/strong>/);
@@ -281,4 +282,22 @@ test('Live watch sector detects rain beyond historical mosaic radius',()=>{
  const result=context._scopeWatchLivePoints([{lat:164,lng:176,dbz:35},{lat:40,lng:246,dbz:20},{lat:210,lng:245,dbz:50}],0,0,246,200);
  assert.equal(result.extended.mi,164);
  assert.equal(result.primary.mi,40);
+});
+
+test('Primary watch and motion guidance share a single section',()=>{
+ const now=Date.now();
+ const context=presentationContext({
+   S:{lat:30,lon:-87,scanRadius:200,_locReqId:1,_rainClockData:{radarReady:true},_lastRadarCoverage:{lat:30,lon:-87,at:now,total:4,failed:0},_rawScanPts:[],_regionalRadarHistory:{key:'1|30|-87',requestedRadius:200,watch:{dir:246,radius:200,primary:{validAt:now,rows:[{peak:0}]}}}},
+   watchDirHint:()=>({fromDeg:246,from:'WSW',text:'Watch WSW'}),
+   getSteeringMv:()=>({direction:66,speed:42}),
+   lineMotionBest:()=>({direction:78,speed:25,source:'radar'})
+ });
+ const output=context._scopeWatchHistoryGroup(null,{isLine:true});
+ assert.equal((output.match(/Watch directions/g)||[]).length,1);
+ assert.match(output,/Primary · WSW/);
+ assert.match(output,/No rain detected within 200 mi/);
+ assert.match(output,/Watch this direction/);
+ assert.match(output,/Radar-measured connected band motion/);
+ assert.doesNotMatch(output,/Where to watch|History: no echoes/);
+ assert.match(output,/Extended watch area/);
 });

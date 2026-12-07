@@ -36,3 +36,12 @@ test('watch sector wraps around north and limits radius to valid mosaic',()=>{
  assert.equal(g.mask[312*512+256],0);
  assert.equal(g.mask[200*512+320],2);
 });
+
+test('history geometry expands coverage for configured scan radius',()=>{
+ const small=ctx._fmHistoryGeometry(30.4,-87.2,80);
+ const large=ctx._fmHistoryGeometry(30.4,-87.2,200);
+ assert.ok(small.covered>=80);
+ assert.ok(large.covered>=200);
+ assert.ok(large.z<=small.z);
+ assert.equal(large.T,2);
+});

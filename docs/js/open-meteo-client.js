@@ -532,6 +532,7 @@
       const ageMs = Number(response && response.headers && response.headers.get('X-StormTracker-Data-Age-Ms'));
       return {
         fetchedAt,
+        downloadedAt: now(),
         ageMs: Number.isFinite(ageMs) ? Math.max(0, ageMs) : Math.max(0, now() - fetchedAt),
         cache: response && response.headers && response.headers.get('X-StormTracker-Cache') || 'MISS',
         cost: parseHeaders(response && response.headers).cost

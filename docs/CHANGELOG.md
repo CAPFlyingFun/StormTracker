@@ -3,6 +3,51 @@
 This file tracks per-version changes for the static site under `docs/`.
 Newest first. Service-worker cache name follows the version (e.g., `stormtracker-v542` for v4.46).
 
+  ## v7.85
+
+  **Show observed storm trends only when independent evidence agrees.**
+
+  - Storm lifecycle labels require at least three comparable radar scans over
+    time and a fresh observed-lightning trend. Missing, stale, mixed-source, or
+    incomplete evidence is labeled insufficient rather than inferred from shear.
+  - Distinguish developing, intensifying, steady, weakening, dissipating, and
+    regenerating cells, plus the dominant coherent echo band when measurable.
+  - Label local wind shear as environmental context, not a measured cell trend.
+    Storm-relative 25/50 mi airflow is shown only when the grid can resolve it;
+    ahead/behind/left/right speeds, data age, source and validity are disclosed;
+    the existing coarse grid is identified as regional 10 m surface context.
+  - Add an optional, off-by-default in-app notification for well-supported,
+    inbound intensifying cells. It is explicitly separate from NWS warnings and
+    background push alerts.
+  - Keep lifecycle history in memory only, bound it to five scans per track,
+    and add synthetic tests for trends, data quality, airflow directions, and
+    coarse-grid limits. No per-storm weather requests are added.
+
+  Cache `?v=883`, SW `stormtracker-v883`.
+
+  ## v7.84
+
+  **Clarify radar motion sources and separate distinct rain and front estimates.**
+
+  - Explain whether CELLS, LINE, UPPER, and SURFACE come from radar motion or
+    the same winds-aloft profile. A missing radar contribution is no longer
+    shown as zero confidence in the overall estimate.
+  - Match nearest echoes to nearby storm tracks before describing them as
+    moving closer or away; otherwise leave local motion unresolved.
+  - Label the first tracked-cell center ETA, the dBZ-based rain window, a
+    projected echo path, and a connected-band edge as different estimates.
+    Echo-path and connected-band text now state their thresholds and radar-age
+    adjustment rather than calling every projected echo a line edge.
+  - Show the selected front forecast source, data and download age, valid
+    period, and model-run time when supplied. When the source or known run
+    changes, identify that change instead of attributing it to radar-cell speed.
+  - Remove unsupported short-range accuracy wording and avoid calling a
+    short lead time “high confidence.”
+  - Add deterministic motion, echo-path, front-provenance, and update-change
+    regression tests.
+
+  Cache `?v=882`, SW `stormtracker-v882`.
+
   ## v7.83
 
   **Make radar movement directions consistent and easy to read.**
@@ -1185,7 +1230,7 @@ Changes (all in `docs/js/weather.js`):
 
 - **Dynamic span (1h–12h)** — `_rainClockProject()` now looks at the furthest inbound storm's ETA and picks the smallest "nice" span that contains it (1h, 2h, 3h, 4h, 6h, 8h, or 12h). So a storm 20 min out gets a tight 1-hour dial (great resolution), while a storm 5 hours out gets a 6-hour dial — and it's drawn at its true position, not the edge. Falls back to the familiar 3-hour dial when there's no inbound rain.
 - **Everything scales to the span** — the 6 outer clock labels space themselves evenly across the chosen span (30 min apart on a 3 h dial, 2 h apart on a 12 h dial), the card title shows the live span ("Rain Clock · 6h"), the per-minute arc, windows, and rain-amount estimate all integrate over the full span, and the center/text summaries say "next N hours" to match.
-- **Confidence note** — the dial is a *live-radar projection*: extremely accurate in the very short term, less certain the further out it reaches (a cell that's "arriving" can weaken, build, or veer before it gets here). A caption under the dial now reads "≈95% accurate within 30 min · further out is a live-radar projection — storms can still weaken, build, or shift," and each cell in the tap-details list is tagged **High confidence** (within ~30 min) or **Projection · may shift** (beyond).
+- **Original confidence note (withdrawn in v7.84)** — this release added a short-range accuracy percentage and a **High confidence** tag based on lead time alone. No verification dataset supported those claims, so v7.84 removed them and now describes the timing as an uncalibrated estimate.
 - **Label-clock fix** — the per-minute tick that refreshes the wall-clock times under each label assumed a fixed hourly spacing; it now reads each label's actual offset, so the times stay correct on any span.
 
 ## v4.69

@@ -1478,9 +1478,20 @@ async function commitScanResults(rawPoints,opts){
   }
   S.scanTime=Date.now();S.lastScanMs=Date.now();S._lastScanWasHiRes=!!opts.hiRes;
   S._radarAgeMs=(opts.radarAgeMs!=null)?opts.radarAgeMs:((typeof computeRadarAgeMs==='function')?computeRadarAgeMs(!!opts.useNexrad):RADAR_LATENCY_MS);
+  const actualSource=String(opts.actualSource||(opts.useNexrad?S.radarSource:'rainviewer')||'unknown').toLowerCase();
+  const failed=Number(opts.failedTiles)||0,total=Number(opts.totalTiles)||0;
+  const lifecycleAge=Math.max(0,S._radarAgeMs||0);
+  S._lastLifecycleScanMeta={
+    validAt:Date.now()-lifecycleAge,
+    recordedAt:Date.now(),
+    radarAgeMs:lifecycleAge,
+    source:actualSource,
+    qualityOk:total>0&&failed/total<=0.05,
+    configKey:[actualSource,opts.radiusMi||S.scanRadius||0,!!opts.hiRes,opts.step||S._scanStep||2,opts.zoom||'default'].join('|')
+  };
   // v7.55: feed the measured LINE motion (linemotion.js), dated by radar valid time
   if(typeof lineMotionOnScan==='function'&&S.lat!=null){try{lineMotionOnScan(rawPoints,{vt:Date.now()-(S._radarAgeMs||0),
-    src:S.radarSource||(opts.useNexrad?'nexrad':'rv'),hiRes:!!opts.hiRes,refLat:S.lat,refLon:S.lon})}catch(e){console.warn('[LineMotion]',e.message)}}
+    src:actualSource,hiRes:!!opts.hiRes,refLat:S.lat,refLon:S.lon})}catch(e){console.warn('[LineMotion]',e.message)}}
   if(typeof maybeLineMotionFromFrames==='function')try{maybeLineMotionFromFrames()}catch(e){}
   computeTopStorms();
   recordScanSnapshot();
@@ -1488,6 +1499,7 @@ async function commitScanResults(rawPoints,opts){
   await new Promise(r=>setTimeout(r,300));
   if(opts.abortCheck&&!opts.abortCheck())return false;
   renderStorms();updateStormBadges();drawMiniSonar();
+  if(typeof checkStormLifecycleAlerts==='function')checkStormLifecycleAlerts();
   if(typeof refreshHeroFromZone==='function')refreshHeroFromZone();
   if(typeof refreshRainClock==='function')refreshRainClock(true);
   if(typeof ISO!=='undefined'&&ISO.open){ISO._grid=buildTerrainGrid();ISO._dirty=true;}
@@ -1679,6 +1691,10 @@ async function scanRadarForView(){
     await commitScanResults(rawPoints,{
       useNexrad,
       radarAgeMs:result.radarAgeMs,
+      actualSource:result.fellBackTo||S.radarSource,
+      radiusMi:radius,
+      zoom:result.zoom,
+      step:S._scanStep||2,
       failedTiles:result.failedTiles,
       totalTiles:result.totalTiles,
       plotLabel:n=>`Plotting ${n.toLocaleString()} storm points...`
@@ -1742,6 +1758,10 @@ async function scanRadarHiRes(map,fromHome){
     await commitScanResults(rawPoints,{
       useNexrad,
       radarAgeMs:result.radarAgeMs,
+      actualSource:result.fellBackTo||S.radarSource,
+      radiusMi:HIRES_RADIUS,
+      zoom:result.zoom||hiZoom,
+      step:1,
       failedTiles:result.failedTiles,
       totalTiles:result.totalTiles,
       hiRes:true,

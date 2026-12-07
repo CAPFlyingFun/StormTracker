@@ -138,6 +138,8 @@
         ltg={count:fl.length,nearestMi:nearest,nearestBrg:nBrg,w10,w25,src:S._ltgStrikes.src||'warpulse',sat:S._ltgStrikes.sat||null};
       }
     }catch(e){}
+    let lifecycle=null;
+    try{if(typeof getStormLifecycleOverview==='function')lifecycle=getStormLifecycleOverview()}catch(e){}
     return{
       now:new Date(),
       locName:(typeof S!=='undefined'&&S.locName)?S.locName:null,
@@ -147,7 +149,7 @@
       alerts:(typeof S!=='undefined'&&S.alerts)?S.alerts:[],
       afd:(typeof S!=='undefined'&&S._afd)?S._afd:null,
       aloft:(typeof S!=='undefined'&&S._aloftData)?S._aloftData:null,
-      stab,shear,radarMeta,ltg,
+      stab,shear,radarMeta,ltg,lifecycle,
       classified
     };
   }
@@ -269,7 +271,17 @@
     const c=d.classified;
     const alerts=d.alerts||[];
     const lines=['⛈️ Active Threats & Storm Tracking'];
-    if(c.inbound.length===0&&c.background.length===0&&c.passing.length===0&&c.away.length===0&&!alerts.length&&!d.ltg){
+    if(d.lifecycle&&d.lifecycle.summary){
+      const l=d.lifecycle.summary;
+      const subject=d.lifecycle.kind==='band'?'dominant coherent echo band':'tracked cell';
+      const text=l.status==='insufficient_data'
+        ?`Insufficient data — ${l.reason||'need more comparable observations'}`
+        :`${l.label} (${l.confidence}; ${l.scanCount} comparable scans, latest ${l.radarSource||'radar'} sample ${Math.round((l.radarAgeMs||0)/60000)} min old, plus observed ${l.lightningSource||'lightning'})`;
+      lines.push(`- 📈 Observed trend for the ${subject}: ${text}. This is not an official NWS warning.`);
+      if(typeof formatStormRelativeAirflow==='function')
+        lines.push(`- Storm-relative airflow: ${formatStormRelativeAirflow(d.lifecycle.airflow,!!S.radarMetric)}`);
+    }
+    if(c.inbound.length===0&&c.background.length===0&&c.passing.length===0&&c.away.length===0&&!alerts.length&&!d.ltg&&!d.lifecycle){
       lines.push('[!green]No active threats at this time[/!] — radar and NWS alert feeds are clear.');
       return lines.join('\n');
     }

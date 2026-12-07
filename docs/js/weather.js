@@ -105,7 +105,7 @@ async function _fetchOMModels(host,omPath,isUS){
     const txt=await r.text();
     try{
       const data=JSON.parse(txt);
-      data.__stWeatherMeta=typeof OpenMeteoClient!=='undefined'?OpenMeteoClient.metadata(r):{fetchedAt:Date.now(),ageMs:0,cache:'MISS'};
+      data.__stWeatherMeta=typeof OpenMeteoClient!=='undefined'?OpenMeteoClient.metadata(r):{fetchedAt:Date.now(),downloadedAt:Date.now(),ageMs:0,cache:'MISS'};
       return data;
     }catch(e){console.warn('OM non-JSON body (HTTP '+r.status+'): '+JSON.stringify(String(txt).slice(0,120)));throw new Error('non-JSON body (HTTP '+r.status+')')}
   });
@@ -124,6 +124,7 @@ async function _fetchOMModels(host,omPath,isUS){
   const providerMeta={
     source:'Open-Meteo',
     fetchedAt:sources.length?Math.min(...sources.map(d=>d.__stWeatherMeta&&d.__stWeatherMeta.fetchedAt||Date.now())):Date.now(),
+    downloadedAt:sources.length?Math.max(...sources.map(d=>d.__stWeatherMeta&&d.__stWeatherMeta.downloadedAt||Date.now())):Date.now(),
     ageMs:sources.length?Math.max(...sources.map(d=>d.__stWeatherMeta&&d.__stWeatherMeta.ageMs||0)):0,
     cache:sources.map(d=>d.__stWeatherMeta&&d.__stWeatherMeta.cache||'MISS').join('+')||'MISS',
     validFrom,
@@ -202,6 +203,7 @@ function _hydrateLastWeather(){
         c.data._providerMeta={
           source:c.data._metFallback?'MET Norway':'Open-Meteo',
           fetchedAt:c.ts,
+          downloadedAt:c.ts,
           validFrom:hourlyTimes[0]||null,
           validTo:hourlyTimes[hourlyTimes.length-1]||null,
           modelInitialization:null,
@@ -212,6 +214,7 @@ function _hydrateLastWeather(){
         c.data._providerMeta.fetchedAt=c.ts;
         c.data._providerMeta.persisted=true;
       }
+      if(c.data._providerMeta.downloadedAt==null||!Number.isFinite(Number(c.data._providerMeta.downloadedAt)))c.data._providerMeta.downloadedAt=c.ts;
       S._lastWeatherData=c.data;S._lastWeatherFetch=c.ts;
       S._lastWeatherLat=c.lat!=null&&Number.isFinite(+c.lat)?+c.lat:null;
       S._lastWeatherLon=c.lon!=null&&Number.isFinite(+c.lon)?+c.lon:null;
@@ -376,7 +379,7 @@ async function _fetchMetNo(lat,lon){
   console.log('MET Norway ✓ '+om.hourly.time.length+' hourly steps, '+om.daily.time.length+' days');
   const validFrom=om.hourly.time.find(t=>Date.parse(t)>=Date.now())||om.hourly.time[0]||null;
   return{blended:om,host:'met.no',_met:true,gfs:null,hrrr:null,
-    providerMeta:{source:'MET Norway',fetchedAt:Date.now(),ageMs:0,cache:'MISS',validFrom,
+    providerMeta:{source:'MET Norway',fetchedAt:Date.now(),downloadedAt:Date.now(),ageMs:0,cache:'MISS',validFrom,
       validTo:om.hourly.time.slice(-1)[0]||null,modelInitializedAt:null,modelInitializationAvailable:false}};
 }
 // v7.31: the Open-Meteo query, extracted so the recovery sync below can
@@ -533,7 +536,7 @@ async function fetchWeather(){
     if(reqId!==S._locReqId)return;
     if(!omData._providerMeta){
       const source=omData.current._source||(_usedMet?'MET Norway':(nwsFc?'NWS forecast':'NWS/AWC observations'));
-      omData._providerMeta={source,fetchedAt:Date.now(),ageMs:0,cache:'MISS',
+      omData._providerMeta={source,fetchedAt:Date.now(),downloadedAt:Date.now(),ageMs:0,cache:'MISS',
         validFrom:nwsFc&&nwsFc[0]&&nwsFc[0].startTime||null,
         validTo:nwsFc&&nwsFc.length&&nwsFc[nwsFc.length-1].endTime||null,
         modelInitializedAt:null,modelInitializationAvailable:false};
@@ -1567,6 +1570,44 @@ function _scopeEscapeHtml(value){
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
   })[ch]);
 }
+function _scopeMotionProvenance(items){
+  const has=lbl=>items.some(item=>item.lbl===lbl||((lbl==='cells')&&['storm','hybrid'].includes(item.lbl)));
+  const info=S._aloftProviderInfo||{};
+  const provider=String(info.label||info.provider||'winds-aloft profile').replace(/\s*[·(].*$/,'');
+  const age=info.fetchedAt?Math.max(0,Date.now()-Number(info.fetchedAt)):null;
+  const ageText=age==null?'':` · ${age<60000?'under 1m':age<3600000?Math.floor(age/60000)+'m':Math.floor(age/3600000)+'h'} old`;
+  const profile=provider+ageText;
+  const notes=[];
+  const cells=items.find(item=>item.lbl==='cells'||item.lbl==='storm'||item.lbl==='hybrid');
+  if(cells){
+    if(cells.source==='frames'){
+      notes.push('CELLS: radar-frame motion'+(cells.confidence>0?' · '+Math.round(cells.confidence*100)+'% radar confidence':' · insufficient frame-correlation evidence'));
+    }else if(cells.source==='observed'||cells.source==='storm'){
+      notes.push('CELLS: radar-tracked cells'+(cells.confidence>0?' · '+Math.round(cells.confidence*100)+'% track confidence':''));
+    }else if(cells.source==='hybrid'){
+      notes.push('CELLS: winds aloft + radar tracks · '+Math.round((cells.confidence||0)*100)+'% radar blend weight');
+    }else{
+      notes.push('CELLS: winds-aloft steering · '+profile+' · radar motion unavailable: '+(cells.evidenceReason||'no matched cell-track evidence'));
+    }
+  }
+  const line=items.find(item=>item.lbl==='line');
+  if(line)notes.push(line.source==='radar'
+    ?'LINE: radar echo-field motion'
+    :line.source==='corfidi'?'LINE: Corfidi estimate · same winds-aloft profile':'LINE: motion source unavailable');
+  const upper=items.find(item=>item.lbl==='upper');
+  if(upper){
+    const level=Array.isArray(S._aloftData)&&S._aloftData.length?S._aloftData[S._aloftData.length-1].p:null;
+    notes.push('UPPER: '+(level!=null?level+' hPa':'upper-level')+' wind · same '+profile);
+  }
+  if(has('surface')){
+    const surface=Array.isArray(S._aloftData)?S._aloftData.find(item=>item.isSfc):null;
+    notes.push('SURFACE: '+(surface&&surface.p?'surface-level':'10 m')+' wind · same '+profile);
+  }
+  const sharedProfileUses=(cells&&['aloft','hybrid'].includes(cells.source)?1:0)
+    +(line&&line.source==='corfidi'?1:0)+(upper?1:0)+(has('surface')?1:0);
+  if(sharedProfileUses>1)notes.push('Input overlap: these estimates share the winds-aloft profile; agreement is not independent confirmation.');
+  return notes;
+}
 function _renderScopeKeyBands(items,place){
   const wrap=document.getElementById('mini-sonar-wrap');
   const top=wrap&&wrap.querySelector('#mini-sonar-key-top');
@@ -1855,11 +1896,6 @@ function drawMiniSonar(){
     const topInbound=(S._topStorms||[]).filter(s=>s.distance<=viewR);
     const mv=(typeof getSteeringMv==='function')?getSteeringMv():(S.stormMovement||null);
     const _hasObs=mv&&mv.source&&mv.source!=='aloft';
-    if(_sonarCfg.arrowPlace!=='off'&&mv){
-      if(mv.source==='storm'||mv.source==='hybrid')_scopeKeyNotes.push('Cells: '+String(mv.source).toUpperCase()+' motion');
-      if(mv.confidence!=null&&Number.isFinite(Number(mv.confidence)))
-        _scopeKeyNotes.push('Motion confidence '+Math.round(Number(mv.confidence)*100)+'%');
-    }
     // v7.55: owner's call — the motion arrows can live in a KEY at the foot of
     // the dial (default) instead of across the radar. Each key row carries a
     // mini arrow pointing the way that motion is GOING (toward, not from).
@@ -1913,7 +1949,7 @@ function drawMiniSonar(){
         ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(_srcLbl,slx,sly);
         ctx.restore();
       }
-      _mKey.push({lbl:'cells',dir:mvDir,mph:mv.speed,col:neonC,source:mv.source,still:mvDir==null});
+      _mKey.push({lbl:'cells',dir:mvDir,mph:mv.speed,col:neonC,source:mv.source,confidence:mv.confidence,still:mvDir==null,evidenceReason:mv.radarEvidence&&mv.radarEvidence.reason});
     }
     if(_sonarCfg.showRelMotion&&typeof calcStormETAForBriefing==='function'&&topInbound.length){
       const shown=topInbound.slice(0,6);
@@ -2048,6 +2084,7 @@ function drawMiniSonar(){
         ['upper',_sonarCfg.showAloft!==false,'#ff3fe0'],['surface',_sonarCfg.showSurfaceWind!==false,'#5eead4']];
       for(const [l,on,col] of want)if(on&&!have.has(l))_mKey.push({lbl:l,dir:null,mph:null,col,extra:'',missing:true});
     }
+    if(_sonarCfg.arrowPlace!=='off')_scopeKeyNotes.push(..._scopeMotionProvenance(_mKey));
     _renderScopeKeyBands(_mKey,_sonarCfg.arrowPlace);
   }catch(e){console.log('Sonar storm overlay error:',e.message)}
   if(!S._sonarSweepAngle)S._sonarSweepAngle=0;
@@ -3231,13 +3268,17 @@ function _rainClockProject(){
     haveMv=true;
   }
   out.motionUnknown=!haveMv;
-  let nearestDist=Infinity,nearestBearing=null;
+  let nearestDist=Infinity,nearestBearing=null,nearestPoint=null;
   for(const p of pts){
     if(p.dbz<MIN_DBZ)continue;
     const d=p.dist!=null?p.dist:haversine(S.lat,S.lon,p.lat,p.lng);
-    if(d<nearestDist){nearestDist=d;nearestBearing=bearingDeg(S.lat,S.lon,p.lat,p.lng)}
+    if(d<nearestDist){nearestDist=d;nearestBearing=bearingDeg(S.lat,S.lon,p.lat,p.lng);nearestPoint=p}
   }
-  if(nearestDist<Infinity&&nearestBearing!=null){out.nearest={mi:nearestDist,dir:degToDir(nearestBearing),brg:nearestBearing}}
+  if(nearestDist<Infinity&&nearestBearing!=null){
+    out.nearest={mi:nearestDist,dir:degToDir(nearestBearing),brg:nearestBearing,
+      lat:nearestPoint&&Number.isFinite(+nearestPoint.lat)?+nearestPoint.lat:null,
+      lon:nearestPoint&&Number.isFinite(+(nearestPoint.lng??nearestPoint.lon))?+(nearestPoint.lng??nearestPoint.lon):null};
+  }
   const vMag=Math.sqrt(vx*vx+vy*vy);
   // === v4.68: the Rain Clock dial now mirrors the EXACT inbound storm set the
   // Storms tab shows. Previously this function ran its OWN independent pipeline —
@@ -3854,10 +3895,8 @@ function renderRainClock(){
     // v5.44: when the dial is empty but rain exists in range, estimate how far
     // out it is at the current storm speed — an empty 3H dial with storms on
     // radar 50 mi away otherwise reads like a bug (rain is simply >3 hrs out).
-    // Honesty gate: only show the estimate when the fleet movement actually
-    // points from the precip TOWARD the user (cos of the angle between the
-    // movement heading and the precip→user bearing > 0.3, i.e. within ~72°);
-    // otherwise the rain is sliding past or receding and no ETA is honest.
+    // Directional wording is shown only when this nearest echo can be matched
+    // to a detected cell and that cell has its own usable motion estimate.
     let etaTxt='';
     const _rel=_rcNearestRelation(data.nearest);
     if(_rel){
@@ -3872,10 +3911,10 @@ function renderRainClock(){
         const _h=data.nearest.mi/_rel.speedToward;
         if(_h>0.1){
           const _t=_h<1?Math.round(_h*60)+' min':(Math.round(_h*10)/10)+' hrs';
-          etaTxt=` · ≈ ${_t} out at current storm speed`;
+          etaTxt=` · ${_rcNearestRelationText(_rel,'closing')} · about ${_t} out`;
         }
       }else if(_rel.receding){
-        etaTxt=' · moving away';
+        etaTxt=' · '+_rcNearestRelationText(_rel,'receding');
       }
     }
     sub=`<div style="font-size:0.7em;color:var(--text-secondary);text-align:center;margin-top:6px"><span style="color:var(--text-muted)">Nearest Precipitation:</span> <strong>${dStr}</strong> to the ${_dirWithDegrees(data.nearest.brg,data.nearest.dir)}${etaTxt}</div>`;
@@ -3911,7 +3950,7 @@ function renderRainClock(){
   // there's actually rain projected.
   const accNote=hasClickable?(data.forecast
     ?`<div style="font-size:0.58em;color:var(--text-muted);text-align:center;margin-top:5px;line-height:1.45">Forecast-based — plotted from the hourly precipitation forecast, not live radar. Timing and amounts can shift.</div>`
-    :`<div style="font-size:0.58em;color:var(--text-muted);text-align:center;margin-top:5px;line-height:1.45">≈95% accurate within 30&nbsp;min · further out is a live-radar projection — storms can still weaken, build, or shift</div>`):'';
+    :`<div style="font-size:0.58em;color:var(--text-muted);text-align:center;margin-top:5px;line-height:1.45">Radar-based estimate · timing can shift as echoes weaken, build, or move</div>`):'';
   // v4.72: tell the user arrival times have been shifted earlier to account for
   // radar latency, using the same canonical age every ETA consumer subtracts.
   const _ageMin=Math.round(radarAgeMin());
@@ -3996,12 +4035,37 @@ function renderRainClock(){
 // Scope strip and tiles answer it identically instead of only the headline.
 // cos > 0 means the steering vector points from the precip TOWARD the user.
 function _rcNearestRelation(nearest){
-  if(!nearest||nearest.brg==null)return null;
-  const mv=(typeof getSteeringMv==='function')?getSteeringMv():null;
+  if(!nearest||nearest.brg==null||nearest.lat==null||nearest.lon==null
+    ||typeof getHybridMovement!=='function'||typeof haversine!=='function')return null;
+  const candidates=[],seen=new Set();
+  const add=list=>{if(Array.isArray(list))for(const cell of list)if(cell&&!seen.has(cell)){seen.add(cell);candidates.push(cell)}};
+  add(S._topStorms);add(S.storms);add(S._inboundShown);
+  if(S._stormTiers)for(const list of Object.values(S._stormTiers))add(list);
+  let closest=null,closestMi=Infinity;
+  for(const cell of candidates){
+    const lon=cell.lng!=null?cell.lng:cell.lon;
+    if(cell.lat==null||lon==null)continue;
+    const mi=haversine(nearest.lat,nearest.lon,cell.lat,lon);
+    if(mi<closestMi){closest=cell;closestMi=mi}
+  }
+  // Do not apply whole-scene steering to an unrelated nearest radar pixel.
+  // A nearby detected cell is required before describing that echo's motion.
+  if(!closest||closestMi>8)return null;
+  const mv=getHybridMovement(closest);
   if(!mv||mv.direction==null||!(mv.speed>=2))return null;
   const toUser=(nearest.brg+180)%360;
   const cos=Math.cos((mv.direction-toUser)*Math.PI/180);
-  return {cos,closing:cos>0.3,receding:cos<-0.3,speedToward:mv.speed*cos};
+  return {cos,closing:cos>0.3,receding:cos<-0.3,speedToward:mv.speed*cos,
+    source:mv.source||'unknown',cellDistanceMi:closestMi};
+}
+function _rcNearestRelationText(relation,action){
+  if(!relation)return '';
+  const verb=action==='receding'?'moving away':action==='closing'?'moving closer':'sliding past';
+  if(relation.source==='aloft')return 'wind-profile steering suggests '+verb;
+  if(relation.source==='hybrid')return 'wind profile + local cell tracking suggest '+verb;
+  if(relation.source==='frames')return 'local radar frames show it '+verb;
+  if(relation.source==='observed'||relation.source==='storm')return 'local cell tracking shows it '+verb;
+  return 'local motion estimate suggests '+verb;
 }
 // v7.41: where the rain in THIS window is actually coming from. The window owns
 // its cells, so ask them — never the nearest radar pixel, which may be a
@@ -4073,6 +4137,28 @@ function _scopeGroup(label, body){
   if(!body)return '';
   return `<div style="padding:6px 0;text-align:left;line-height:1.4"><strong style="display:block;color:var(--text-primary)">${label}</strong>${body}</div>`;
 }
+function _scopeLifecycleGroup(){
+  if(typeof getStormLifecycleOverview!=='function')return '';
+  const overview=getStormLifecycleOverview();
+  if(!overview||!overview.summary)return '';
+  const s=overview.summary;
+  const observed=s.status==='insufficient_data'
+    ?`Insufficient data — ${s.reason||'more comparable observations are needed'}.`
+    :`${s.label} from ${s.scanCount} radar scans; latest ${s.radarSource||'radar'} sample is ${Math.round((s.radarAgeMs||0)/60000)} min old, with fresh observed ${s.lightningSource==='glm'?'GOES lightning':'lightning'} (${s.confidence}).`;
+  const flow=typeof formatStormRelativeAirflow==='function'
+    ?' '+formatStormRelativeAirflow(overview.airflow,!!S.radarMetric)
+    :' Storm-centered airflow is unavailable from the current wind data.';
+  return _scopeGroup('Observed storm trend',_scopeEscapeHtml(observed+flow));
+}
+function _scopeLineEtaKinds(la,fe){
+  const estimates=[];
+  if(la&&la.arrival)estimates.push({kind:'echo-path',etaMin:la.arrival.etaMin,dbz:la.minDbz||20,
+    pathMi:la.corridorMi||3,radarAgeMin:la.radarAgeMin||0});
+  if(fe&&fe.isLine&&fe.etaMin!=null)estimates.push({kind:'connected-band',etaMin:fe.etaMin,
+    dbz:fe.minDbz||30,minLengthMi:fe.minLengthMi||60,minElongation:fe.minElongation||2,
+    radarAgeMin:fe.radarAgeMin||0});
+  return estimates;
+}
 function _scopeStatusStrip(_la,_feLine){
   S._scopeLineApproaching=false;
   const d=S._rainClockData;
@@ -4114,7 +4200,7 @@ function _scopeStatusStrip(_la,_feLine){
     // v7.66: radar rain within a few miles beats any far-off arrival time
     const _rel=_rcNearestRelation(d.nearest);
     icon='🌧';main='RAIN NEARBY';warm=true;
-    rest='· '+nearTxt+(_rel?(_rel.receding?', MOVING AWAY':(_rel.closing?', CLOSING':', SLIDING PAST')):'')+_nextBand();
+    rest='· '+nearTxt+(_rel?' · '+_rcNearestRelationText(_rel,_rel.receding?'receding':_rel.closing?'closing':'passing'):' · local motion not matched')+_nextBand();
   }else if(_lc&&(!_w0||_lc.etaMin<_w0.startMin-10)){
     // v7.66: a close cell on a near pass arrives before the band on the dial
     // An arrival time only when the track runs over you (within ~3 mi, a cell's
@@ -4148,7 +4234,7 @@ function _scopeStatusStrip(_la,_feLine){
     const _h=(org&&!org.forecast)?_rcHoldHeadline(now+_t0*60000,fromTxt):{ms:now+_t0*60000,from:fromTxt,pendingMs:null};
     const _ts=(_h.ms-now)/60000,mins=Math.max(1,Math.round(_ts));
     icon=d.forecast?'🌦':'🌧';
-    main='RAIN '+_clock(_ts);
+    main=(org&&!org.forecast?'CELL CENTER ETA ':'FORECAST RAIN ')+_clock(_ts);
     rest='· IN '+(mins<60?mins+' MIN':_fmtRingOffset(mins).replace('+','').toUpperCase())+_h.from
       +(_h.pendingMs?' · UPDATING… NEW SCAN SAYS '+_clock((_h.pendingMs-now)/60000):'');
     warm=true;
@@ -4159,38 +4245,51 @@ function _scopeStatusStrip(_la,_feLine){
     // echo with which way it is going, or the radius we can honestly speak for
     // when there is no echo at all.
     const _rel=_rcNearestRelation(d.nearest);
-    const _relTxt=_rel?(_rel.receding?' and moving away':(_rel.closing?' and moving closer':' and sliding past')):'';
+    const _relTxt=_rel?'; '+_rcNearestRelationText(_rel,_rel.receding?'receding':_rel.closing?'closing':'passing'):'; local motion not matched';
     const _scope=(S.scanRadius!=null)
       ? (S.radarMetric?Math.round(S.scanRadius*1.609)+' KM':S.scanRadius+' MI')
       : null;
     main=d.radarReady===false?'RADAR DATA UNAVAILABLE':'NO RAIN TRACKED TO YOUR LOCATION';
     const bits=[];
-    if(nearTxt)bits.push(`Nearest rain is ${_mi(d.nearest.mi).toLowerCase()} ${_dirWithDegrees(d.nearest.brg,d.nearest.dir)}${_relTxt}.`);
+    if(nearTxt)bits.push(`Nearest echo is ${_mi(d.nearest.mi).toLowerCase()} ${_dirWithDegrees(d.nearest.brg,d.nearest.dir)}${_relTxt}.`);
     else if(_scope&&d.radarReady!==false)bits.push('NOTHING ON RADAR WITHIN '+_scope);
     // v7.55: where the LINE itself is headed relative to you (estimate)
 
     // cells steering past you while the LINE advances onto you: the headline
     // must not say "no rain inbound" beside a line arrival time
-    if(_la&&_la.arrival){bits.push(_la.arrival.etaMin<=5?'LINE EDGE ARRIVING NOW (EST.)':'LINE EDGE ≈ '+_clock(_la.arrival.etaMin)+' (EST.)');main='LINE APPROACHING'}
-    else{
-      // v7.57: a clearly linear band gets the Magellan-style front ETA instead
-      const _fe=_feLine;
-      if(_fe&&_fe.etaMin!=null){bits.push('LINE EDGE '+_fmtEtaLong(_fe.etaMin)+' (EST.)');main='LINE APPROACHING'}
-      else if(_la&&_la.pass)bits.push(`If the band stays on this track, its closest pass will be about ${_passDistance(_la.pass.distanceMi??_la.pass.mi)} ${_dirWithDegrees(_la.pass.bearing,_la.pass.dir)} of you.`);
+    const lineEtas=_scopeLineEtaKinds(_la,_feLine);
+    if(lineEtas.length){
+      for(const lineEta of lineEtas){
+      const time=lineEta.etaMin<=5?'ARRIVING NOW':_clock(lineEta.etaMin)+' (EST.)';
+      const ageNote=lineEta.radarAgeMin>0?' · radar-age adjusted ~'+Math.round(lineEta.radarAgeMin)+' min':' · no radar-age adjustment';
+      if(lineEta.kind==='echo-path'){
+        bits.push('ECHO PATH ≥'+lineEta.dbz+' dBZ · '+time);
+        bits.push('Single echo projected within '+lineEta.pathMi+' mi of path; not a confirmed connected band'+ageNote+'.');
+      }else{
+        bits.push('CONNECTED BAND EDGE ≥'+lineEta.dbz+' dBZ · '+time);
+        bits.push('Connected band · ≥'+lineEta.minLengthMi+' mi · ≥'+lineEta.minElongation+':1 elongated'+ageNote+'.');
+      }
+      }
+      main=lineEtas.length>1?'RAIN TIMING ESTIMATES'
+        :lineEtas[0].kind==='echo-path'?'ECHO PATH APPROACHING':'LINE APPROACHING';
+    }else if(_la&&_la.pass)bits.push(`If the echo field stays on this track, its closest pass will be about ${_passDistance(_la.pass.distanceMi??_la.pass.mi)} ${_dirWithDegrees(_la.pass.bearing,_la.pass.dir)} of you.`);
+    if(main==='LINE APPROACHING'||main==='ECHO PATH APPROACHING'||main==='RAIN TIMING ESTIMATES'){
+      const motion=_scopeLineMotion(lineEtas.length===1?lineEtas[0].kind:'both');if(motion)bits.push(motion)
     }
-    if(main==='LINE APPROACHING'){const motion=_scopeLineMotion();if(motion)bits.push(motion)}
     rest=_scopeGroup('Rain on radar',bits.join('<br>'));
     if(d.fcFirstMin!=null){
       const fm=Math.max(1,Math.round(d.fcFirstMin));
       rest+=_scopeGroup('Rain forecast',fm<=5?'The model suggests rain this hour.':'The model suggests rain around '+_clock(d.fcFirstMin)+'.');
     }
-    rest+=_scopeFrontGroup(now,main==='LINE APPROACHING');
+    rest+=_scopeFrontGroup(now,main==='LINE APPROACHING'||main==='ECHO PATH APPROACHING'||main==='RAIN TIMING ESTIMATES');
     grouped=true;
-    icon=(main==='LINE APPROACHING')?'🌦':(d.fcFirstMin!=null)?'🌤':'☀️';
+    icon=(main==='LINE APPROACHING'||main==='ECHO PATH APPROACHING'||main==='RAIN TIMING ESTIMATES')?'🌦':(d.fcFirstMin!=null)?'🌤':'☀️';
 
     warm=false;
   }
-  S._scopeLineApproaching=(main==='LINE APPROACHING');
+  S._scopeLineApproaching=(main==='LINE APPROACHING'||main==='ECHO PATH APPROACHING'||main==='RAIN TIMING ESTIMATES');
+  const lifecycleGroup=_scopeLifecycleGroup();
+  if(lifecycleGroup){rest+=lifecycleGroup;grouped=true}
   const bg=warm?'rgba(250,204,21,0.07)':'rgba(0,229,255,0.06)';
   const bd=warm?'rgba(250,204,21,0.28)':'rgba(0,229,255,0.22)';
   const fg=warm?'#facc15':'var(--accent-cyan)';
@@ -4214,13 +4313,13 @@ function _scopeSummaryCells(){
     +`<div style="font-size:0.52em;color:var(--text-secondary);line-height:1.3;margin-top:2px">${sub||'&nbsp;'}</div></div>`;
   const nearVal=d.nearest?(S.radarMetric?Math.round(d.nearest.mi*1.609)+' km':Math.round(d.nearest.mi)+' mi'):'—';
   // v7.41: "13 mi WNW" beside a Watch tile reading SE is not wrong, but it is
-  // unreadable without knowing which way that precip is going. Say so.
+  // unreadable without knowing whether a nearby cell track supports a direction.
   const _rel=_rcNearestRelation(d.nearest);
   const nearSub=d.nearest
-    ?('to the '+_dirWithDegrees(d.nearest.brg,d.nearest.dir)+(_rel?(_rel.receding?' · moving away':(_rel.closing?' · closing':' · sliding past')):''))
+    ?('to the '+_dirWithDegrees(d.nearest.brg,d.nearest.dir)+(_rel?' · '+_rcNearestRelationText(_rel,_rel.receding?'receding':_rel.closing?'closing':'passing'):' · local motion not matched'))
     :'nothing in range';
   const nearCol=d.nearest?(d.nearest.mi<=15?'#fb923c':'#4ade80'):'var(--text-muted)';
-  let arrLab='Arrival window',arrVal='none',arrSub='nothing on the dial',arrCol='var(--text-muted)';
+  let arrLab='Radar rain window',arrVal='none',arrSub='nothing on the dial',arrCol='var(--text-muted)';
   if(d.rainingNow){
     const nw=_scopeNowWindow(d);
     arrLab='Rain ends';arrCol='#facc15';
@@ -4237,7 +4336,10 @@ function _scopeSummaryCells(){
     // drop the redundant meridiem on the start when both ends share it
     arrVal=((_ap===' AM'||_ap===' PM')&&_ap===_bp)?(_a.slice(0,-3)+'–'+_b):(_a+'–'+_b);
     const dur=Math.max(1,Math.round(w0.endMin-w0.startMin));
-    arrSub=(dur<60?dur+' min':_fmtRingOffset(dur).replace('+',''))+(d.forecast?' · forecast':' · of rain');
+    arrLab=d.forecast?'Forecast rain window':'Radar rain window';
+    arrSub=d.forecast
+      ?(dur<60?dur+' min':'about '+_fmtRingOffset(dur).replace('+',''))+' · hourly forecast'
+      :(dur<60?dur+' min':'about '+_fmtRingOffset(dur).replace('+',''))+' · dBZ ≥'+getRainFloorDbz()+' · tracked cells';
     arrCol='#facc15';
   }
   else if(d.fcFirstMin!=null){
@@ -4289,33 +4391,25 @@ function _fmtEtaLong(min){
 }
 // v7.55: one plain sentence on where the line goes relative to you
 function _lineArrivalTxt(la,fe){
-  if(!la)return '';
+  if(!la&&!fe)return '';
   const mi=v=>S.radarMetric?Math.round(v*1.609)+' km':Math.round(v)+' mi';
   const _clock=off=>(typeof fmtClock==='function')?fmtClock(new Date(Date.now()+off*60000)):'+'+off+' min';
   let t='';
-  // v7.69: the nearest-rain clause uses the SAME test as the strip / Nearest
-  // precip tile (cell steering vs its bearing) — the line's own motion said
-  // "closing" while the strip said "sliding past" for the same echo
   const _nr=(S._rainClockData&&S._rainClockData.nearest)?S._rainClockData.nearest:null;
   const _rel=_nr?_rcNearestRelation(_nr):null;
   if(_nr&&_rel){
-    t+=_rel.receding?` The nearest rain (${mi(_nr.mi)}) is moving away.`
-      :_rel.closing?` The cells in the nearest rain (${mi(_nr.mi)}) are moving closer @ ${Math.max(1,Math.round(_rel.speedToward))} mph.`
-      :` The nearest rain (${mi(_nr.mi)}) is sliding past rather than toward you.`;
-  }else if(la.closingMph!=null&&la.nearestMi!=null){
-    t+=la.closingMph>=1?` The nearest rain (${mi(la.nearestMi)}) is moving closer @ ${la.closingMph} mph.`
-      :la.closingMph<=-1?` The nearest rain (${mi(la.nearestMi)}) is drifting away @ ${-la.closingMph} mph.`
-      :` The nearest rain (${mi(la.nearestMi)}) is sliding past rather than toward you.`;
+    t+=` The nearest echo (${mi(_nr.mi)}): ${_rcNearestRelationText(_rel,_rel.receding?'receding':_rel.closing?'closing':'passing')}.`;
   }
-  if(la.arrival){
+  if(la&&la.arrival){
     const a=la.arrival,cls=(typeof DBZ_SCALE!=='undefined')?DBZ_SCALE.filter(e=>a.peakDbz>=e.min).pop():null;
-    t+=` At the line's own pace${la.speed?' ('+la.speed+' mph)':''}, its leading edge reaches you around ${_clock(a.etaMin)} from the ${_dirWithDegrees(a.fromDeg,a.fromDir)}`+(cls?`, leading with ${cls.label.toLowerCase()}`:'')+` — an estimate: storms can grow, fade or pop up ahead of it.`;
-  }else{
-    if(fe&&fe.isLine&&fe.etaMin!=null){
-      t+=` Treated as one long line (it runs ${_dirWithDegrees(fe.axis)}–${_dirWithDegrees((fe.axis+180)%360)}), its leading edge is ~${mi(fe.leadMi)} away and edging toward you @ ${fe.closingMph} mph while sliding @ ${fe.alongMph} mph along itself — about ${_fmtEtaLong(fe.etaMin).toLowerCase().replace('~','')} at this pace. Rain bands can speed up or slow down, so treat it as a rough estimate.`;
-    }else if(la.pass){
-      t+=` On its current track, the rain band will pass about ${_passDistance(la.pass.distanceMi??la.pass.mi)} to your ${_dirWithDegrees(la.pass.bearing,la.pass.dir)}.`;
-    }
+    const age=Math.max(0,Number(la.radarAgeMin)||0);
+    t+=` An echo ≥${la.minDbz||20} dBZ within ${mi(la.corridorMi||3)} of the projected line-motion path reaches you around ${_clock(a.etaMin)} from the ${_dirWithDegrees(a.fromDeg,a.fromDir)}`+(cls?`, at ${cls.label.toLowerCase()} intensity`:'')+`. This is a point projection using ${la.source==='radar'?'radar-measured':'Corfidi-estimated'} line motion${la.speed?' at '+la.speed+' mph':''}${age>0?'; adjusted earlier by about '+Math.round(age)+' min for radar age':''}; it does not confirm a connected band. New echoes can form or existing ones can weaken or shift.`;
+  }
+  if(fe&&fe.isLine&&fe.etaMin!=null){
+    const age=Math.max(0,Number(fe.radarAgeMin)||0);
+    t+=` A separate connected-band estimate uses echoes ≥${fe.minDbz||30} dBZ (at least ${fe.minLengthMi||60} mi long and ${fe.minElongation||2}:1 elongated). Its leading edge is about ${mi(fe.leadMi)} away, with an estimated ETA of ${_fmtEtaLong(fe.etaMin).toLowerCase().replace('~','')}${age>0?' after adjusting about '+Math.round(age)+' min for radar age':''}; band motion can still change.`;
+  }else if(!la?.arrival&&la?.pass){
+    t+=` On its current track, the radar echo field will pass about ${_passDistance(la.pass.distanceMi??la.pass.mi)} to your ${_dirWithDegrees(la.pass.bearing,la.pass.dir)}.`;
   }
   return t;
 }
@@ -4328,28 +4422,90 @@ function _frontWhen(t){
 function _frontModelData(){
   return typeof frontMeteogramForLocation==='function'?frontMeteogramForLocation():S._pmet;
 }
+function _frontModelStamp(value){
+  const stamp=typeof value==='number'?value:Date.parse(value);
+  if(!Number.isFinite(stamp))return 'time unavailable';
+  const date=new Date(stamp);
+  const day=date.toLocaleDateString([],{month:'short',day:'numeric'});
+  const clock=typeof fmtClock==='function'?fmtClock(date):date.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  return day+' '+clock;
+}
+function _frontModelProvenance(m,now=Date.now()){
+  if(!m)return '';
+  const source=m._sourceLabel||m.sourceLabel||m.provider||'Forecast source unavailable';
+  const dataAge=m._ageMs!=null&&Number.isFinite(Number(m._ageMs))?Number(m._ageMs)
+    :m.fetchedAt!=null&&Number.isFinite(Number(m.fetchedAt))?Math.max(0,now-Number(m.fetchedAt)):null;
+  const downloadAge=m._downloadAgeMs!=null&&Number.isFinite(Number(m._downloadAgeMs))?Number(m._downloadAgeMs)
+    :m.downloadedAt!=null&&Number.isFinite(Number(m.downloadedAt))?Math.max(0,now-Number(m.downloadedAt)):dataAge;
+  const ageText=ms=>{
+    if(ms==null)return 'age unavailable';
+    const mins=Math.floor(ms/60000);
+    if(mins<1)return 'under 1 minute';
+    if(mins<60)return mins+' minutes';
+    const hours=Math.floor(mins/60),days=Math.floor(hours/24),remHours=hours%24,remMins=mins%60;
+    if(days)return days+' day'+(days===1?'':'s')+(remHours?' '+remHours+' h':'');
+    return hours+' h'+(remMins?' '+remMins+' min':'');
+  };
+  const validFrom=m.validFrom||m.times?.[0],validTo=m.validTo||m.times?.[m.times.length-1];
+  const valid=validFrom&&validTo
+    ?'valid '+_frontModelStamp(validFrom)+' – '+_frontModelStamp(validTo)
+    :'valid period unavailable';
+  const run=m.modelInitializationAvailable&&m.modelInitializedAt
+    ?'model run '+_frontModelStamp(m.modelInitializedAt)
+    :'model run time not supplied';
+  return `${source} · data ${ageText(dataAge)} old · downloaded ${ageText(downloadAge)} ago · ${valid} · ${run}`;
+}
+function _frontUpdateSummary(previous,current){
+  if(!previous||!current||previous.location!==current.location
+    ||Number(current.fetchedAt)<=Number(previous.fetchedAt))return '';
+  const previousAt=Number(previous.recordedAt),currentAt=Number(current.recordedAt)||Date.now();
+  if(previousAt>0&&(currentAt<previousAt||currentAt-previousAt>72*3600000))return '';
+  const delta=Number(current.eventAt)-Number(previous.eventAt);
+  const minutes=Number.isFinite(delta)?Math.round(Math.abs(delta)/60000):null;
+  const moved=minutes!=null&&minutes>=30
+    ?` Passage estimate shifted ${delta<0?'earlier':'later'} by about ${minutes} minutes.`
+    :'';
+  const oldProvider=previous.provider||'unknown source',newProvider=current.provider||'unknown source';
+  if(oldProvider!==newProvider)return `Forecast source changed from ${oldProvider} to ${newProvider}.${moved}`;
+  const oldRun=previous.modelInitializedAt||null,newRun=current.modelInitializedAt||null;
+  if(oldRun&&newRun&&oldRun!==newRun)return `Forecast model run changed from ${_frontModelStamp(oldRun)} to ${_frontModelStamp(newRun)}.${moved}`;
+  if(moved){
+    const runNote=newRun?'Reported model run is unchanged.':'The provider does not supply model-run time, so a new run cannot be ruled out.';
+    return `Passage estimate updated.${moved} ${runNote}`;
+  }
+  return '';
+}
+function _frontEstimateUpdateNote(m,event){
+  if(!m||!event||event.t==null)return '';
+  const location=(S.lat||0).toFixed(3)+','+(S.lon||0).toFixed(3);
+  const current={location,fetchedAt:Number(m.fetchedAt)||0,recordedAt:Date.now(),eventAt:Number(event.t),
+    provider:m.provider||m._sourceLabel||m.sourceLabel||'unknown source',
+    modelInitializedAt:m.modelInitializationAvailable?m.modelInitializedAt||null:null};
+  let previous=null;
+  try{previous=JSON.parse(localStorage.getItem('st_frontEstimateSnapshot')||'null')}catch(e){}
+  let summary='';
+  try{summary=_frontUpdateSummary(previous,current)}catch(e){}
+  const shouldStore=!previous||previous.location!==current.location||Number(current.fetchedAt)>Number(previous.fetchedAt);
+  if(shouldStore)try{localStorage.setItem('st_frontEstimateSnapshot',JSON.stringify(current))}catch(e){}
+  return summary?`<span style="color:var(--text-muted)">${_scopeEscapeHtml(summary)}</span> `:'';
+}
 function _frontModelAgeNote(m){
   if(!m)return '';
-  const notes=[];
-  if(m._fromGrid)notes.push('Using the nearby model grid.');
-  const age=m._ageMs!=null?m._ageMs:(m.fetchedAt?Date.now()-m.fetchedAt:0);
-  if(age>30*60000){
-    const n=age>=3600000?Math.max(1,Math.round(age/3600000))+' hour'+(Math.round(age/3600000)===1?'':'s')
-      :Math.max(1,Math.round(age/60000))+' minutes';
-    notes.push('Last model update was about '+n+' ago.');
-  }
-  return notes.length?`<span style="color:var(--text-muted)">${notes.join(' ')}</span> `:'';
+  const text=_frontModelProvenance(m);
+  return text?`<span style="color:var(--text-muted)">Forecast source: ${_scopeEscapeHtml(text)}.</span> `:'';
 }
-function _scopeLineMotion(){
+function _scopeLineMotion(kind){
       const parts=[];
       const wd=typeof watchDirHint==='function'?watchDirHint((typeof getSteeringMv==='function')?getSteeringMv():null):null;
       if(wd?.text)parts.push(wd.text);
       const cv=(_sonarCfg.showLineMotion!==false&&typeof lineMotionBest==='function')?lineMotionBest():null;
       if(cv&&cv.speed>=2){
         const dir=_dirWithDegrees(cv.direction);
+        const radarMotion=kind==='echo-path'?'Radar echoes move '
+          :kind==='connected-band'?'The connected band is moving ':'Radar echo field is moving ';
         let text=cv.source==='radar'
-          ?'The band itself is moving '+dir+' at '+cv.speed+' mph by radar.'
-          :'Estimated band motion is '+dir+' at '+cv.speed+' mph.';
+          ?radarMotion+dir+' at '+cv.speed+' mph by radar.'
+          :'Estimated '+(kind==='echo-path'?'echo-field':kind==='connected-band'?'connected-band':'radar echo-field')+' motion is '+dir+' at '+cv.speed+' mph.';
         if(cv.training)text+=' New cells may keep forming over the same ground.';
         parts.push('<span style="color:#a78bfa">'+text+'</span>');
       }
@@ -4361,7 +4517,7 @@ function _scopeLineMotion(){
       const front=fronts?.events.find(e=>e.type!=='weak'&&e.t>=now&&e.t-now<=24*3.6e6);
       if(front){
         const name=front.type==='cold'?'Cold front':front.type==='warm'?'Warm front':'Front';
-        let body=_frontModelAgeNote(model)+'Model estimates passage around '+_frontWhen(front.t)+'.';
+        let body=_frontModelAgeNote(model)+_frontEstimateUpdateNote(model,front)+'Model estimates passage around '+_frontWhen(front.t)+'.';
         if(front.windTo!=null)body+=' Winds turn '+_dirWithDegrees(front.windTo)+(front.windAfterMph?' '+front.windAfterMph+' mph':'')+'.';
         if(front.dTdF!=null)body+=' Dew points '+(front.dTdF<0?'drop':'rise')+' about '+Math.abs(front.dTdF)+'°F.';
         return _scopeGroup(name+' at your location',body);
@@ -4376,10 +4532,11 @@ function _scopeLineMotion(){
   if(!fp)return '';
   const ageNote=_frontModelAgeNote(model);
   const strong=fp.events.find(e=>e.type!=='weak'),weak=fp.events.find(e=>e.type==='weak');
+  const updateNote=_frontEstimateUpdateNote(model,strong||weak);
   const days=Math.max(1,Math.round(fp.horizonH/24));
-  if(strong&&strong.type==='cold')return `${ageNote}<span style="color:#93c5fd">❄️ Cold front passage at your location, ${_frontWhen(strong.t)} (model estimate). Winds turn ${_dirWithDegrees(strong.windTo)}${strong.windAfterMph?' '+strong.windAfterMph+' mph':''}, dew points drop about ${Math.abs(strong.dTdF)}°F.</span>`;
-  if(strong&&strong.type==='warm')return `${ageNote}<span style="color:#fca5a5">Warm front passage at your location, ${_frontWhen(strong.t)} (model estimate). Winds back to ${_dirWithDegrees(strong.windTo)}, dew points rise about ${Math.abs(strong.dTdF)}°F.</span>`;
-  if(weak)return `${ageNote}<span style="color:var(--text-muted)">Only a weak wind shift ≈ ${_frontWhen(weak.t)} — no real change of air mass in the next ${days} days (model).</span>`;
+  if(strong&&strong.type==='cold')return `${ageNote}${updateNote}<span style="color:#93c5fd">❄️ Cold front passage at your location, ${_frontWhen(strong.t)} (model estimate). Winds turn ${_dirWithDegrees(strong.windTo)}${strong.windAfterMph?' '+strong.windAfterMph+' mph':''}, dew points drop about ${Math.abs(strong.dTdF)}°F.</span>`;
+  if(strong&&strong.type==='warm')return `${ageNote}${updateNote}<span style="color:#fca5a5">Warm front passage at your location, ${_frontWhen(strong.t)} (model estimate). Winds back to ${_dirWithDegrees(strong.windTo)}, dew points rise about ${Math.abs(strong.dTdF)}°F.</span>`;
+  if(weak)return `${ageNote}${updateNote}<span style="color:var(--text-muted)">Only a weak wind shift ≈ ${_frontWhen(weak.t)} — no real change of air mass in the next ${days} days (model).</span>`;
   return `${ageNote}<span style="color:var(--text-muted)">No front reaches you in the next ${days} days (model).</span>`;
 }
 function _scopeWatchLine(la,fe){
@@ -4387,9 +4544,11 @@ function _scopeWatchLine(la,fe){
   let line='';
   const cv=(_sonarCfg.showLineMotion!==false&&typeof lineMotionBest==='function')?lineMotionBest():null;
   if(cv&&cv.speed>=2){
+    const etaKinds=_scopeLineEtaKinds(la,fe);
+    const subject=etaKinds.some(item=>item.kind==='connected-band')?'Connected rain band':'Radar echo field';
     line=cv.source==='radar'
-      ?` <span style="color:#a78bfa">The rain band is moving ${_dirWithDegrees(cv.direction)} @ ${cv.speed} mph (measured from radar).${_lineArrivalTxt(la,fe)}</span>`
-      :` <span style="color:#a78bfa">Storm lines can move differently from the cells inside them: estimated ${_dirWithDegrees(cv.direction)} @ ${cv.speed} mph until radar can measure it.${_lineArrivalTxt(la,fe)}</span>`;
+      ?` <span style="color:#a78bfa">${subject} is moving ${_dirWithDegrees(cv.direction)} @ ${cv.speed} mph (measured from radar).${_lineArrivalTxt(la,fe)}</span>`
+      :` <span style="color:#a78bfa">${subject} motion is estimated at ${_dirWithDegrees(cv.direction)} @ ${cv.speed} mph.${_lineArrivalTxt(la,fe)}</span>`;
     if(cv.training)line+=` <span style="color:#fbbf24">\u26A0\uFE0F Training risk — new cells may keep forming over the same ground.</span>`;
   }
   const details=_scopeGroup('Where to watch',wd?.text)+_scopeGroup('Rain-band motion',line)+_scopeGroup('Air-mass forecast',_frontTxt());
@@ -4504,6 +4663,11 @@ function _rainClockRenderDetail(idx){
   const endClock=fmtClock(new Date(now+w.endMin*60000));
   const etaTxt=w.startMin===0?`now → ${endClock}`:`${startClock} → ${endClock}`;
   const cells=w.cells||[];
+  const modelWindow=!!(data.forecast||cells.some(c=>c&&c.forecast));
+  const windowLabel=modelWindow?'Hourly forecast window':'Radar projection window';
+  const sourceDetail=modelWindow?'Hourly model output, not a radar observation.'
+    :data.rainingNow&&w.startMin===0?'Radar confirms rain here; end time uses the local cell-motion estimate.'
+      :'Radar-tracked cells projected using current motion; window threshold ≥'+getRainFloorDbz()+' dBZ.';
   let rows='';
   if(!cells.length){
     rows=`<div style="font-size:0.7em;color:var(--text-muted);padding:4px 6px">No contributing cells identified for this window.</div>`;
@@ -4511,15 +4675,16 @@ function _rainClockRenderDetail(idx){
     cells.forEach(c=>{
       const color=(typeof dbzHex==='function')?dbzHex(c.dbz):'#39ff14';
       const cellEta=c.tIn===0?'overhead':`+${c.tIn}-${c.tOut} min`;
+      const cellSource=c.forecast?'hourly model forecast':'radar-tracked cell';
       // Distance is only meaningful for ACTUAL radar storm cells. Synthetic
       // forecast cells sit at the user's location (dist 0) and overhead cells are
       // at ~0 mi, so a "0.0 mi" readout there is just confusing — omit it and let
       // the ETA ("overhead"/projection) speak for those. Real (>0 mi) storms keep it.
       const distTxt=(c.forecast||!(c.dist>0))?'':(()=>{const distStr=S.radarMetric?(c.dist*1.609).toFixed(1)+' km':c.dist.toFixed(1)+' mi';return ` · ${distStr} ${_dirWithDegrees(c.bearing)}`;})();
-      // v4.70: per-cell confidence — anything arriving within ~30 min is a
-      // high-confidence nowcast; further out it's a projection that can shift.
+      // Horizon is not a measured accuracy score. Keep the short lead time
+      // visible without implying this ETA has been calibrated.
       const _conf=(c.centerMin!=null&&c.centerMin<=30)
-        ?{t:'High confidence',c:'#34d399'}
+        ?{t:'Near-term estimate · timing may shift',c:'#34d399'}
         :{t:'Projection · may shift',c:'#fbbf24'};
       const confTag=`<span style="color:${_conf.c};font-weight:600">${_conf.t}</span>`;
       const safeLat=c.lat.toFixed(5),safeLng=c.lng.toFixed(5);
@@ -4527,7 +4692,7 @@ function _rainClockRenderDetail(idx){
         <span style="width:10px;height:24px;background:${color};border-radius:3px;flex-shrink:0"></span>
         <div style="flex:1;min-width:0">
           <div style="font-size:0.78em;color:var(--text-primary);font-weight:600">${c.dbz} dBZ${distTxt}</div>
-          <div style="font-size:0.65em;color:var(--text-muted)">ETA ${cellEta}${c.count>1?' · '+c.count+' pixels':''} · ${confTag}</div>
+          <div style="font-size:0.65em;color:var(--text-muted)">ETA ${cellEta} · ${cellSource}${c.count>1?' · '+c.count+' pixels':''} · ${confTag}</div>
         </div>
         <button onclick="_rainClockViewCellOnRadar(${safeLat},${safeLng})" style="font-size:0.65em;padding:4px 8px;border-radius:6px;background:var(--accent-blue,#3b82f6);color:#fff;border:none;cursor:pointer;flex-shrink:0">View on radar</button>
       </div>`;
@@ -4536,10 +4701,10 @@ function _rainClockRenderDetail(idx){
   panel.innerHTML=`
     <div style="background:rgba(10,16,32,0.4);border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:8px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-        <span style="font-size:0.72em;color:var(--accent-cyan);font-weight:700">Rain window · ${etaTxt}</span>
+        <span style="font-size:0.72em;color:var(--accent-cyan);font-weight:700">${windowLabel} · ${etaTxt}</span>
         <span onclick="_rainClockSelectWindow(${idx})" style="font-size:0.7em;color:var(--text-muted);cursor:pointer;padding:0 4px">✕</span>
       </div>
-      <div style="font-size:0.65em;color:var(--text-muted);margin-bottom:6px">Peak ${w.peakDbz} dBZ · ${cells.length} cell${cells.length!==1?'s':''} contributing</div>
+      <div style="font-size:0.65em;color:var(--text-muted);margin-bottom:6px">Peak ${w.peakDbz} dBZ · ${cells.length} cell${cells.length!==1?'s':''} contributing · ${sourceDetail}</div>
       ${rows}
     </div>`;
 }

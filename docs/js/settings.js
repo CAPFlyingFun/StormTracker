@@ -17,6 +17,12 @@ const TUTORIAL_SECTIONS=[
   {title:'💡 Tips',text:'• Storm intensity is measured in <b>dBZ</b> (decibels of reflectivity). Higher = stronger: 15-30 light rain, 30-45 moderate, 45-55 heavy, 55+ severe/hail.<br>• The <b>Impact %</b> shown on storms estimates the likelihood of affecting your exact location. NWS warning polygons and terrain effects are factored in.<br>• Scan circle on the radar shows your current detection range.<br>• The sonar mini-map on the Weather tab updates with every scan — use the +/− buttons to zoom in for detail or out for a wider view.<br>• Use the <b>sonar settings gear</b> to customize the sweep animation, dot glow, grid brightness, and more.<br>• The ⚡ lightning icon on storm cells indicates radar-derived lightning potential (≥40 dBZ).<br>• Install StormTracker as a <b>standalone app</b> on your phone — tap "Add to Home Screen" in your browser menu for the best experience.'}
 ];
 const CHANGELOG=[
+  {v:'7.85',date:'2026-12-06',items:[
+    '<b>Evidence-based storm lifecycle trends</b><br>Cell and coherent-band trends now require multiple comparable radar scans plus a fresh, independent observed-lightning trend. Local wind shear is labeled as environmental context, not proof that a cell is weakening or strengthening. Storm-relative airflow is reported only at distances the wind grid can resolve; coarse data is labeled as regional surface context. Optional inbound intensification notifications are off by default and are not NWS warnings or background push alerts.'
+  ]},
+  {v:'7.84',date:'2026-12-06',items:[
+    '<b>Clearer radar motion and rain timing</b><br>Sonar notes now identify whether each movement value comes from radar or winds aloft; nearest-echo direction uses a matched local storm track or stays unresolved. Cell-center arrival, the dBZ rain window, projected echo paths, and connected-band edges are labeled separately. Front guidance shows source, data/download age, validity, and model-run time when available. Removed unverified accuracy claims.'
+  ]},
   {v:'7.83',date:'2026-12-06',items:[
     '<b>Clear movement indicators</b><br>CELLS, LINE, UPPER, and SURFACE now show speed plus explicit To: and From: directions in readable rows outside the clock ring. Wind-from bearings are converted to reciprocal movement headings; training and gradient-wind notes sit below the dial.'
   ]},

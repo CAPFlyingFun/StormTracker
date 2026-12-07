@@ -54,6 +54,24 @@ test('point forecasts and upper winds use separate cache intervals', () => {
   assert.equal(classifyRequest(winds).ttlMs, 30 * 60 * 1000);
 });
 
+test('provider metadata keeps model data age separate from download time', () => {
+  const downloadedAt = Date.UTC(2026, 11, 6, 20, 0);
+  const client = createOpenMeteoClient({
+    target: {},
+    storage: memoryStorage(),
+    cache: memoryCache(),
+    now: () => downloadedAt,
+  });
+  const headers = new Headers({
+    'X-StormTracker-Fetched-At': String(downloadedAt - 10 * 60000),
+    'X-StormTracker-Data-Age-Ms': String(10 * 60000),
+  });
+  const metadata = client.metadata({ headers });
+  assert.equal(metadata.fetchedAt, downloadedAt - 10 * 60000);
+  assert.equal(metadata.ageMs, 10 * 60000);
+  assert.equal(metadata.downloadedAt, downloadedAt);
+});
+
 test('concurrent requests deduplicate and successful responses persist in cache', async () => {
   let calls = 0;
   const client = createOpenMeteoClient({

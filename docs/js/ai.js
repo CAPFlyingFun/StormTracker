@@ -396,6 +396,17 @@ function _tropicalQuadrant(sys){
 // the weather without re-deriving (and re-mixing) the units.
 function _aiDerivedFacts(){
   const L=[];
+  // --- observed storm lifecycle and bounded storm-relative airflow ---
+  try{
+    const life=typeof getStormLifecycleOverview==='function'?getStormLifecycleOverview():null;
+    if(life&&life.summary){
+      const s=life.summary,subject=life.kind==='band'?'dominant coherent echo band':'tracked storm cell';
+      L.push(`  observed_storm_lifecycle: ${subject} — ${s.status==='insufficient_data'?'INSUFFICIENT DATA: '+(s.reason||'need more comparable observations'):s.label+' ('+s.confidence+'; '+(s.radarSource||'radar')+' sample '+Math.round((s.radarAgeMs||0)/60000)+' min old; observed '+(s.lightningSource||'lightning')+')'}; requires at least three comparable radar scans and a fresh independent observed-lightning trend. Not an official NWS warning.`);
+      if(typeof formatStormRelativeAirflow==='function'){
+        L.push(`  storm_relative_airflow: ${formatStormRelativeAirflow(life.airflow,!!S.radarMetric)} Do not infer storm-center inflow beyond the sampled distances.`);
+      }
+    }
+  }catch(e){}
   // --- flight category: the METAR-based classification is authoritative ---
   try{
     if(S.station&&typeof getFltCatDetail==='function'){
@@ -825,9 +836,12 @@ function buildWeatherContext(){
         const pct=b.closenessPct!=null?` (track closeness ${b.closenessPct}% — how centred the projected track is on you: 100% = dead-on, 50% = ~1.5 mi off. NOT an intensity figure)`:'';
         const estDbz=b.estDbzAtUser!=null?`, expected intensity AT YOUR LOCATION ~${b.estDbzAtUser} dBZ (the cell's own peak is ${s.dbz} dBZ)`:'';
         const mov=(b.movSpdMph&&b.movDirDeg!=null)?` (motion ${degToDir(b.movDirDeg)} @ ${b.movSpdMph} mph)`:'';
-        const _shm=(typeof stormMaster==='function')?(stormMaster(s).shear):null; // v6.1: convective shear/inflow read
-        const shear=_shm?` [0–6km shear ${Math.round(_shm.bulkShearMs*2.237)} mph, ${_shm.tier} — ${_shm.trend}: ${_shm.note}]`:'';
-        parts.push(`  ${e} ${lbl}${pct}: ${s.dbz} dBZ cell at ${fmtD(s.distance)} ${degToDir(s.bearing)} closing ${close}${eta}${miss}${estDbz}${mov}${shear}.`);
+        const _master=(typeof stormMaster==='function')?stormMaster(s):null;
+        const _shm=_master&&_master.shear;
+        const shear=_shm?` [local environmental shear ${Math.round(_shm.bulkShearMs*2.237)} mph, ${_shm.tier}; not a cell lifecycle measurement]`:'';
+        const _lc=_master&&_master.lifecycle;
+        const lifecycle=_lc?` [observed lifecycle: ${_lc.status==='insufficient_data'?'insufficient data — '+_lc.reason:_lc.label+' ('+_lc.confidence+')'}]`:'';
+        parts.push(`  ${e} ${lbl}${pct}: ${s.dbz} dBZ cell at ${fmtD(s.distance)} ${degToDir(s.bearing)} closing ${close}${eta}${miss}${estDbz}${mov}${shear}${lifecycle}.`);
       }
       if(inboundRest.length){
         const peak=Math.max(...inboundRest.map(it=>it.s.dbz));
@@ -961,7 +975,7 @@ function buildWeatherContext(){
       let _src='';
       if(_aiMv.source==='observed')_src=` (radar-observed cell motion, ${Math.round((_aiMv.confidence||0)*100)}% confidence)`;
       else if(_aiMv.source==='hybrid')_src=` (blend of winds-aloft + observed motion, ${Math.round((_aiMv.confidence||0)*100)}% confidence)`;
-      else if(_aiMv.source==='aloft')_src=` (estimated from winds-aloft steering)`;
+      else if(_aiMv.source==='aloft')_src=` (estimated from winds-aloft steering; radar motion unavailable: ${_aiMv.radarEvidence&&_aiMv.radarEvidence.reason||'insufficient matched-cell evidence'})`;
       parts.push(`  General storm movement: ${degToDir(_aiMv.direction)} at ${fmtWind(_aiMv.speed*1.60934)}${_src}`);
     }
     // STORMS TAB FORECAST — the exact tier-labeled bullets shown at the top of
@@ -1225,6 +1239,7 @@ How you communicate:
   ORDERING: The "Active Threats & Storm Tracking" section MUST lead with the inbound summary (DIRECT / NEAR DIRECT / NEAR MISS cells, ≤12 mi miss), highlighting the soonest and strongest cells rather than listing each one. Then MISS / DISTANT / FAR / PASSING / MOVING AWAY summarized together as the "Elsewhere on Radar" scene (these are NOT inbound — do not count them in any "N inbound cells" claim). Do NOT spend more lines on the non-inbound scene than on the inbound summary. Cards with projected dBZ-at-user below 15 are hidden from the user — do not mention them.
 - Impact score interpretation: every storm line gives you a percentage labelled "max intensity at user" plus an estimated dBZ ("~NN dBZ expected at user"). This is closeness-to-track × intensity. Use the estimated dBZ when describing what the user will actually experience at their location — do NOT quote the storm's peak dBZ as if that's what will hit the user when the projected miss is more than ~1 mi. Example: a 55 dBZ cell with projected miss 1.8 mi has ~52 dBZ expected at user (60% max-intensity) — describe the user experience as "heavy rain / 52 dBZ at your location" not "55 dBZ severe core overhead".
 - Never invent ETAs, closing speeds, or miss distances. If the storm line does not give you an ETA, you must not state one.
+- OBSERVED LIFECYCLE: use the observed_storm_lifecycle derived fact verbatim when present. If it says insufficient data, do not infer a cell is developing, intensifying, steady, weakening, dissipating, or regenerating from wind shear, instability, model output, or a single radar scan. Local shear is environmental context only, not an observed cell trend. A weakening label is not an all-clear and does not rule out new development. These labels are not official NWS warnings.
 - Risk Assessment intensity wording: when stating that storms do not exceed a given dBZ threshold (e.g. "no storms exceed 55 dBZ"), you MUST qualify whether the statement applies to inbound storms only or to all storms on radar. If stronger cells exist on radar but are classified PASSING or MOVING AWAY, explicitly call that out. Preferred phrasing: "No inbound storms exceed 55 dBZ. The only stronger cells are NE of your position and are moving away — not projected to affect you." Never make a bare intensity claim that could be read as contradicting the Active Threats section.
 - CERTAINTY CALIBRATION — radar is now, not a promise: radar shows what EXISTS at this moment; it cannot rule out the next few hours. When nothing is inbound but RAIN CHANCES carry ≥20% for the period, or the air is clearly unstable, the correct claim is "no storm is currently affecting or approaching your location, though new isolated development remains possible" — never a flat "no rain is coming" / "today stays dry". Motion verdicts ("passing", "receding") describe each cell's CURRENT projected track — in weak-flow environments cells can pop up, collapse, or shift on an outflow boundary, so state them as projections, not guarantees. Avoid categorical negatives about flooding: when heavy downpours are possible, prefer "widespread flooding is not indicated, though brief street ponding is possible where a slow-moving storm sits over the same spot" over "this is not a flash-flood scenario".
 - Emoji coding for storms — INTENSITY, not proximity: prefix every individual cell you mention with the emoji for its RAIN INTENSITY (dBZ), matching the emoji already on each cell's data line — 🔵 light (<31), 🟢 moderate (31–44), 🟡 heavy (45–54), 🟠 very intense (55–64: strong core, NOT automatically severe), 🔴 extreme (65+). NEVER use the emoji to signal how close a cell's track comes — a light-rain cell aimed straight at you is 🔵, and a heavy cell passing wide is still 🟡. Proximity is conveyed in WORDS: its ETA and projected miss (and for non-inbound cells, the motion word "passing"/"moving away"). So the red circle means HEAVY, never "on-target". Example inbound: "🟡 [!dbz:48]48 dBZ[/!] heavy cell 14 mi NW closing at +25 mph, ETA ~34 min". Example elsewhere: "🟠 [!dbz:55]55 dBZ[/!] very intense cell NE, passing wide (miss ~12 mi), receding at -18 mph — not headed your way". Always include the signed closing speed (+ for inbound, − for receding).

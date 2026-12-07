@@ -276,6 +276,15 @@ function checkStormCellAlerts(){
 function renderStormCellAlertSettings(){
   const th=_loadStormThresholds();
   let html='';
+  const lifecycleOn=localStorage.getItem('st_stormLifecycleAlerts')==='1';
+  html+=`<div style="display:flex;align-items:center;justify-content:space-between;margin:5px 0 3px;gap:6px">
+    <label style="display:flex;align-items:center;gap:4px;font-size:0.7em;color:var(--text-muted);cursor:pointer">
+      <input type="checkbox" ${lifecycleOn?'checked':''} onchange="toggleStormLifecycleAlerts(this.checked)" class="accent-cyan-check">
+      <span>📈 Observed lifecycle trend</span>
+    </label>
+    <span style="font-size:0.62em;color:var(--text-muted)">optional</span>
+  </div>
+  <div class="setting-hint" style="margin:0 0 8px 20px">Off by default. While open, trends are added to Notifications; a device alert may appear if the app is backgrounded and still scanning. Requires multiple radar scans plus fresh observed lightning. Not an NWS warning or background push alert.</div>`;
   _STORM_ALERT_DEFS.forEach(def=>{
     const cfg=th[def.key]||{on:def.defOn,val:def.defVal};
     // stormDbz is the SHARED min-strength number, edited ONLY in 📡 Background
@@ -308,6 +317,12 @@ function renderStormCellAlertSettings(){
     </div>`;
   });
   return html;
+}
+function toggleStormLifecycleAlerts(on){
+  try{localStorage.setItem('st_stormLifecycleAlerts',on?'1':'0')}catch(e){}
+  if(on)requestNotifPermission();
+  const el=document.getElementById('storm-alert-settings');
+  if(el)el.innerHTML=renderStormCellAlertSettings();
 }
 function toggleStormAlert(key,on){
   const th=_loadStormThresholds();

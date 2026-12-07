@@ -25,6 +25,10 @@ const fromGrid = window.frontMeteogramForLocation();
 assert.equal(fromGrid._fromGrid, true);
 assert.equal(fromGrid.temperature_2m[12], 10);
 assert.ok(Math.abs(fromGrid._ageMs - 60000) < 1000);
+assert.equal(fromGrid.provider, 'Open-Meteo');
+assert.equal(fromGrid._sourceLabel, 'Open-Meteo regional pressure grid');
+assert.equal(fromGrid.validFrom, times[0]);
+assert.equal(fromGrid.modelInitializationAvailable, false);
 
 S._pgrid = null;
 const cached = {
@@ -41,6 +45,18 @@ const fromCache = window.frontMeteogramForLocation();
 assert.equal(fromCache._fromGrid, false);
 assert.ok(fromCache._ageMs > 30 * 60000);
 assert.equal(fromCache.wind_direction_10m[0], 220);
+assert.equal(fromCache.provider, 'Open-Meteo');
+assert.equal(fromCache._sourceLabel, 'Open-Meteo cached point forecast');
+
+S._pmet = {
+  ...cached, fetchedAt: now - 1000, downloadedAt: now - 500,
+  provider: 'Open-Meteo', sourceLabel: 'Open-Meteo point forecast',
+  validFrom: times[0], validTo: times.at(-1),
+};
+const fromPoint = window.frontMeteogramForLocation();
+assert.equal(fromPoint._sourceLabel, 'Open-Meteo point forecast');
+assert.ok(fromPoint._downloadAgeMs >= 500 && fromPoint._downloadAgeMs < 1000);
+S._pmet = null;
 
 S._pmet = null;
 store.clear();
@@ -74,6 +90,13 @@ S._hourlyData.time = times.map(t => {
 const fromLocalTimezone = window.frontMeteogramForLocation();
 assert.ok(Math.abs(fromLocalTimezone.times[12] - now) < 1000,
   'convert location-local model hours across time zones');
+
+S._pmet = null;
+S._pgrid = null;
+S._lastWeatherData = null;
+S._hourlyData = null;
+store.set('st_frontMeteogram', JSON.stringify({ ...cached, fetchedAt: now - 7 * 3600000 }));
+assert.equal(window.frontMeteogramForLocation(), null, 'do not label a forecast older than the stale limit as current guidance');
 
 S.lat = 39;
 assert.equal(window.frontMeteogramForLocation(), null, 'never reuse another location’s forecast');

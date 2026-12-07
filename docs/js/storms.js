@@ -497,6 +497,12 @@ function _ltgApplyFlashes(j,src,ts,sat){
   if(typeof maybeRadarContradicted==='function'){try{maybeRadarContradicted()}catch(e){console.warn('[RADAR] contradiction check failed',e)}}
   if(S.map&&typeof plotLightningStrikes==='function')plotLightningStrikes(S.map);
   if(typeof drawMiniSonar==='function')drawMiniSonar();
+  if(S.storms&&S.storms.length){
+    if(typeof bumpStormScanId==='function')bumpStormScanId();
+    if(typeof renderStorms==='function')try{renderStorms()}catch(e){}
+    if(typeof checkStormLifecycleAlerts==='function')try{checkStormLifecycleAlerts()}catch(e){}
+    if(typeof refreshRainClock==='function')try{refreshRainClock(true)}catch(e){}
+  }
   // v5.77: in-app lightning proximity alert (browser notification while the app
   // is open — background push can't use the device-local key/feed). At most
   // once per 10 min when a fresh observed strike lands within ~10 mi.
@@ -775,7 +781,7 @@ function _useStaleWindsAloft(lat,lon){
   if(!c)return false;
   const ageMin=Math.round((Date.now()-c.ts)/60000);
   const ageTxt=ageMin>=60?(Math.round(ageMin/6)/10)+'h':ageMin+'m';
-  _applyAloftData(c.aloftSpeeds,{provider:c.provider,host:c.host||null,label:(c.label||c.provider)+' · last session ('+ageTxt+' old)'},lat,lon);
+  _applyAloftData(c.aloftSpeeds,{provider:c.provider,host:c.host||null,fetchedAt:c.ts,label:(c.label||c.provider)+' · last session ('+ageTxt+' old)'},lat,lon);
   if(S._windCache)S._windCache.ts=c.ts;
   S._aloftStale=true;
   console.log('Winds aloft: every provider failed — falling back to the last session\'s profile ('+ageTxt+' old)');
@@ -783,6 +789,12 @@ function _useStaleWindsAloft(lat,lon){
   return true;
 }
 function _applyAloftData(aloftSpeeds,providerInfo,lat,lon){
+  const _providerMeta=providerInfo||{provider:'unknown'};
+  S._aloftProviderInfo={provider:_providerMeta.provider||'unknown',host:_providerMeta.host||null,
+    label:_providerMeta.label||_providerMeta.provider||'Winds aloft',fetchedAt:Number(_providerMeta.fetchedAt)||Date.now(),
+    modelInitializedAt:_providerMeta.modelInitializedAt||null,
+    modelInitializationAvailable:!!(_providerMeta.modelInitializationAvailable&&_providerMeta.modelInitializedAt),
+    stale:/last session/i.test(_providerMeta.label||'')};
   // v7.31: winds aloft retries Open-Meteo every 8 s and never gives up, so a
   // LIVE open-meteo profile here is the earliest proof the service recovered.
   // Tell the weather tab, which may still be sitting on a MET Norway partial.
@@ -965,7 +977,7 @@ async function _omAloftTry(host,params,timeoutMs){
       out.push({p:l.p,spd:spd*3.6,dir,rawMs:spd,isSfc:!!l.isSfc});
     });
     if(out.length<2)return{err:new Error(host.fqdn+' returned only '+out.length+' usable level(s)')};
-    return{levels:out,host:host.tag};
+    return{levels:out,host:host.tag,fetchedAt:Date.now()};
   }catch(e){return{err:new Error(host.fqdn+' '+(e&&e.name==='TimeoutError'?'timed out':(e&&e.message)||'failed'))}}
 }
 // Resolves the instant ANY task yields usable levels. If they all fail it
@@ -1063,7 +1075,7 @@ async function fetchWindsAloft(overrideLat,overrideLon){
   if(!cache){
     const saved=_loadSavedWindsAloft(lat,lon,30*60000);
     if(saved){
-      _applyAloftData(saved.aloftSpeeds,{provider:saved.provider,host:saved.host||null,label:(saved.label||saved.provider)+' · last session'},lat,lon);
+       _applyAloftData(saved.aloftSpeeds,{provider:saved.provider,host:saved.host||null,fetchedAt:saved.ts,label:(saved.label||saved.provider)+' · last session'},lat,lon);
       if(S._windCache)S._windCache.ts=saved.ts;
       console.log('Winds aloft: restored last session ('+((Date.now()-saved.ts)/60000).toFixed(0)+'m old, '+saved.provider+')');
       if(typeof _bootStepDone==='function')_bootStepDone('wind','Winds aloft (last session)');
@@ -1078,7 +1090,7 @@ async function fetchWindsAloft(overrideLat,overrideLon){
     if(typeof _bootStep==='function')_bootStep('wind','Getting winds aloft… (Skylink)');
     try{
       const skSpeeds=await fetchWindsAloftSkylink(lat,lon);
-      _applyAloftData(skSpeeds,{provider:'skylink',host:null,label:'Skylink'},lat,lon);
+      _applyAloftData(skSpeeds,{provider:'skylink',host:null,label:'Skylink',fetchedAt:Date.now()},lat,lon);
       console.log('Winds aloft: Skylink ✓ ('+skSpeeds.length+' levels)');
       return;
     }catch(e){
@@ -1106,7 +1118,7 @@ async function fetchWindsAloft(overrideLat,overrideLon){
     const first=await _omAloftTry(_hosts[0],params,5000);
     if(first.levels){
       aloftSpeeds=first.levels;
-      provInfo={provider:'open-meteo',host:first.host,label:'Open-Meteo'};
+      provInfo={provider:'open-meteo',host:first.host,label:'Open-Meteo',fetchedAt:first.fetchedAt};
     }else{
       errs.push('Open-Meteo: '+first.err.message);
       console.log('Winds aloft: '+first.err.message+' — trying NOAA GSL sounding');
@@ -1122,7 +1134,7 @@ async function fetchWindsAloft(overrideLat,overrideLon){
       const race=await _firstUsableAloft([{label:'NOAA GSL sounding (legacy)',p:altP,prov:{provider:'noaa-gsl-sounding',host:null,label:'NOAA GSL sounding (legacy)'}}]);
       if(race.win){
         _noaaAloftSuccess();
-        aloftSpeeds=race.res.levels;provInfo=race.win.prov;
+        aloftSpeeds=race.res.levels;provInfo=Object.assign({fetchedAt:Date.now()},race.win.prov);
         console.log('Winds aloft: '+race.win.label+' \u2713 ('+aloftSpeeds.length+' levels)');
         if(race.win.prov.provider!=='open-meteo')_aloftAltWon(race.win.label);
       }else{
@@ -1500,6 +1512,7 @@ function directImpactPct(diff){
 }
 S._scanHistory=[];
 S._cellTracks={};
+S._cellTrackIdByCell={};
 // v4.73: persistent per-cell track DB accumulating multiple position deltas so
 // a smoothed observed direction/speed + consistency/confidence can be built
 // over 2-3 scans. Winds-aloft stays the prior; observed motion is blended in
@@ -1507,8 +1520,142 @@ S._cellTracks={};
 S._cellTrackDB={};
 S._cellTrackSeq=0;
 S._fleetHybrid=null;
+S._stormLifecycleAnalyzer=(typeof StormLifecycle!=='undefined'&&StormLifecycle.createAnalyzer)
+  ?StormLifecycle.createAnalyzer():null;
+function _stormObservedLightningTrend(storm,now){
+  now=now||Date.now();
+  const feed=S._ltgStrikes;
+  if(typeof ltgLive!=='function'||!ltgLive()||!feed||!storm||!StormLifecycle)return null;
+  const source=String(feed.src||'').toLowerCase();
+  if(source!=='warpulse'&&source!=='glm')return null;
+  const radiusMi=source==='glm'?12:8;
+  let recent=0,previous=0;
+  for(const flash of feed.flashes||[]){
+    if(!flash||!isFinite(flash.t)||flash.t<=0||now-flash.t<0||now-flash.t>10*60000)continue;
+    const d=typeof haversine==='function'?haversine(storm.lat,storm.lng!=null?storm.lng:storm.lon,flash.lat,flash.lon):Infinity;
+    if(d>radiusMi)continue;
+    if(now-flash.t<=5*60000)recent++;
+    else previous++;
+  }
+  return {source,receivedAt:feed.ts,recent,previous};
+}
+function _stormLifecycleRecordScan(){
+  const analyzer=S._stormLifecycleAnalyzer;
+  const meta=S._lastLifecycleScanMeta;
+  if(!analyzer||!meta||!Array.isArray(S.storms))return;
+  const pts=S._rawScanPts||[];
+  const cells=[];
+  const candidates=S.storms.filter(s=>s&&s.dbz>=25&&s.lat!=null&&(s.lng!=null||s.lon!=null))
+    .sort((a,b)=>b.dbz-a.dbz)
+    .slice(0,StormLifecycle.constants.MAX_TRACKS);
+  for(const s of S.storms)if(s)delete s._lifecycleTrackId;
+  for(const s of candidates){
+    const lng=s.lng!=null?s.lng:s.lon;
+    const key=`${s.lat.toFixed(2)}_${lng.toFixed(2)}`;
+    const trackId=(S._cellTrackIdByCell||{})[key];
+    const track=trackId&&(S._cellTrackDB||{})[trackId];
+    if(!track||track.lastTs!==S._scanHistory[S._scanHistory.length-1]?.ts)continue;
+    s._lifecycleTrackId=track.id;
+    const footprint=StormLifecycle.measureCellFootprint(s,pts,5);
+    if(footprint.area30==null)continue;
+    cells.push({id:track.id,peakDbz:s.dbz,area30:footprint.area30,area40:footprint.area40});
+  }
+  const band=StormLifecycle.extractDominantBand(pts,S.lat,S.lon,4);
+  S._lastLifecycleBand=band?{...band,recordedAt:Date.now()}:null;
+  try{analyzer.recordScan({meta,cells,band})}catch(e){console.warn('[Lifecycle] scan evidence rejected:',e.message)}
+}
+function getStormLifecycleSummary(storm){
+  if(!storm||!S._stormLifecycleAnalyzer||!storm._lifecycleTrackId){
+    return {status:'insufficient_data',label:'Insufficient data',confidence:'not rated',reason:'No matched storm track yet.',scanCount:0,evidence:[]};
+  }
+  return S._stormLifecycleAnalyzer.summary(storm._lifecycleTrackId,_stormObservedLightningTrend(storm));
+}
+function getDominantBandLifecycleSummary(){
+  if(!S._stormLifecycleAnalyzer)return {status:'insufficient_data',label:'Insufficient data',confidence:'not rated',reason:'Lifecycle analysis is unavailable.',scanCount:0,evidence:[]};
+  const band=S._lastLifecycleBand;
+  return S._stormLifecycleAnalyzer.summary('__dominant_band__',_stormObservedLightningTrend(band||{lat:S.lat,lon:S.lon}));
+}
+function getStormRelativeAirflow(storm,motion){
+  if(typeof StormLifecycle==='undefined'||!StormLifecycle.sampleStormRelativeAirflow)return {status:'unavailable',reason:'Analysis module unavailable.'};
+  const out=StormLifecycle.sampleStormRelativeAirflow(storm,S._pgrid,motion);
+  if(out&&out.status==='regional_model_context')out.motionSource=motion&&motion.source||'unknown';
+  return out;
+}
+function formatStormRelativeAirflow(airflow,metric){
+  if(!airflow||airflow.status!=='regional_model_context')return airflow&&airflow.reason?`Unavailable: ${airflow.reason}.`:'Unavailable from current wind data.';
+  const distance=v=>metric?Math.round(v*1.609)+' km':Math.round(v)+' mi';
+  const speed=v=>typeof fmtWind==='function'?fmtWind(Math.abs(v)*1.609344):Math.round(Math.abs(v)*(metric?1.609:1))+' '+(metric?'km/h':'mph');
+  const flowName={convergence:'converging',divergence:'diverging',crossflow:'crossflow',inflow:'partly inward',outflow:'partly outward',mixed:'mixed'};
+  const ringText=ring=>{
+    if(!ring)return 'unavailable';
+    if(ring.status==='insufficient_resolution')return `insufficient resolution (grid ~${distance(ring.resolutionMi)} spacing)`;
+    if(ring.status!=='available')return ring.reason||ring.status.replace(/_/g,' ');
+    const sectors=['ahead','behind','left','right'].map(name=>{
+      const p=ring.sectors&&ring.sectors[name];
+      if(!p)return `${name}: no sample`;
+      const radial=p.radialMph<=-2?'inward':p.radialMph>=2?'outward':'mostly crosswise';
+      return `${name} ${distance(p.distanceMi)} ${radial} ${speed(p.radialMph)}`;
+    });
+    return `${flowName[ring.type]||'mixed'}; ${sectors.join(', ')}`;
+  };
+  const dataAge=Math.max(0,Math.round((airflow.ageMs||0)/60000));
+  const downloadAge=Math.max(0,Math.round((airflow.downloadAgeMs||0)/60000));
+  const valid=airflow.validAt?new Date(airflow.validAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'unknown';
+  return `${airflow.source||'Regional model'} 10 m surface winds, grid ~${distance(airflow.resolutionMi)}; model data ${dataAge} min old, downloaded ${downloadAge} min ago, valid ${valid}; relative to ${airflow.motionSource||'estimated'} storm motion. 25 mi: ${ringText((airflow.requested||[]).find(r=>r.radiusMi===25))}. 50 mi: ${ringText((airflow.requested||[]).find(r=>r.radiusMi===50))}. Regional context near ${distance(airflow.regional&&airflow.regional.radiusMi||airflow.resolutionMi)}: ${ringText(airflow.regional)}.`;
+}
+function getStormLifecycleOverview(){
+  const key=[S._stormScanId||0,S._ltgStrikes&&S._ltgStrikes.ts||0,S._pgrid&&S._pgrid.downloadedAt||0,Math.floor(Date.now()/300000)].join('|');
+  if(S._stormLifecycleOverviewCache&&S._stormLifecycleOverviewCache.key===key)return S._stormLifecycleOverviewCache.value;
+  const candidates=(S.storms||[]).filter(s=>s&&s.dbz>=35&&s._lifecycleTrackId)
+    .sort((a,b)=>(a.distance||Infinity)-(b.distance||Infinity));
+  for(const storm of candidates){
+    const summary=getStormLifecycleSummary(storm);
+    if(summary.status!=='insufficient_data'){
+      const value={kind:'cell',storm,summary,airflow:getStormRelativeAirflow(storm,getHybridMovement(storm))};
+      S._stormLifecycleOverviewCache={key,value};return value;
+    }
+  }
+  if(candidates.length){
+    const storm=candidates[0];
+    const value={kind:'cell',storm,summary:getStormLifecycleSummary(storm),airflow:getStormRelativeAirflow(storm,getHybridMovement(storm))};
+    S._stormLifecycleOverviewCache={key,value};return value;
+  }
+  const band=getDominantBandLifecycleSummary();
+  const currentBand=S._lastLifecycleBand;
+  const bandMotion=(typeof lineMotionBest==='function'?lineMotionBest():null)||(typeof getSteeringMv==='function'?getSteeringMv():null);
+  const value=band.scanCount&&currentBand
+    ?{kind:'band',storm:null,summary:band,airflow:getStormRelativeAirflow(currentBand,bandMotion),feature:currentBand}
+    :null;
+  S._stormLifecycleOverviewCache={key,value};return value;
+}
+function checkStormLifecycleAlerts(){
+  let enabled=false;try{enabled=localStorage.getItem('st_stormLifecycleAlerts')==='1'}catch(e){}
+  if(!enabled||typeof _sendBrowserNotification!=='function')return;
+  const sent=S._stormLifecycleAlertState||(S._stormLifecycleAlertState={});
+  const now=Date.now();
+  for(const storm of (S.storms||[])){
+    if(!storm||!storm._lifecycleTrackId)continue;
+    const m=stormMaster(storm),summary=m&&m.lifecycle,b=m&&m.brief;
+    if(!summary)continue;
+    const id=String(storm._lifecycleTrackId),prev=sent[id]||{};
+    const state={status:summary.status,lastNotifiedStatus:prev.lastNotifiedStatus||null,lastAlertAt:prev.lastAlertAt||0};
+    sent[id]=state;
+    if(!['intensifying','regenerating'].includes(summary.status)||summary.confidence==='not rated')continue;
+    if(storm.dbz<40||storm.distance==null||storm.distance>30||!b||!(b.closingMph>0)||b.perpMissMi==null||b.perpMissMi>12)continue;
+    if(state.lastNotifiedStatus===summary.status)continue;
+    if(now-state.lastAlertAt<2*60*60*1000)continue;
+    state.lastNotifiedStatus=summary.status;
+    state.lastAlertAt=now;
+    const dir=typeof degToDir==='function'&&m.mv?degToDir(m.mv.direction):'toward your area';
+    _sendBrowserNotification(
+      'Observed storm trend — not an NWS warning',
+      `${summary.label}: a ${storm.dbz} dBZ tracked cell is moving ${dir} and may affect your area.`,
+      `${summary.label} is supported by multiple comparable radar scans and a fresh observed lightning trend. This is an observational trend, not an official warning. Check current NWS alerts.`
+    );
+  }
+}
 function recordScanSnapshot(){
-  if(!S.storms||!S.storms.length)return;
+  if(!Array.isArray(S.storms))return;
   const cells=S.storms.filter(s=>s.dbz>=25&&s.lat!=null&&s.lng!=null).map(s=>({lat:s.lat,lng:s.lng,dbz:s.dbz,distance:s.distance,bearing:s.bearing}));
   // v4.73: track the storm-field centroid so a big jump (Scan Here / HD Scan to a
   // different region) wipes the persistent track DB — otherwise old-region tracks
@@ -1517,12 +1664,14 @@ function recordScanSnapshot(){
   if(cells.length){let sLat=0,sLng=0;for(const c of cells){sLat+=c.lat;sLng+=c.lng;}cLat=sLat/cells.length;cLng=sLng/cells.length;}
   const prev=S._scanHistory[S._scanHistory.length-1];
   if(cLat!=null&&prev&&prev.cLat!=null&&typeof haversine==='function'&&haversine(prev.cLat,prev.cLng,cLat,cLng)>50){
-    S._scanHistory=[];S._cellTrackDB={};S._cellTracks={};S._fleetHybrid=null;S._cellTrackSeq=0;
+    S._scanHistory=[];S._cellTrackDB={};S._cellTracks={};S._cellTrackIdByCell={};S._fleetHybrid=null;S._cellTrackSeq=0;
+    if(S._stormLifecycleAnalyzer)S._stormLifecycleAnalyzer.reset();
   }
   const snap={ts:Date.now(),cLat,cLng,cells};
   S._scanHistory.push(snap);
   if(S._scanHistory.length>5)S._scanHistory.shift();
   updateCellTracks();
+  _stormLifecycleRecordScan();
 }
 function _recomputeTrack(t){
   const ds=t.deltas;
@@ -1542,9 +1691,10 @@ function _recomputeTrack(t){
 function updateCellTracks(){
   const hist=S._scanHistory;
   const curr=hist[hist.length-1];
-  if(!curr){S._cellTracks={};S._fleetHybrid=null;return;}
+  if(!curr){S._cellTracks={};S._cellTrackIdByCell={};S._fleetHybrid=null;return;}
   const now=curr.ts;
   const used={};
+  const idByCell={};
   for(const c of curr.cells){
     let best=null,bestD=Infinity;
     for(const id in S._cellTrackDB){
@@ -1577,12 +1727,15 @@ function updateCellTracks(){
       best.toLat=c.lat;best.toLng=c.lng;best.dbz=c.dbz;best.lastTs=now;
       _recomputeTrack(best);
       used[best.id]=1;
+      idByCell[`${c.lat.toFixed(2)}_${c.lng.toFixed(2)}`]=best.id;
     }else{
       const id='ct'+(S._cellTrackSeq++);
       S._cellTrackDB[id]={id,fromLat:c.lat,fromLng:c.lng,toLat:c.lat,toLng:c.lng,dbz:c.dbz,lastTs:now,deltas:[],smoothedDir:null,smoothedSpd:0,consistency:0,confidence:0,updates:0};
       used[id]=1;
+      idByCell[`${c.lat.toFixed(2)}_${c.lng.toFixed(2)}`]=id;
     }
   }
+  S._cellTrackIdByCell=idByCell;
   for(const id in S._cellTrackDB){if((now-S._cellTrackDB[id].lastTs)/3600000>0.5)delete S._cellTrackDB[id];}
   const ids=Object.keys(S._cellTrackDB);
   if(ids.length>80){ids.sort((a,b)=>S._cellTrackDB[a].lastTs-S._cellTrackDB[b].lastTs);for(let i=0;i<ids.length-80;i++)delete S._cellTrackDB[ids[i]];}
@@ -1591,7 +1744,7 @@ function updateCellTracks(){
     const t=S._cellTrackDB[id];
     if(t.smoothedDir==null||t.deltas.length<1)continue;
     const key=`${t.toLat.toFixed(2)}_${t.toLng.toFixed(2)}`;
-    tracks[key]={dir:Math.round(t.smoothedDir),speed:Math.round(t.smoothedSpd),fromLat:t.fromLat,fromLng:t.fromLng,toLat:t.toLat,toLng:t.toLng,dbz:t.dbz,confidence:Math.round(t.confidence*100)/100,consistency:Math.round(t.consistency*100)/100,updates:t.updates};
+    tracks[key]={id:t.id,dir:Math.round(t.smoothedDir),speed:Math.round(t.smoothedSpd),fromLat:t.fromLat,fromLng:t.fromLng,toLat:t.toLat,toLng:t.toLng,dbz:t.dbz,confidence:Math.round(t.confidence*100)/100,consistency:Math.round(t.consistency*100)/100,updates:t.updates};
     if(t.confidence>0)confCount++;
   }
   S._cellTracks=tracks;
@@ -1655,15 +1808,24 @@ function getHybridMovement(storm){
   const fm=(_mSrc==='aloft')?null:((typeof frameMotionAt==='function')?frameMotionAt(_lat,_lon)
     :((typeof frameMotionMv==='function')?frameMotionMv():null));
   // Pinned to frames: the measurement wins outright, exactly as on the dial.
-  if(_mSrc==='frames'&&fm)return{direction:fm.direction,speed:fm.speed,source:'frames',confidence:fm.confidence,obsDir:ct?ct.dir:null,aloftDir:aloft?aloft.direction:null,local:!!fm.local};
+  const trackEvidence=ct?{
+    matched:true,
+    confidence:ct.confidence,
+    updates:ct.updates,
+    consistency:ct.consistency,
+    reason:ct.confidence>0?'matched radar track contributes to motion'
+      :ct.updates<2?'matched once; more separated scans are needed'
+        :'matched track changes are not consistent enough to blend'
+  }:{matched:false,confidence:0,updates:0,consistency:0,reason:'no matched radar cell track'};
+  if(_mSrc==='frames'&&fm)return{direction:fm.direction,speed:fm.speed,source:'frames',confidence:fm.confidence,obsDir:ct?ct.dir:null,aloftDir:aloft?aloft.direction:null,local:!!fm.local,trackEvidence};
   // Otherwise aloft leads; the measurement stands in when there is no forecast.
   const base=aloft||(fm?{direction:fm.direction,speed:fm.speed,_frames:true}:null);
   if(ct&&ct.confidence>0){
     const w=ct.confidence;
-    if(!base)return{direction:ct.dir,speed:ct.speed,source:'observed',confidence:w,obsDir:ct.dir,aloftDir:null};
-    return{direction:Math.round(_blendDir(base.direction,ct.dir,w)),speed:Math.round(base.speed*(1-w)+ct.speed*w),source:w>=0.6?'observed':(base._frames?'frames':'hybrid'),confidence:w,obsDir:ct.dir,aloftDir:aloft?aloft.direction:null};
+    if(!base)return{direction:ct.dir,speed:ct.speed,source:'observed',confidence:w,obsDir:ct.dir,aloftDir:null,trackEvidence};
+    return{direction:Math.round(_blendDir(base.direction,ct.dir,w)),speed:Math.round(base.speed*(1-w)+ct.speed*w),source:w>=0.6?'observed':(base._frames?'frames':'hybrid'),confidence:w,obsDir:ct.dir,aloftDir:aloft?aloft.direction:null,trackEvidence};
   }
-  if(base)return{direction:base.direction,speed:base.speed,source:base._frames?'frames':'aloft',confidence:base._frames?(fm.confidence||0):0,obsDir:ct?ct.dir:null,aloftDir:aloft?aloft.direction:null,local:!!(base._frames&&fm.local)};
+  if(base)return{direction:base.direction,speed:base.speed,source:base._frames?'frames':'aloft',confidence:base._frames?(fm.confidence||0):0,obsDir:ct?ct.dir:null,aloftDir:aloft?aloft.direction:null,local:!!(base._frames&&fm.local),trackEvidence};
   return null;
 }
 // Fleet-level blend for aggregate displays (path arrows, sonar, 3D steering).
@@ -1721,6 +1883,15 @@ function _motionSrcStatus(){
   el.style.display='block';el.style.color=col||'var(--text-muted)';el.textContent=msg;
 }
 if(typeof window!=='undefined'){window.getMotionSource=getMotionSource;window.setMotionSource=setMotionSource;window._motionSrcStatus=_motionSrcStatus;}
+function _radarMotionEvidence(){
+  const curr=S._scanHistory&&S._scanHistory[S._scanHistory.length-1];
+  const tracks=Object.values(S._cellTrackDB||{}).filter(t=>curr&&t.lastTs===curr.ts);
+  const usable=tracks.filter(t=>t.confidence>0&&t.smoothedDir!=null);
+  if(usable.length)return {matchedTracks:tracks.length,usableTracks:usable.length,reason:'matched cell tracks are available'};
+  if(!tracks.length)return {matchedTracks:0,usableTracks:0,reason:'no cells matched between scans'};
+  if(tracks.some(t=>t.deltas.length<2))return {matchedTracks:tracks.length,usableTracks:0,reason:'matched tracks need at least three scans before motion confidence is assigned'};
+  return {matchedTracks:tracks.length,usableTracks:0,reason:'matched cell directions are inconsistent or cancel across the scan'};
+}
 function getSteeringMv(){
   const aloft=_aloftMv();
   // v7.35: frame correlation measures the IMAGE, so it outranks the cell
@@ -1757,7 +1928,7 @@ function getSteeringMv(){
       return{direction:fh.direction,speed:fh.speed,source:fh._frames?'frames':'observed',confidence:fh.confidence};
     return null;                       // honestly unknown beats confidently wrong
   }
-  return aloft?{direction:aloft.direction,speed:aloft.speed,source:'aloft',confidence:0}:null;
+  return aloft?{direction:aloft.direction,speed:aloft.speed,source:'aloft',confidence:0,radarEvidence:_radarMotionEvidence()}:null;
 }
 // v7.33: THE app's single answer to "which way are storms moving?" — winds-aloft
 // steering when we have it, radar-observed cell motion when we don't, blended
@@ -1793,7 +1964,10 @@ function steeringNow(){
 if(typeof window!=='undefined')window.steeringNow=steeringNow;
 function _movSourceBadge(h){
   if(!h||!h.source)return'';
-  if(h.source==='aloft')return ` <span style="font-size:0.72em;color:#7f8c9b;font-weight:600" title="${tStr('Direction from winds-aloft steering')}">· ${tStr('aloft')}</span>`;
+  if(h.source==='aloft'){
+    const reason=h.trackEvidence&&h.trackEvidence.reason||'no matched radar cell track';
+    return ` <span style="font-size:0.72em;color:#7f8c9b;font-weight:600" title="Steering direction from winds aloft; radar track confidence is zero because ${reason}.">· ${tStr('aloft')} · radar track insufficient</span>`;
+  }
   if(h.source==='frames'){const _p=Math.round((h.confidence||0)*100);return ` <span style="font-size:0.72em;color:#f472b6;font-weight:700" title="Measured by correlating consecutive radar frames (${_p}%)">· 🛰️ radar frames ${_p}%</span>`;}
   const pct=Math.round((h.confidence||0)*100);
   const col=h.source==='observed'?'#22d3ee':'#a3e635';
@@ -2286,6 +2460,10 @@ async function scanRadarForStorms(){
     const committed=await commitScanResults(rawPoints,{
       useNexrad,
       radarAgeMs:result.radarAgeMs,
+      actualSource:result.fellBackTo||S.radarSource,
+      radiusMi:S.scanRadius,
+      zoom:result.zoom,
+      step:S._scanStep||2,
       failedTiles:result.failedTiles,
       totalTiles:result.totalTiles,
       fullDetect:true,
@@ -4187,22 +4365,10 @@ function _stormTextSummary(s,_b,_sMv,eta){
   }
   return `${icon} ${strength} — ${distStr} to your ${posDir} (${Math.round(s.bearing)}°), ${moveClause}. ${impact}`;
 }
-// ── v6.1: Thunderstorm shear + storm-relative inflow (Stull, Practical
-// Meteorology §14.5). The winds-aloft profile (S._aloftData: surface / 925 /
-// 850 / 700 / 500 hPa ≈ the 0–6 km layer) tells us how a convective cell will
-// evolve, independent of the radar dBZ trend:
-//   • 0–6 km BULK SHEAR = vector diff (surface → ~500 hPa) → organization &
-//     longevity. WEAK (<10 m/s ≈ 20 kt): a single "pulse" cell rains into its
-//     own updraft and rides along WITH its boundary-layer fuel, depleting it →
-//     dies in ~15–60 min. MODERATE (10–18): organized multicell. STRONG
-//     (≥18 m/s ≈ 35 kt): tilted updraft, long-lived, supercell-capable.
-//   • MEAN 0–6 km WIND = the "normal" storm motion; a cell tracking to the
-//     RIGHT of it in strong shear is a right-moving supercell signature (Bunkers).
-//   • STORM-RELATIVE low-level inflow = low-level wind − the cell's own motion;
-//     near-zero means it's riding with its air (starving), large means it's
-//     ingesting fresh fuel (Stull's "vacuum cleaner").
-// Winds aloft are sampled at the user's location, so this is the LOCAL
-// environment — a good approximation across one radar scan, not a per-pixel value.
+// Environmental shear is sampled at the user's location. It describes the
+// broader setting only; it cannot establish an individual cell's lifecycle or
+// storm-relative inflow. Lifecycle labels require repeated radar evidence and
+// a separate, fresh observed-lightning trend.
 function _windToward(spdMs, dirFromDeg){ const r = dirFromDeg * Math.PI / 180; return { u: -spdMs * Math.sin(r), v: -spdMs * Math.cos(r) }; }
 // v7.55: LINE motion vs CELL motion — Corfidi vectors.
 // Cells ride the mean wind of the cloud layer; a LINE (MCS / squall line) moves
@@ -4286,7 +4452,8 @@ function lineArrivalEstimate(){
     }
   }
   const ageMin=(S._radarAgeMs||0)/60000;
-  const out={speed:lm.speed,direction:lm.direction,source:lm.source};
+  const out={speed:lm.speed,direction:lm.direction,source:lm.source,
+    estimateKind:'echo-path',minDbz:_LA_MIN_DBZ,corridorMi:_LA_HIT_MI,radarAgeMin:ageMin};
   if(near){
     // closing speed of the NEAREST rain: V · (unit vector from it to you)
     out.nearestMi=near.d;
@@ -4344,7 +4511,9 @@ function lineFrontEta(){
   const elong=Math.sqrt(l1/l2),lenMi=4*Math.sqrt(l1/W);   // ±2σ along the axis
   const ang=0.5*Math.atan2(2*sxy,sxx-syy);
   const axis=Math.round(((90-ang*180/Math.PI)%180+180)%180);
-  const out={axis,elong:+elong.toFixed(1),lenMi:Math.round(lenMi),isLine:elong>=_FE_MIN_ELONG&&lenMi>=_FE_MIN_LEN,source:lm.source};
+  const radarAgeMin=(S._radarAgeMs||0)/60000;
+  const out={axis,elong:+elong.toFixed(1),lenMi:Math.round(lenMi),isLine:elong>=_FE_MIN_ELONG&&lenMi>=_FE_MIN_LEN,
+    source:lm.source,minDbz:_FE_MIN_DBZ,minLengthMi:_FE_MIN_LEN,minElongation:_FE_MIN_ELONG,radarAgeMin};
   if(!out.isLine)return out;
   // unit normal pointing from the band toward the user
   let nx=-Math.sin(ang),ny=Math.cos(ang);if(-mx*nx-my*ny<0){nx=-nx;ny=-ny}
@@ -4354,7 +4523,7 @@ function lineFrontEta(){
   out.alongMph=Math.round(Math.sqrt(Math.max(0,lm.speed*lm.speed-vn*vn)));
   if(d.length<P.length*0.5){out.over=true;return out}       // you are inside / under the band
   out.leadMi=Math.round(d[Math.floor(0.05*(d.length-1))]);  // leading edge, 5th percentile
-  if(vn>_FE_MIN_VN){const eh=out.leadMi/vn-(S._radarAgeMs||0)/3.6e6;if(eh<=_FE_MAX_H)out.etaMin=Math.max(0,Math.round(eh*60))}
+  if(vn>_FE_MIN_VN){const eh=out.leadMi/vn-radarAgeMin/60;if(eh<=_FE_MAX_H)out.etaMin=Math.max(0,Math.round(eh*60))}
   return out;
 }
 if(typeof window!=='undefined')window.lineFrontEta=lineFrontEta;
@@ -4381,29 +4550,12 @@ function _cellShearSignal(mv, dbz){
   if(dbz == null || dbz < 30) return null; // only genuinely convective cells
   const prof = computeShearProfile();
   if(!prof) return null;
-  let srInflowMs = null, rightMover = false;
-  if(mv && mv.speed >= 2 && mv.direction != null){
-    const cMs = mv.speed * 0.44704; // mph → m/s
-    const cu = cMs * Math.sin(mv.direction * Math.PI / 180), cv = cMs * Math.cos(mv.direction * Math.PI / 180); // toward
-    srInflowMs = Math.hypot(prof.lowU - cu, prof.lowV - cv);
-    const cross = prof.meanU * cv - prof.meanV * cu; // < 0 → cell is right of the mean wind
-    let dAng = Math.abs(mv.direction - prof.meanDirTo); if(dAng > 180) dAng = 360 - dAng;
-    rightMover = (prof.tier === 'strong' && cross < 0 && dAng >= 15 && dAng <= 90);
-  }
-  const starving = (srInflowMs != null && srInflowMs < 4); // riding with its own air
-  let trend, note;
-  if(prof.tier === 'weak' || starving){
-    trend = 'weakening';
-    note = (starving && prof.tier !== 'weak')
-      ? 'moving with the low-level flow — starving its own inflow, likely to weaken'
-      : 'weak shear — pulse cell, likely to weaken within ~30–60 min';
-  } else if(prof.tier === 'strong'){
-    trend = 'organized';
-    note = rightMover ? 'strong shear — supercell-capable, right-moving' : 'strong shear — supercell-capable, long-lived';
-  } else {
-    trend = 'steady'; note = 'moderate shear — organized multicell';
-  }
-  return { bulkShearMs: prof.bulkShearMs, tier: prof.tier, org: prof.org, srInflowMs, rightMover, trend, note, starving: !!starving };
+  const note=prof.tier==='weak'
+    ?'low local shear; this is environmental context, not observed cell weakening'
+    :prof.tier==='strong'
+      ?'higher local shear can support organization; it does not confirm cell longevity or rotation'
+      :'moderate local shear; this does not determine the cell’s observed lifecycle';
+  return { bulkShearMs: prof.bulkShearMs, tier: prof.tier, org: prof.org, trend:'environment', note };
 }
 // v5.99: THE single per-scan "master" record for a storm cell. Cards, the ETA
 // box, the ticker, notifications, the storm-cell alert gate and sorting all read
@@ -4433,7 +4585,8 @@ function stormMaster(storm){
     estDbzAtUser:brief?brief.estDbzAtUser:null,
     sideBearing:brief?brief.sideBearing:null,
     approaching:eta?eta.approaching:false,
-    shear:_cellShearSignal(mv,storm.dbz), // v6.1: convective shear/inflow read
+    shear:_cellShearSignal(mv,storm.dbz),
+    lifecycle:getStormLifecycleSummary(storm),
   };
   storm._m=m;storm._mScanId=S._stormScanId;
   return m;
@@ -5585,15 +5738,26 @@ function _renderStormsCore(){
         const estCat=stormCat(_b.estDbzAtUser);
         estLine=`<div style="margin-top:4px;font-size:0.7em;color:var(--text-secondary)">${tStr('Est. at you')}: <span style="color:${estCat.color};font-weight:700">${_b.estDbzAtUser} dBZ</span> <span style="color:${estCat.color}">(${tStr(estCat.label)})</span></div>`;
       }
-      // v6.1: convective shear / inflow read (Stull §14.5) — organization & longevity
       let shearLine='';
-      const _sh=(typeof stormMaster==='function')?(stormMaster(s).shear):null;
+      const _master=(typeof stormMaster==='function')?stormMaster(s):null;
+      const _sh=_master&&_master.shear;
       if(_sh){
-        const col=_sh.trend==='organized'?'#f97316':_sh.trend==='weakening'?'#4ade80':'#facc15';
-        const ic=_sh.trend==='organized'?'🌀':_sh.trend==='weakening'?'🌥️':'⛈️';
+        const col=_sh.tier==='strong'?'#f97316':_sh.tier==='weak'?'#7dd3fc':'#facc15';
         const f=S.radarMetric?3.6:2.237,u=S.radarMetric?'km/h':'mph';
-        const inflow=(_sh.srInflowMs!=null)?` · inflow ${Math.round(_sh.srInflowMs*f)} ${u}`:'';
-        shearLine=`<div style="margin-top:4px;font-size:0.68em;color:var(--text-secondary);line-height:1.4" title="0–6 km bulk wind shear (Stull, Practical Meteorology §14.5). Weak → short-lived 'pulse' cell that depletes its own fuel; strong → tilted updraft, long-lived / supercell-capable. Storm-relative inflow = whether it's ingesting fresh low-level fuel. Uses winds aloft at your location — a local-environment estimate.">${ic} Shear ${Math.round(_sh.bulkShearMs*f)} ${u} <span style="color:${col};font-weight:700">(${_sh.tier})</span> — ${_sh.note}${inflow}</div>`;
+        shearLine=`<div style="margin-top:4px;font-size:0.68em;color:var(--text-secondary);line-height:1.4" title="Environmental shear from the wind profile at your location. This is not a measured cell lifecycle or storm-center inflow profile.">🌬️ Local shear context: ${Math.round(_sh.bulkShearMs*f)} ${u} <span style="color:${col};font-weight:700">(${_sh.tier})</span> — ${_sh.note}</div>`;
+      }
+      let lifecycleLine='';
+      const _life=_master&&_master.lifecycle;
+      if(s.dbz>=35&&_life){
+        const text=_life.status==='insufficient_data'
+          ?`Insufficient evidence — ${_life.reason||'need more comparable observations'}`
+          :`${_life.label} · ${_life.confidence}; ${_life.radarSource||'radar'} ${Math.round((_life.radarAgeMs||0)/60000)} min old + observed ${_life.lightningSource||'lightning'} agree`;
+        lifecycleLine=`<div style="margin-top:4px;font-size:0.68em;color:${_life.status==='insufficient_data'?'var(--text-muted)':'#a5f3fc'};line-height:1.35" title="Observed trend only: requires at least three comparable radar scans and a fresh independent lightning trend. This is not an official warning.">📈 Observed lifecycle: ${text}</div>`;
+      }
+      let airflowLine='';
+      const _overview=typeof getStormLifecycleOverview==='function'?getStormLifecycleOverview():null;
+      if(s.dbz>=35&&_overview&&_overview.kind==='cell'&&_overview.storm===s&&typeof formatStormRelativeAirflow==='function'){
+        airflowLine=`<details style="margin-top:4px;font-size:0.65em;color:var(--text-secondary);line-height:1.35"><summary style="cursor:pointer">🌐 Storm-relative airflow context</summary><div style="padding:4px 0 0 14px" title="Regional model context only; not a storm-scale wind observation.">${_scopeEscapeHtml(formatStormRelativeAirflow(_overview.airflow,!!S.radarMetric))}</div></details>`;
       }
       const hex=dbzHex(s.dbz);
       const isHook=s._rotation;
@@ -5644,6 +5808,8 @@ function _renderStormsCore(){
         <div class="storm-header"><span style="font-weight:700">${cellIcon} ${cellName}</span>${hookBadge}${clsBadge}<span class="storm-badge" style="background:${hex}22;color:${hex};border:1px solid ${hex}44">${tStr(cat.label)}</span></div>
         ${_textBlock}
         ${shearLine}
+         ${lifecycleLine}
+         ${airflowLine}
         ${_detailBlock}
         <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px">
           <span class="text-hint">

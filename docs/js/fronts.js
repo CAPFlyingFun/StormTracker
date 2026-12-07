@@ -62,7 +62,9 @@ async function fetchPressureGrid(lat,lon){
       const grid={lat:Number.isFinite(actualLat)?actualLat:lat,lon:Number.isFinite(actualLon)?actualLon:lon,
         N:_PG_N,stepLat:actualStepLat,stepLon:actualStepLon,times,
         fetchedAt:metadata.fetchedAt,downloadedAt:Date.now(),ageMs:metadata.ageMs,cache:metadata.cache,
-        provider:'Open-Meteo',modelInitializedAt:null,host};
+        provider:'Open-Meteo',sourceLabel:'Open-Meteo regional pressure grid',
+        validFrom:times[0]||null,validTo:times[times.length-1]||null,
+        modelInitializedAt:null,modelInitializationAvailable:false,host};
       for(const v of _PG_VARS){
         grid[v]=times.map((_,k)=>{const a=new Float32Array(_PG_N*_PG_N);for(let n=0;n<a.length;n++){const x=list[n].hourly[v][k];a[n]=x==null?NaN:x}return a});
       }
@@ -490,7 +492,17 @@ function _frontWeatherMeteogram(){
   const data=S._lastWeatherData||{},h=S._hourlyData||data.hourly;
   const fetchedAt=Number(data._providerMeta&&data._providerMeta.fetchedAt)||S._lastWeatherFetch||0;
   if(!h||!Array.isArray(h.time)||!fetchedAt)return null;
-  const m={lat:S._lastWeatherLat,lon:S._lastWeatherLon,fetchedAt,times:h.time.map(t=>_frontTimestamp(t,data.timezone)),_fromWeather:true};
+  const meta=data._providerMeta||{};
+  const times=h.time.map(t=>_frontTimestamp(t,data.timezone));
+  const m={lat:S._lastWeatherLat,lon:S._lastWeatherLon,fetchedAt,
+    downloadedAt:Number(meta.downloadedAt)||fetchedAt,ageMs:Number(meta.ageMs)||Math.max(0,Date.now()-fetchedAt),
+    times,provider:meta.source||'Weather forecast',
+    sourceLabel:(meta.source||'Weather forecast')+' hourly forecast',
+     validFrom:meta.validFrom?_frontTimestamp(meta.validFrom,data.timezone):times[0]||null,
+     validTo:meta.validTo?_frontTimestamp(meta.validTo,data.timezone):times[times.length-1]||null,
+    modelInitializedAt:meta.modelInitializedAt||null,
+    modelInitializationAvailable:!!(meta.modelInitializationAvailable&&meta.modelInitializedAt),
+    cache:meta.cache||null,_fromWeather:true};
   for(const key of ['temperature_2m','dew_point_2m','pressure_msl','wind_speed_10m','wind_direction_10m']){
     if(!Array.isArray(h[key]))return null;
     // Storm-front thresholds use mph; the main weather request uses km/h.
@@ -511,8 +523,13 @@ async function fetchPointMeteogram(lat,lon){
   const host='api.open-meteo.com';
   const r=await fetch('https://'+host+'/v1/forecast?'+q,{signal:AbortSignal.timeout(12000)});
   if(!r.ok)throw _frontApiError(r,host);
+  const metadata=typeof OpenMeteoClient!=='undefined'?OpenMeteoClient.metadata(r):{fetchedAt:Date.now(),ageMs:0,cache:'MISS'};
   const j=await r.json(),h=j.hourly;if(!h||!h.time)throw new Error('Open-Meteo returned no hourly block');
-  const m={lat,lon,fetchedAt:Date.now(),times:h.time.map(t=>Date.parse(t+'Z'))};
+  const times=h.time.map(t=>Date.parse(t+'Z'));
+  const m={lat,lon,fetchedAt:metadata.fetchedAt,downloadedAt:Date.now(),ageMs:metadata.ageMs,
+    cache:metadata.cache,provider:'Open-Meteo',sourceLabel:'Open-Meteo point forecast',
+    validFrom:times[0]||null,validTo:times[times.length-1]||null,
+    modelInitializedAt:null,modelInitializationAvailable:false,times};
   for(const v of _PM_VARS)m[v]=h[v];
   return m;
 }
@@ -524,15 +541,27 @@ function frontMeteogramForLocation(){
     if(!_frontMeteogramValid(m)||Math.abs(m.lat-S.lat)>=locTol||Math.abs(m.lon-S.lon)>=locTol)return;
     const age=now-m.fetchedAt;
     if(age<0||age>_FRONT_MAX_STALE_MS)return;
-    candidates.push(Object.assign({},m,{_ageMs:age,_fromGrid:source==='grid',_fromWeather:source==='weather'}));
+    const sourceLabel=source==='cache'
+      ?'Open-Meteo cached point forecast'
+      :m.sourceLabel||m.provider||(source==='grid'?'Open-Meteo regional pressure grid':source==='point'?'Open-Meteo point forecast':'Forecast source');
+    const validFrom=m.validFrom||m.times[0]||null,validTo=m.validTo||m.times[m.times.length-1]||null;
+    candidates.push(Object.assign({},m,{_ageMs:age,
+      _downloadAgeMs:Math.max(0,now-(Number(m.downloadedAt)||Number(m.fetchedAt)||now)),
+      _sourceLabel:sourceLabel,validFrom,validTo,
+      provider:m.provider||(['point','cache','grid'].includes(source)?'Open-Meteo':sourceLabel),
+      modelInitializationAvailable:!!(m.modelInitializationAvailable&&m.modelInitializedAt),
+      _fromGrid:source==='grid',_fromWeather:source==='weather'}));
   };
   add(S._pmet,'point');
-  add(_readFrontMeteogramCache(S.lat,S.lon),'point');
+  add(_readFrontMeteogramCache(S.lat,S.lon),'cache');
   add(_frontWeatherMeteogram(),'weather');
   const g=S._pgrid;
   if(g&&g.times&&Number.isInteger(g.N)&&g.N>=1){
     const center=Math.floor(g.N/2)*g.N+Math.floor(g.N/2);
-    const fallback={lat:g.lat,lon:g.lon,fetchedAt:g.fetchedAt,times:g.times};
+    const fallback={lat:g.lat,lon:g.lon,fetchedAt:g.fetchedAt,downloadedAt:g.downloadedAt,
+      ageMs:g.ageMs,cache:g.cache,provider:g.provider,sourceLabel:g.sourceLabel,
+      validFrom:g.validFrom||g.times[0]||null,validTo:g.validTo||g.times[g.times.length-1]||null,
+      modelInitializedAt:g.modelInitializedAt,modelInitializationAvailable:g.modelInitializationAvailable,times:g.times};
     for(const key of ['temperature_2m','dew_point_2m','pressure_msl','wind_speed_10m','wind_direction_10m']){
       if(!Array.isArray(g[key])){fallback[key]=null;break}
       fallback[key]=g[key].map(row=>row&&Number.isFinite(row[center])?row[center]:null);

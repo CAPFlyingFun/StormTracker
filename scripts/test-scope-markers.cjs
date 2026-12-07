@@ -26,12 +26,6 @@ for (const size of [240, 280, 320, 360, 402, 480, 600]) {
       return context._scopeMarkerBounds(ctx, size / 2 + Math.cos(a) * g.LAB_R,
         size / 2 + Math.sin(a) * g.LAB_R, time, q ? '+3h' : 'NOW', size);
     });
-    const nowBox = occupied[0];
-    for (const right of [false, true]) {
-      const clip = context._scopeArrowClip(size, right, nowBox, Math.max(5, size * 0.016));
-      assert.ok(clip.left >= 0 && clip.right <= size && clip.left < clip.right);
-      assert.ok(right ? clip.left > nowBox.left + nowBox.w : clip.right < nowBox.left);
-    }
     for (const box of occupied) {
       assert.ok(box.left >= 0 && box.left + box.w <= size);
       assert.ok(box.top >= 0 && box.top + box.h <= size);

@@ -4144,6 +4144,13 @@ function _scopeGroup(label, body){
   if(!body)return '';
   return `<div style="padding:6px 0;text-align:left;line-height:1.4"><strong style="display:block;color:var(--text-primary)">${label}</strong>${body}</div>`;
 }
+function _scopeRegionalHistoryGroup(){
+  const h=S._regionalRadarHistory;
+  if(!h||h.key!==[S._locReqId,S.lat,S.lon].join('|'))return '';
+  const r=h.result;
+  if(r&&Date.now()-r.validAt<=25*60000)return _scopeBriefItem('Regional radar trend',r.label+' over '+r.spanMin+' min (RainViewer). Not an individual storm trend.','trend');
+  return h.loading?_scopeBriefItem('Regional radar trend','Checking recent radar history…','trend'):'';
+}
 function _scopeLifecycleGroup(){
   if(typeof getStormLifecycleOverview!=='function')return '';
   const overview=getStormLifecycleOverview();
@@ -4268,6 +4275,12 @@ function _scopeTechnicalAnalysis(la,fe,foot){
   const overview=typeof getStormLifecycleOverview==='function'?getStormLifecycleOverview():null;
   const s=overview&&overview.summary,airflow=overview&&overview.airflow;
   const sections=[];
+  const regional=S._regionalRadarHistory;
+  if(regional&&regional.key===[S._locReqId,S.lat,S.lon].join('|')&&regional.result&&Date.now()-regional.result.validAt<=25*60000){
+    const r=regional.result;
+    sections.push('<h4>Historical regional radar</h4><p>'+_scopeEscapeHtml(r.rows.length+' complete RainViewer mosaics over '+r.spanMin+' minutes. Fixed map area; echoes moving into or out of coverage may affect the trend.')+'</p>');
+    sections.push('<p>'+_scopeEscapeHtml(r.rows.map(f=>new Date(f.time*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · peak '+f.peak+' dBZ · ≥30 dBZ '+f.area30+' pixels').join(' | '))+'</p>');
+  }
   if(s){
     const span=Math.round((s.spanMs||0)/60000);
     const count=s.scanCount||0;
@@ -4695,6 +4708,7 @@ function _scopeWatchLine(la,fe){
   const items=[
     _scopeBriefRainBand(la,fe),
     _scopeLifecycleGroup(),
+    _scopeRegionalHistoryGroup(),
     _scopeBriefWatch(la,fe),
     _scopeBriefTrainingRisk(),
     _scopeBriefForecast(),

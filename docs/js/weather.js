@@ -4528,15 +4528,21 @@ function _scopeSummaryCells(){
     +`<div style="font-size:0.55em;letter-spacing:0.07em;text-transform:uppercase;color:#93aec3;font-weight:700;line-height:1.3">${lab}</div>`
     +`<div style="font-size:${val.length>11?'0.68em':'0.84em'};font-weight:800;line-height:1.25;margin-top:3px;font-family:var(--font-mono);color:${col}">${val}</div>`
     +`<div style="font-size:0.52em;color:var(--text-secondary);line-height:1.3;margin-top:2px">${sub||'&nbsp;'}</div></div>`;
-  const nearVal=d.nearest?(S.radarMetric?Math.round(d.nearest.mi*1.609)+' km':Math.round(d.nearest.mi)+' mi'):'—';
+  // v7.91: words instead of "—" (owner's ask), same as the motion corners
+  const _covered=d.radarReady&&!d.radarPartial;
+  const _scopeTxt='within '+(S.radarMetric?Math.round((S.scanRadius||200)*1.609)+' km':(S.scanRadius||200)+' mi');
+  // while storm motion is being resolved the projection is blanked on purpose:
+  // that is "still scanning", not "no rain"
+  const _scan=!!d.awaitingMotion;
+  const nearVal=d.nearest?(S.radarMetric?Math.round(d.nearest.mi*1.609)+' km':Math.round(d.nearest.mi)+' mi'):(_scan?'Scanning…':_covered?'None in range':'No coverage');
   // v7.41: "13 mi WNW" beside a Watch tile reading SE is not wrong, but it is
   // unreadable without knowing whether a nearby cell track supports a direction.
   const _rel=_rcNearestRelation(d.nearest);
   const nearSub=d.nearest
     ?(_dirWithDegrees(d.nearest.brg,d.nearest.dir)+' · '+_scopeRelationShort(_rel))
-    :(d.radarReady&&!d.radarPartial?'nothing in range':'coverage unavailable or incomplete');
+    :(_scan?'resolving storm motion':_covered?_scopeTxt:'radar unavailable or incomplete');
   const nearCol=d.nearest?(d.nearest.mi<=15?'#fb923c':'#4ade80'):'var(--text-muted)';
-  let arrLab='Radar rain window',arrVal=d.radarReady&&!d.radarPartial?'None':'—',arrSub=d.radarReady&&!d.radarPartial?'No rain projected':'coverage unavailable or incomplete',arrCol='var(--text-muted)';
+  let arrLab='Radar rain window',arrVal=_scan?'Scanning…':_covered?'None':'No coverage',arrSub=_scan?'resolving storm motion':_covered?'No rain projected':'radar unavailable or incomplete',arrCol='var(--text-muted)';
   if(d.rainingNow){
     const nw=_scopeNowWindow(d);
     arrLab='Rain ends';arrCol='#facc15';
@@ -4544,7 +4550,7 @@ function _scopeSummaryCells(){
       const left=Math.max(1,Math.round(nw.endMin));
       arrVal=_clock(nw.endMin);
       arrSub=(left<60?left+' min':_fmtRingOffset(left).replace('+',''))+' left';
-    }else{arrVal='—';arrSub=nw?'no let-up on the dial':'rain overhead'}
+    }else{arrVal='Ongoing';arrSub=nw?'no let-up on the dial':'rain overhead'}
   }
   else if(d.windows&&d.windows.length){
     const w0=d.windows[0];
@@ -4569,7 +4575,8 @@ function _scopeSummaryCells(){
     else{arrVal=_clock(d.fcFirstMin);arrSub=(fm<60?fm+' min':_fmtRingOffset(fm).replace('+',''))+' · inner ring'}
     arrCol='#7dd3fc';
   }
-  let wVal='—',wSub='steering unknown',wCol='var(--text-muted)';
+  const _wMiss=(typeof _scopeMissingReason==='function')?_scopeMissingReason({lbl:'cells'}):'Not reported';
+  let wVal=_wMiss==='Not reported'?'Unknown':_wMiss,wSub='no steering wind yet',wCol='var(--text-muted)';
   if(typeof watchDirHint==='function'){
     const wd=watchDirHint((typeof getSteeringMv==='function')?getSteeringMv():null);
     if(wd){

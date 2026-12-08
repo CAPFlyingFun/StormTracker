@@ -1572,6 +1572,17 @@ function _scopeEscapeHtml(value){
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
   })[ch]);
 }
+// v7.90: say WHY a motion corner has no value instead of a row of dashes
+// (owner's ask). Nothing missing here is an error unless the winds failed.
+function _scopeMissingReason(item){
+  const winds=(typeof S!=='undefined'&&S._aloftData&&S._aloftData.length)
+    ?null:((typeof S!=='undefined'&&S._aloftLastErr)?'Winds unavailable':'Waiting for winds');
+  if(item&&item.lbl==='line'){
+    if(typeof _lineRainInRange==='function'&&!_lineRainInRange())return 'No rain in range';
+    return winds||'Measuring…';
+  }
+  return winds||'Not reported';
+}
 function _scopeMotionProvenance(items){
   const has=lbl=>items.some(item=>item.lbl===lbl||((lbl==='cells')&&['storm','hybrid'].includes(item.lbl)));
   const info=S._aloftProviderInfo||{};
@@ -1637,9 +1648,11 @@ function _renderScopeKeyBands(items,place){
     const right=slot%2===1;
     bySlot[slot<2?0:1].push({slot,html:`<div data-motion="${slot===0?'cells':item.lbl}" style="grid-column:${slot%2+1};min-width:0;text-align:${right?'right':'left'};border-${right?'right':'left'}:2px solid ${item.col};padding-${right?'right':'left'}:6px;line-height:1.22">
       <div style="display:flex;align-items:center;justify-content:${right?'flex-end':'flex-start'};gap:4px;color:${item.col};font-size:10.5px;font-weight:800;letter-spacing:.035em">${_scopeEscapeHtml(item.lbl==='cells'||item.lbl==='storm'||item.lbl==='hybrid'?'CELLS':item.lbl.toUpperCase())}${arrow}</div>
-      <div style="color:${item.col};font-size:15px;font-weight:750;line-height:1.2">${_scopeEscapeHtml(speed)}</div>
+      ${hasSpeed
+        ?`<div style="color:${item.col};font-size:15px;font-weight:750;line-height:1.2">${_scopeEscapeHtml(speed)}</div>
       <div style="color:#abc8dd;font-size:10px;font-weight:550">To: ${_scopeEscapeHtml(to)}</div>
-      <div style="color:#8fa9bd;font-size:10px;font-weight:550">From: ${_scopeEscapeHtml(from)}</div>
+      <div style="color:#8fa9bd;font-size:10px;font-weight:550">From: ${_scopeEscapeHtml(from)}</div>`
+        :`<div data-motion-reason style="color:#abc8dd;font-size:11.5px;font-weight:650;line-height:1.3;margin-top:2px">${_scopeEscapeHtml(_scopeMissingReason(item))}</div>`}
     </div>`});
   }
   for(let i=0;i<bands.length;i++){

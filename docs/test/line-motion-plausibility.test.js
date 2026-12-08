@@ -107,3 +107,24 @@ test('a radar measurement is used as-is', () => {
   assert.equal(r.source, 'radar');
   assert.equal(r.speed, 24);
 });
+
+// ── v7.90: motion corners say why they are empty instead of showing dashes ──
+const weatherSrc = fs.readFileSync(new URL('../js/weather.js', import.meta.url), 'utf8');
+function reason(item, { aloft = [{ p: 500 }], err = null, rainInRange = false } = {}) {
+  const a = weatherSrc.indexOf('function _scopeMissingReason(');
+  const b = weatherSrc.indexOf('function _scopeMotionProvenance(', a);
+  assert.ok(a >= 0 && b > a, '_scopeMissingReason source found');
+  const ctx = vm.createContext({ S: { _aloftData: aloft, _aloftLastErr: err }, _lineRainInRange: () => rainInRange });
+  vm.runInContext(weatherSrc.slice(a, b), ctx);
+  return ctx._scopeMissingReason(item);
+}
+test('empty LINE corner explains itself', () => {
+  assert.equal(reason({ lbl: 'line' }), 'No rain in range');
+  assert.equal(reason({ lbl: 'line' }, { rainInRange: true }), 'Measuring…');
+  assert.equal(reason({ lbl: 'line' }, { rainInRange: true, aloft: null }), 'Waiting for winds');
+});
+test('empty wind corners distinguish loading from failure', () => {
+  assert.equal(reason({ lbl: 'upper' }, { aloft: null }), 'Waiting for winds');
+  assert.equal(reason({ lbl: 'cells' }, { aloft: null, err: 'timeout' }), 'Winds unavailable');
+  assert.equal(reason({ lbl: 'surface' }), 'Not reported');
+});

@@ -1,0 +1,109 @@
+// LINE motion plausibility (v7.89). Reproduces the Dec 8 report: "LINE 82 mph"
+// from radar while no rain was within the 200 mi scan and winds aloft were 44 mph.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const src = fs.readFileSync(new URL('../js/linemotion.js', import.meta.url), 'utf8');
+
+function load({ windMph = 44, scanRadius = 200 } = {}) {
+  const ctx = vm.createContext({
+    console: { log() {} },
+    Float32Array, Math, Date, JSON, Number,
+    S: { lat: 30.42, lon: -87.22, scanRadius },
+    // cloud-layer mean / Corfidi downwind, mph
+    corfidiVectors: () => ({ mean: { speed: windMph, direction: 70 }, downwind: { speed: windMph * 0.8, direction: 75 } }),
+    steeringNow: () => ({ speed: windMph * 0.7, direction: 60 }),
+  });
+  vm.runInContext(src, ctx);
+  return ctx;
+}
+
+// A band of rain (axis `axisDeg`, NE-SW by default) whose centre sits `distMi` from the user (toward
+// `brgDeg`), shifted by `moveMph` toward `dirDeg` over `dtMin` minutes.
+function band({ distMi, brgDeg = 250, moveMph, dirDeg = 70, dtMin = 45, at = 0, halfLen = 60, halfWidth = 8, axisDeg = 45 }) {
+  const lat0 = 30.42, lon0 = -87.22, kx = 69.17 * Math.cos(lat0 * Math.PI / 180), ky = 69.0;
+  const b = brgDeg * Math.PI / 180, d = dirDeg * Math.PI / 180, mv = moveMph * dtMin / 60 * at;
+  const cx = distMi * Math.sin(b) + mv * Math.sin(d), cy = distMi * Math.cos(b) + mv * Math.cos(d);
+  const lat = [], lon = [], dbz = [];
+  for (let t = -halfLen; t <= halfLen; t += 2) for (let w = -halfWidth; w <= halfWidth; w += 2) {
+    const ax = Math.sin(axisDeg * Math.PI / 180), ay = Math.cos(axisDeg * Math.PI / 180);
+    const x = cx + ax * t + ay * w, y = cy + ay * t - ax * w;
+    lat.push(lat0 + y / ky); lon.push(lon0 + x / kx); dbz.push(35 + ((t + w) % 3));
+  }
+  const vt = Date.UTC(2026, 11, 8, 15, 0) + at * dtMin * 60000;
+  return { vt, src: 'frames', hiRes: false, refLat: lat0, refLon: lon0,
+    lat: Float32Array.from(lat), lon: Float32Array.from(lon), dbz: Float32Array.from(dbz) };
+}
+
+test('a real band 60 mi away moving 30 mph is measured', () => {
+  const c = load();
+  const out = c._lmMeasure(band({ distMi: 60, moveMph: 30, at: 0 }), band({ distMi: 60, moveMph: 30, at: 1 }), 'frames');
+  assert.ok(out && out.ok, 'measurement accepted');
+  assert.ok(Math.abs(out.speed - 30) <= 4, `speed ${out.speed} ≈ 30 mph`);
+  assert.ok(Math.abs(((out.direction - 70 + 540) % 360) - 180) <= 10, `direction ${out.direction} ≈ 70°`);
+});
+
+test('a band moving far faster than the winds aloft is rejected as implausible', () => {
+  // 70 mph under 30 mph winds: inside the old search box, so v7.88 accepted it
+  const c = load({ windMph: 30 });
+  const out = c._lmMeasure(band({ distMi: 60, moveMph: 70, at: 0 }), band({ distMi: 60, moveMph: 70, at: 1 }), 'frames');
+  assert.ok(out, 'a measurement was attempted');
+  assert.equal(out.ok, false, `rejected (speed ${out.speed}, cap ${out.capMph})`);
+  assert.equal(vm.runInContext('_LM.result', c), null, 'nothing is shown as the LINE');
+});
+
+test('rain only beyond the 200 mi scan radius does not define the LINE', () => {
+  const c = load({ windMph: 44, scanRadius: 200 });
+  // an 80 mi band lying across your bearing, 205-216 mi out: inside the 220 mi
+  // frame mosaic (and big enough for the old rain minimum), outside the scan
+  const far = (at) => band({ distMi: 210, brgDeg: 250, axisDeg: 160, moveMph: 4, dirDeg: 250, at, halfLen: 40, halfWidth: 4 });
+  const out = c._lmMeasure(far(0), far(1), 'frames');
+  assert.equal(out, null);
+  assert.equal(vm.runInContext('_LM.result', c), null);
+});
+
+test('a genuinely fast band under strong winds is still accepted', () => {
+  const c = load({ windMph: 55 });
+  const out = c._lmMeasure(band({ distMi: 60, moveMph: 60, at: 0 }), band({ distMi: 60, moveMph: 60, at: 1 }), 'frames');
+  assert.ok(out && out.ok, `accepted (speed ${out && out.speed}, cap ${out && out.capMph})`);
+  assert.ok(Math.abs(out.speed - 60) <= 6);
+});
+
+// ── lineMotionBest(): the Corfidi fallback shown when radar has no measurement ──
+const storms = fs.readFileSync(new URL('../js/storms.js', import.meta.url), 'utf8');
+function loadBest({ pts, measured = null, downwind = 82, cap = 76 }) {
+  const a = storms.indexOf('function lineMotionBest(');
+  const b = storms.indexOf("if(typeof window!=='undefined')window.lineMotionBest", a);
+  assert.ok(a >= 0 && b > a, 'lineMotionBest source found');
+  const ctx = vm.createContext({
+    Math,
+    S: { lat: 30.42, lon: -87.22, scanRadius: 200, _rawScanPts: pts },
+    corfidiVectors: () => ({ downwind: { direction: 78, speed: downwind }, mean: { speed: 44 }, training: false }),
+    lineMotionNow: () => measured,
+    _lmSpeedCap: () => cap,
+    haversine: () => 999,
+  });
+  vm.runInContext(storms.slice(a, b), ctx);
+  return ctx.lineMotionBest();
+}
+const rain = (dist, n = 5) => Array.from({ length: n }, () => ({ dist, dbz: 35, lat: 0, lng: 0 }));
+
+test('no rain inside the scan radius: no LINE estimate at all (was "82 mph")', () => {
+  assert.equal(loadBest({ pts: [] }), null);
+  assert.equal(loadBest({ pts: rain(250) }), null, 'rain only beyond 200 mi');
+});
+
+test('rain in range: the Corfidi estimate is capped by the plausibility limit', () => {
+  const r = loadBest({ pts: rain(120), downwind: 82, cap: 76 });
+  assert.equal(r.source, 'corfidi');
+  assert.equal(r.speed, 76);
+  assert.equal(r.capped, true);
+});
+
+test('a radar measurement is used as-is', () => {
+  const r = loadBest({ pts: [], measured: { direction: 70, speed: 24, r: 0.8, dtMin: 45 } });
+  assert.equal(r.source, 'radar');
+  assert.equal(r.speed, 24);
+});

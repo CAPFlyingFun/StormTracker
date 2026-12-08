@@ -4411,8 +4411,25 @@ function lineMotionBest(){
   const cv=corfidiVectors();
   const m=(typeof lineMotionNow==='function')?lineMotionNow():null;
   if(m)return{direction:m.direction,speed:m.speed,source:'radar',r:m.r,dtMin:m.dtMin,training:cv?cv.training:false};
-  if(cv&&cv.downwind.speed>=2)return{direction:cv.downwind.direction,speed:cv.downwind.speed,source:'corfidi',training:cv.training};
+  // v7.89: the Corfidi estimate describes how a rain line WOULD move. With no
+  // rain inside the scan radius there is no line to describe (it once read
+  // "LINE 82 mph" over an empty 200 mi scope), and its downwind vector can run
+  // far past the winds aloft, so it is capped by the same plausibility limit
+  // the radar measurement uses.
+  if(cv&&cv.downwind.speed>=2&&_lineRainInRange()){
+    const cap=(typeof _lmSpeedCap==='function')?_lmSpeedCap():Infinity;
+    return{direction:cv.downwind.direction,speed:Math.round(Math.min(cv.downwind.speed,cap)),source:'corfidi',
+      capped:cv.downwind.speed>cap,training:cv.training};
+  }
   return null;
+}
+// Any radar rain (>= 20 dBZ) inside the scan radius?
+function _lineRainInRange(){
+  const pts=(typeof S!=='undefined'&&S._rawScanPts)||[];if(!pts.length||S.lat==null)return false;
+  const R=S.scanRadius>0?S.scanRadius:200;let n=0;
+  for(const p of pts){if(p.dbz<20)continue;
+    const d=p.dist!=null?p.dist:haversine(S.lat,S.lon,p.lat,p.lng);if(d<=R&&++n>=3)return true}
+  return false;
 }
 if(typeof window!=='undefined')window.lineMotionBest=lineMotionBest;
 // v7.55: WHEN (or whether) the line reaches you — owner's right-angle idea.

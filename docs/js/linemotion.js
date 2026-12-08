@@ -23,19 +23,38 @@
 // speeds scattered 14-28 mph around a 23 mph 30-min truth.
 const _LM_BIN=4,_LM_BLUR=2,_LM_R=220,_LM_MIN_DBZ=20,_LM_MAX_MPH=80;
 const _LM_MIN_DT_MIN=20,_LM_MAX_DT_MIN=75,_LM_MIN_BINS=20,_LM_MIN_R=0.5,_LM_STALE_MS=90*60000;
+// v7.89: plausibility. The frame mosaic reaches ~180 mi out and the search box
+// allows ~113 mph on the diagonal, so a few far-off edge echoes once produced
+// "LINE 82 mph" with no rain inside the 200 mi scan and 44 mph winds aloft.
+// A rain area's envelope can run ahead of the mean wind (new cells forming on
+// its leading edge), but not at ~2x it. App tuning, not measured biology:
+const _LM_CAP_MULT=1.5,_LM_CAP_ADD=10,_LM_HARD_MAX_MPH=75,_LM_DEFAULT_IN_MI=200;
 const _LM={prev:null,result:null};
-function _lmGrid(snap,refLat,refLon){
+function _lmGrid(snap,refLat,refLon,inMi){
   const N=Math.ceil(2*_LM_R/_LM_BIN),g=new Float32Array(N*N);
-  const kx=69.17*Math.cos(refLat*Math.PI/180),ky=69.0;let n=0;
+  const kx=69.17*Math.cos(refLat*Math.PI/180),ky=69.0;let n=0,nIn=0;
+  const in2=(inMi||_LM_R)*(inMi||_LM_R);
   for(let i=0;i<snap.lat.length;i++){
-    const x=Math.floor(((snap.lon[i]-refLon)*kx+_LM_R)/_LM_BIN),y=Math.floor(((snap.lat[i]-refLat)*ky+_LM_R)/_LM_BIN);
-    if(x<0||y<0||x>=N||y>=N)continue;const j=y*N+x,v=snap.dbz[i]-_LM_MIN_DBZ+1;if(v>g[j]){if(!g[j])n++;g[j]=v}
+    const ex=(snap.lon[i]-refLon)*kx,ny=(snap.lat[i]-refLat)*ky;
+    const x=Math.floor((ex+_LM_R)/_LM_BIN),y=Math.floor((ny+_LM_R)/_LM_BIN);
+    if(x<0||y<0||x>=N||y>=N)continue;const j=y*N+x,v=snap.dbz[i]-_LM_MIN_DBZ+1;
+    if(v>g[j]){if(!g[j]){n++;if(ex*ex+ny*ny<=in2)nIn++}g[j]=v}
   }
   // separable box blur, radius _LM_BLUR bins
   const t=new Float32Array(N*N),o=new Float32Array(N*N),r=_LM_BLUR;
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){let s=0;for(let k=-r;k<=r;k++){const xx=x+k;if(xx>=0&&xx<N)s+=g[y*N+xx]}t[y*N+x]=s}
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){let s=0;for(let k=-r;k<=r;k++){const yy=y+k;if(yy>=0&&yy<N)s+=t[yy*N+x]}o[y*N+x]=s}
-  return{g:o,N,n};
+  return{g:o,N,n,nIn};
+}
+// Fastest a rain envelope can plausibly move, from the winds we have
+function _lmSpeedCap(){
+  let ref=0;
+  try{const cv=(typeof corfidiVectors==='function')?corfidiVectors():null;
+    // the cloud-layer MEAN wind, not Corfidi's downwind vector: that vector is
+    // itself the (often too fast) estimate being sanity-checked
+    if(cv){ref=Math.max(ref,cv.mean&&cv.mean.speed||0)}}catch(e){}
+  try{const st=(typeof steeringNow==='function')?steeringNow():null;if(st)ref=Math.max(ref,st.speed||0)}catch(e){}
+  return ref>0?Math.min(_LM_HARD_MAX_MPH,_LM_CAP_MULT*ref+_LM_CAP_ADD):_LM_HARD_MAX_MPH;
 }
 function _lmCorrelate(A,B,maxShift){
   const N=A.N,a=A.g,b=B.g;let ma=0,mb=0;
@@ -57,16 +76,20 @@ function _lmCorrelate(A,B,maxShift){
 // Measure the envelope motion between two snapshots (A older than B).
 function _lmMeasure(P,snap,source){
   const dtMin=(snap.vt-P.vt)/60000;
-  const A=_lmGrid(P,P.refLat,P.refLon),B=_lmGrid(snap,P.refLat,P.refLon);
+  // only rain inside the scan radius may define "the line" you are shown
+  const inMi=Math.min(_LM_R,(typeof S!=='undefined'&&S.scanRadius>0)?S.scanRadius:_LM_DEFAULT_IN_MI);
+  const A=_lmGrid(P,P.refLat,P.refLon,inMi),B=_lmGrid(snap,P.refLat,P.refLon,inMi);
   if(A.n<_LM_MIN_BINS||B.n<_LM_MIN_BINS){console.log('[LineMotion] '+source+': too little rain to measure ('+A.n+'/'+B.n+' bins)');return null}
+  if(A.nIn<_LM_MIN_BINS||B.nIn<_LM_MIN_BINS){console.log('[LineMotion] '+source+': too little rain within '+inMi+' mi ('+A.nIn+'/'+B.nIn+' bins)');return null}
   const m=Math.ceil(_LM_MAX_MPH*dtMin/60/_LM_BIN);
   const c=_lmCorrelate(A,B,m);
   const ex=c.dx*_LM_BIN,ny=c.dy*_LM_BIN,mph=Math.hypot(ex,ny)/(dtMin/60);
   const dir=(Math.atan2(ex,ny)*180/Math.PI+360)%360;
-  const out={direction:Math.round(dir),speed:Math.round(mph),r:+c.r.toFixed(2),dtMin:+dtMin.toFixed(1),vt:snap.vt,bins:B.n,source,refLat:snap.refLat,refLon:snap.refLon,ok:c.r>=_LM_MIN_R&&!c.edge};
+  const cap=_lmSpeedCap(),tooFast=mph>cap;
+  const out={direction:Math.round(dir),speed:Math.round(mph),r:+c.r.toFixed(2),dtMin:+dtMin.toFixed(1),vt:snap.vt,bins:B.n,binsIn:B.nIn,capMph:Math.round(cap),source,refLat:snap.refLat,refLon:snap.refLon,ok:c.r>=_LM_MIN_R&&!c.edge&&!tooFast};
   // the newest valid measurement wins, whichever path produced it
   if(out.ok&&(!_LM.result||out.vt>_LM.result.vt||(out.vt===_LM.result.vt&&source==='scans'&&_LM.result.source==='frames')))_LM.result=out;
-  console.log('[LineMotion] '+source+': '+(out.ok?'':'rejected ')+out.direction+'°/'+out.speed+'mph r='+out.r+' over '+out.dtMin+'min ('+out.bins+' bins)'+(c.edge?' · peak at search edge':''));
+  console.log('[LineMotion] '+source+': '+(out.ok?'':'rejected ')+out.direction+'°/'+out.speed+'mph r='+out.r+' over '+out.dtMin+'min ('+out.bins+' bins)'+(c.edge?' · peak at search edge':'')+(tooFast?' · faster than the winds allow (cap '+Math.round(cap)+' mph)':''));
   return out;
 }
 // pts: [{lat,lng,dbz}] · meta: {vt (ms, radar valid time), src, hiRes, refLat, refLon}
@@ -174,4 +197,4 @@ function lineMotionReset(lat,lon){
   if(r&&(!_lmNearby(lat,lon,r.refLat,r.refLon)||Date.now()-r.vt>_LM_STALE_MS))_LM.result=null;
   if(!_lmNearby(lat,lon,_LM.fLat,_LM.fLon))_LM.fLastAt=0;
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={lineMotionOnScan,lineMotionNow,lineMotionReset,_LM,_lmMeasure};
+if(typeof module!=='undefined'&&module.exports)module.exports={lineMotionOnScan,lineMotionNow,lineMotionReset,_LM,_lmMeasure,_lmSpeedCap};

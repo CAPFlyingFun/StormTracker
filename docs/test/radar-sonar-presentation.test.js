@@ -161,10 +161,11 @@ test('Compact guidance retains the original steering explanation and independent
   });
   const output=context._scopeBriefWatch({pass:{distanceMi:73,bearing:180,dir:'S'}},null);
   assert.match(output, /Watch WSW \(249°\).*45 mph/);
-  assert.match(output, /Radar-measured radar echo field motion.*74°.*38 mph/);
+  assert.match(output, /Radar-measured echo field motion.*74°.*38 mph/);
+  assert.doesNotMatch(output, /radar radar|measured radar echo/);
   assert.doesNotMatch(output, /closest pass: 73 mi S/);
   context.lineMotionBest=()=>({direction:74,speed:38,source:'corfidi'});
-  assert.match(context._scopeBriefWatch(null,null), /Estimated radar echo field motion/);
+  assert.match(context._scopeBriefWatch(null,null), /Estimated echo field motion/);
   context.watchDirHint=()=>null;
   context.lineMotionBest=()=>null;
   assert.equal(context._scopeBriefWatch(null,null),'');
@@ -200,22 +201,21 @@ test('A previous displayed estimate survives the future-only event list without 
   assert.doesNotMatch(context._scopeBriefOutlook(),/Earlier model estimate/);
 });
 
-test('No-arrival summaries retain guidance, forecast information and expanded band explanations', () => {
+test('No-arrival summaries say what is next once, keep warnings, and move method notes to Technical Analysis', () => {
   const context=presentationContext({
     S:{_rainClockData:{ready:true,forecastReady:false}},
-    watchDirHint:()=>({text:'Watch WSW (249°).'}),
+    watchDirHint:()=>({text:'Watch WSW (249°).',fromDeg:249,from:'WSW'}),
     lineMotionBest:()=>({direction:74,speed:38,source:'radar'}),
     _lineArrivalTxt:()=> 'The echo field passes 73 mi S using radar-measured motion.',
   });
-  const start=weather.indexOf('function _scopeWatchLine(');
+  const start=weather.indexOf('function _scopeBriefDist(');
   const end=weather.indexOf('function _syncStormScope(',start);
   vm.runInContext(weather.slice(start,end),context);
   const output=context._scopeWatchLine(null,null);
-  assert.match(output,/Watch directions.*Watch WSW/);
-  assert.doesNotMatch(output,/<strong>Where to watch<\/strong>/);
-  assert.match(output,/Data limitations.*Hourly rain forecast is unavailable/);
-  assert.doesNotMatch(output,/<strong>Rain forecast<\/strong>/);
-  assert.doesNotMatch(output,/<strong>Storm development<\/strong>/);
+  const summary=output.split('<details')[0];
+  assert.match(summary,/<strong>Next<\/strong>.*Nothing is tracked toward you/);
+  assert.match(summary,/Data limitations.*Hourly rain forecast is unavailable/);
+  assert.doesNotMatch(summary,/<strong>Rain forecast<\/strong>|Watch directions|Extended watch area|Regional radar trend|Rain-band outlook/);
   assert.match(output,/Rain-band motion and geometry.*73 mi S/);
   assert.doesNotMatch(output,/<details[^>]*\sopen/);
 });

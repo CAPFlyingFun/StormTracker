@@ -4278,7 +4278,7 @@ function _scopeBriefWatch(la,fe){
 function _scopeWatchMotionText(fe){
   const cv=(_sonarCfg.showLineMotion!==false&&typeof lineMotionBest==='function')?lineMotionBest():null;
   if(!cv||!(cv.speed>=2))return '';
-  const subject=fe&&fe.isLine?'connected band':'radar echo field';
+  const subject=fe&&fe.isLine?'connected band':'echo field';
   return (cv.source==='radar'?'Radar-measured ':'Estimated ')+subject+' motion is '+_dirWithDegrees(cv.direction)+' at '+Math.round(cv.speed)+' mph.';
 }
 function _scopeForecastState(){
@@ -4321,7 +4321,7 @@ function _scopeBriefUncertainty(){
   if(d.forecastReady===false||d.forecastPartial)warnings.push(_scopeForecastState().body);
   return _scopeBriefItem('Data limitations',warnings.join(' '),'caution');
 }
-function _scopeTechnicalAnalysis(la,fe,foot){
+function _scopeTechnicalAnalysis(la,fe,foot,moved){
   const overview=typeof getStormLifecycleOverview==='function'?getStormLifecycleOverview():null;
   const s=overview&&overview.summary,airflow=overview&&overview.airflow;
   const sections=[];
@@ -4389,7 +4389,7 @@ function _scopeTechnicalAnalysis(la,fe,foot){
   const technicalFoot=(foot||'').replace(/Radar-based estimate[^<]*/g,'').replace(/Forecast-based[^<]*/g,'')
     .replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;/gi,' ').replace(/\s+/g,' ').trim();
   if(technicalFoot)sections.push(`<h4>Additional timing notes</h4><p>${_scopeEscapeHtml(technicalFoot)}</p>`);
-  return `<details class="sonar-technical"><summary>Technical Analysis &amp; Data Sources</summary><div class="sonar-technical-body">${sections.join('')}</div></details>`;
+  return `<details class="sonar-technical"><summary>Technical Analysis &amp; Data Sources</summary><div class="sonar-technical-body">${moved||''}${sections.join('')}</div></details>`;
 }
 function _scopeLineEtaKinds(la,fe){
   const estimates=[];
@@ -4507,6 +4507,8 @@ function _scopeStatusStrip(_la,_feLine){
     warm=lineEtaActive;
   }
   S._scopeLineApproaching=lineEtaActive;
+  // v7.92: what the headline already says, so the summary below never repeats it
+  S._scopeStripTxt=String((main||'')+' '+(rest||'')).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
   const bg=warm?'rgba(250,204,21,0.07)':'rgba(0,229,255,0.06)';
   const bd=warm?'rgba(250,204,21,0.28)':'rgba(0,229,255,0.22)';
   const fg=warm?'#facc15':'var(--accent-cyan)';
@@ -4762,18 +4764,93 @@ function _scopeLineMotion(kind){
   if(weak)return `${ageNote}${updateNote}<span style="color:var(--text-muted)">Only a weak wind shift ≈ ${_frontWhen(weak.t)} — no real change of air mass in the next ${days} days (model).</span>`;
   return `${ageNote}<span style="color:var(--text-muted)">No front reaches you in the next ${days} days (model).</span>`;
 }
+// v7.92: the summary under the dial says only what the strip, tiles and dial
+// corners do not (owner: the old sections repeated one another and the
+// headline). NEXT = what comes after now; TREND = one line, only when it says
+// something; the model forecast only when radar shows nothing soon. Method
+// caveats and per-sector history move to Technical Analysis.
+function _scopeBriefDist(mi){return S.radarMetric?Math.round(mi*1.609)+' km':Math.round(mi)+' mi'}
+function _scopeBriefClock(min){return typeof fmtClock==='function'?fmtClock(new Date(Date.now()+min*60000)):'in '+Math.round(min)+' min'}
+function _scopeBriefIn(min){const m=Math.max(1,Math.round(min));return m<60?m+' min':_fmtRingOffset(m).replace('+','')}
+// earliest radar arrival AFTER the current moment (cell window or band)
+function _scopeBriefNextArrival(la,fe){
+  const d=S._rainClockData;if(!d||!d.ready||d.awaitingMotion)return null;
+  const nw=d.rainingNow?_scopeNowWindow(d):null;
+  let best=null;
+  if(!d.forecast)for(const w of d.windows||[]){
+    if(w===nw||!(w.startMin>0))continue;
+    const org=_rcWindowOrigin(w),t=(org&&!org.forecast&&org.centerMin!=null)?org.centerMin:w.startMin;
+    if(!best||t<best.etaMin)best={kind:'cell',etaMin:t,org};
+  }
+  for(const e of _scopeLineEtaKinds(la,fe)){
+    if(e.etaMin<=5&&d.rainingNow)continue;            // the band is the rain you are in
+    if(!best||e.etaMin<best.etaMin)best={kind:e.kind,etaMin:e.etaMin};
+  }
+  return best;
+}
+function _scopeBriefNext(la,fe){
+  const d=S._rainClockData;if(!d||!d.ready||d.awaitingMotion)return '';
+  const parts=[];
+  let next=_scopeBriefNextArrival(la,fe);
+  // the headline already covers rain arriving within minutes, and any time it
+  // already prints; the summary only adds what the strip does not say
+  const strip=S._scopeStripTxt||'';
+  if(next&&(next.etaMin<=5||strip.includes(_scopeBriefClock(next.etaMin))))next={...next,shown:true};
+  const cv=(_sonarCfg.showLineMotion!==false&&typeof lineMotionBest==='function')?lineMotionBest():null;
+  if(next&&next.shown){/* timing is in the headline */}
+  else if(next&&next.kind==='cell'){
+    const o=next.org;
+    parts.push((d.rainingNow?'More rain':'Rain')+' about '+_scopeBriefClock(next.etaMin)+' (in '+_scopeBriefIn(next.etaMin)+')'
+      +(o&&o.mi!=null?' from a cell now '+_scopeBriefDist(o.mi)+' '+o.dir:'')+'.');
+  }else if(next){
+    parts.push(next.etaMin<=5?'The rain band is arriving now.'
+      :'The rain band reaches you about '+_scopeBriefClock(next.etaMin)+' (in '+_scopeBriefIn(next.etaMin)+').');
+  }
+  // band speed/direction already sits in the LINE corner: not repeated here
+  if(!next){
+    if(d.rainingNow)parts.push('Nothing else is tracked toward you after this rain.');
+    else parts.push('Nothing is tracked toward you.');   // the Watch tile shows where new storms would come from
+  }
+  const onlyRisk=!parts.length&&cv&&cv.training;
+  if(cv&&cv.training)parts.push('New cells may keep forming over the same ground.');
+  return _scopeBriefItem(onlyRisk?'Training risk':'Next',parts.join(' '),cv&&cv.training?'risk':'');
+}
+function _scopeBriefTrend(){
+  if(typeof getStormLifecycleOverview==='function'){
+    const s=(getStormLifecycleOverview()||{}).summary;
+    if(s&&['developing','intensifying','steady','weakening','dissipating','regenerating'].includes(s.status)&&s.label&&s.confidence!=='not rated')
+      return _scopeBriefItem('Trend',s.label+'.','trend');
+  }
+  const h=S._regionalRadarHistory;
+  if(!h||h.key!==[S._locReqId,S.lat,S.lon].join('|'))return '';
+  const r=h.result;
+  if(!r||Date.now()-r.validAt>25*60000||/mixed/i.test(r.label||''))return '';
+  return _scopeBriefItem('Trend',r.label+' over the last '+r.spanMin+' min.','trend');
+}
+// model rain, only when radar has nothing to say for the next ~2 h
+function _scopeBriefModelRain(la,fe){
+  const d=S._rainClockData;
+  if(!d||!d.ready||!d.fcReady||!d.forecastReady||d.fcFirstMin==null)return '';
+  if(d.rainingNow||(d.nearest&&d.nearest.mi<=30))return '';
+  const next=_scopeBriefNextArrival(la,fe);if(next&&next.etaMin<=120)return '';
+  return _scopeBriefItem('Rain forecast',d.fcFirstMin<=5?'The model suggests rain this hour.'
+    :'The model suggests rain around '+_scopeBriefClock(d.fcFirstMin)+'.',d.forecastPartial?'caution':'');
+}
+// summary items moved into Technical Analysis keep their wording
+function _scopeBriefToTechnical(html){
+  return (html||'').replace(/<div class="sonar-brief-item[^"]*"><strong>([^<]*)<\/strong><span>([^<]*)<\/span><\/div>/g,'<h4>$1</h4><p>$2</p>');
+}
 function _scopeWatchLine(la,fe){
   const items=[
-    _scopeBriefRainBand(la,fe),
-    _scopeLifecycleGroup(),
-    _scopeWatchHistoryGroup(la,fe),
-    _scopeRegionalHistoryGroup(),
-    _scopeBriefTrainingRisk(),
-    _scopeBriefForecast(),
+    _scopeBriefNext(la,fe),
+    _scopeBriefTrend(),
+    _scopeBriefModelRain(la,fe),
     _scopeBriefOutlook(),
     _scopeBriefUncertainty(),
   ].filter(Boolean);
-  const technical=_scopeTechnicalAnalysis(la,fe,S._rcFootRest||'');
+  const moved=_scopeBriefToTechnical(_scopeWatchHistoryGroup(la,fe)+_scopeRegionalHistoryGroup()+_scopeBriefRainBand(la,fe)
+    +((S._rainClockData&&S._rainClockData.fcReady)?'<div class="sonar-brief-item"><strong>Forecast timing</strong><span>Model timing is separate from radar arrivals.</span></div>':''));
+  const technical=_scopeTechnicalAnalysis(la,fe,S._rcFootRest||'',moved);
   return items.length
     ?`<div class="sonar-brief" aria-label="Radar summary">${items.join('')}${technical}</div>`
     :technical;

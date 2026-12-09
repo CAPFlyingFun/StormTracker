@@ -4258,11 +4258,13 @@ function _scopeBriefOutlook(){
   const recentNote=recent?'Earlier model estimate: '+(recent.type==='cold'?'cold-front':recent.type==='warm'?'warm-front':'frontal')+' passage '+_frontWhen(recent.t)+'. Passage is not confirmed by this forecast. ':'';
   const event=fp.events.find(e=>(e.type==='cold'||e.type==='warm')&&e.t>=now);
   if(event){
-    const timing=_frontWhen(event.t).replace(' at ',' · ');
-    let outlook='Passage estimated '+timing+'.';
-    if(event.windTo!=null)outlook+=' Winds from '+_dirWithDegrees(event.windTo)+(event.windAfterMph?' at '+event.windAfterMph+' mph':'')+' after passage.';
-    if(event.dTdF!=null&&Number.isFinite(Number(event.dTdF)))outlook+=' Dew points '+(event.dTdF<0?'drop':'rise')+' about '+Math.abs(event.dTdF)+'°F.';
-    return _scopeBriefItem(event.type==='cold'?'Cold front at your location':'Warm front at your location',recentNote+outlook+ageNote,'front');
+    // The front has not arrived yet: say it is expected, not that it is here.
+    let outlook='Model estimate: reaches you '+_frontWhen(event.t)+'.';
+    const after=[];
+    if(event.windTo!=null)after.push('winds come from '+_dirWithDegrees(event.windTo)+(event.windAfterMph?' at '+event.windAfterMph+' mph':''));
+    if(event.dTdF!=null&&Number.isFinite(Number(event.dTdF)))after.push('dew points '+(event.dTdF<0?'drop':'rise')+' about '+Math.abs(event.dTdF)+'°F');
+    if(after.length)outlook+=' Afterward, '+after.join(' and ')+'.';
+    return _scopeBriefItem(event.type==='cold'?'Cold front expected':'Warm front expected',recentNote+outlook+ageNote,'front');
   }
   const weak=fp.events.find(e=>e.type==='weak'&&e.t>=Date.now());
   if(weak)return _scopeBriefItem('Wind shift',recentNote+'A weak wind shift may occur '+_frontWhen(weak.t)+'; no defined frontal passage is indicated.'+ageNote,'front');
@@ -4745,7 +4747,7 @@ function _scopeLineMotion(kind){
         let body=_frontModelAgeNote(model)+_frontEstimateUpdateNote(model,front)+'Model estimates passage around '+_frontWhen(front.t)+'.';
         if(front.windTo!=null)body+=' Winds turn '+_dirWithDegrees(front.windTo)+(front.windAfterMph?' '+front.windAfterMph+' mph':'')+'.';
         if(front.dTdF!=null)body+=' Dew points '+(front.dTdF<0?'drop':'rise')+' about '+Math.abs(front.dTdF)+'°F.';
-        return _scopeGroup(name+' at your location',body);
+        return _scopeGroup(name+' expected',body);
       }
       if(!force)return '';
       const outlook=_frontTxt();
@@ -4759,8 +4761,8 @@ function _scopeLineMotion(kind){
   const strong=fp.events.find(e=>e.type!=='weak'),weak=fp.events.find(e=>e.type==='weak');
   const updateNote=_frontEstimateUpdateNote(model,strong||weak);
   const days=Math.max(1,Math.round(fp.horizonH/24));
-  if(strong&&strong.type==='cold')return `${ageNote}${updateNote}<span style="color:#93c5fd">❄️ Cold front passage at your location, ${_frontWhen(strong.t)} (model estimate). Winds turn ${_dirWithDegrees(strong.windTo)}${strong.windAfterMph?' '+strong.windAfterMph+' mph':''}, dew points drop about ${Math.abs(strong.dTdF)}°F.</span>`;
-  if(strong&&strong.type==='warm')return `${ageNote}${updateNote}<span style="color:#fca5a5">Warm front passage at your location, ${_frontWhen(strong.t)} (model estimate). Winds back to ${_dirWithDegrees(strong.windTo)}, dew points rise about ${Math.abs(strong.dTdF)}°F.</span>`;
+  if(strong&&strong.type==='cold')return `${ageNote}${updateNote}<span style="color:#93c5fd">❄️ Cold front expected ${_frontWhen(strong.t)} (model estimate). Winds turn ${_dirWithDegrees(strong.windTo)}${strong.windAfterMph?' '+strong.windAfterMph+' mph':''}, dew points drop about ${Math.abs(strong.dTdF)}°F.</span>`;
+  if(strong&&strong.type==='warm')return `${ageNote}${updateNote}<span style="color:#fca5a5">Warm front expected ${_frontWhen(strong.t)} (model estimate). Winds back to ${_dirWithDegrees(strong.windTo)}, dew points rise about ${Math.abs(strong.dTdF)}°F.</span>`;
   if(weak)return `${ageNote}${updateNote}<span style="color:var(--text-muted)">Only a weak wind shift ≈ ${_frontWhen(weak.t)} — no real change of air mass in the next ${days} days (model).</span>`;
   return `${ageNote}<span style="color:var(--text-muted)">No front reaches you in the next ${days} days (model).</span>`;
 }

@@ -108,7 +108,8 @@ test('Cold-front presentation keeps model timing and dew-point change, without f
     _dirWithDegrees: () => 'WSW (251°)',
   });
   const output = context._scopeBriefOutlook();
-  assert.match(output, /Passage estimated Monday · 05:30/);
+  assert.match(output, /Cold front expected/);
+  assert.match(output, /reaches you Monday at 05:30/);
   assert.match(output, /dew points drop about 15°F/i);
   assert.match(output, /forecast data 4 hours old/);
   context.frontPassages = () => ({ events: [], horizonH: null });
@@ -231,7 +232,9 @@ test('Front sections are dynamic, with no permanent cold-front or empty outlook 
   assert.equal(context._scopeBriefOutlook(),'');
   context._frontModelData=()=>({});
   context.frontPassages=()=>({events:[{type:'warm',t:Date.now()+3600000}],horizonH:30});
-  assert.match(context._scopeBriefOutlook(),/Warm front at your location/);
+  assert.match(context._scopeBriefOutlook(),/Warm front expected/);
+  assert.match(context._scopeBriefOutlook(),/reaches you today at 10:30/);
+  assert.doesNotMatch(context._scopeBriefOutlook(),/at your location/);
   assert.doesNotMatch(context._scopeBriefOutlook(),/Cold front|No cold/);
   context.frontPassages=()=>({events:[{type:'weak',t:Date.now()+3600000}],horizonH:30});
   assert.match(context._scopeBriefOutlook(),/<strong>Wind shift<\/strong>/);
@@ -240,7 +243,7 @@ test('Front sections are dynamic, with no permanent cold-front or empty outlook 
     {type:'warm',t:Date.now()+3600000},
     {type:'cold',t:Date.now()+7200000},
   ],horizonH:30});
-  assert.match(context._scopeBriefOutlook(),/Warm front at your location/);
+  assert.match(context._scopeBriefOutlook(),/Warm front expected/);
 });
 
 test('Quiet valid data does not create fixed placeholders or generic warning panels', () => {

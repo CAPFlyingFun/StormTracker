@@ -69,7 +69,9 @@ test('scope indicators retain metric speeds, unknown headings, and hidden placem
   assert.match(top.innerHTML, /2 km\/h/);
   assert.match(top.innerHTML, /To: —/);
   assert.match(top.innerHTML, /From: —/);
-  assert.match(bottom.innerHTML, /To: —/);
+  // A band with no measurement says why instead of showing a bare dash (v7.90).
+  assert.match(bottom.innerHTML, /data-motion-reason[^>]*>Waiting for winds</);
+  assert.doesNotMatch(bottom.innerHTML, /To: —/);
   assert.doesNotMatch(top.innerHTML, /data-motion="cells"/);
   assert.doesNotMatch(bottom.innerHTML, /data-motion="surface"/);
   for (const placement of ['off', 'dial']) {

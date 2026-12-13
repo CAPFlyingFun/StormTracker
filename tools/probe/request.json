@@ -12,11 +12,16 @@
   "sizes": [
     "phone"
   ],
-  "dumpScan": false,
+  "dumpScan": true,
   "archive": true,
-  "fetch": [],
-  "fetchSave": false,
-  "note": "v7.94 sonar card wording check on the branch build",
+  "fetch": [
+    "https://api.weather.gov/stations/KPNS/observations?limit=6",
+    "https://api.open-meteo.com/v1/forecast?latitude=30.42&longitude=-87.22&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_850hPa,wind_direction_850hPa,wind_speed_700hPa,wind_direction_700hPa,wind_speed_500hPa,wind_direction_500hPa,wind_speed_300hPa,wind_direction_300hPa&wind_speed_unit=mph&timezone=America/Chicago&past_hours=2&forecast_hours=3",
+    "https://weather.uwyo.edu/wsgi/sounding?datetime=2026-12-13%2000:00:00&id=72233&src=UNKNOWN&type=TEXT:LIST",
+    "https://weather.uwyo.edu/wsgi/sounding?datetime=2026-12-13%2000:00:00&id=72214&src=UNKNOWN&type=TEXT:LIST"
+  ],
+  "fetchSave": true,
+  "note": "wind speed check: app vs KPNS obs, Open-Meteo, LIX/TLH 00Z soundings",
   "velocity": false,
   "sonarCard": true
 }

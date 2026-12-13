@@ -1,0 +1,165 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "s": "https://schema.org/",
+            "geo": "http://www.opengis.net/ont/geosparql#",
+            "unit": "http://codes.wmo.int/common/unit/",
+            "@vocab": "https://api.weather.gov/ontology#",
+            "geometry": {
+                "@id": "s:GeoCoordinates",
+                "@type": "geo:wktLiteral"
+            },
+            "city": "s:addressLocality",
+            "state": "s:addressRegion",
+            "distance": {
+                "@id": "s:Distance",
+                "@type": "s:QuantitativeValue"
+            },
+            "bearing": {
+                "@type": "s:QuantitativeValue"
+            },
+            "value": {
+                "@id": "s:value"
+            },
+            "unitCode": {
+                "@id": "s:unitCode",
+                "@type": "@id"
+            },
+            "forecastOffice": {
+                "@type": "@id"
+            },
+            "forecastGridData": {
+                "@type": "@id"
+            },
+            "publicZone": {
+                "@type": "@id"
+            },
+            "county": {
+                "@type": "@id"
+            },
+            "observationStations": {
+                "@container": "@list",
+                "@type": "@id"
+            }
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/stations/KPNS",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -87.18694,
+                    30.47806
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KPNS",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 35.9664
+                },
+                "stationIdentifier": "KPNS",
+                "name": "Pensacola - Pensacola International Airport",
+                "timeZone": "America/Chicago",
+                "provider": "ASOS-HFM",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 45824.581507419
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 322
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/FLZ202",
+                "county": "https://api.weather.gov/zones/county/FLC033",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/FLZ202"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KNPA",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -87.32326,
+                    30.35641
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KNPA",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 4.8768
+                },
+                "stationIdentifier": "KNPA",
+                "name": "Pensacola Naval Air Station",
+                "timeZone": "America/Chicago",
+                "provider": "ASOS",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 47070.822512724
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 298
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/FLZ202",
+                "county": "https://api.weather.gov/zones/county/FLC033",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/FLZ202"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KDTS",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -86.4675,
+                    30.39333
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KDTS",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 6.096
+                },
+                "stationIdentifier": "KDTS",
+                "name": "Destin, Destin-Ft. Walton Beach Airport",
+                "timeZone": "America/Chicago",
+                "provider": "ASOS-HFM",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 48860.096858768
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 56
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/FLZ206",
+                "county": "https://api.weather.gov/zones/county/FLC091",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/FLZ206"
+            }
+        }
+    ],
+    "observationStations": [
+        "https://api.weather.gov/stations/KPNS",
+        "https://api.weather.gov/stations/KNPA",
+        "https://api.weather.gov/stations/KDTS"
+    ],
+    "pagination": {
+        "next": "https://api.weather.gov/stations?id%5B0%5D=KASD&id%5B1%5D=KAUO&id%5B2%5D=KBFM&id%5B3%5D=KCEW&id%5B4%5D=KDHN&id%5B5%5D=KDTS&id%5B6%5D=KECP&id%5B7%5D=KGPT&id%5B8%5D=KGZH&id%5B9%5D=KHBG&id%5B10%5D=KHDC&id%5B11%5D=KHKS&id%5B12%5D=KJAN&id%5B13%5D=KMAI&id%5B14%5D=KMEI&id%5B15%5D=KMGM&id%5B16%5D=KMOB&id%5B17%5D=KMSY&id%5B18%5D=KNDZ&id%5B19%5D=KNPA&id%5B20%5D=KNSE&id%5B21%5D=KPAM&id%5B22%5D=KPIB&id%5B23%5D=KPNS&id%5B24%5D=KPQL&id%5B25%5D=KPRN&id%5B26%5D=KTOI&id%5B27%5D=KVPS&cursor=eyJzIjo1MDB9"
+    }
+}

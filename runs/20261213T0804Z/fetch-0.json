@@ -1,0 +1,648 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.7bbe652da6abfb5f70b65ae6f55ffc8bd309e71f.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.7bbe652da6abfb5f70b65ae6f55ffc8bd309e71f.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.7bbe652da6abfb5f70b65ae6f55ffc8bd309e71f.001.1",
+                "areaDesc": "Bexar; Guadalupe; Atascosa; Wilson; Karnes; Gonzales; De Witt; Lavaca",
+                "geocode": {
+                    "SAME": [
+                        "048029",
+                        "048187",
+                        "048013",
+                        "048493",
+                        "048255",
+                        "048177",
+                        "048123",
+                        "048285"
+                    ],
+                    "UGC": [
+                        "TXZ205",
+                        "TXZ207",
+                        "TXZ220",
+                        "TXZ221",
+                        "TXZ222",
+                        "TXZ223",
+                        "TXZ224",
+                        "TXZ225"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/TXZ205",
+                    "https://api.weather.gov/zones/forecast/TXZ207",
+                    "https://api.weather.gov/zones/forecast/TXZ220",
+                    "https://api.weather.gov/zones/forecast/TXZ221",
+                    "https://api.weather.gov/zones/forecast/TXZ222",
+                    "https://api.weather.gov/zones/forecast/TXZ223",
+                    "https://api.weather.gov/zones/forecast/TXZ224",
+                    "https://api.weather.gov/zones/forecast/TXZ225"
+                ],
+                "references": [],
+                "sent": "2026-12-13T01:50:00-06:00",
+                "effective": "2026-12-13T01:50:00-06:00",
+                "onset": "2026-12-13T01:50:00-06:00",
+                "expires": "2026-12-13T08:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Austin/San Antonio TX",
+                "headline": "Special Weather Statement issued December 13 at 1:50AM CST by NWS Austin/San Antonio TX",
+                "description": "Areas to locally dense fog have developed early this morning\nacross portions of the Coastal Plains. This trend is forecast to\ncontinue for the next several hours as a cold front pushes across\nthe local area. Use low beam headlights, and allow for extra\nfollowing distance between you and the vehicles in front of you if\ndriving in pockets of fog.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSEWX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS84 KEWX 130750"
+                    ],
+                    "NWSheadline": [
+                        "POCKETS OF LOCALLY DENSE FOG ONGOING THIS MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6e92ca7827ead360c238babdb1f97367b6e4e41b.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -119.52,
+                            47.53
+                        ],
+                        [
+                            -119.32,
+                            47.63
+                        ],
+                        [
+                            -119.3,
+                            47.73
+                        ],
+                        [
+                            -119.21,
+                            47.8
+                        ],
+                        [
+                            -119.21,
+                            47.89
+                        ],
+                        [
+                            -118.57,
+                            47.93
+                        ],
+                        [
+                            -118.53,
+                            47.91
+                        ],
+                        [
+                            -118.54,
+                            47.88
+                        ],
+                        [
+                            -118.39,
+                            47.83
+                        ],
+                        [
+                            -118.21,
+                            47.95
+                        ],
+                        [
+                            -118.05,
+                            47.79
+                        ],
+                        [
+                            -117.83,
+                            47.83
+                        ],
+                        [
+                            -117.86,
+                            47.26
+                        ],
+                        [
+                            -117.96,
+                            47.26
+                        ],
+                        [
+                            -117.97,
+                            46.87
+                        ],
+                        [
+                            -118.98,
+                            46.99
+                        ],
+                        [
+                            -119.57,
+                            47.15
+                        ],
+                        [
+                            -119.52,
+                            47.53
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6e92ca7827ead360c238babdb1f97367b6e4e41b.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.6e92ca7827ead360c238babdb1f97367b6e4e41b.001.1",
+                "areaDesc": "Moses Lake Area; Upper Columbia Basin; Spokane Area",
+                "geocode": {
+                    "SAME": [
+                        "053001",
+                        "053025",
+                        "053017",
+                        "053043",
+                        "053047",
+                        "053063"
+                    ],
+                    "UGC": [
+                        "WAZ034",
+                        "WAZ035",
+                        "WAZ036"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WAZ034",
+                    "https://api.weather.gov/zones/forecast/WAZ035",
+                    "https://api.weather.gov/zones/forecast/WAZ036"
+                ],
+                "references": [],
+                "sent": "2026-12-12T23:33:00-08:00",
+                "effective": "2026-12-12T23:33:00-08:00",
+                "onset": "2026-12-12T23:33:00-08:00",
+                "expires": "2026-12-13T01:30:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Spokane WA",
+                "headline": "Special Weather Statement issued December 12 at 11:33PM PST by NWS Spokane WA",
+                "description": "At 1133 PM PST, A line of brief heavy snow will occur across northern\nGrant County from north Moses Lake to Electric City and move east at\n25 miles per hour. A quick inch of snow resulting in snow covered\nroads and slick travel conditions. Use caution and reduce speeds if\ntraveling. Snow will impact Highway 2 between Coulee City and\nDavenport.\n\nLocations impacted include...\nMoses Lake, Ephrata, Davenport, Ritzville, Banks Lake South,\nLakeview, Lincoln, Soap Lake, Odessa, Wilbur, Reardan, Lind, Coulee\nCity, Sprague, Harrington, Almira, Creston and Wilson Creek.",
+                "instruction": "Conditions can deteriorate rapidly in winter weather situations. Be\nprepared for snow or ice covered roads. Slow down and allow extra\ntime when traveling.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSOTX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KOTX 130733"
+                    ],
+                    "NWSheadline": [
+                        "AN AREA OF HEAVY SNOW WILL IMPACT LINCOLN...NORTHERN ADAMS AND NORTHEASTERN GRANT COUNTIES UNTIL 130 AM PST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-13T07:26:00-00:00...storm...283DEG...22KT...47.92,-118.72 47.47,-118.9 47.18,-119.16"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.95598460114f8fc21b85b408852e903781554426.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.95598460114f8fc21b85b408852e903781554426.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.95598460114f8fc21b85b408852e903781554426.001.1",
+                "areaDesc": "McMullen; Live Oak; Bee; Goliad; Victoria; Duval; Jim Wells; Inland Kleberg; Inland Nueces; Inland San Patricio; Inland Refugio; Inland Calhoun; Coastal Calhoun",
+                "geocode": {
+                    "SAME": [
+                        "048311",
+                        "048297",
+                        "048025",
+                        "048175",
+                        "048469",
+                        "048131",
+                        "048249",
+                        "048273",
+                        "048355",
+                        "048409",
+                        "048391",
+                        "048057"
+                    ],
+                    "UGC": [
+                        "TXZ230",
+                        "TXZ231",
+                        "TXZ232",
+                        "TXZ233",
+                        "TXZ234",
+                        "TXZ240",
+                        "TXZ241",
+                        "TXZ242",
+                        "TXZ243",
+                        "TXZ244",
+                        "TXZ246",
+                        "TXZ247",
+                        "TXZ347"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/TXZ230",
+                    "https://api.weather.gov/zones/forecast/TXZ231",
+                    "https://api.weather.gov/zones/forecast/TXZ232",
+                    "https://api.weather.gov/zones/forecast/TXZ233",
+                    "https://api.weather.gov/zones/forecast/TXZ234",
+                    "https://api.weather.gov/zones/forecast/TXZ240",
+                    "https://api.weather.gov/zones/forecast/TXZ241",
+                    "https://api.weather.gov/zones/forecast/TXZ242",
+                    "https://api.weather.gov/zones/forecast/TXZ243",
+                    "https://api.weather.gov/zones/forecast/TXZ244",
+                    "https://api.weather.gov/zones/forecast/TXZ246",
+                    "https://api.weather.gov/zones/forecast/TXZ247",
+                    "https://api.weather.gov/zones/forecast/TXZ347"
+                ],
+                "references": [],
+                "sent": "2026-12-12T23:20:00-06:00",
+                "effective": "2026-12-12T23:20:00-06:00",
+                "onset": "2026-12-12T23:20:00-06:00",
+                "expires": "2026-12-13T09:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Corpus Christi TX",
+                "headline": "Special Weather Statement issued December 12 at 11:20PM CST by NWS Corpus Christi TX",
+                "description": "Areas of fog are starting to develop across portions of South\nTexas Sunday morning. Expect visibilities generally 1 mile or\nless with a few locations seeing visibilities 1/4 mile or less at\ntimes.\n\nUse caution if traveling as visibility may change rapidly\nin a short amount of time. Use low beam headlights and leave\nextra distance between your vehicle and others on the road.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSCRP"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS84 KCRP 130520"
+                    ],
+                    "NWSheadline": [
+                        "AREAS OF FOG THIS MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.16d70c9eca776c5748dcf0e46a0129fbc28b1e41.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.16d70c9eca776c5748dcf0e46a0129fbc28b1e41.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.16d70c9eca776c5748dcf0e46a0129fbc28b1e41.001.1",
+                "areaDesc": "Parmer; Castro; Swisher; Bailey; Lamb; Hale; Cochran; Hockley; Lubbock; Yoakum; Terry",
+                "geocode": {
+                    "SAME": [
+                        "048369",
+                        "048069",
+                        "048437",
+                        "048017",
+                        "048279",
+                        "048189",
+                        "048079",
+                        "048219",
+                        "048303",
+                        "048501",
+                        "048445"
+                    ],
+                    "UGC": [
+                        "TXZ021",
+                        "TXZ022",
+                        "TXZ023",
+                        "TXZ027",
+                        "TXZ028",
+                        "TXZ029",
+                        "TXZ033",
+                        "TXZ034",
+                        "TXZ035",
+                        "TXZ039",
+                        "TXZ040"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/TXZ021",
+                    "https://api.weather.gov/zones/forecast/TXZ022",
+                    "https://api.weather.gov/zones/forecast/TXZ023",
+                    "https://api.weather.gov/zones/forecast/TXZ027",
+                    "https://api.weather.gov/zones/forecast/TXZ028",
+                    "https://api.weather.gov/zones/forecast/TXZ029",
+                    "https://api.weather.gov/zones/forecast/TXZ033",
+                    "https://api.weather.gov/zones/forecast/TXZ034",
+                    "https://api.weather.gov/zones/forecast/TXZ035",
+                    "https://api.weather.gov/zones/forecast/TXZ039",
+                    "https://api.weather.gov/zones/forecast/TXZ040"
+                ],
+                "references": [],
+                "sent": "2026-12-12T23:19:00-06:00",
+                "effective": "2026-12-12T23:19:00-06:00",
+                "onset": "2026-12-12T23:19:00-06:00",
+                "expires": "2026-12-13T21:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Lubbock TX",
+                "headline": "Special Weather Statement issued December 12 at 11:19PM CST by NWS Lubbock TX",
+                "description": "An approaching storm system late Saturday night into early Sunday\nmorning will bring increased moisture and lift to the region.\nTemperatures are expected to remain cold Sunday, in the 30s and\n40s, allowing for isolated to scattered snow showers to develop by\nearly Sunday morning across the far Southwestern Texas Panhandle.\nPrecipitation will track southeastward through the region through\nthe day. Areas that remain just at or slightly above freezing may\nsee a wintry mixed precipitation before transitioning to snow as\nlow-levels begin to moisten from the top down. Therefore, a few\nslick spots cannot be ruled out, particularly on bridges and\noverpasses. Motorists are encouraged to use caution during their\nSunday commutes. Accumulations are expected to remain light, with\nonly a light dusting. Although, areas across the far southwestern\nTexas Panhandle will see the best chance of accumulations up to\nhalf an inch.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSLUB"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS84 KLUB 130519"
+                    ],
+                    "NWSheadline": [
+                        "LIGHT SNOW SHOWERS SUNDAY MORNING THROUGH SUNDAY EVENING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.649d34f02a014708efa1b6109f07aa33a522a115.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.649d34f02a014708efa1b6109f07aa33a522a115.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.649d34f02a014708efa1b6109f07aa33a522a115.001.1",
+                "areaDesc": "Kivalina and Red Dog Dock; Baldwin Peninsula; Northern Seward Peninsula; Southern Seward Peninsula Coast; Interior Seward Peninsula; Eastern Norton Sound and Nulato Hills; Yukon Delta Coast",
+                "geocode": {
+                    "SAME": [
+                        "002188",
+                        "002180",
+                        "002158"
+                    ],
+                    "UGC": [
+                        "AKZ815",
+                        "AKZ817",
+                        "AKZ818",
+                        "AKZ822",
+                        "AKZ823",
+                        "AKZ824",
+                        "AKZ825"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ815",
+                    "https://api.weather.gov/zones/forecast/AKZ817",
+                    "https://api.weather.gov/zones/forecast/AKZ818",
+                    "https://api.weather.gov/zones/forecast/AKZ822",
+                    "https://api.weather.gov/zones/forecast/AKZ823",
+                    "https://api.weather.gov/zones/forecast/AKZ824",
+                    "https://api.weather.gov/zones/forecast/AKZ825"
+                ],
+                "references": [],
+                "sent": "2026-12-12T14:34:00-09:00",
+                "effective": "2026-12-12T14:34:00-09:00",
+                "onset": "2026-12-12T14:34:00-09:00",
+                "expires": "2026-12-13T07:00:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Fairbanks AK",
+                "headline": "Special Weather Statement issued December 12 at 2:34PM AKST by NWS Fairbanks AK",
+                "description": "A low in the Bering Sea will bring waves of snowfall through\nSunday across the West Coast. Most coastal communities can expect\nto see 3\" to 6\" of snowfall with the highest amounts along the\nYukon Delta Coastline and Northern Seward Peninsula. In the\nInterior Seward Peninsula, 4\" to 7\" of snowfall will be possible.\nLesser amounts of 1\" to 3\" are expected for communities along the\nsoutheastern Seward Peninsula.\n\nOn Saturday night, narrow bands of snow could potentially develop\nin the Bering Sea before moving over the Yukon Delta Coast. These\nbands could bring higher snow rates and gusty winds, leading to\nperiods of reduced visibility underneath them.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSWCZ"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK82 PAFG 122334"
+                    ],
+                    "NWSheadline": [
+                        "MULTIPLE ROUNDS OF ACCUMULATING SNOWFALL THROUGH SUNDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c6e6471e2740565440744ddd5d39a5a21fcef576.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c6e6471e2740565440744ddd5d39a5a21fcef576.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.c6e6471e2740565440744ddd5d39a5a21fcef576.001.1",
+                "areaDesc": "Anchorage; Anchorage Hillside / Eagle River; Lower Matanuska Valley",
+                "geocode": {
+                    "SAME": [
+                        "002020",
+                        "002170"
+                    ],
+                    "UGC": [
+                        "AKZ701",
+                        "AKZ702",
+                        "AKZ711"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ701",
+                    "https://api.weather.gov/zones/forecast/AKZ702",
+                    "https://api.weather.gov/zones/forecast/AKZ711"
+                ],
+                "references": [],
+                "sent": "2026-12-12T13:58:00-09:00",
+                "effective": "2026-12-12T13:58:00-09:00",
+                "onset": "2026-12-12T13:58:00-09:00",
+                "expires": "2026-12-13T06:00:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Anchorage AK",
+                "headline": "Special Weather Statement issued December 12 at 1:58PM AKST by NWS Anchorage AK",
+                "description": "The forecast this afternoon continues to portray a slower\nprogression of the storm to the north and east, resulting in a\ndrastically lower probability (20 percent) of a heavy snow band\nmoving over Anchorage and the Mat Valley this evening through\ntonight.\n\nA band of snow will move north across Cook Inlet later this\nevening/tonight bringing light snow accumulations of 1 to 3\ninches to the lower elevations and 4 to 6 inches at higher\nelevations through Sunday afternoon. We will continue to monitor\nthe situation. Be sure to check back for changes to forecast and\nthe latest road conditions if you plan to travel.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAER"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK81 PAFC 122258"
+                    ],
+                    "NWSheadline": [
+                        "LOWER SNOW TOTALS FOR ANCHORAGE AND THE MAT VALLEY THROUGH SUNDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-13T08:03:39+00:00"
+}

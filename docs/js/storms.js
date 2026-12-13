@@ -2822,7 +2822,32 @@ function _isPointInSpcWatch(lat, lng, watch) {
 // live radar: pick the strongest radar cell inside the warning polygon, and when
 // the warning carries a storm-motion point (eventMotionDescription) prefer the
 // strongest cell nearest that point. US-only (NWS warnings don't exist elsewhere).
+// v7.97: NWS eventMotionDescription, as api.weather.gov sends it:
+//   "2026-12-13T05:03:00-00:00...storm...306DEG...29KT...29.11,-89.8 28.92,-89.91"
+// DEG is the direction the storm moves FROM. One point = one storm; two or
+// more = a line. Older coded form ("2911 8980") is accepted too.
+function parseWarningMotion(a){
+  try{
+    const params=a&&a.properties&&a.properties.parameters;
+    let emd=params&&(params.eventMotionDescription||params.EVENTMOTIONDESCRIPTION);
+    if(Array.isArray(emd))emd=emd[0];
+    if(!emd||typeof emd!=='string')return null;
+    const mt=emd.match(/(\d{1,3})\s*DEG\.*\s*(\d{1,3})\s*KT/i);
+    if(!mt)return null;
+    const fromDeg=Number(mt[1])%360,kt=Number(mt[2]);
+    const t=Date.parse(emd.slice(0,25));
+    const tail=emd.slice(emd.toUpperCase().lastIndexOf('KT')+2);
+    const points=[];
+    for(const m of tail.matchAll(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/g))points.push({lat:Number(m[1]),lon:Number(m[2])});
+    if(!points.length)for(const m of tail.matchAll(/(\d{4})\s*,?\s*(\d{4,5})/g))points.push({lat:Number(m[1])/100,lon:-Number(m[2])/100});
+    return{t:Number.isFinite(t)?t:null,fromDeg,toDeg:(fromDeg+180)%360,kt,mph:Math.round(kt*1.15078),points,
+      isLine:points.length>=2,event:a.properties.event||'',office:(a.properties.senderName||'').replace(/^NWS\s+/,'')};
+  }catch(e){return null}
+}
+if(typeof window!=='undefined')window.parseWarningMotion=parseWarningMotion;
 function _warnStormPoint(a){
+  const wm=parseWarningMotion(a);
+  if(wm&&wm.points.length)return wm.points[wm.points.length-1];
   try{
     const params=a.properties&&a.properties.parameters;
     let emd=params&&(params.eventMotionDescription||params.EVENTMOTIONDESCRIPTION);
@@ -4407,9 +4432,71 @@ function corfidiVectors(){
 if(typeof window!=='undefined')window.corfidiVectors=corfidiVectors;
 // v7.55: the LINE motion the app shows — MEASURED from the last two radar
 // scans when available (linemotion.js), Corfidi downwind vector otherwise.
+// v7.97: active NWS storm products that carry a motion line, for LINE. The
+// point query only returns alerts covering the user; a line warning 40 mi away
+// is the one that says how the approaching line moves.
+const _WM_EVENTS=['Severe Thunderstorm Warning','Tornado Warning','Special Marine Warning','Special Weather Statement'];
+let _wmFetch={at:0,running:false};
+async function fetchWarningMotions(force){
+  if(typeof S==='undefined'||S.lat==null||typeof isNWSCoverage!=='function'||!isNWSCoverage(S.lat,S.lon)){if(typeof S!=='undefined')S._warnMotions=[];return}
+  if(_wmFetch.running||(!force&&Date.now()-_wmFetch.at<5*60000))return;
+  _wmFetch.running=true;_wmFetch.at=Date.now();
+  try{
+    const r=await fetch('https://api.weather.gov/alerts/active?event='+encodeURIComponent(_WM_EVENTS.join(',')),
+      {headers:{'Accept':'application/geo+json'},signal:AbortSignal.timeout(10000)});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    S._warnMotions=(d.features||[]).map(parseWarningMotion).filter(m=>m&&m.points.length);
+    S._warnMotionsAt=Date.now();
+  }catch(e){console.log('[LINE] warning motions unavailable: '+e.message)}
+  finally{_wmFetch.running=false}
+}
+if(typeof window!=='undefined')window.fetchWarningMotions=fetchWarningMotions;
+// distance (mi) from the user to the warning's line of points
+function _wmDistMi(wm){
+  if(!wm||!wm.points.length||typeof haversine!=='function')return Infinity;
+  let best=Infinity;
+  const P=wm.points;
+  for(let i=0;i<P.length;i++){
+    best=Math.min(best,haversine(S.lat,S.lon,P[i].lat,P[i].lon));
+    if(i+1<P.length)for(let k=1;k<10;k++){const f=k/10;best=Math.min(best,haversine(S.lat,S.lon,P[i].lat+(P[i+1].lat-P[i].lat)*f,P[i].lon+(P[i+1].lon-P[i].lon)*f))}
+  }
+  return best;
+}
+const _LM_NWS_MAX_MI=100,_LM_NWS_MAX_AGE_MIN=60;
+function _lineFromWarnings(){
+  if(typeof S==='undefined'||!Array.isArray(S._warnMotions))return null;
+  const now=Date.now();
+  let best=null;
+  for(const wm of S._warnMotions){
+    if(!wm.isLine||!(wm.mph>=1)||wm.t==null||now-wm.t>_LM_NWS_MAX_AGE_MIN*60000||wm.t-now>10*60000)continue;
+    const d=_wmDistMi(wm);
+    if(d>_LM_NWS_MAX_MI)continue;
+    if(!best||d<best.d-5||(Math.abs(d-best.d)<=5&&wm.t>best.wm.t))best={wm,d};
+  }
+  return best;
+}
 function lineMotionBest(){
   const cv=corfidiVectors();
+  // v7.97: 1) a nearby NWS line warning's own motion (Dec 13: NWS 306° 29 kt
+  // while the radar echo field read 2 mph)
+  const w=typeof _lineFromWarnings==='function'?_lineFromWarnings():null;
+  if(w)return{direction:w.wm.toDeg,speed:w.wm.mph,source:'nws',office:w.wm.office,event:w.wm.event,at:w.wm.t,distMi:Math.round(w.d),training:cv?cv.training:false};
   const m=(typeof lineMotionNow==='function')?lineMotionNow():null;
+  // 2) the radar measurement, unless it reads near-stationary while a wind-based
+  // (Corfidi) propagation vector points the SAME way much faster: a big rain
+  // shield that fills in place hides the line's advance (Grand Isle, Dec 13:
+  // radar 137° 2 mph, upwind vector 135° 37 mph, NWS 126° 33 mph)
+  if(m&&cv){
+    const diff=(a,b)=>{const d=Math.abs(((a-b)%360+360)%360);return d>180?360-d:d};
+    const cands=[cv.upwind,cv.downwind].filter(v=>v&&v.speed>=10&&diff(v.direction,m.direction)<=30)
+      .sort((a,b)=>diff(a.direction,m.direction)-diff(b.direction,m.direction));
+    const v=cands[0];
+    if(v&&m.speed<10&&m.speed<0.4*v.speed){
+      const cap=(typeof _lmSpeedCap==='function')?_lmSpeedCap():Infinity;
+      return{direction:v.direction,speed:Math.round(Math.min(v.speed,cap)),source:'radar-wind',radarSpeed:m.speed,radarDirection:m.direction,r:m.r,dtMin:m.dtMin,training:cv.training};
+    }
+  }
   if(m)return{direction:m.direction,speed:m.speed,source:'radar',r:m.r,dtMin:m.dtMin,training:cv?cv.training:false};
   // v7.89: the Corfidi estimate describes how a rain line WOULD move. With no
   // rain inside the scan radius there is no line to describe (it once read
@@ -4432,6 +4519,19 @@ function _lineRainInRange(){
   return false;
 }
 if(typeof window!=='undefined')window.lineMotionBest=lineMotionBest;
+// v7.97: how each LINE source is named on screen
+function lineSourceText(cv,style){
+  if(!cv)return '';
+  if(style==='corner')return cv.source==='nws'?'NWS warning':cv.source==='radar'?'Radar':cv.source==='radar-wind'?'Wind est. · radar dir':'Wind estimate';
+  if(style==='adj')return cv.source==='nws'?'NWS-reported':cv.source==='radar'?'radar-measured':cv.source==='radar-wind'?'wind-based':'Corfidi-estimated';
+  // note
+  if(cv.source==='nws')return 'LINE: NWS '+(cv.event||'warning')+' motion'+(cv.office?' · '+cv.office:'')+(cv.at?' · issued '+Math.max(0,Math.round((Date.now()-cv.at)/60000))+'m ago':'')+(cv.distMi!=null?' · line '+cv.distMi+' mi away':'');
+  if(cv.source==='radar')return 'LINE: radar echo-field motion';
+  if(cv.source==='radar-wind')return 'LINE: wind-based propagation (Corfidi) speed in the radar-measured direction · radar echo field read '+cv.radarSpeed+' mph (rain shield filling in place)';
+  if(cv.source==='corfidi')return 'LINE: Corfidi estimate · same winds-aloft profile';
+  return 'LINE: motion source unavailable';
+}
+if(typeof window!=='undefined')window.lineSourceText=lineSourceText;
 // v7.55: WHEN (or whether) the line reaches you — owner's right-angle idea.
 // Every rain point is carried along the LINE vector V. Relative to the user,
 // its offset splits into ALONG-track (how far it must travel to draw level with

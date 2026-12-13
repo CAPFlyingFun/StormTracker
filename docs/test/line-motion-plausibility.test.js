@@ -73,14 +73,15 @@ test('a genuinely fast band under strong winds is still accepted', () => {
 
 // ── lineMotionBest(): the Corfidi fallback shown when radar has no measurement ──
 const storms = fs.readFileSync(new URL('../js/storms.js', import.meta.url), 'utf8');
-function loadBest({ pts, measured = null, downwind = 82, cap = 76 }) {
+function loadBest({ pts, measured = null, downwind = 82, cap = 76, upwind = null, dwDir = 78, warnings = null }) {
   const a = storms.indexOf('function lineMotionBest(');
   const b = storms.indexOf("if(typeof window!=='undefined')window.lineMotionBest", a);
   assert.ok(a >= 0 && b > a, 'lineMotionBest source found');
   const ctx = vm.createContext({
     Math,
     S: { lat: 30.42, lon: -87.22, scanRadius: 200, _rawScanPts: pts },
-    corfidiVectors: () => ({ downwind: { direction: 78, speed: downwind }, mean: { speed: 44 }, training: false }),
+    corfidiVectors: () => ({ downwind: { direction: dwDir, speed: downwind }, upwind, mean: { speed: 44 }, training: false }),
+    _lineFromWarnings: () => warnings,
     lineMotionNow: () => measured,
     _lmSpeedCap: () => cap,
     haversine: () => 999,
@@ -106,6 +107,28 @@ test('a radar measurement is used as-is', () => {
   const r = loadBest({ pts: [], measured: { direction: 70, speed: 24, r: 0.8, dtMin: 45 } });
   assert.equal(r.source, 'radar');
   assert.equal(r.speed, 24);
+});
+
+test('v7.97: a near-stationary radar reading defers to a same-direction propagation vector', () => {
+  // Grand Isle, Dec 13: radar 137° 2 mph, upwind 135° 37 mph, NWS 126° 33 mph
+  const r = loadBest({ pts: [], measured: { direction: 137, speed: 2, r: 0.9, dtMin: 50 },
+    upwind: { direction: 135, speed: 37 }, downwind: 65, dwDir: 93 });
+  assert.equal(r.source, 'radar-wind');
+  assert.equal(r.speed, 37);
+  assert.equal(r.direction, 135);
+  assert.equal(r.radarSpeed, 2);
+  // a vector pointing elsewhere does not replace it
+  const off = loadBest({ pts: [], measured: { direction: 137, speed: 2 }, upwind: { direction: 60, speed: 37 }, downwind: 65, dwDir: 93 });
+  assert.equal(off.source, 'radar');
+});
+
+test('v7.97: a nearby NWS line warning outranks both', () => {
+  const at = Date.now() - 10 * 60000;
+  const r = loadBest({ pts: [], measured: { direction: 137, speed: 2 }, upwind: { direction: 135, speed: 37 },
+    warnings: { wm: { toDeg: 126, mph: 33, office: 'New Orleans LA', event: 'Special Marine Warning', t: at }, d: 18 } });
+  assert.equal(r.source, 'nws');
+  assert.equal(r.direction, 126);
+  assert.equal(r.speed, 33);
 });
 
 // ── v7.90: motion corners say why they are empty instead of showing dashes ──

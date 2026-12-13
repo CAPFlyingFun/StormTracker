@@ -1727,9 +1727,12 @@ function _scopeMotionProvenance(items){
     }
   }
   const line=items.find(item=>item.lbl==='line');
-  if(line)notes.push(line.source==='radar'
-    ?'LINE: radar echo-field motion'
-    :line.source==='corfidi'?'LINE: Corfidi estimate · same winds-aloft profile':'LINE: motion source unavailable');
+  if(line){
+    const cvl=typeof lineMotionBest==='function'?lineMotionBest():null;
+    notes.push(cvl&&typeof lineSourceText==='function'?lineSourceText(cvl,'note')
+      :line.source==='radar'?'LINE: radar echo-field motion'
+      :line.source==='corfidi'?'LINE: Corfidi estimate · same winds-aloft profile':'LINE: motion source unavailable');
+  }
   const upper=items.find(item=>item.lbl==='upper');
   if(upper){
     const level=Array.isArray(S._aloftData)&&S._aloftData.length?S._aloftData[S._aloftData.length-1].p:null;
@@ -1747,7 +1750,7 @@ function _scopeMotionProvenance(items){
     }
   }
   const sharedProfileUses=(cells&&['aloft','hybrid'].includes(cells.source)?1:0)
-    +(line&&line.source==='corfidi'?1:0)+(upper?1:0)+(surfaceItem&&!surfaceItem.obs?1:0);
+    +(line&&(line.source==='corfidi'||line.source==='radar-wind')?1:0)+(upper?1:0)+(surfaceItem&&!surfaceItem.obs?1:0);
   if(sharedProfileUses>1)notes.push('Input overlap: these estimates share the winds-aloft profile; agreement is not independent confirmation.');
   return notes;
 }
@@ -1781,7 +1784,7 @@ function _renderScopeKeyBands(items,place){
       ${hasSpeed
         ?`<div style="color:${item.col};font-size:15px;font-weight:750;line-height:1.2">${_scopeEscapeHtml(speed)}</div>
       <div style="color:#abc8dd;font-size:10px;font-weight:550">To: ${_scopeEscapeHtml(to)}</div>
-      <div style="color:#8fa9bd;font-size:10px;font-weight:550">From: ${_scopeEscapeHtml(from)}</div>${item.lbl==='surface'
+      <div style="color:#8fa9bd;font-size:10px;font-weight:550">From: ${_scopeEscapeHtml(from)}</div>${item.lbl==='line'&&item.srcText?`<div data-line-src style="color:#6f8aa0;font-size:9.5px;font-weight:600">${_scopeEscapeHtml(item.srcText)}</div>`:''}${item.lbl==='surface'
         ?`<div data-surface-src style="color:#6f8aa0;font-size:9.5px;font-weight:600">${item.obs?'Measured · '+_scopeEscapeHtml(item.obs)+(item.obsMi!=null&&item.obsMi>=2?' · '+_scopeEscapeHtml(S.radarMetric?Math.round(item.obsMi*1.609)+' km':Math.round(item.obsMi)+' mi'):''):'Model estimate'}</div>`:''}`
         :`<div data-motion-reason style="color:#abc8dd;font-size:11.5px;font-weight:650;line-height:1.3;margin-top:2px">${_scopeEscapeHtml(_scopeMissingReason(item))}</div>`}
     </div>`});
@@ -2193,7 +2196,7 @@ function drawMiniSonar(){
     if(_cv){
       if(_sonarCfg.arrowPlace!=='off'&&_cv.training)_scopeKeyNotes.push('Line motion: training risk');
       if(_sonarCfg.arrowPlace!=='off'&&_cv.source&&_cv.source!=='radar')
-        _scopeKeyNotes.push('Line motion: estimated · '+_cv.source);
+        _scopeKeyNotes.push('Line motion: '+(typeof lineSourceText==='function'?lineSourceText(_cv,'corner'):_cv.source));
       const lc='#a78bfa';
       const lineDir=Number(_cv.speed)>=2?_scopeNormalizeDir(_cv.direction):null;
       const lRad=lineDir==null?0:(lineDir-90)*Math.PI/180;
@@ -2210,7 +2213,8 @@ function drawMiniSonar(){
         ctx.restore();
       }
       // v7.59: a stalled line is the case that matters most (training / flooding) — never drop the corner for it
-      _mKey.push({lbl:'line',dir:lineDir,mph:_cv.speed,col:lc,source:_cv.source,still:lineDir==null});
+      _mKey.push({lbl:'line',dir:lineDir,mph:_cv.speed,col:lc,source:_cv.source,still:lineDir==null,
+        srcText:typeof lineSourceText==='function'?lineSourceText(_cv,'corner'):null});
     }
     // The key bands live outside the square canvas, leaving its geometry and
     // pointer-to-radar mapping unchanged.
@@ -4430,7 +4434,8 @@ function _scopeWatchMotionText(fe){
   const cv=(_sonarCfg.showLineMotion!==false&&typeof lineMotionBest==='function')?lineMotionBest():null;
   if(!cv||!(cv.speed>=2))return '';
   const subject=fe&&fe.isLine?'connected band':'echo field';
-  return (cv.source==='radar'?'Radar-measured ':'Estimated ')+subject+' motion is '+_dirWithDegrees(cv.direction)+' at '+Math.round(cv.speed)+' mph.';
+  const adj=cv.source==='radar'?'radar-measured':cv.source==='corfidi'||typeof lineSourceText!=='function'?'estimated':lineSourceText(cv,'adj');
+  return adj.charAt(0).toUpperCase()+adj.slice(1)+' '+subject+' motion is '+_dirWithDegrees(cv.direction)+' at '+Math.round(cv.speed)+' mph.';
 }
 function _scopeForecastState(){
   const d=S._rainClockData;
@@ -4515,7 +4520,7 @@ function _scopeTechnicalAnalysis(la,fe,foot,moved){
   const clock=minutes=>typeof fmtClock==='function'?fmtClock(new Date(Date.now()+minutes*60000)):'in '+Math.round(minutes)+' min';
   if(la&&la.arrival&&!explanation){
     const a=la.arrival;
-    methods.push(`Echo-path estimate: ${clock(a.etaMin)}${a.fromDeg!=null?' from '+_dirWithDegrees(a.fromDeg,a.fromDir):''}; threshold ≥${la.minDbz||20} dBZ, within ${la.corridorMi||3} mi of the projected path; ${la.source==='radar'?'radar-measured':'Corfidi-estimated'} motion${la.speed?' at '+la.speed+' mph':''}; radar-age adjustment ${Math.round(la.radarAgeMin||0)} min. A point projection does not confirm a connected band.`);
+    methods.push(`Echo-path estimate: ${clock(a.etaMin)}${a.fromDeg!=null?' from '+_dirWithDegrees(a.fromDeg,a.fromDir):''}; threshold ≥${la.minDbz||20} dBZ, within ${la.corridorMi||3} mi of the projected path; ${typeof lineSourceText==='function'?lineSourceText({source:la.source},'adj'):(la.source==='radar'?'radar-measured':'Corfidi-estimated')} motion${la.speed?' at '+la.speed+' mph':''}; radar-age adjustment ${Math.round(la.radarAgeMin||0)} min. A point projection does not confirm a connected band.`);
   }
   if(fe&&fe.isLine&&fe.etaMin!=null&&!explanation){
     methods.push(`Connected-band estimate: ${clock(fe.etaMin)}${fe.leadMi!=null?', leading edge '+Math.round(fe.leadMi)+' mi away':''}; threshold ≥${fe.minDbz||30} dBZ, length ≥${fe.minLengthMi||60} mi, elongation ≥${fe.minElongation||2}:1; radar-age adjustment ${Math.round(fe.radarAgeMin||0)} min.`);
@@ -4814,7 +4819,7 @@ function _lineArrivalTxt(la,fe){
   if(la&&la.arrival){
     const a=la.arrival,cls=(typeof DBZ_SCALE!=='undefined')?DBZ_SCALE.filter(e=>a.peakDbz>=e.min).pop():null;
     const age=Math.max(0,Number(la.radarAgeMin)||0);
-    t+=` An echo ≥${la.minDbz||20} dBZ within ${mi(la.corridorMi||3)} of the projected line-motion path reaches you around ${_clock(a.etaMin)} from the ${_dirWithDegrees(a.fromDeg,a.fromDir)}`+(cls?`, at ${cls.label.toLowerCase()} intensity`:'')+`. This is a point projection using ${la.source==='radar'?'radar-measured':'Corfidi-estimated'} line motion${la.speed?' at '+la.speed+' mph':''}${age>0?'; adjusted earlier by about '+Math.round(age)+' min for radar age':''}; it does not confirm a connected band. New echoes can form or existing ones can weaken or shift.`;
+    t+=` An echo ≥${la.minDbz||20} dBZ within ${mi(la.corridorMi||3)} of the projected line-motion path reaches you around ${_clock(a.etaMin)} from the ${_dirWithDegrees(a.fromDeg,a.fromDir)}`+(cls?`, at ${cls.label.toLowerCase()} intensity`:'')+`. This is a point projection using ${typeof lineSourceText==='function'?lineSourceText({source:la.source},'adj'):(la.source==='radar'?'radar-measured':'Corfidi-estimated')} line motion${la.speed?' at '+la.speed+' mph':''}${age>0?'; adjusted earlier by about '+Math.round(age)+' min for radar age':''}; it does not confirm a connected band. New echoes can form or existing ones can weaken or shift.`;
   }
   if(fe&&fe.isLine&&fe.etaMin!=null){
     const age=Math.max(0,Number(fe.radarAgeMin)||0);
@@ -4916,6 +4921,7 @@ function _scopeLineMotion(kind){
           :kind==='connected-band'?'The connected band is moving ':'Radar echo field is moving ';
         let text=cv.source==='radar'
           ?radarMotion+dir+' at '+cv.speed+' mph by radar.'
+          :cv.source==='nws'?'The NWS reports the line moving '+dir+' at '+cv.speed+' mph.'
           :'Estimated '+(kind==='echo-path'?'echo-field':kind==='connected-band'?'connected-band':'radar echo-field')+' motion is '+dir+' at '+cv.speed+' mph.';
         if(cv.training)text+=' New cells may keep forming over the same ground.';
         parts.push('<span style="color:#a78bfa">'+text+'</span>');

@@ -1481,6 +1481,7 @@ async function commitScanResults(rawPoints,opts){
     detectWarningRotation(S.storms); // v4.82: rotation gated on active NWS Tornado Warning
   }
   S.scanTime=Date.now();S.lastScanMs=Date.now();S._lastScanWasHiRes=!!opts.hiRes;
+  if(typeof fetchWarningMotions==='function')fetchWarningMotions().catch(()=>{});   // v7.97: NWS line motion for LINE
   S._lastRadarCoverage={lat:S.lat,lon:S.lon,at:S.scanTime,failed:Number(opts.failedTiles)||0,total:Number(opts.totalTiles)||0};
   S._radarAgeMs=(opts.radarAgeMs!=null)?opts.radarAgeMs:((typeof computeRadarAgeMs==='function')?computeRadarAgeMs(!!opts.useNexrad):RADAR_LATENCY_MS);
   const actualSource=String(opts.actualSource||(opts.useNexrad?S.radarSource:'rainviewer')||'unknown').toLowerCase();

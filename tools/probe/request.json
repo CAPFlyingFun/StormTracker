@@ -14,12 +14,10 @@
   ],
   "dumpScan": false,
   "archive": true,
-  "fetch": [
-    "https://api.weather.gov/stations/KPNS/observations/latest",
-    "https://stormtracker-proxy.joshua-622.workers.dev/metar?ids=KPNS,EGLC,FAHS,FAKN&format=json&hours=2"
-  ],
+  "fetch": [],
   "fetchSave": true,
-  "note": "v7.96 live current conditions",
+  "note": "v7.97 fronts with temperature check",
   "velocity": false,
-  "sonarCard": true
+  "sonarCard": true,
+  "dumpMet": true
 }

@@ -58,14 +58,10 @@ test('the cell keeps the headline when it really is first', () => {
   assert.match(out, /CELL CENTER ETA/);
 });
 
-test('cell timing is flagged when radar measures a very different speed', () => {
+test('the rain-area speed is never used to second-guess cell timing (v7.97)', () => {
   const d = { ready: true, windows: [cellWindow] };
-  const c = ctx({ d, steer: () => ({ speed: 30, source: 'aloft' }), line: () => ({ speed: 14, source: 'radar' }) });
-  assert.match(c._scopeBriefUncertainty(), /upper-wind estimate \(about 30 mph\), but radar measures the rain moving at 14 mph, so cells may arrive later/);
-  const same = ctx({ d, steer: () => ({ speed: 30, source: 'aloft' }), line: () => ({ speed: 26, source: 'radar' }) });
-  assert.equal(same._scopeBriefUncertainty(), '');
-  const tracked = ctx({ d, steer: () => ({ speed: 30, source: 'frames' }), line: () => ({ speed: 14, source: 'radar' }) });
-  assert.equal(tracked._scopeBriefUncertainty(), '');
+  const c = ctx({ d, steer: () => ({ speed: 28, source: 'aloft' }), line: () => ({ speed: 5, source: 'radar' }) });
+  assert.equal(c._scopeBriefUncertainty(), '');
 });
 
 test('Technical Analysis gives the echo-path time once', () => {

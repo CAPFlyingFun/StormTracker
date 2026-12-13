@@ -4460,14 +4460,10 @@ function _scopeBriefUncertainty(){
   if(d.radarReady===false&&!d.forecast)warnings.push('Radar data is unavailable; current rain cannot be confirmed.');
   if(d.radarPartial)warnings.push('Radar coverage is partial; precipitation may be missed.');
   if(d.forecastReady===false||d.forecastPartial)warnings.push(_scopeForecastState().body);
-  // v7.94: cells timed by the upper-wind estimate while radar measures the rain
-  // moving at a very different speed: the cell times are the weaker of the two
-  const st=!d.forecast&&d.windows&&d.windows.length&&typeof getSteeringMv==='function'?getSteeringMv():null;
-  const lm=st&&st.source==='aloft'&&typeof lineMotionBest==='function'?lineMotionBest():null;
-  if(lm&&lm.source==='radar'&&st.speed>=5&&lm.speed>=5&&(st.speed/lm.speed>=1.6||lm.speed/st.speed>=1.6)){
-    const slower=lm.speed<st.speed;
-    warnings.push('Storm-cell times use the upper-wind estimate (about '+Math.round(st.speed)+' mph), but radar measures the rain moving at '+Math.round(lm.speed)+' mph, so cells may arrive '+(slower?'later':'earlier')+' than shown.');
-  }
+  // v7.97: no speed comparison here. The echo-field (LINE) speed measures how
+  // the whole rain area shifts; inside a near-stationary shield cells can run
+  // at 50+ mph while the field moves 5 mph (Dec 13), so it is no check on cell
+  // timing. Owner: keep the steadier wind estimate for cells.
   return _scopeBriefItem('Data limitations',warnings.join(' '),'caution');
 }
 function _scopeTechnicalAnalysis(la,fe,foot,moved){

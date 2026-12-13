@@ -12,12 +12,12 @@
   "sizes": [
     "phone"
   ],
-  "dumpScan": false,
+  "dumpScan": true,
   "archive": true,
   "fetch": [],
   "fetchSave": true,
-  "note": "v7.97 fronts with temperature check",
+  "note": "compare with NWS SMW 0503Z MOT 306DEG 29KT near Grand Isle",
   "velocity": false,
   "sonarCard": true,
-  "dumpMet": true
+  "dumpMet": false
 }

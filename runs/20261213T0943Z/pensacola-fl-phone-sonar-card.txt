@@ -1,0 +1,96 @@
+📡
+RADAR SONAR
+＋
+ー
+⚙
+Open Radar →
+CELLS
+29 mph
+To: NNE (24°)
+From: SSW (204°)
+LINE
+21 mph
+To: E (85°)
+From: W (265°)
+Radar
+UPPER
+37 mph
+To: ENE (67°)
+From: WSW (247°)
+SURFACE
+15 mph
+To: NNW (330°)
+From: SSE (150°)
+Measured · KPNS · 4 mi
+🌧
+RAINING NOW
+· UNTIL 3:53 AM · 10 MIN LEFT
+NEAREST RAIN
+1 mi
+ENE (60°) · Moving away (estimated)
+RAIN ENDS
+3:53 AM
+10 min left
+WATCH
+SSW (204°)
+189°–219°
+dBZ
+LIGHT
+HEAVY
+FORECAST
+Next
+More rain about 4:02 AM (in 19 min) from a cell now 11 mi SSW.
+Trend
+Little change in radar intensity and coverage over the last 60 min.
+Cold front, then warm front
+Model estimate: reaches you Monday at 8:30 PM. Afterward, temperatures run about 13°F cooler, winds come from NW (305°) at 15 mph and dew points drop about 14°F. Then a warm front Thursday at 8:30 AM, about 4°F warmer after.
+Technical Analysis & Data Sources
+👀 Watch directions
+
+Primary · SSW (204°). Rain detected 3 mi S (191°). History: little change in radar intensity and coverage over 60 min within 200 mi. Watch this direction for possible new storm development. Radar-measured echo field motion is E (85°) at 21 mph.
+
+Extended watch area
+
+Rain detected 1 mi SSE (149°). History: little change in radar intensity and coverage over 60 min within 200 mi.
+
+Regional radar trend
+
+Little change in radar intensity and coverage over 60 min (RainViewer). Not an individual storm trend.
+
+Watch sector analysis
+
+Primary ±15°; extended ±70° excluding the primary sector. Same bearing across all compared frames. Sampled radius 200 mi, limited by mosaic coverage. Monitoring sectors are not impact probabilities.
+
+Historical regional radar
+
+7 complete RainViewer mosaics over 60 minutes. Fixed map area; echoes moving into or out of coverage may affect the trend.
+
+2:40 AM · peak 61 dBZ · ≥30 dBZ 10842 pixels | 2:50 AM · peak 59 dBZ · ≥30 dBZ 10777 pixels | 3:00 AM · peak 61 dBZ · ≥30 dBZ 10841 pixels | 3:10 AM · peak 65 dBZ · ≥30 dBZ 10608 pixels | 3:20 AM · peak 63 dBZ · ≥30 dBZ 11106 pixels | 3:30 AM · peak 63 dBZ · ≥30 dBZ 11271 pixels | 3:40 AM · peak 61 dBZ · ≥30 dBZ 11415 pixels
+
+Storm-relative airflow sampling
+
+Unavailable: regional wind-grid context or storm motion is not currently usable.
+
+Movement sources and confidence
+
+Gradient wind 59 mph · easing · CELLS: winds-aloft steering · Open-Meteo · under 1m old · radar motion unavailable: matched tracks need at least three scans before motion confidence is assigned · LINE: RainViewer cores ≥30 dBZ · median of 6 frame pairs 20 min apart · UPPER: 500 hPa wind · same Open-Meteo · under 1m old · SURFACE: measured at KPNS · fetched under 1m ago · Input overlap: these estimates share the winds-aloft profile; agreement is not independent confirmation.
+
+Radar timing method
+
+Tracked-cell window threshold: ≥25 dBZ. Echo-path, connected-band and tracked-cell timing use different geometry; they may differ.
+
+Radar sampling
+
+NEXRAD · data age 5 min · rain threshold ≥25 dBZ · sampling step 3 px · scan radius 200 mi.
+
+Forecast source and validity
+
+Open-Meteo hourly forecast · data under 1 minute old · downloaded under 1 minute ago · valid Dec 13 4:00 AM – Dec 19 11:00 PM · model run time not supplied
+
+Rain-band motion and geometry
+
+The nearest echo (1 mi): wind-profile steering suggests moving away. An echo ≥20 dBZ within 3 mi of the projected line-motion path reaches you around 3:43 AM from the NNW (346°), at heavy rain intensity. This is a point projection using radar-measured line motion at 21 mph; adjusted earlier by about 5 min for radar age; it does not confirm a connected band. New echoes can form or existing ones can weaken or shift.
+
+5897 zones · Peak 55 dBZ · 200mi radius
+⚡ Lightning data: WarPulse Lightning API
+Tap a cell for its pass · Tap open radar for arrival details

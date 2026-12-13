@@ -832,6 +832,43 @@ function _heroBandFromZone(zone){
 // dBZ-at-user zone the conditions card already uses — checkUserInZone() (the hex
 // bin sitting on the user's spot) classified by _heroBandFromZone() — returning
 // the band {cls,label,color,maxDbz} or null when radar shows nothing overhead.
+// v8.00: how long the rain over you lasts, read from the radar field upstream
+// along the rain area's MEASURED motion (LINE from RainViewer cores or an NWS
+// line warning — not a wind guess). Echoes within ±3 mi of the upstream path
+// are binned per mile; the rain ends at the first gap of at least ~10 minutes'
+// travel (>= 5 mi). Assumes the field keeps its shape (new rain can still fill
+// in), so it is an estimate. App tuning.
+const _RCS_HALF_MI=3,_RCS_GAP_MIN=10,_RCS_GAP_MIN_MI=5;
+function _rcShieldAhead(span){
+  try{
+    const lm=typeof lineMotionBest==='function'?lineMotionBest():null;
+    if(!lm||!(lm.speed>=3)||(lm.source!=='radar'&&lm.source!=='nws'))return null;
+    const pts=S._rawScanPts;if(!pts||!pts.length||S.lat==null)return null;
+    const floor=typeof getRainFloorDbz==='function'?getRainFloorDbz():25;
+    const kx=69.17*Math.cos(S.lat*Math.PI/180),ky=69.0;
+    const th=lm.direction*Math.PI/180,ux=Math.sin(th),uy=Math.cos(th);
+    const maxMi=lm.speed*span/60,N=Math.ceil(maxMi)+2,bins=new Float32Array(N);
+    for(const p of pts){
+      if(!(p.dbz>=floor))continue;
+      const dx=(p.lng-S.lon)*kx,dy=(p.lat-S.lat)*ky;
+      const up=-(dx*ux+dy*uy);                       // miles upstream of you
+      if(up<-1||up>=N-1)continue;
+      if(Math.abs(dx*uy-dy*ux)>_RCS_HALF_MI)continue;
+      const k=Math.max(0,Math.floor(up));
+      if(p.dbz>bins[k])bins[k]=p.dbz;
+    }
+    const gapMi=Math.max(_RCS_GAP_MIN_MI,lm.speed*_RCS_GAP_MIN/60);
+    let last=-1,gap=0;
+    for(let k=0;k<N;k++){
+      if(bins[k]>0){last=k;gap=0}
+      else if(++gap>=gapMi)break;
+    }
+    if(last<0)return null;
+    const lengthMi=last+1,endMin=lengthMi/lm.speed*60;
+    return{endMin,lengthMi,speed:lm.speed,source:lm.source,
+      dbzAt:t=>{const k=Math.floor(lm.speed*t/60);let m=0;for(let j=Math.max(0,k-1);j<=Math.min(N-1,k+1);j++)if(bins[j]>m)m=bins[j];return m||floor}};
+  }catch(e){return null}
+}
 function rainOverUserNow(){
   const zone=(typeof checkUserInZone==='function')?checkUserInZone():null;
   return _heroBandFromZone(zone);
@@ -3606,8 +3643,17 @@ function _rainClockProject(){
       const _ovEta=ovStorm&&ovStorm._eta?ovStorm._eta:null;
       const spd=vMag>0.1?vMag:((_ovEta&&_ovEta.closingSpeed>0)?_ovEta.closingSpeed:0);
       const passMin=spd>0.1?Math.max(2,(2*baseR)/spd*60):6;
-      const tOut=Math.min(span,Math.max(1,Math.ceil(passMin)));
-      for(let t=0;t<=tOut;t++){if(nowDbz>out.minutes[t])out.minutes[t]=nowDbz}
+      // v8.00: the rain you are in is usually part of a shield, not one cell.
+      // Walk upstream along the measured rain-area (LINE) motion and end the
+      // window at the first real gap; the single-cell pass time alone read
+      // "until 8 min from now" for eleven hours of rain (overnight watch, Dec 13).
+      const shield=_rcShieldAhead(span);
+      const tOut=Math.min(span,Math.max(1,Math.ceil(Math.max(passMin,shield?shield.endMin:0))));
+      for(let t=0;t<=tOut;t++){
+        const v=shield&&t>Math.ceil(passMin)?shield.dbzAt(t):nowDbz;
+        if(v>out.minutes[t])out.minutes[t]=v;
+      }
+      out.nowShield=shield?{endMin:shield.endMin,lengthMi:shield.lengthMi,speed:shield.speed,source:shield.source}:null;
       // Ensure a window COVERS minute 0 so this becomes windows[0] (the summary's
       // "Rain until …" branch). Without this, a sub-floor now-cell would otherwise
       // attach to the nearest FUTURE window and the dial would mis-report the start.

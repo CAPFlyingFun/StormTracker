@@ -22,5 +22,6 @@
   "note": "overnight watch, Pensacola (live site)",
   "velocity": false,
   "sonarCard": true,
-  "dumpMet": false
+  "dumpMet": false,
+  "logMatch": "LineMotion"
 }

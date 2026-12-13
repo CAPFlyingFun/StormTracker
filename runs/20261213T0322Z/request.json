@@ -1,0 +1,1 @@
+{"target":"branch","places":["Pensacola, FL"],"zooms":[200],"tabs":["weather"],"sizes":["phone"],"dumpScan":false,"archive":true,"fetch":["https://api.weather.gov/stations/KPNS/observations?limit=3"],"fetchSave":true,"note":"v7.95 surface wind: measured vs KPNS","velocity":false,"sonarCard":true}

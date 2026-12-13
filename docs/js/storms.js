@@ -4488,7 +4488,7 @@ function lineMotionBest(){
   // Pensacola chose 52 mph ENE off a 4 mph reading whose direction had swung
   // from 148° to 53° in two hours — a slow reading's direction is too noisy to
   // pick a vector by. Not used until it can be checked against more warnings.)
-  if(m)return{direction:m.direction,speed:m.speed,source:'radar',r:m.r,dtMin:m.dtMin,training:cv?cv.training:false};
+  if(m)return{direction:m.direction,speed:m.speed,source:'radar',r:m.r,dtMin:m.dtMin,pairs:m.pairs||null,method:m.method||null,measuredBy:m.source,training:cv?cv.training:false};
   // v7.89: the Corfidi estimate describes how a rain line WOULD move. With no
   // rain inside the scan radius there is no line to describe (it once read
   // "LINE 82 mph" over an empty 200 mi scope), and its downwind vector can run
@@ -4517,7 +4517,7 @@ function lineSourceText(cv,style){
   if(style==='adj')return cv.source==='nws'?'NWS-reported':cv.source==='radar'?'radar-measured':cv.source==='radar-wind'?'wind-based':'Corfidi-estimated';
   // note
   if(cv.source==='nws')return 'LINE: NWS '+(cv.event||'warning')+' motion'+(cv.office?' · '+cv.office:'')+(cv.at?' · issued '+Math.max(0,Math.round((Date.now()-cv.at)/60000))+'m ago':'')+(cv.distMi!=null?' · line '+cv.distMi+' mi away':'');
-  if(cv.source==='radar')return 'LINE: radar echo-field motion';
+  if(cv.source==='radar')return cv.method?'LINE: '+cv.method+' · median of '+cv.pairs+' frame pairs '+Math.round(cv.dtMin)+' min apart':'LINE: radar echo-field motion ('+(cv.measuredBy==='scans'?'two radar scans '+Math.round(cv.dtMin)+' min apart':'radar')+')';
   if(cv.source==='radar-wind')return 'LINE: wind-based propagation (Corfidi) speed in the radar-measured direction · radar echo field read '+cv.radarSpeed+' mph (rain shield filling in place)';
   if(cv.source==='corfidi')return 'LINE: Corfidi estimate · same winds-aloft profile';
   return 'LINE: motion source unavailable';

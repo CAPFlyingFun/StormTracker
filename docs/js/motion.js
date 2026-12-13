@@ -54,7 +54,7 @@ async function _fmFetchGrid(path,z,tx0,ty0,n){
   if(cached)return cached;
   const job=_fmFetchGridUncached(path,z,tx0,ty0,n);
   _fmGridCache.set(key,job);
-  while(_fmGridCache.size>10)_fmGridCache.delete(_fmGridCache.keys().next().value);
+  while(_fmGridCache.size>16)_fmGridCache.delete(_fmGridCache.keys().next().value);   // v7.98: line motion reads ~7 frames
   try{
     const grid=await job;
     if(!grid||grid.tiles!==n*n)_fmGridCache.delete(key);

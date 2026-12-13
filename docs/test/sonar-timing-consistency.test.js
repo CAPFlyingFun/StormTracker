@@ -58,10 +58,14 @@ test('the cell keeps the headline when it really is first', () => {
   assert.match(out, /CELL CENTER ETA/);
 });
 
-test('the rain-area speed is never used to second-guess cell timing (v7.97)', () => {
+test('a large cell vs rain-area speed difference is stated neutrally (v7.98)', () => {
   const d = { ready: true, windows: [cellWindow] };
   const c = ctx({ d, steer: () => ({ speed: 28, source: 'aloft' }), line: () => ({ speed: 5, source: 'radar' }) });
-  assert.equal(c._scopeBriefUncertainty(), '');
+  const out = c._scopeBriefUncertainty();
+  assert.match(out, /Storm cells are steered at about 28 mph, while radar shows the rain area as a whole moving 5 mph\. Individual cells can move faster or slower than the rain area\./);
+  assert.doesNotMatch(out, /later|earlier/);
+  const close = ctx({ d, steer: () => ({ speed: 25, source: 'aloft' }), line: () => ({ speed: 31, source: 'radar' }) });
+  assert.equal(close._scopeBriefUncertainty(), '');
 });
 
 test('Technical Analysis gives the echo-path time once', () => {

@@ -4475,10 +4475,13 @@ function _scopeBriefUncertainty(){
   if(d.radarReady===false&&!d.forecast)warnings.push('Radar data is unavailable; current rain cannot be confirmed.');
   if(d.radarPartial)warnings.push('Radar coverage is partial; precipitation may be missed.');
   if(d.forecastReady===false||d.forecastPartial)warnings.push(_scopeForecastState().body);
-  // v7.97: no speed comparison here. The echo-field (LINE) speed measures how
-  // the whole rain area shifts; inside a near-stationary shield cells can run
-  // at 50+ mph while the field moves 5 mph (Dec 13), so it is no check on cell
-  // timing. Owner: keep the steadier wind estimate for cells.
+  // v7.98: back, neutral (owner: only once the radar speed works — LINE now
+  // follows RainViewer cores over 20-min pairs). Cells (wind steering) and the
+  // rain area can both be right; say they differ, not which way timing is off.
+  const st=!d.forecast&&d.windows&&d.windows.length&&typeof getSteeringMv==='function'?getSteeringMv():null;
+  const lm=st&&st.source==='aloft'&&typeof lineMotionBest==='function'?lineMotionBest():null;
+  if(lm&&(lm.source==='radar'||lm.source==='nws')&&st.speed>=5&&lm.speed>=5&&(st.speed/lm.speed>=1.6||lm.speed/st.speed>=1.6))
+    warnings.push('Storm cells are steered at about '+Math.round(st.speed)+' mph, while '+(lm.source==='nws'?'the NWS reports the line':'radar shows the rain area as a whole')+' moving '+Math.round(lm.speed)+' mph. Individual cells can move faster or slower than the rain area.');
   return _scopeBriefItem('Data limitations',warnings.join(' '),'caution');
 }
 function _scopeTechnicalAnalysis(la,fe,foot,moved){

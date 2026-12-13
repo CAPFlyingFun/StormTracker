@@ -22,29 +22,43 @@
 // gap comes from the live run: 10-min pairs moved ~1 bin (4 mi), and their
 // speeds scattered 14-28 mph around a 23 mph 30-min truth.
 const _LM_BIN=4,_LM_BLUR=2,_LM_R=220,_LM_MIN_DBZ=20,_LM_MAX_MPH=80;
-const _LM_MIN_DT_MIN=20,_LM_MAX_DT_MIN=75,_LM_MIN_BINS=20,_LM_MIN_R=0.5,_LM_STALE_MS=90*60000;
+const _LM_MIN_DT_MIN=20,_LM_MAX_DT_MIN=75,_LM_SCAN_MIN_DT=15,_LM_SCAN_MAX_DT=30,_LM_MIN_BINS=20,_LM_MIN_R=0.5,_LM_STALE_MS=90*60000;
 // v7.89: plausibility. The frame mosaic reaches ~180 mi out and the search box
 // allows ~113 mph on the diagonal, so a few far-off edge echoes once produced
 // "LINE 82 mph" with no rain inside the 200 mi scan and 44 mph winds aloft.
 // A rain area's envelope can run ahead of the mean wind (new cells forming on
 // its leading edge), but not at ~2x it. App tuning, not measured biology:
 const _LM_CAP_MULT=1.5,_LM_CAP_ADD=10,_LM_HARD_MAX_MPH=75,_LM_DEFAULT_IN_MI=200;
+// v7.98 (Dec 13 line-motion lab, owner's call: RainViewer by default, works
+// worldwide). The envelope compared 45-50 min apart read 4-11 mph while cells
+// ran ENE ~40 mph: over that long a gap the cores change shape and only the
+// near-stationary shield still lines up. Measured on the same storms:
+//   all rain >=20 dBZ, ~20-mi blur, 50 min ......... 7-11 mph
+//   cores >=30 dBZ, 2-mi bins, light blur, 20 min .. 27-40 mph toward 59-68°
+// (owner's RadarScope loop: cores ~40 mph toward 55-65°; NEXRAD pair agreed).
+// So LINE now follows the heavier cores over 20-min pairs of RainViewer frames
+// and takes the median of every such pair in the last hour. App tuning.
+const _LM_CORE={bin:2,blur:1,minDbz:30,R:180};
+const _LMF_PAIR_MIN=20,_LMF_PAIR_TOL=3,_LMF_SPAN_MIN=70,_LMF_MIN_PAIRS=2,_LMF_KEEP_MS=20*60000;
 const _LM={prev:null,result:null};
-function _lmGrid(snap,refLat,refLon,inMi){
-  const N=Math.ceil(2*_LM_R/_LM_BIN),g=new Float32Array(N*N);
+function _lmGrid(snap,refLat,refLon,inMi,cfg){
+  const BIN=cfg&&cfg.bin||_LM_BIN,BLUR=cfg&&cfg.blur!=null?cfg.blur:_LM_BLUR,MIN=cfg&&cfg.minDbz||_LM_MIN_DBZ,RR=cfg&&cfg.R||_LM_R;
+  const N=Math.ceil(2*RR/BIN),g=new Float32Array(N*N);
   const kx=69.17*Math.cos(refLat*Math.PI/180),ky=69.0;let n=0,nIn=0;
-  const in2=(inMi||_LM_R)*(inMi||_LM_R);
+  const in2=(inMi||RR)*(inMi||RR);
   for(let i=0;i<snap.lat.length;i++){
+    if(snap.dbz[i]<MIN)continue;
     const ex=(snap.lon[i]-refLon)*kx,ny=(snap.lat[i]-refLat)*ky;
-    const x=Math.floor((ex+_LM_R)/_LM_BIN),y=Math.floor((ny+_LM_R)/_LM_BIN);
-    if(x<0||y<0||x>=N||y>=N)continue;const j=y*N+x,v=snap.dbz[i]-_LM_MIN_DBZ+1;
+    const x=Math.floor((ex+RR)/BIN),y=Math.floor((ny+RR)/BIN);
+    if(x<0||y<0||x>=N||y>=N)continue;const j=y*N+x,v=snap.dbz[i]-MIN+1;
     if(v>g[j]){if(!g[j]){n++;if(ex*ex+ny*ny<=in2)nIn++}g[j]=v}
   }
   // separable box blur, radius _LM_BLUR bins
-  const t=new Float32Array(N*N),o=new Float32Array(N*N),r=_LM_BLUR;
+  if(!BLUR)return{g,N,n,nIn,bin:BIN};
+  const t=new Float32Array(N*N),o=new Float32Array(N*N),r=BLUR;
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){let s=0;for(let k=-r;k<=r;k++){const xx=x+k;if(xx>=0&&xx<N)s+=g[y*N+xx]}t[y*N+x]=s}
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){let s=0;for(let k=-r;k<=r;k++){const yy=y+k;if(yy>=0&&yy<N)s+=t[yy*N+x]}o[y*N+x]=s}
-  return{g:o,N,n,nIn};
+  return{g:o,N,n,nIn,bin:BIN};
 }
 // Fastest a rain envelope can plausibly move, from the winds we have
 function _lmSpeedCap(){
@@ -74,21 +88,24 @@ function _lmCorrelate(A,B,maxShift){
   return{r:best,dx:bx+para(at(bx-1,by),best,at(bx+1,by)),dy:by+para(at(bx,by-1),best,at(bx,by+1)),edge:Math.abs(bx)===maxShift||Math.abs(by)===maxShift};
 }
 // Measure the envelope motion between two snapshots (A older than B).
-function _lmMeasure(P,snap,source){
+function _lmMeasure(P,snap,source,cfg){
   const dtMin=(snap.vt-P.vt)/60000;
+  const BIN=cfg&&cfg.bin||_LM_BIN;
   // only rain inside the scan radius may define "the line" you are shown
-  const inMi=Math.min(_LM_R,(typeof S!=='undefined'&&S.scanRadius>0)?S.scanRadius:_LM_DEFAULT_IN_MI);
-  const A=_lmGrid(P,P.refLat,P.refLon,inMi),B=_lmGrid(snap,P.refLat,P.refLon,inMi);
+  const inMi=Math.min(cfg&&cfg.R||_LM_R,(typeof S!=='undefined'&&S.scanRadius>0)?S.scanRadius:_LM_DEFAULT_IN_MI);
+  const A=_lmGrid(P,P.refLat,P.refLon,inMi,cfg),B=_lmGrid(snap,P.refLat,P.refLon,inMi,cfg);
   if(A.n<_LM_MIN_BINS||B.n<_LM_MIN_BINS){console.log('[LineMotion] '+source+': too little rain to measure ('+A.n+'/'+B.n+' bins)');return null}
   if(A.nIn<_LM_MIN_BINS||B.nIn<_LM_MIN_BINS){console.log('[LineMotion] '+source+': too little rain within '+inMi+' mi ('+A.nIn+'/'+B.nIn+' bins)');return null}
-  const m=Math.ceil(_LM_MAX_MPH*dtMin/60/_LM_BIN);
+  const m=Math.ceil(_LM_MAX_MPH*dtMin/60/BIN);
   const c=_lmCorrelate(A,B,m);
-  const ex=c.dx*_LM_BIN,ny=c.dy*_LM_BIN,mph=Math.hypot(ex,ny)/(dtMin/60);
+  const ex=c.dx*BIN,ny=c.dy*BIN,mph=Math.hypot(ex,ny)/(dtMin/60);
   const dir=(Math.atan2(ex,ny)*180/Math.PI+360)%360;
   const cap=_lmSpeedCap(),tooFast=mph>cap;
   const out={direction:Math.round(dir),speed:Math.round(mph),r:+c.r.toFixed(2),dtMin:+dtMin.toFixed(1),vt:snap.vt,bins:B.n,binsIn:B.nIn,capMph:Math.round(cap),source,refLat:snap.refLat,refLon:snap.refLon,ok:c.r>=_LM_MIN_R&&!c.edge&&!tooFast};
-  // the newest valid measurement wins, whichever path produced it
-  if(out.ok&&(!_LM.result||out.vt>_LM.result.vt||(out.vt===_LM.result.vt&&source==='scans'&&_LM.result.source==='frames')))_LM.result=out;
+  if(cfg&&cfg.noStore)return out;
+  // RainViewer frames are the default (v7.98); a scan pair only answers when
+  // there is no recent frames result
+  if(out.ok&&(!_LM.result||_LM.result.source!=='frames'||out.vt-_LM.result.vt>_LMF_KEEP_MS)&&(!_LM.result||out.vt>_LM.result.vt))_LM.result=out;
   console.log('[LineMotion] '+source+': '+(out.ok?'':'rejected ')+out.direction+'°/'+out.speed+'mph r='+out.r+' over '+out.dtMin+'min ('+out.bins+' bins)'+(c.edge?' · peak at search edge':'')+(tooFast?' · faster than the winds allow (cap '+Math.round(cap)+' mph)':''));
   return out;
 }
@@ -101,10 +118,10 @@ function lineMotionOnScan(pts,meta){
   const P=_LM.prev;let out=null;
   const same=P&&P.src===snap.src&&P.hiRes===snap.hiRes&&Math.abs(P.refLat-snap.refLat)<0.1&&Math.abs(P.refLon-snap.refLon)<0.1;
   const dtMin=P?(snap.vt-P.vt)/60000:0;
-  if(same&&dtMin>=_LM_MIN_DT_MIN&&dtMin<=_LM_MAX_DT_MIN)out=_lmMeasure(P,snap,'scans');
+  if(same&&dtMin>=_LM_SCAN_MIN_DT&&dtMin<=_LM_SCAN_MAX_DT)out=_lmMeasure(P,snap,'scans',_LM_CORE);
   // keep the OLDER baseline when frames come too close together, so a fast
   // refresh cadence still compares scans far enough apart to see motion
-  if(!same||!P||dtMin>=_LM_MIN_DT_MIN||dtMin<0){_LM.prev=snap;_lmSave(snap)}
+  if(!same||!P||dtMin>=_LM_SCAN_MIN_DT||dtMin<0){_LM.prev=snap;_lmSave(snap)}
   return out;
 }
 // The baseline survives a relaunch (full rescans are hourly by default, so
@@ -146,32 +163,63 @@ function lineMotionNow(){
 // (2x2 tiles at z7 ≈ 360 mi across, centred on the user) — only 8 small tiles.
 // Same blurred-envelope correlation as the scan path; individual cells popping
 // up or dying matter little once the field is blurred to ~20 mi.
-const _LMF_TARGET_MIN=45,_LMF_MIN_GAP_MS=5*60000;
-function _lmfSnap(grid,tx0,ty0,z,vt,refLat,refLon){
-  // 4x4-pixel max-pool first (~2.6 mi at z7), then one pseudo-point per pool
-  const lat=[],lon=[],dbz=[],P=4;
+const _LMF_MIN_GAP_MS=5*60000;
+function _lmfSnap(grid,tx0,ty0,z,vt,refLat,refLon,minDbz){
+  // 2x2-pixel max-pool (~1.3 mi at z7), one pseudo-point per pool
+  const lat=[],lon=[],dbz=[],P=2,MIN=minDbz||_LM_MIN_DBZ;
   for(let y=0;y<grid.H;y+=P)for(let x=0;x<grid.W;x+=P){
     let m=0;for(let j=0;j<P;j++)for(let i=0;i<P;i++){const v=grid.g[(y+j)*grid.W+x+i];if(v>m)m=v}
-    if(m<_LM_MIN_DBZ)continue;
+    if(m<MIN)continue;
     const ll=_fmPxToLatLon(tx0*256+x+P/2,ty0*256+y+P/2,z);lat.push(ll[0]);lon.push(ll[1]);dbz.push(m);
   }
   return{vt,src:'frames',hiRes:false,refLat,refLon,lat:Float32Array.from(lat),lon:Float32Array.from(lon),dbz:Float32Array.from(dbz)};
 }
+// median of the pair vectors, component-wise (one odd frame cannot swing it)
+function _lmMedianVector(rs){
+  const med=a=>{const b=a.slice().sort((x,y)=>x-y),k=b.length>>1;return b.length%2?b[k]:(b[k-1]+b[k])/2};
+  const u=med(rs.map(r=>Math.sin(r.direction*Math.PI/180)*r.speedRaw)),v=med(rs.map(r=>Math.cos(r.direction*Math.PI/180)*r.speedRaw));
+  return{direction:Math.round((Math.atan2(u,v)*180/Math.PI+360)%360),speed:Math.round(Math.hypot(u,v)),r:+med(rs.map(r=>r.r)).toFixed(2)};
+}
 async function lineMotionFromFrames(lat,lon){
   if(typeof _fetchRvScanFrames!=='function'||typeof _fmFetchGrid!=='function')return null;
   const rv=await _fetchRvScanFrames(false);
-  const past=(rv&&rv.frames||[]).filter(f=>f&&f.path&&!/nowcast/.test(f.path));
+  let past=(rv&&rv.frames||[]).filter(f=>f&&f.path&&!/nowcast/.test(f.path));
   if(past.length<2){console.log('[LineMotion] frames: need 2 past frames');return null}
-  const B=past[past.length-1];
-  let A=past[0],bestErr=1e9;
-  for(const f of past.slice(0,-1)){const e=Math.abs((B.time-f.time)/60-_LMF_TARGET_MIN);if(e<bestErr){bestErr=e;A=f}}
+  const newest=past[past.length-1].time;
+  past=past.filter(f=>newest-f.time<=_LMF_SPAN_MIN*60);
+  const pairs=[];
+  for(let j=past.length-1;j>0;j--)for(let i=j-1;i>=0;i--){
+    const gap=(past[j].time-past[i].time)/60;
+    if(Math.abs(gap-_LMF_PAIR_MIN)<=_LMF_PAIR_TOL){pairs.push([past[i],past[j]]);break}
+  }
+  if(!pairs.length){console.log('[LineMotion] frames: no ~'+_LMF_PAIR_MIN+'-min pair');return null}
   const z=(typeof _FM_ZOOM_DEFAULT!=='undefined')?_FM_ZOOM_DEFAULT:7,T=(typeof _FM_TILES!=='undefined')?_FM_TILES:2,n=Math.pow(2,z);
   const fx=(lon+180)/360*n,fy=(1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n;
   const tx0=Math.max(0,Math.min(n-T,Math.round(fx-T/2))),ty0=Math.max(0,Math.min(n-T,Math.round(fy-T/2)));
-  const [gA,gB]=await Promise.all([_fmFetchGrid(A.path,z,tx0,ty0,T),_fmFetchGrid(B.path,z,tx0,ty0,T)]);
-  if(!gA||!gB){console.log('[LineMotion] frames: tiles unavailable');return null}
-  if(typeof S!=='undefined'&&!_lmNearby(lat,lon,S.lat,S.lon))return null;
-  return _lmMeasure(_lmfSnap(gA,tx0,ty0,z,A.time*1000,lat,lon),_lmfSnap(gB,tx0,ty0,z,B.time*1000,lat,lon),'frames');
+  const snaps=new Map();
+  const snapOf=async f=>{
+    if(snaps.has(f.time))return snaps.get(f.time);
+    const g=await _fmFetchGrid(f.path,z,tx0,ty0,T);
+    const sn=g?_lmfSnap(g,tx0,ty0,z,f.time*1000,lat,lon,_LM_CORE.minDbz):null;
+    snaps.set(f.time,sn);return sn;
+  };
+  const rs=[];
+  for(const [A,B] of pairs){
+    const [sa,sb]=await Promise.all([snapOf(A),snapOf(B)]);
+    if(typeof S!=='undefined'&&!_lmNearby(lat,lon,S.lat,S.lon))return null;
+    if(!sa||!sb)continue;
+    const r=_lmMeasure(sa,sb,'frames',Object.assign({noStore:true},_LM_CORE));
+    if(r&&r.ok){r.speedRaw=r.speed;rs.push(r)}
+    await new Promise(ok=>setTimeout(ok,0));          // keep the page responsive between pairs
+  }
+  if(rs.length<Math.min(_LMF_MIN_PAIRS,pairs.length)){console.log('[LineMotion] frames: '+rs.length+'/'+pairs.length+' pairs usable');return null}
+  const mv=_lmMedianVector(rs),last=rs[0];
+  const out={direction:mv.direction,speed:mv.speed,r:mv.r,dtMin:_LMF_PAIR_MIN,vt:newest*1000,pairs:rs.length,
+    bins:last.bins,binsIn:last.binsIn,capMph:last.capMph,source:'frames',method:'RainViewer cores ≥'+_LM_CORE.minDbz+' dBZ',
+    refLat:lat,refLon:lon,ok:true};
+  _LM.result=out;
+  console.log('[LineMotion] frames: '+out.direction+'°/'+out.speed+'mph median of '+rs.length+' x '+_LMF_PAIR_MIN+'-min pairs ('+rs.map(r=>r.direction+'°/'+r.speed).join(', ')+')');
+  return out;
 }
 function _lmNearby(lat,lon,otherLat,otherLon){
   if(![lat,lon,otherLat,otherLon].every(Number.isFinite))return false;
@@ -197,4 +245,4 @@ function lineMotionReset(lat,lon){
   if(r&&(!_lmNearby(lat,lon,r.refLat,r.refLon)||Date.now()-r.vt>_LM_STALE_MS))_LM.result=null;
   if(!_lmNearby(lat,lon,_LM.fLat,_LM.fLon))_LM.fLastAt=0;
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={lineMotionOnScan,lineMotionNow,lineMotionReset,_LM,_lmMeasure,_lmSpeedCap};
+if(typeof module!=='undefined'&&module.exports)module.exports={lineMotionOnScan,lineMotionNow,lineMotionReset,_LM,_lmMeasure,_lmSpeedCap,_lmMedianVector,_LM_CORE};

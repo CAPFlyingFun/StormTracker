@@ -490,6 +490,8 @@ async function fetchWeather(){
         if(blend.windKmh!=null)omData.current.wind_speed_10m=blend.windKmh;
         if(blend.windDir!=null)omData.current.wind_direction_10m=blend.windDir;
         if(blend.gustKmh!=null)omData.current.wind_gusts_10m=blend.gustKmh;
+        S._sfcObs=blend.windSrc&&blend.windKmh!=null
+          ?{kmh:blend.windKmh,dir:blend.windDir,gustKmh:blend.gustKmh,src:blend.windSrc,at:Date.now(),lat:S.lat,lon:S.lon}:null;
         if(blend.presMb!=null)omData.current.pressure_msl=blend.presMb;
         if(blend.feelsC!=null)omData.current.apparent_temperature=blend.feelsC;
         if(blend.humidity!=null)omData.current.relative_humidity_2m=blend.humidity;
@@ -835,16 +837,22 @@ async function fetchAWCNearest(){
   }
 }
 function blendSources(sources){
-  function avg(field){
-    const vals=sources.map(s=>s[field]).filter(v=>v!=null&&!isNaN(v));
+  // v7.95: wind is what a station MEASURES. When an airport reports wind, use
+  // the stations alone; averaging in the model's 10 m forecast read 17 mph
+  // against an observed 15 (owner: "I thought that wind data was real").
+  const _isModel=s=>/^(Open-Meteo|MET Norway)/.test(s.src||'');
+  const _windObs=sources.filter(s=>!_isModel(s)&&s.windKmh!=null&&!isNaN(s.windKmh));
+  const _windSet=_windObs.length?_windObs:sources;
+  function avg(field,set){
+    const vals=(set||sources).map(s=>s[field]).filter(v=>v!=null&&!isNaN(v));
     return vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
   }
   function first(field){
     for(const s of sources){if(s[field]!=null)return s[field]}
     return null;
   }
-  function avgDir(field){
-    const dirs=sources.map(s=>s[field]).filter(v=>v!=null&&!isNaN(v));
+  function avgDir(field,set){
+    const dirs=(set||sources).map(s=>s[field]).filter(v=>v!=null&&!isNaN(v));
     if(!dirs.length)return null;
     if(dirs.length===1)return dirs[0];
     let sx=0,sy=0;
@@ -859,9 +867,10 @@ function blendSources(sources){
   return{
     temp:avg('temp'),
     dewp:first('dewp'),
-    windKmh:avg('windKmh'),
-    windDir:avgDir('windDir'),
-    gustKmh:Math.max(avg('gustKmh')||0,avg('windKmh')||0)||null,
+    windKmh:avg('windKmh',_windSet),
+    windDir:avgDir('windDir',_windSet),
+    gustKmh:Math.max(avg('gustKmh',_windSet)||0,avg('windKmh',_windSet)||0)||null,
+    windSrc:_windObs.length?_windObs.map(s=>s.station||s.src).filter((v,i,a)=>a.indexOf(v)===i).join('+'):null,
     presMb:avg('presMb'),
     feelsC:first('feelsC'),
     humidity:first('humidity'),
@@ -1574,6 +1583,13 @@ function _scopeEscapeHtml(value){
 }
 // v7.90: say WHY a motion corner has no value instead of a row of dashes
 // (owner's ask). Nothing missing here is an error unless the winds failed.
+// v7.95: the nearest station's measured wind, if it is recent and for here
+function _scopeSurfaceObs(){
+  const o=typeof S!=='undefined'?S._sfcObs:null;
+  if(!o||!Number.isFinite(o.kmh)||Date.now()-o.at>90*60000)return null;
+  if(o.lat!=null&&(Math.abs(o.lat-S.lat)>0.05||Math.abs(o.lon-S.lon)>0.05))return null;
+  return o;
+}
 function _scopeMissingReason(item){
   const winds=(typeof S!=='undefined'&&S._aloftData&&S._aloftData.length)
     ?null:((typeof S!=='undefined'&&S._aloftLastErr)?'Winds unavailable':'Waiting for winds');
@@ -1612,12 +1628,19 @@ function _scopeMotionProvenance(items){
     const level=Array.isArray(S._aloftData)&&S._aloftData.length?S._aloftData[S._aloftData.length-1].p:null;
     notes.push('UPPER: '+(level!=null?level+' hPa':'upper-level')+' wind · same '+profile);
   }
-  if(has('surface')){
-    const surface=Array.isArray(S._aloftData)?S._aloftData.find(item=>item.isSfc):null;
-    notes.push('SURFACE: '+(surface&&surface.p?'surface-level':'10 m')+' wind · same '+profile);
+  const surfaceItem=items.find(item=>item.lbl==='surface');
+  if(surfaceItem){
+    if(surfaceItem.obs){
+      const ob=_scopeSurfaceObs();
+      const age=ob?Math.max(0,Math.round((Date.now()-ob.at)/60000)):null;
+      notes.push('SURFACE: measured at '+surfaceItem.obs+(age!=null?' · fetched '+(age<1?'under 1m':age+'m')+' ago':''));
+    }else{
+      const surface=Array.isArray(S._aloftData)?S._aloftData.find(item=>item.isSfc):null;
+      notes.push('SURFACE: model '+(surface&&surface.p?'surface-level':'10 m')+' wind (no station report) · same '+profile);
+    }
   }
   const sharedProfileUses=(cells&&['aloft','hybrid'].includes(cells.source)?1:0)
-    +(line&&line.source==='corfidi'?1:0)+(upper?1:0)+(has('surface')?1:0);
+    +(line&&line.source==='corfidi'?1:0)+(upper?1:0)+(surfaceItem&&!surfaceItem.obs?1:0);
   if(sharedProfileUses>1)notes.push('Input overlap: these estimates share the winds-aloft profile; agreement is not independent confirmation.');
   return notes;
 }
@@ -1638,7 +1661,7 @@ function _renderScopeKeyBands(items,place){
     const slot=slots[item.lbl];
     if(slot==null)continue;
     const mph=Number(item.mph),hasSpeed=item.mph!=null&&Number.isFinite(mph);
-    const speed=!hasSpeed?'—':S.radarMetric
+    const speed=!hasSpeed?'—':item.calm?'Calm':S.radarMetric
       ?Math.round(mph*1.60934)+' km/h':Math.round(mph)+' mph';
     const to=item.dir==null?'—':_dirWithDegrees(item.dir);
     const from=item.from==null
@@ -1651,7 +1674,8 @@ function _renderScopeKeyBands(items,place){
       ${hasSpeed
         ?`<div style="color:${item.col};font-size:15px;font-weight:750;line-height:1.2">${_scopeEscapeHtml(speed)}</div>
       <div style="color:#abc8dd;font-size:10px;font-weight:550">To: ${_scopeEscapeHtml(to)}</div>
-      <div style="color:#8fa9bd;font-size:10px;font-weight:550">From: ${_scopeEscapeHtml(from)}</div>`
+      <div style="color:#8fa9bd;font-size:10px;font-weight:550">From: ${_scopeEscapeHtml(from)}</div>${item.lbl==='surface'
+        ?`<div data-surface-src style="color:#6f8aa0;font-size:9.5px;font-weight:600">${item.obs?'Measured · '+_scopeEscapeHtml(item.obs):'Model estimate'}</div>`:''}`
         :`<div data-motion-reason style="color:#abc8dd;font-size:11.5px;font-weight:650;line-height:1.3;margin-top:2px">${_scopeEscapeHtml(_scopeMissingReason(item))}</div>`}
     </div>`});
   }
@@ -2083,17 +2107,20 @@ function drawMiniSonar(){
     }
     // The key bands live outside the square canvas, leaving its geometry and
     // pointer-to-radar mapping unchanged.
-    if(_sonarCfg.arrowPlace!=='off'&&_sonarCfg.showSurfaceWind!==false&&S._aloftData){
-      const sf=S._aloftData.find(x=>x.isSfc);
-      if(sf){
+    if(_sonarCfg.arrowPlace!=='off'&&_sonarCfg.showSurfaceWind!==false&&(S._aloftData||_scopeSurfaceObs())){
+      const sf=S._aloftData?S._aloftData.find(x=>x.isSfc):null;
+      const ob=_scopeSurfaceObs();
+      if(ob||sf){
         const pw=(typeof pressureWindNow==='function')?pressureWindNow():null;
         if(pw){
           const gradient=S.radarMetric?Math.round(pw.mph*1.60934)+' km/h':Math.round(pw.mph)+' mph';
           _scopeKeyNotes.push('Gradient wind '+gradient+(pw.trend&&pw.trend!=='steady'?' · '+(pw.trend==='up'?'building':'easing'):''));
         }
-        const fromDir=_scopeNormalizeDir(sf.dir);
-        _mKey.push({lbl:'surface',dir:_scopeReciprocalDir(fromDir),from:fromDir,
-          mph:sf.rawMs!=null?sf.rawMs*2.23694:null,col:'#5eead4'});
+        // v7.95: what the nearest station measures, not the model's 10 m value
+        const fromDir=_scopeNormalizeDir(ob?ob.dir:sf.dir);
+        _mKey.push({lbl:'surface',dir:fromDir==null?null:_scopeReciprocalDir(fromDir),from:fromDir,
+          mph:ob?ob.kmh/1.609344:(sf.rawMs!=null?sf.rawMs*2.23694:null),col:'#5eead4',
+          obs:ob?ob.src:null,calm:!!(ob&&ob.kmh<1)});
       }
     }
     // Keep every enabled slot present while waiting on data; unavailable
@@ -2402,6 +2429,7 @@ function startWindSim(){
         console.log('Wind refresh from AWC·'+awc.icao+': spd='+newSpd.toFixed(1)+'kmh dir='+newDir+'°');
         const newGust=awc.gustKmh!=null?awc.gustKmh:_windBase.gust;
         _windBase={spd:newSpd,dir:newDir,gust:newGust};
+        S._sfcObs={kmh:newSpd,dir:awc.windDir,gustKmh:awc.gustKmh,src:awc.icao,at:Date.now(),lat:S.lat,lon:S.lon};
         _updateWindRange();
         _windLerpFrom={spd:_windCurSim.spd,dir:_windCurSim.dir};
         _windLerpTo=_pickWindTarget();

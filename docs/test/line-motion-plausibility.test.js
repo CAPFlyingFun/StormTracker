@@ -73,7 +73,7 @@ test('a genuinely fast band under strong winds is still accepted', () => {
 
 // ── lineMotionBest(): the Corfidi fallback shown when radar has no measurement ──
 const storms = fs.readFileSync(new URL('../js/storms.js', import.meta.url), 'utf8');
-function loadBest({ pts, measured = null, downwind = 82, cap = 76, upwind = null, dwDir = 78, warnings = null }) {
+function loadBest({ pts, measured = null, downwind = 82, cap = 76, upwind = null, dwDir = 78, warnings = null, lm = undefined }) {
   const a = storms.indexOf('function lineMotionBest(');
   const b = storms.indexOf("if(typeof window!=='undefined')window.lineMotionBest", a);
   assert.ok(a >= 0 && b > a, 'lineMotionBest source found');
@@ -82,6 +82,7 @@ function loadBest({ pts, measured = null, downwind = 82, cap = 76, upwind = null
     S: { lat: 30.42, lon: -87.22, scanRadius: 200, _rawScanPts: pts },
     corfidiVectors: () => ({ downwind: { direction: dwDir, speed: downwind }, upwind, mean: { speed: 44 }, training: false }),
     _lineFromWarnings: () => warnings,
+    ...(lm ? { _LM: lm } : {}),
     lineMotionNow: () => measured,
     _lmSpeedCap: () => cap,
     haversine: () => 999,
@@ -123,6 +124,12 @@ test('v7.97: a nearby NWS line warning outranks both', () => {
   assert.equal(r.source, 'nws');
   assert.equal(r.direction, 126);
   assert.equal(r.speed, 33);
+});
+
+test('v7.98: while RainViewer frames are still loading, no wind guess is shown', () => {
+  assert.equal(loadBest({ pts: rain(120), lm: { fRunning: true, fLastAt: Date.now() } }), null);
+  const late = loadBest({ pts: rain(120), lm: { fRunning: true, fLastAt: Date.now() - 120000 } });
+  assert.equal(late.source, 'corfidi', 'a download stuck past a minute falls back');
 });
 
 // ── v7.90: motion corners say why they are empty instead of showing dashes ──

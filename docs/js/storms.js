@@ -4489,6 +4489,10 @@ function lineMotionBest(){
   // from 148° to 53° in two hours — a slow reading's direction is too noisy to
   // pick a vector by. Not used until it can be checked against more warnings.)
   if(m)return{direction:m.direction,speed:m.speed,source:'radar',r:m.r,dtMin:m.dtMin,pairs:m.pairs||null,method:m.method||null,measuredBy:m.source,training:cv?cv.training:false};
+  // v7.98: the RainViewer frames measurement is still downloading (a fresh
+  // open): say "Measuring…" rather than flash a wind-based guess (overnight
+  // watch, Dec 13: 44 mph wind estimate shown, 15 mph measured two minutes later)
+  if(typeof _LM!=='undefined'&&_LM.fRunning&&!(_LM.fLastAt&&Date.now()-_LM.fLastAt>60000))return null;
   // v7.89: the Corfidi estimate describes how a rain line WOULD move. With no
   // rain inside the scan radius there is no line to describe (it once read
   // "LINE 82 mph" over an empty 200 mi scope), and its downwind vector can run

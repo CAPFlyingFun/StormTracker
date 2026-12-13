@@ -4395,15 +4395,25 @@ function _scopeBriefOutlook(){
     }catch(e){}
   }
   const recentNote=recent?'Earlier model estimate: '+(recent.type==='cold'?'cold-front':recent.type==='warm'?'warm-front':'frontal')+' passage '+_frontWhen(recent.t)+'. Passage is not confirmed by this forecast. ':'';
-  const event=fp.events.find(e=>(e.type==='cold'||e.type==='warm')&&e.t>=now);
+  const upcoming=fp.events.filter(e=>(e.type==='cold'||e.type==='warm')&&e.t>=now);
+  const event=upcoming[0];
   if(event){
     // The front has not arrived yet: say it is expected, not that it is here.
     let outlook='Model estimate: reaches you '+_frontWhen(event.t)+'.';
     const after=[];
+    if(event.dT24F!=null&&Number.isFinite(Number(event.dT24F))&&Math.abs(event.dT24F)>=2)
+      after.push('temperatures run about '+Math.abs(event.dT24F)+'°F '+(event.dT24F<0?'cooler':'warmer'));
     if(event.windTo!=null)after.push('winds come from '+_dirWithDegrees(event.windTo)+(event.windAfterMph?' at '+event.windAfterMph+' mph':''));
     if(event.dTdF!=null&&Number.isFinite(Number(event.dTdF)))after.push('dew points '+(event.dTdF<0?'drop':'rise')+' about '+Math.abs(event.dTdF)+'°F');
-    if(after.length)outlook+=' Afterward, '+after.join(' and ')+'.';
-    return _scopeBriefItem(event.type==='cold'?'Cold front expected':'Warm front expected',recentNote+outlook+ageNote,'front');
+    if(after.length)outlook+=' Afterward, '+(after.length>1?after.slice(0,-1).join(', ')+' and '+after[after.length-1]:after[0])+'.';
+    // v7.97: a warm front followed by a cold one is one sequence, not the app
+    // changing its mind — name the next one too
+    const then=upcoming.find(e=>e!==event&&e.type!==event.type);
+    if(then)outlook+=' Then a '+(then.type==='cold'?'cold':'warm')+' front '+_frontWhen(then.t)
+      +(then.dT24F!=null&&Math.abs(then.dT24F)>=2?', about '+Math.abs(then.dT24F)+'°F '+(then.dT24F<0?'cooler':'warmer')+' after':'')+'.';
+    const title=then?(event.type==='cold'?'Cold':'Warm')+' front, then '+(then.type==='cold'?'cold':'warm')+' front'
+      :(event.type==='cold'?'Cold front expected':'Warm front expected');
+    return _scopeBriefItem(title,recentNote+outlook+ageNote,'front');
   }
   const weak=fp.events.find(e=>e.type==='weak'&&e.t>=Date.now());
   if(weak)return _scopeBriefItem('Wind shift',recentNote+'A weak wind shift may occur '+_frontWhen(weak.t)+'; no defined frontal passage is indicated.'+ageNote,'front');

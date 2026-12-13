@@ -243,7 +243,9 @@ test('Front sections are dynamic, with no permanent cold-front or empty outlook 
     {type:'warm',t:Date.now()+3600000},
     {type:'cold',t:Date.now()+7200000},
   ],horizonH:30});
-  assert.match(context._scopeBriefOutlook(),/Warm front expected/);
+  // v7.97: a warm-then-cold sequence names both, so it does not look like flip-flopping
+  assert.match(context._scopeBriefOutlook(),/<strong>Warm front, then cold front<\/strong>/);
+  assert.match(context._scopeBriefOutlook(),/Then a cold front today at 10:30\./);
 });
 
 test('Quiet valid data does not create fixed placeholders or generic warning panels', () => {

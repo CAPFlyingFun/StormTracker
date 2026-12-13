@@ -600,8 +600,24 @@ if(typeof window!=='undefined'){window.maybeFetchMeteogram=maybeFetchMeteogram;w
 //          brings moisture — the first live series showed exactly that trap)
 //   WEAK   a veer into W..N with only a 3-6 K θe fall, or winds under 6 mph —
 //          a boundary washing out: a wind shift, not a change of air mass
+//   TEMPERATURE (v7.97, owner's idea; app tuning): the forecast air must agree.
+//          Mean temperature over the same number of hours after vs before the
+//          passage (up to 24 h each side, at least 12) — equal spans keep the
+//          day/night swing from deciding it. COLD needs a fall of >= 2°F (else
+//          it is only a wind shift); WARM needs a rise of >= 2°F (else none).
+//          With under 12 h on a side the check is skipped.
 // Times are when θe changes fastest. Only the future part of the series counts.
 function _wfrom(d,a,b){d=(d+360)%360;return a<=b?d>=a&&d<=b:d>=a||d<=b}
+function _frontTempChangeF(m,st){
+  const T=m.temperature_2m,n=T.length;
+  const w=Math.min(24,st+1,n-1-st);
+  if(w<12)return null;
+  let a=0,b=0,na=0,nb=0;
+  for(let k=st-w+1;k<=st;k++)if(Number.isFinite(T[k])){b+=T[k];nb++}
+  for(let k=st+1;k<=st+w;k++)if(Number.isFinite(T[k])){a+=T[k];na++}
+  if(na<w*0.8||nb<w*0.8)return null;
+  return (a/na-b/nb)*1.8;
+}
 function frontPassages(m){
   if(!m||!m.times)return null;
   const n=m.times.length,now=Date.now(),te=[];
@@ -623,11 +639,15 @@ function frontPassages(m){
       kind=(best<=-6&&after>=6)?'cold':'weak';
       // steepest hour of the change = passage time
       let st=i,sd=0;for(let j=i;j<bj;j++){const d=te[j+1]-te[j];if(d<sd){sd=d;st=j}}
-      cand.push({type:kind,t:m.times[st]+1800000,dTheta:+best.toFixed(1),dTdF:Math.round((m.dew_point_2m[bj]-m.dew_point_2m[i])*1.8),
+      const dT=_frontTempChangeF(m,st);
+      if(kind==='cold'&&dT!=null&&dT>-2)kind='weak';      // no cooling: a wind shift, not a cold front
+      cand.push({type:kind,dT24F:dT==null?null:Math.round(dT),t:m.times[st]+1800000,dTheta:+best.toFixed(1),dTdF:Math.round((m.dew_point_2m[bj]-m.dew_point_2m[i])*1.8),
         windFrom:Math.round(pre),windTo:Math.round(m.wind_direction_10m[veer]),windAfterMph:Math.round(after),pTroughAt:m.times[pmin]});
     }else if(best>=6&&back!=null&&(m.dew_point_2m[bj]-m.dew_point_2m[i])*1.8>=5){
       let st=i,sd=0;for(let j=i;j<bj;j++){const d=te[j+1]-te[j];if(d>sd){sd=d;st=j}}
-      kind='warm';cand.push({type:'warm',t:m.times[st]+1800000,dTheta:+best.toFixed(1),dTdF:Math.round((m.dew_point_2m[bj]-m.dew_point_2m[i])*1.8),windFrom:Math.round(pre),windTo:Math.round(m.wind_direction_10m[back])});
+      const dT=_frontTempChangeF(m,st);
+      if(dT!=null&&dT<2)continue;                        // no warming: not a warm front
+      kind='warm';cand.push({type:'warm',dT24F:dT==null?null:Math.round(dT),t:m.times[st]+1800000,dTheta:+best.toFixed(1),dTdF:Math.round((m.dew_point_2m[bj]-m.dew_point_2m[i])*1.8),windFrom:Math.round(pre),windTo:Math.round(m.wind_direction_10m[back])});
     }
   }
   // one event per change: strongest first, nothing else within 6 h of it
@@ -638,4 +658,4 @@ function frontPassages(m){
   return{events:out,horizonH:Math.round((m.times[n-1]-now)/3.6e6)};
 }
 if(typeof window!=='undefined')window.frontPassages=frontPassages;
-if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{frontPassages});
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{frontPassages,_frontTempChangeF});

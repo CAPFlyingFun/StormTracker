@@ -1,0 +1,91 @@
+📡
+RADAR SONAR
+＋
+ー
+⚙
+Open Radar →
+CELLS
+50 mph
+To: NE (48°)
+From: SW (228°)
+LINE
+2 mph
+To: SE (137°)
+From: NW (317°)
+UPPER
+61 mph
+To: ENE (67°)
+From: WSW (247°)
+SURFACE
+24 mph
+To: WNW (285°)
+From: ESE (105°)
+Measured · KGAO · 22 mi
+🌧
+RAINING NOW
+· UNTIL 11:21 PM · 2 MIN LEFT
+NEAREST RAIN
+1 mi
+NNE (16°) · Moving away (estimated)
+RAIN ENDS
+11:21 PM
+2 min left
+WATCH
+SW (228°)
+213°–243°
+dBZ
+LIGHT
+HEAVY
+FORECAST
+Next
+More rain about 11:45 PM (in 26 min) from a cell now 26 mi SW.
+Technical Analysis & Data Sources
+👀 Watch directions
+
+Primary · SW (228°). Rain detected 9 mi SW (234°). History: mixed radar changes over 60 min within 80 mi. Watch this direction for possible new storm development. Radar-measured echo field motion is SE (137°) at 2 mph.
+
+Extended watch area
+
+Rain detected 2 mi WNW (291°). History: little change in radar intensity and coverage over 60 min within 80 mi.
+
+Regional radar trend
+
+Mixed radar changes over 60 min (RainViewer). Not an individual storm trend.
+
+Watch sector analysis
+
+Primary ±15°; extended ±70° excluding the primary sector. Same bearing across all compared frames. Sampled radius 80 mi, limited by mosaic coverage. Monitoring sectors are not impact probabilities.
+
+Historical regional radar
+
+7 complete RainViewer mosaics over 60 minutes. Fixed map area; echoes moving into or out of coverage may affect the trend.
+
+10:10 PM · peak 65 dBZ · ≥30 dBZ 63858 pixels | 10:20 PM · peak 63 dBZ · ≥30 dBZ 64677 pixels | 10:30 PM · peak 65 dBZ · ≥30 dBZ 64235 pixels | 10:40 PM · peak 65 dBZ · ≥30 dBZ 65280 pixels | 10:50 PM · peak 61 dBZ · ≥30 dBZ 62507 pixels | 11:00 PM · peak 61 dBZ · ≥30 dBZ 63669 pixels | 11:10 PM · peak 59 dBZ · ≥30 dBZ 64082 pixels
+
+Storm-relative airflow sampling
+
+Unavailable: regional wind-grid context or storm motion is not currently usable.
+
+Movement sources and confidence
+
+Gradient wind 30 mph · easing · CELLS: winds-aloft steering · Open-Meteo · under 1m old · radar motion unavailable: matched tracks need at least three scans before motion confidence is assigned · LINE: radar echo-field motion · UPPER: 500 hPa wind · same Open-Meteo · under 1m old · SURFACE: measured at KGAO · fetched under 1m ago · Input overlap: these estimates share the winds-aloft profile; agreement is not independent confirmation.
+
+Radar timing method
+
+Tracked-cell window threshold: ≥25 dBZ. Echo-path, connected-band and tracked-cell timing use different geometry; they may differ.
+
+Radar sampling
+
+NEXRAD · data age 5 min · rain threshold ≥25 dBZ · sampling step 3 px · scan radius 80 mi.
+
+Nearest-echo motion
+
+wind-profile steering suggests moving away.
+
+Forecast source and validity
+
+Open-Meteo regional pressure grid · data under 1 minute old · downloaded under 1 minute ago · valid Dec 12 11:00 AM – Dec 13 10:00 PM · model run time not supplied
+
+1805 zones · Peak 55 dBZ · 80mi radius
+⚡ Lightning data: WarPulse Lightning API
+Tap open radar for arrival details

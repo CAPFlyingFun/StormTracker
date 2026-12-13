@@ -1739,7 +1739,10 @@ function _scopeMissingReason(item){
     ?null:((typeof S!=='undefined'&&S._aloftLastErr)?'Winds unavailable':'Waiting for winds');
   if(item&&item.lbl==='line'){
     if(typeof _lineRainInRange==='function'&&!_lineRainInRange())return 'No rain in range';
-    return winds||'Measuring…';
+    // v8.00: radar could not measure it (no wind-based guess is shown)
+    const lmState=typeof _LM!=='undefined'?_LM:null;
+    if(lmState&&(lmState.fRunning||!lmState.fLastAt))return 'Measuring…';
+    return 'Too little rain to measure';
   }
   return winds||'Not reported';
 }
@@ -4501,7 +4504,7 @@ function _scopeBriefForecast(){
 }
 function _scopeBriefTrainingRisk(){
   const cv=(_sonarCfg.showLineMotion!==false&&typeof lineMotionBest==='function')?lineMotionBest():null;
-  return cv&&cv.training
+  return (typeof lineTrainingRisk==='function'?lineTrainingRisk():cv&&cv.training)
     ?_scopeBriefItem('Training risk','New cells may keep forming over the same ground.','risk')
     :'';
 }
@@ -5057,9 +5060,10 @@ function _scopeBriefNext(la,fe){
     if(d.rainingNow)parts.push('Nothing else is tracked toward you after this rain.');
     else parts.push('Nothing is tracked toward you.');   // the Watch tile shows where new storms would come from
   }
-  const onlyRisk=!parts.length&&cv&&cv.training;
-  if(cv&&cv.training)parts.push('New cells may keep forming over the same ground.');
-  return _scopeBriefItem(onlyRisk?'Training risk':'Next',parts.join(' '),cv&&cv.training?'risk':'');
+  const training=typeof lineTrainingRisk==='function'?lineTrainingRisk():!!(cv&&cv.training);
+  const onlyRisk=!parts.length&&training;
+  if(training)parts.push('New cells may keep forming over the same ground.');
+  return _scopeBriefItem(onlyRisk?'Training risk':'Next',parts.join(' '),training?'risk':'');
 }
 function _scopeBriefTrend(){
   if(typeof getStormLifecycleOverview==='function'){

@@ -97,11 +97,8 @@ test('no rain inside the scan radius: no LINE estimate at all (was "82 mph")', (
   assert.equal(loadBest({ pts: rain(250) }), null, 'rain only beyond 200 mi');
 });
 
-test('rain in range: the Corfidi estimate is capped by the plausibility limit', () => {
-  const r = loadBest({ pts: rain(120), downwind: 82, cap: 76 });
-  assert.equal(r.source, 'corfidi');
-  assert.equal(r.speed, 76);
-  assert.equal(r.capped, true);
+test('v8.00: rain in range but no radar measurement: no wind-based speed at all', () => {
+  assert.equal(loadBest({ pts: rain(120), downwind: 82, cap: 76 }), null);
 });
 
 test('a radar measurement is used as-is', () => {
@@ -128,24 +125,24 @@ test('v7.97: a nearby NWS line warning outranks both', () => {
 
 test('v7.98: while RainViewer frames are still loading, no wind guess is shown', () => {
   assert.equal(loadBest({ pts: rain(120), lm: { fRunning: true, fLastAt: Date.now() } }), null);
-  const late = loadBest({ pts: rain(120), lm: { fRunning: true, fLastAt: Date.now() - 120000 } });
-  assert.equal(late.source, 'corfidi', 'a download stuck past a minute falls back');
+  assert.equal(loadBest({ pts: rain(120), lm: { fRunning: true, fLastAt: Date.now() - 120000 } }), null);
 });
 
 // ── v7.90: motion corners say why they are empty instead of showing dashes ──
 const weatherSrc = fs.readFileSync(new URL('../js/weather.js', import.meta.url), 'utf8');
-function reason(item, { aloft = [{ p: 500 }], err = null, rainInRange = false } = {}) {
+function reason(item, { aloft = [{ p: 500 }], err = null, rainInRange = false, lm = undefined } = {}) {
   const a = weatherSrc.indexOf('function _scopeMissingReason(');
   const b = weatherSrc.indexOf('function _scopeMotionProvenance(', a);
   assert.ok(a >= 0 && b > a, '_scopeMissingReason source found');
-  const ctx = vm.createContext({ S: { _aloftData: aloft, _aloftLastErr: err }, _lineRainInRange: () => rainInRange });
+  const ctx = vm.createContext({ S: { _aloftData: aloft, _aloftLastErr: err }, _lineRainInRange: () => rainInRange, ...(lm ? { _LM: lm } : {}) });
   vm.runInContext(weatherSrc.slice(a, b), ctx);
   return ctx._scopeMissingReason(item);
 }
 test('empty LINE corner explains itself', () => {
   assert.equal(reason({ lbl: 'line' }), 'No rain in range');
-  assert.equal(reason({ lbl: 'line' }, { rainInRange: true }), 'Measuring…');
-  assert.equal(reason({ lbl: 'line' }, { rainInRange: true, aloft: null }), 'Waiting for winds');
+  // v8.00: the LINE corner is radar-measured only; it never waits on winds
+  assert.equal(reason({ lbl: 'line' }, { rainInRange: true, lm: { fRunning: true, fLastAt: 1 } }), 'Measuring…');
+  assert.equal(reason({ lbl: 'line' }, { rainInRange: true, lm: { fRunning: false, fLastAt: 1 } }), 'Too little rain to measure');
 });
 test('empty wind corners distinguish loading from failure', () => {
   assert.equal(reason({ lbl: 'upper' }, { aloft: null }), 'Waiting for winds');

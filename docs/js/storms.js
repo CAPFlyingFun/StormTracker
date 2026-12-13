@@ -4498,11 +4498,9 @@ function lineMotionBest(){
   // "LINE 82 mph" over an empty 200 mi scope), and its downwind vector can run
   // far past the winds aloft, so it is capped by the same plausibility limit
   // the radar measurement uses.
-  if(cv&&cv.downwind.speed>=2&&_lineRainInRange()){
-    const cap=(typeof _lmSpeedCap==='function')?_lmSpeedCap():Infinity;
-    return{direction:cv.downwind.direction,speed:Math.round(Math.min(cv.downwind.speed,cap)),source:'corfidi',
-      capped:cv.downwind.speed>cap,training:cv.training};
-  }
+  // v8.00 (owner): no wind-based (Corfidi) speed when radar cannot measure the
+  // rain area — it ran 52-72 mph overnight and 111 km/h in London, against
+  // 13-27 mph measured. The corner says "Too little rain to measure" instead.
   return null;
 }
 // Any radar rain (>= 20 dBZ) inside the scan radius?
@@ -4514,6 +4512,14 @@ function _lineRainInRange(){
   return false;
 }
 if(typeof window!=='undefined')window.lineMotionBest=lineMotionBest;
+// training risk comes from the wind profile, so it stays available when the
+// rain area's motion cannot be measured
+function lineTrainingRisk(){
+  const cv=typeof lineMotionBest==='function'?lineMotionBest():null;
+  if(cv)return !!cv.training;
+  try{const v=typeof corfidiVectors==='function'?corfidiVectors():null;return !!(v&&v.training&&typeof _lineRainInRange==='function'&&_lineRainInRange())}catch(e){return false}
+}
+if(typeof window!=='undefined')window.lineTrainingRisk=lineTrainingRisk;
 // v7.97: how each LINE source is named on screen
 function lineSourceText(cv,style){
   if(!cv)return '';

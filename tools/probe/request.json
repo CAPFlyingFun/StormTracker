@@ -14,9 +14,12 @@
   ],
   "dumpScan": false,
   "archive": true,
-  "fetch": [],
+  "fetch": [
+    "https://api.weather.gov/stations/KPNS/observations/latest",
+    "https://stormtracker-proxy.joshua-622.workers.dev/metar?ids=KPNS,EGLC,FAHS,FAKN&format=json&hours=2"
+  ],
   "fetchSave": true,
-  "note": "v7.95 overseas surface wind",
+  "note": "v7.96 live current conditions",
   "velocity": false,
   "sonarCard": true
 }

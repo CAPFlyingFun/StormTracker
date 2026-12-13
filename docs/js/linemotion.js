@@ -39,6 +39,9 @@ const _LM_CAP_MULT=1.5,_LM_CAP_ADD=10,_LM_HARD_MAX_MPH=75,_LM_DEFAULT_IN_MI=200;
 // So LINE now follows the heavier cores over 20-min pairs of RainViewer frames
 // and takes the median of every such pair in the last hour. App tuning.
 const _LM_CORE={bin:2,blur:1,minDbz:30,R:180};
+// light-rain regimes (London, Dec 13: too few >=30 dBZ bins) use all rain from
+// 20 dBZ, still over 20-min pairs rather than falling back to the wind estimate
+const _LM_LIGHT={bin:2,blur:1,minDbz:20,R:180};
 const _LMF_PAIR_MIN=20,_LMF_PAIR_TOL=3,_LMF_SPAN_MIN=70,_LMF_MIN_PAIRS=2,_LMF_KEEP_MS=20*60000;
 const _LM={prev:null,result:null};
 function _lmGrid(snap,refLat,refLon,inMi,cfg){
@@ -200,22 +203,27 @@ async function lineMotionFromFrames(lat,lon){
   const snapOf=async f=>{
     if(snaps.has(f.time))return snaps.get(f.time);
     const g=await _fmFetchGrid(f.path,z,tx0,ty0,T);
-    const sn=g?_lmfSnap(g,tx0,ty0,z,f.time*1000,lat,lon,_LM_CORE.minDbz):null;
+    const sn=g?_lmfSnap(g,tx0,ty0,z,f.time*1000,lat,lon,_LM_LIGHT.minDbz):null;
     snaps.set(f.time,sn);return sn;
   };
-  const rs=[];
+  const tiers=[_LM_CORE,_LM_LIGHT];
+  let rs=[],used=_LM_CORE;
+  for(const cfg of tiers){
+  rs=[];used=cfg;
   for(const [A,B] of pairs){
     const [sa,sb]=await Promise.all([snapOf(A),snapOf(B)]);
     if(typeof S!=='undefined'&&!_lmNearby(lat,lon,S.lat,S.lon))return null;
     if(!sa||!sb)continue;
-    const r=_lmMeasure(sa,sb,'frames',Object.assign({noStore:true},_LM_CORE));
+    const r=_lmMeasure(sa,sb,'frames',Object.assign({noStore:true},cfg));
     if(r&&r.ok){r.speedRaw=r.speed;rs.push(r)}
     await new Promise(ok=>setTimeout(ok,0));          // keep the page responsive between pairs
+  }
+  if(rs.length>=Math.min(_LMF_MIN_PAIRS,pairs.length))break;
   }
   if(rs.length<Math.min(_LMF_MIN_PAIRS,pairs.length)){console.log('[LineMotion] frames: '+rs.length+'/'+pairs.length+' pairs usable');return null}
   const mv=_lmMedianVector(rs),last=rs[0];
   const out={direction:mv.direction,speed:mv.speed,r:mv.r,dtMin:_LMF_PAIR_MIN,vt:newest*1000,pairs:rs.length,
-    bins:last.bins,binsIn:last.binsIn,capMph:last.capMph,source:'frames',method:'RainViewer cores ≥'+_LM_CORE.minDbz+' dBZ',
+    bins:last.bins,binsIn:last.binsIn,capMph:last.capMph,source:'frames',method:used===_LM_CORE?'RainViewer cores ≥'+used.minDbz+' dBZ':'RainViewer rain ≥'+used.minDbz+' dBZ (few heavy cores)',
     refLat:lat,refLon:lon,ok:true};
   _LM.result=out;
   console.log('[LineMotion] frames: '+out.direction+'°/'+out.speed+'mph median of '+rs.length+' x '+_LMF_PAIR_MIN+'-min pairs ('+rs.map(r=>r.direction+'°/'+r.speed).join(', ')+')');

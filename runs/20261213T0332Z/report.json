@@ -1,0 +1,173 @@
+{
+  "target": "branch",
+  "url": "http://127.0.0.1:36399/StormTracker/",
+  "startedUtc": "2026-12-13T03:30:36.509Z",
+  "note": "v7.95 overseas surface wind",
+  "runs": [
+    {
+      "place": "London, UK",
+      "size": "phone",
+      "shots": [
+        "london-uk-phone-00-landing.png",
+        "london-uk-phone-01-suggestions.png",
+        "london-uk-phone-10-weather.png",
+        "london-uk-phone-20-sonar-200mi.png",
+        "london-uk-phone-21-sonar-card.png"
+      ],
+      "consoleErrors": [
+        "Access to fetch at 'https://www.nhc.noaa.gov/index-at.xml' from origin 'http://127.0.0.1:36399' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+        "Failed to load resource: net::ERR_FAILED",
+        "Access to fetch at 'https://www.nhc.noaa.gov/index-ep.xml' from origin 'http://127.0.0.1:36399' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+        "Failed to load resource: net::ERR_FAILED",
+        "Access to fetch at 'https://www.nhc.noaa.gov/CurrentSurges.json' from origin 'http://127.0.0.1:36399' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+        "Failed to load resource: net::ERR_FAILED"
+      ],
+      "failedRequests": [
+        "FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-at.xml",
+        "FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-ep.xml",
+        "FAIL net::ERR_FAILED https://www.nhc.noaa.gov/CurrentSurges.json",
+        "FAIL net::ERR_ABORTED https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.metoc.navy.mil%2Fjtwc%2Frss%2Fjtwc.rss"
+      ],
+      "steps": [
+        "tapped suggestion: Greater London England, United Kingdom",
+        "radar scan finished",
+        "startup screen gone",
+        "state {\"lat\":51.5074456,\"lon\":-0.1277653,\"scanRadius\":200,\"rawScanPts\":4996,\"maxDbz\":52,\"radarSource\":\"rainviewer\",\"wxSource\":\"AWC·EGLC\",\"sfcObs\":{\"kmh\":14.816,\"dir\":280,\"gustKmh\":14.816,\"src\":\"EGLC\",\"distMi\":7.862254508283611,\"at\":1797132651665,\"lat\":51.5074456,\"lon\":-0.1277653},\"wind\":[14.816,280],\"stormCount\":2858,\"version\":\"StormTracker v7.95\"}",
+        "sonar card text saved (3902 chars)"
+      ],
+      "state": {
+        "lat": 51.5074456,
+        "lon": -0.1277653,
+        "scanRadius": 200,
+        "rawScanPts": 4996,
+        "maxDbz": 52,
+        "radarSource": "rainviewer",
+        "wxSource": "AWC·EGLC",
+        "sfcObs": {
+          "kmh": 14.816,
+          "dir": 280,
+          "gustKmh": 14.816,
+          "src": "EGLC",
+          "distMi": 7.862254508283611,
+          "at": 1797132651665,
+          "lat": 51.5074456,
+          "lon": -0.1277653
+        },
+        "wind": [
+          14.816,
+          280
+        ],
+        "stormCount": 2858,
+        "version": "StormTracker v7.95"
+      },
+      "secondsToData": 17
+    },
+    {
+      "place": "Tokyo, Japan",
+      "size": "phone",
+      "shots": [
+        "tokyo-japan-phone-00-landing.png",
+        "tokyo-japan-phone-01-suggestions.png",
+        "tokyo-japan-phone-10-weather.png",
+        "tokyo-japan-phone-20-sonar-200mi.png",
+        "tokyo-japan-phone-21-sonar-card.png"
+      ],
+      "consoleErrors": [
+        "Access to fetch at 'https://www.nhc.noaa.gov/index-at.xml' from origin 'http://127.0.0.1:36399' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+        "Failed to load resource: net::ERR_FAILED",
+        "Access to fetch at 'https://www.nhc.noaa.gov/index-ep.xml' from origin 'http://127.0.0.1:36399' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+        "Failed to load resource: net::ERR_FAILED",
+        "Access to fetch at 'https://www.nhc.noaa.gov/CurrentSurges.json' from origin 'http://127.0.0.1:36399' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+        "Failed to load resource: net::ERR_FAILED"
+      ],
+      "failedRequests": [
+        "FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-at.xml",
+        "FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-ep.xml",
+        "FAIL net::ERR_FAILED https://www.nhc.noaa.gov/CurrentSurges.json"
+      ],
+      "steps": [
+        "tapped suggestion: Tokyo Japan",
+        "radar scan finished",
+        "startup screen gone",
+        "state {\"lat\":35.6768601,\"lon\":139.7638947,\"scanRadius\":200,\"rawScanPts\":91,\"maxDbz\":54,\"radarSource\":\"rainviewer\",\"wxSource\":\"AWC·RJTI\",\"sfcObs\":{\"kmh\":9.26,\"dir\":20,\"gustKmh\":9.26,\"src\":\"RJTI\",\"distMi\":5.036470615408422,\"at\":1797132684422,\"lat\":35.6768601,\"lon\":139.7638947},\"wind\":[9.26,20],\"stormCount\":36,\"version\":\"StormTracker v7.95\"}",
+        "sonar card text saved (3385 chars)"
+      ],
+      "state": {
+        "lat": 35.6768601,
+        "lon": 139.7638947,
+        "scanRadius": 200,
+        "rawScanPts": 91,
+        "maxDbz": 54,
+        "radarSource": "rainviewer",
+        "wxSource": "AWC·RJTI",
+        "sfcObs": {
+          "kmh": 9.26,
+          "dir": 20,
+          "gustKmh": 9.26,
+          "src": "RJTI",
+          "distMi": 5.036470615408422,
+          "at": 1797132684422,
+          "lat": 35.6768601,
+          "lon": 139.7638947
+        },
+        "wind": [
+          9.26,
+          20
+        ],
+        "stormCount": 36,
+        "version": "StormTracker v7.95"
+      },
+      "secondsToData": 24
+    },
+    {
+      "place": "Kruger National Park",
+      "size": "phone",
+      "shots": [
+        "kruger-national-park-phone-00-landing.png",
+        "kruger-national-park-phone-01-suggestions.png",
+        "kruger-national-park-phone-10-weather.png",
+        "kruger-national-park-phone-20-sonar-200mi.png",
+        "kruger-national-park-phone-21-sonar-card.png"
+      ],
+      "consoleErrors": [
+        "Access to fetch at 'https://www.nhc.noaa.gov/index-at.xml' from origin 'http://127.0.0.1:36399' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+        "Failed to load resource: net::ERR_FAILED",
+        "Access to fetch at 'https://www.nhc.noaa.gov/CurrentSurges.json' from origin 'http://127.0.0.1:36399' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+        "Failed to load resource: net::ERR_FAILED",
+        "Access to fetch at 'https://www.nhc.noaa.gov/index-ep.xml' from origin 'http://127.0.0.1:36399' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+        "Failed to load resource: net::ERR_FAILED"
+      ],
+      "failedRequests": [
+        "FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-at.xml",
+        "FAIL net::ERR_FAILED https://www.nhc.noaa.gov/CurrentSurges.json",
+        "FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-ep.xml"
+      ],
+      "steps": [
+        "tapped suggestion: Kruger National Park Limpopo, 1350",
+        "radar scan finished",
+        "startup screen gone",
+        "state {\"lat\":-23.9357763,\"lon\":31.5083741,\"scanRadius\":200,\"rawScanPts\":0,\"maxDbz\":0,\"radarSource\":\"rainviewer\",\"wxSource\":\"AWC·FAHS\",\"sfcObs\":null,\"wind\":[10.1,48],\"stormCount\":0,\"version\":\"StormTracker v7.95\"}",
+        "sonar card text saved (2625 chars)"
+      ],
+      "state": {
+        "lat": -23.9357763,
+        "lon": 31.5083741,
+        "scanRadius": 200,
+        "rawScanPts": 0,
+        "maxDbz": 0,
+        "radarSource": "rainviewer",
+        "wxSource": "AWC·FAHS",
+        "sfcObs": null,
+        "wind": [
+          10.1,
+          48
+        ],
+        "stormCount": 0,
+        "version": "StormTracker v7.95"
+      },
+      "secondsToData": 25
+    }
+  ],
+  "fetch": [],
+  "finishedUtc": "2026-12-13T03:32:10.927Z"
+}

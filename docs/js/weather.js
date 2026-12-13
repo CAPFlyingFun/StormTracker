@@ -5147,7 +5147,7 @@ function renderRainForecastBars(){
     // separate from the Rain Clock's 0-3 h radar nowcast, so it shows all forecast
     // precip; the Rain Clock keeps its own 25 dBZ nowcast floor.
     const raw=h.precipitation[idx];
-    const mm=raw==null||!Number.isFinite(Number(raw))?null:Number(raw);
+    let mm=raw==null||!Number.isFinite(Number(raw))?null:Number(raw);
     // v6.93: gate on MEASURABLE PRECIP, not on a radar reflectivity floor.
     // v6.56 filtered these hours with getRainFloorDbz() (default 25 dBZ), and
     // Marshall-Palmer puts 1 mm/h at 23 dBZ — so an hour needed >1.1 mm just to

@@ -476,12 +476,12 @@ async function fetchWeather(){
         sources.push({src:'NWS·'+nwsCur.station,temp:nwsCur.temp,dewp:nwsCur.dewp,
           windKmh:nwsCur.windKmh,windDir:nwsCur.windDir,gustKmh:nwsCur.gustKmh,
           presMb:nwsCur.presPa!=null?nwsCur.presPa/100:null,feelsC:nwsCur.feelsC,
-          humidity:null,visMeter:nwsCur.visMeter,wxString:nwsCur.wxString,station:nwsCur.station});
+          humidity:null,visMeter:nwsCur.visMeter,wxString:nwsCur.wxString,station:nwsCur.station,dist:nwsCur.dist});
       }
       if(awcCur){
         sources.push({src:'AWC·'+awcCur.icao,temp:awcCur.temp,dewp:awcCur.dewp,
           windKmh:awcCur.windKmh,windDir:awcCur.windDir,gustKmh:awcCur.gustKmh,
-          presMb:awcCur.presPa!=null?awcCur.presPa/100:null,feelsC:null,
+          presMb:awcCur.presPa!=null?awcCur.presPa/100:null,feelsC:null,dist:awcCur.dist,
           humidity:null,visMeter:awcCur.visMeter,wxString:awcCur.wxString||'',station:awcCur.icao});
       }
       if(sources.length){
@@ -491,7 +491,7 @@ async function fetchWeather(){
         if(blend.windDir!=null)omData.current.wind_direction_10m=blend.windDir;
         if(blend.gustKmh!=null)omData.current.wind_gusts_10m=blend.gustKmh;
         S._sfcObs=blend.windSrc&&blend.windKmh!=null
-          ?{kmh:blend.windKmh,dir:blend.windDir,gustKmh:blend.gustKmh,src:blend.windSrc,at:Date.now(),lat:S.lat,lon:S.lon}:null;
+          ?{kmh:blend.windKmh,dir:blend.windDir,gustKmh:blend.gustKmh,src:blend.windSrc,distMi:blend.windDistMi,at:Date.now(),lat:S.lat,lon:S.lon}:null;
         if(blend.presMb!=null)omData.current.pressure_msl=blend.presMb;
         if(blend.feelsC!=null)omData.current.apparent_temperature=blend.feelsC;
         if(blend.humidity!=null)omData.current.relative_humidity_2m=blend.humidity;
@@ -851,12 +851,16 @@ async function fetchAWCNearest(){
     catch(e2){console.log('AWC retry failed:',e2.message);return null}
   }
 }
+const WIND_OBS_MAX_MI=30;
 function blendSources(sources){
   // v7.95: wind is what a station MEASURES. When an airport reports wind, use
   // the stations alone; averaging in the model's 10 m forecast read 17 mph
   // against an observed 15 (owner: "I thought that wind data was real").
   const _isModel=s=>/^(Open-Meteo|MET Norway)/.test(s.src||'');
-  const _windObs=sources.filter(s=>!_isModel(s)&&s.windKmh!=null&&!isNaN(s.windKmh));
+  // only a station close enough to stand for your wind (overseas the nearest
+  // METAR can be 150+ mi away; that one stays out of the wind reading)
+  const _windObs=sources.filter(s=>!_isModel(s)&&s.windKmh!=null&&!isNaN(s.windKmh)
+    &&(s.dist==null||s.dist<=WIND_OBS_MAX_MI));
   const _windSet=_windObs.length?_windObs:sources;
   function avg(field,set){
     const vals=(set||sources).map(s=>s[field]).filter(v=>v!=null&&!isNaN(v));
@@ -886,6 +890,7 @@ function blendSources(sources){
     windDir:avgDir('windDir',_windSet),
     gustKmh:Math.max(avg('gustKmh',_windSet)||0,avg('windKmh',_windSet)||0)||null,
     windSrc:_windObs.length?_windObs.map(s=>s.station||s.src).filter((v,i,a)=>a.indexOf(v)===i).join('+'):null,
+    windDistMi:_windObs.length&&_windObs.every(s=>s.dist!=null)?Math.max(..._windObs.map(s=>s.dist)):null,
     presMb:avg('presMb'),
     feelsC:first('feelsC'),
     humidity:first('humidity'),
@@ -907,6 +912,8 @@ async function fetchNWSCurrent(){
     const nearest=stData.features?.[0];
     if(!nearest)return null;
     const icao=nearest.properties?.stationIdentifier;
+    const _c=nearest.geometry&&nearest.geometry.coordinates;
+    const _stDist=Array.isArray(_c)&&typeof haversine==='function'?haversine(S.lat,S.lon,_c[1],_c[0]):null;
     const obsRes=await fetch(`https://api.weather.gov/stations/${icao}/observations/latest`,{...NWS_HDR,signal:AbortSignal.timeout(6000)});
     if(!obsRes.ok)return null;
     const obs=await obsRes.json();
@@ -920,7 +927,7 @@ async function fetchNWSCurrent(){
       gustKmh:p.windGust?.value,presPa:p.barometricPressure?.value,
       visMeter:p.visibility?.value,wxString:_validateWxString(p.textDescription||'',p.rawMessage||''),
       feelsC:p.windChill?.value??p.heatIndex?.value??null,
-      station:icao
+      station:icao,dist:_stDist
     };
   }catch(e){return null}
 }
@@ -1692,7 +1699,7 @@ function _renderScopeKeyBands(items,place){
         ?`<div style="color:${item.col};font-size:15px;font-weight:750;line-height:1.2">${_scopeEscapeHtml(speed)}</div>
       <div style="color:#abc8dd;font-size:10px;font-weight:550">To: ${_scopeEscapeHtml(to)}</div>
       <div style="color:#8fa9bd;font-size:10px;font-weight:550">From: ${_scopeEscapeHtml(from)}</div>${item.lbl==='surface'
-        ?`<div data-surface-src style="color:#6f8aa0;font-size:9.5px;font-weight:600">${item.obs?'Measured · '+_scopeEscapeHtml(item.obs):'Model estimate'}</div>`:''}`
+        ?`<div data-surface-src style="color:#6f8aa0;font-size:9.5px;font-weight:600">${item.obs?'Measured · '+_scopeEscapeHtml(item.obs)+(item.obsMi!=null&&item.obsMi>=2?' · '+_scopeEscapeHtml(S.radarMetric?Math.round(item.obsMi*1.609)+' km':Math.round(item.obsMi)+' mi'):''):'Model estimate'}</div>`:''}`
         :`<div data-motion-reason style="color:#abc8dd;font-size:11.5px;font-weight:650;line-height:1.3;margin-top:2px">${_scopeEscapeHtml(_scopeMissingReason(item))}</div>`}
     </div>`});
   }
@@ -2137,7 +2144,7 @@ function drawMiniSonar(){
         const fromDir=_scopeNormalizeDir(ob?ob.dir:sf.dir);
         _mKey.push({lbl:'surface',dir:fromDir==null?null:_scopeReciprocalDir(fromDir),from:fromDir,
           mph:ob?ob.kmh/1.609344:(sf.rawMs!=null?sf.rawMs*2.23694:null),col:'#5eead4',
-          obs:ob?ob.src:null,calm:!!(ob&&ob.kmh<1)});
+          obs:ob?ob.src:null,obsMi:ob?ob.distMi:null,calm:!!(ob&&ob.kmh<1)});
       }
     }
     // Keep every enabled slot present while waiting on data; unavailable
@@ -2446,7 +2453,8 @@ function startWindSim(){
         console.log('Wind refresh from AWC·'+awc.icao+': spd='+newSpd.toFixed(1)+'kmh dir='+newDir+'°');
         const newGust=awc.gustKmh!=null?awc.gustKmh:_windBase.gust;
         _windBase={spd:newSpd,dir:newDir,gust:newGust};
-        S._sfcObs={kmh:newSpd,dir:awc.windDir,gustKmh:awc.gustKmh,src:awc.icao,at:Date.now(),lat:S.lat,lon:S.lon};
+        if(awc.dist==null||awc.dist<=WIND_OBS_MAX_MI)
+          S._sfcObs={kmh:newSpd,dir:awc.windDir,gustKmh:awc.gustKmh,src:awc.icao,distMi:awc.dist,at:Date.now(),lat:S.lat,lon:S.lon};
         _updateWindRange();
         _windLerpFrom={spd:_windCurSim.spd,dir:_windCurSim.dir};
         _windLerpTo=_pickWindTarget();

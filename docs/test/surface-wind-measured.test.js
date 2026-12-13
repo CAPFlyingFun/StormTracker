@@ -10,7 +10,7 @@ const slice = (a, b) => { const i = weather.indexOf(a), j = weather.indexOf(b, i
 
 test('wind uses the stations alone when any station reports', () => {
   const c = vm.createContext({});
-  vm.runInContext(slice('function blendSources(', 'async function fetchNWSCurrent('), c);
+  vm.runInContext(slice('const WIND_OBS_MAX_MI', 'async function fetchNWSCurrent('), c);
   const b = c.blendSources([
     { src: 'Open-Meteo', windKmh: 32, windDir: 128, gustKmh: 48, temp: 20 },
     { src: 'NWS·KPNS', station: 'KPNS', windKmh: 24, windDir: 120, gustKmh: 33, temp: 18 },
@@ -21,6 +21,15 @@ test('wind uses the stations alone when any station reports', () => {
   assert.equal(b.gustKmh, 33);
   assert.equal(b.windSrc, 'KPNS');
   assert.equal(b.temp, (20 + 18 + 18) / 3, 'other fields keep their blend');
+  const far = c.blendSources([
+    { src: 'Open-Meteo', windKmh: 32, windDir: 128, gustKmh: 48 },
+    { src: 'AWC·FAQB', station: 'FAQB', windKmh: 5, windDir: 300, dist: 140 },
+  ]);
+  assert.equal(far.windKmh, 32, 'a station 140 mi away is not your wind');
+  assert.equal(far.windSrc, null);
+  const near = c.blendSources([{ src: 'Open-Meteo', windKmh: 32 }, { src: 'AWC·EGLC', station: 'EGLC', windKmh: 18, windDir: 250, dist: 6 }]);
+  assert.equal(near.windKmh, 18);
+  assert.equal(near.windDistMi, 6);
   const model = c.blendSources([{ src: 'Open-Meteo', windKmh: 32, windDir: 128, gustKmh: 48 }]);
   assert.equal(model.windKmh, 32);
   assert.equal(model.windSrc, null);

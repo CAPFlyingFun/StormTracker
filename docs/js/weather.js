@@ -1661,7 +1661,7 @@ function _scopeMotionProvenance(items){
       notes.push('SURFACE: measured at '+surfaceItem.obs+(age!=null?' · fetched '+(age<1?'under 1m':age+'m')+' ago':''));
     }else{
       const surface=Array.isArray(S._aloftData)?S._aloftData.find(item=>item.isSfc):null;
-      notes.push('SURFACE: model '+(surface&&surface.p?'surface-level':'10 m')+' wind (no station report) · same '+profile);
+      notes.push('SURFACE: model '+(surface&&surface.p?'surface-level':'10 m')+' wind (no station within 30 mi) · same '+profile);
     }
   }
   const sharedProfileUses=(cells&&['aloft','hybrid'].includes(cells.source)?1:0)
@@ -2132,19 +2132,22 @@ function drawMiniSonar(){
     }
     // The key bands live outside the square canvas, leaving its geometry and
     // pointer-to-radar mapping unchanged.
-    if(_sonarCfg.arrowPlace!=='off'&&_sonarCfg.showSurfaceWind!==false&&(S._aloftData||_scopeSurfaceObs())){
+    if(_sonarCfg.arrowPlace!=='off'&&_sonarCfg.showSurfaceWind!==false&&(S._aloftData||S.weather||_scopeSurfaceObs())){
       const sf=S._aloftData?S._aloftData.find(x=>x.isSfc):null;
       const ob=_scopeSurfaceObs();
-      if(ob||sf){
+      if(ob||sf||(S.weather&&Number.isFinite(Number(S.weather.wind_speed_10m)))){
         const pw=(typeof pressureWindNow==='function')?pressureWindNow():null;
         if(pw){
           const gradient=S.radarMetric?Math.round(pw.mph*1.60934)+' km/h':Math.round(pw.mph)+' mph';
           _scopeKeyNotes.push('Gradient wind '+gradient+(pw.trend&&pw.trend!=='steady'?' · '+(pw.trend==='up'?'building':'easing'):''));
         }
         // v7.95: what the nearest station measures, not the model's 10 m value
-        const fromDir=_scopeNormalizeDir(ob?ob.dir:sf.dir);
+        // no station close by: the same model "current" wind the Wind section
+        // shows, so the two never disagree; the wind profile as a last resort
+        const cw=!ob&&S.weather&&Number.isFinite(Number(S.weather.wind_speed_10m))?S.weather:null;
+        const fromDir=_scopeNormalizeDir(ob?ob.dir:cw&&cw.wind_direction_10m!=null?Number(cw.wind_direction_10m):sf?sf.dir:null);
         _mKey.push({lbl:'surface',dir:fromDir==null?null:_scopeReciprocalDir(fromDir),from:fromDir,
-          mph:ob?ob.kmh/1.609344:(sf.rawMs!=null?sf.rawMs*2.23694:null),col:'#5eead4',
+          mph:ob?ob.kmh/1.609344:cw?Number(cw.wind_speed_10m)/1.609344:(sf&&sf.rawMs!=null?sf.rawMs*2.23694:null),col:'#5eead4',
           obs:ob?ob.src:null,obsMi:ob?ob.distMi:null,calm:!!(ob&&ob.kmh<1)});
       }
     }

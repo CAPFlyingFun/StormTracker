@@ -33,7 +33,7 @@ test('motion notes distinguish model steering from observed radar confidence', (
   assert.doesNotMatch(notes.join(' '), /Motion confidence 0%/);
   assert.match(notes.join(' '), /LINE: Corfidi estimate · same winds-aloft profile/);
   assert.match(notes.join(' '), /UPPER: 500 hPa wind · same Open-Meteo/);
-  assert.match(notes.join(' '), /SURFACE: model surface-level wind \(no station report\) · same Open-Meteo/);
+  assert.match(notes.join(' '), /SURFACE: model surface-level wind \(no station within 30 mi\) · same Open-Meteo/);
   assert.match(notes.join(' '), /agreement is not independent confirmation/);
 
   const observed = c._scopeMotionProvenance([

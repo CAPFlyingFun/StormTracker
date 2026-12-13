@@ -1,0 +1,96 @@
+📡
+RADAR SONAR
+＋
+ー
+⚙
+Open Radar →
+CELLS
+64 km/h
+To: SE (126°)
+From: NW (306°)
+LINE
+56 km/h
+To: ESE (119°)
+From: WNW (299°)
+UPPER
+83 km/h
+To: ESE (120°)
+From: WNW (300°)
+SURFACE
+15 km/h
+To: E (100°)
+From: W (280°)
+Measured · EGLC · 13 km
+🌤
+NO RAIN CURRENTLY TRACKED TOWARD YOU
+Rain echoes are projected to pass 263 km SSW (209°) of you.
+NEAREST RAIN
+116 km
+SE (145°) · Moving away (estimated)
+FORECAST RAIN
+11:59 PM
+2h30 · inner ring
+WATCH
+NW (306°)
+291°–321°
+dBZ
+LIGHT
+HEAVY
+FORECAST
+Next
+Nothing is tracked toward you.
+Rain forecast
+The model suggests rain around 11:59 PM.
+Technical Analysis & Data Sources
+👀 Watch directions
+
+Primary · NW (306°). No rain detected within 322 km. History: little change in radar intensity and coverage over 60 min within 322 km. Watch this direction for possible new storm development. Radar-measured connected band motion is ESE (119°) at 35 mph.
+
+Extended watch area
+
+No rain detected within 322 km. History: mixed radar changes over 60 min within 322 km.
+
+Regional radar trend
+
+Mixed radar changes over 60 min (RainViewer). Not an individual storm trend.
+
+Watch sector analysis
+
+Primary ±15°; extended ±70° excluding the primary sector. Same bearing across all compared frames. Sampled radius 200 mi, limited by mosaic coverage. Monitoring sectors are not impact probabilities.
+
+Historical regional radar
+
+7 complete RainViewer mosaics over 60 minutes. Fixed map area; echoes moving into or out of coverage may affect the trend.
+
+8:20 PM · peak 57 dBZ · ≥30 dBZ 2953 pixels | 8:30 PM · peak 59 dBZ · ≥30 dBZ 3028 pixels | 8:40 PM · peak 61 dBZ · ≥30 dBZ 3197 pixels | 8:50 PM · peak 57 dBZ · ≥30 dBZ 3788 pixels | 9:00 PM · peak 59 dBZ · ≥30 dBZ 3891 pixels | 9:10 PM · peak 63 dBZ · ≥30 dBZ 4532 pixels | 9:20 PM · peak 59 dBZ · ≥30 dBZ 4714 pixels
+
+Storm trend diagnostics
+
+0 comparable radar observations over 0 min. Confidence: not rated. Diagnostic reason: Need three comparable radar scans. Safeguards: at least 3 comparable radar scans across 15 min, a recent radar frame, and fresh observed lightning with agreeing trends.
+
+Storm-relative airflow sampling
+
+Unavailable: storm location unavailable.
+
+Movement sources and confidence
+
+Gradient wind 34 km/h · building · CELLS: winds-aloft steering · Open-Meteo · under 1m old · radar motion unavailable: matched tracks need at least three scans before motion confidence is assigned · LINE: radar echo-field motion · UPPER: 500 hPa wind · same Open-Meteo · under 1m old · SURFACE: measured at EGLC · fetched under 1m ago · Input overlap: these estimates share the winds-aloft profile; agreement is not independent confirmation.
+
+Radar timing method
+
+Tracked-cell window threshold: ≥25 dBZ. Echo-path, connected-band and tracked-cell timing use different geometry; they may differ.
+
+Radar sampling
+
+RainViewer · data age 9 min · rain threshold ≥25 dBZ · sampling step 3 px · scan radius 322 km.
+
+Forecast source and validity
+
+Open-Meteo regional pressure grid · data under 1 minute old · downloaded under 1 minute ago · valid Dec 12 9:00 AM – Dec 13 8:00 PM · model run time not supplied
+
+Rain-band motion and geometry
+
+The nearest echo (116 km): wind-profile steering suggests moving away. On its current track, the radar echo field will pass about 263 km to your SSW (209°).
+
+1764 zones · Peak 52 dBZ · 322km radius
+Tap open radar for arrival details

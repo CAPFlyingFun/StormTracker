@@ -109,17 +109,11 @@ test('a radar measurement is used as-is', () => {
   assert.equal(r.speed, 24);
 });
 
-test('v7.97: a near-stationary radar reading defers to a same-direction propagation vector', () => {
-  // Grand Isle, Dec 13: radar 137° 2 mph, upwind 135° 37 mph, NWS 126° 33 mph
-  const r = loadBest({ pts: [], measured: { direction: 137, speed: 2, r: 0.9, dtMin: 50 },
-    upwind: { direction: 135, speed: 37 }, downwind: 65, dwDir: 93 });
-  assert.equal(r.source, 'radar-wind');
-  assert.equal(r.speed, 37);
-  assert.equal(r.direction, 135);
-  assert.equal(r.radarSpeed, 2);
-  // a vector pointing elsewhere does not replace it
-  const off = loadBest({ pts: [], measured: { direction: 137, speed: 2 }, upwind: { direction: 60, speed: 37 }, downwind: 65, dwDir: 93 });
-  assert.equal(off.source, 'radar');
+test('v7.97: a slow radar reading is shown as measured, not swapped for a wind vector', () => {
+  const r = loadBest({ pts: [], measured: { direction: 53, speed: 4, r: 0.92, dtMin: 50 },
+    upwind: { direction: 104, speed: 28 }, downwind: 52, dwDir: 77 });
+  assert.equal(r.source, 'radar');
+  assert.equal(r.speed, 4);
 });
 
 test('v7.97: a nearby NWS line warning outranks both', () => {

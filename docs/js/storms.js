@@ -4483,20 +4483,11 @@ function lineMotionBest(){
   const w=typeof _lineFromWarnings==='function'?_lineFromWarnings():null;
   if(w)return{direction:w.wm.toDeg,speed:w.wm.mph,source:'nws',office:w.wm.office,event:w.wm.event,at:w.wm.t,distMi:Math.round(w.d),training:cv?cv.training:false};
   const m=(typeof lineMotionNow==='function')?lineMotionNow():null;
-  // 2) the radar measurement, unless it reads near-stationary while a wind-based
-  // (Corfidi) propagation vector points the SAME way much faster: a big rain
-  // shield that fills in place hides the line's advance (Grand Isle, Dec 13:
-  // radar 137° 2 mph, upwind vector 135° 37 mph, NWS 126° 33 mph)
-  if(m&&cv){
-    const diff=(a,b)=>{const d=Math.abs(((a-b)%360+360)%360);return d>180?360-d:d};
-    const cands=[cv.upwind,cv.downwind].filter(v=>v&&v.speed>=10&&diff(v.direction,m.direction)<=30)
-      .sort((a,b)=>diff(a.direction,m.direction)-diff(b.direction,m.direction));
-    const v=cands[0];
-    if(v&&m.speed<10&&m.speed<0.4*v.speed){
-      const cap=(typeof _lmSpeedCap==='function')?_lmSpeedCap():Infinity;
-      return{direction:v.direction,speed:Math.round(Math.min(v.speed,cap)),source:'radar-wind',radarSpeed:m.speed,radarDirection:m.direction,r:m.r,dtMin:m.dtMin,training:cv.training};
-    }
-  }
+  // 2) the radar measurement. (v7.97 tried swapping a near-stationary reading
+  // for a same-direction Corfidi vector: it matched the NWS at Grand Isle but at
+  // Pensacola chose 52 mph ENE off a 4 mph reading whose direction had swung
+  // from 148° to 53° in two hours — a slow reading's direction is too noisy to
+  // pick a vector by. Not used until it can be checked against more warnings.)
   if(m)return{direction:m.direction,speed:m.speed,source:'radar',r:m.r,dtMin:m.dtMin,training:cv?cv.training:false};
   // v7.89: the Corfidi estimate describes how a rain line WOULD move. With no
   // rain inside the scan radius there is no line to describe (it once read

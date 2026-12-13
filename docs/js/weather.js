@@ -861,7 +861,8 @@ function blendSources(sources){
   // METAR can be 150+ mi away; that one stays out of the wind reading)
   const _windObs=sources.filter(s=>!_isModel(s)&&s.windKmh!=null&&!isNaN(s.windKmh)
     &&(s.dist==null||s.dist<=WIND_OBS_MAX_MI));
-  const _windSet=_windObs.length?_windObs:sources;
+  const _windNear=sources.filter(s=>!(s.dist>WIND_OBS_MAX_MI));
+  const _windSet=_windObs.length?_windObs:(_windNear.length?_windNear:sources);
   function avg(field,set){
     const vals=(set||sources).map(s=>s[field]).filter(v=>v!=null&&!isNaN(v));
     return vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;

@@ -476,12 +476,14 @@ async function fetchWeather(){
         sources.push({src:'NWS·'+nwsCur.station,temp:nwsCur.temp,dewp:nwsCur.dewp,
           windKmh:nwsCur.windKmh,windDir:nwsCur.windDir,gustKmh:nwsCur.gustKmh,
           presMb:nwsCur.presPa!=null?nwsCur.presPa/100:null,feelsC:nwsCur.feelsC,
-          humidity:null,visMeter:nwsCur.visMeter,wxString:nwsCur.wxString,station:nwsCur.station,dist:nwsCur.dist,ageMin:nwsCur.ageMin});
+          humidity:null,visMeter:nwsCur.visMeter,wxString:nwsCur.wxString,station:nwsCur.station,dist:nwsCur.dist,ageMin:nwsCur.ageMin,
+          cloudPct:nwsCur.cloudPct});
       }
       if(awcCur){
         sources.push({src:'AWC·'+awcCur.icao,temp:awcCur.temp,dewp:awcCur.dewp,
           windKmh:awcCur.windKmh,windDir:awcCur.windDir,gustKmh:awcCur.gustKmh,
           presMb:awcCur.presPa!=null?awcCur.presPa/100:null,feelsC:null,dist:awcCur.dist,ageMin:awcCur.ageMin,
+          cloudPct:awcCur.cloudPct,
           humidity:null,visMeter:awcCur.visMeter,wxString:awcCur.wxString||'',station:awcCur.icao});
       }
       if(sources.length){
@@ -1002,7 +1004,9 @@ async function fetchNWSCurrent(){
       ageMin:p.timestamp?Math.max(0,(Date.now()-Date.parse(p.timestamp))/60000):null,
       visMeter:p.visibility?.value,wxString:_validateWxString(p.textDescription||'',p.rawMessage||''),
       feelsC:p.windChill?.value??p.heatIndex?.value??null,
-      station:icao,dist:_stDist
+      station:icao,dist:_stDist,
+      // v7.96: measured sky from the report's cloud layers (FEW/SCT/BKN/OVC)
+      cloudPct:Array.isArray(p.cloudLayers)&&p.cloudLayers.length?_metarCloudPct({clouds:p.cloudLayers.map(l=>({cover:l.amount}))}):null
     };
   }catch(e){return null}
 }

@@ -140,3 +140,11 @@ test('a distant station fills nothing while the model is available', () => {
   ]);
   assert.equal(outage.temp, 30, 'with no model at all, the distant station is the last resort');
 });
+
+test('measured cloud cover reaches the blend (it never did before v7.96)', () => {
+  const b = blend().blendSources([
+    { src: 'Open-Meteo', temp: 12 },
+    { src: 'AWC·EGLC', station: 'EGLC', temp: 11, cloudPct: 75, dist: 8, ageMin: 20 },
+  ]);
+  assert.equal(b.cloudPct, 75);
+});

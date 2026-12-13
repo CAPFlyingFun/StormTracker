@@ -127,6 +127,27 @@ function serveDocs(){
       if(req.dumpGrid){try{await p.waitForFunction(()=>S._pgrid,null,{timeout:30000})}catch(e){}
         const g=await p.evaluate(()=>{const g=S._pgrid;if(!g)return null;const o={};for(const k in g)o[k]=Array.isArray(g[k])&&g[k][0]&&g[k][0].length?g[k].map(a=>Array.from(a)):g[k];return o});
         if(g){fs.writeFileSync(path.join(OUT,`${tag}-pgrid.json`),JSON.stringify(g));step('pressure grid dumped: '+g.times.length+' h')}else step('no pressure grid')}
+      // line-motion lab: RainViewer past frames exactly as the app reads them
+      if(req.rvFrames){
+        const fr=await p.evaluate(async(o)=>{
+          const rv=await _fetchRvScanFrames(false);
+          const past=(rv&&rv.frames||[]).filter(f=>f&&f.path&&!/nowcast/.test(f.path)).slice(-(o.n||7));
+          const z=o.z||7,T=o.t||2,n=Math.pow(2,z),lat=S.lat,lon=S.lon;
+          const fx=(lon+180)/360*n,fy=(1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n;
+          const tx0=Math.max(0,Math.min(n-T,Math.round(fx-T/2))),ty0=Math.max(0,Math.min(n-T,Math.round(fy-T/2)));
+          const out=[];
+          for(const f of past){
+            const g=await _fmFetchGrid(f.path,z,tx0,ty0,T);if(!g)continue;
+            const la=[],lo=[],db=[],P=2;
+            for(let y=0;y<g.H;y+=P)for(let x=0;x<g.W;x+=P){let m=0;for(let j=0;j<P;j++)for(let i=0;i<P;i++){const v=g.g[(y+j)*g.W+x+i];if(v>m)m=v}
+              if(m<15)continue;const ll=_fmPxToLatLon(tx0*256+x+P/2,ty0*256+y+P/2,z);la.push(+ll[0].toFixed(4));lo.push(+ll[1].toFixed(4));db.push(Math.round(m))}
+            out.push({vt:f.time*1000,lat:la,lon:lo,dbz:db});
+          }
+          return{refLat:lat,refLon:lon,z,frames:out};
+        },req.rvFrames).catch(e=>({error:e.message}));
+        fs.writeFileSync(path.join(OUT,tag+'-rvframes.json'),JSON.stringify(fr));
+        step('RainViewer frames saved: '+(fr.frames?fr.frames.length:fr.error));
+      }
       if(req.dumpScan)await dump('a');
       if(req.dumpScan&&req.repeatAfterMin){
         step(`waiting ${req.repeatAfterMin} min for a second scan`);await sleep(req.repeatAfterMin*60000);

@@ -77,3 +77,10 @@ test('Technical Analysis gives the echo-path time once', () => {
   assert.doesNotMatch(out, /Echo-path estimate|Nearest-echo motion|Additional timing notes/);
   assert.match(out, /Tracked-cell window threshold/);
 });
+
+test('with no tracked cell, the headline still says what rain and from where', () => {
+  const c = ctx({ d: { ready: true, windows: [] } });
+  const out = c._scopeStatusStrip(echo, null);
+  assert.match(out, /RAIN MAY ARRIVE/);
+  assert.match(out, /Light–moderate rain from the W \(262°\)\. Radar estimate; not a guaranteed arrival\./);
+});

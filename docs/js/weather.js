@@ -4533,6 +4533,10 @@ function _scopeStatusStrip(_la,_feLine){
       lineEtaActive=true;
       const earliest=Math.min(...lineEtas.map(e=>e.etaMin));
       main='RAIN MAY ARRIVE '+(earliest<=5?'SOON':_clock(earliest));
+      // v7.94: say what is coming and from where, as the cell-first headline does
+      const first=lineEtas.slice().sort((a,b)=>a.etaMin-b.etaMin)[0];
+      const lab=_scopeEtaRainLabel(first);
+      bits.push(lab.charAt(0).toUpperCase()+lab.slice(1)+(first.fromDeg!=null?' from the '+_dirWithDegrees(first.fromDeg,first.fromDir):'')+'.');
       bits.push(lineEtas.length>1?'Radar timing estimates differ; see Technical Analysis.':'Radar estimate; not a guaranteed arrival.');
     }else if(_la&&_la.pass){
       bits.push(`Rain echoes are projected to pass ${_passDistance(_la.pass.distanceMi??_la.pass.mi)} ${_dirWithDegrees(_la.pass.bearing,_la.pass.dir)} of you.`);

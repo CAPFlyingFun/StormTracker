@@ -91,7 +91,7 @@ function serveDocs(){
         lat:g(()=>S.lat),lon:g(()=>S.lon),name:g(()=>(document.querySelector('.loc-name,#loc-name,#location-name')||{}).textContent),
         scanRadius:g(()=>S.scanRadius),rawScanPts:g(()=>S._rawScanPts&&S._rawScanPts.length),
         maxDbz:g(()=>S._rawScanPts&&S._rawScanPts.reduce((m,p)=>Math.max(m,p.dbz),0)),
-        radarSource:g(()=>S.radarSource||S.radarSrc||null),stormCount:g(()=>S.storms&&S.storms.length),
+        radarSource:g(()=>S.radarSource||S.radarSrc||null),wxSource:g(()=>S.weather&&S.weather._source),sfcObs:g(()=>S._sfcObs),wind:g(()=>S.weather&&[S.weather.wind_speed_10m,S.weather.wind_direction_10m]),stormCount:g(()=>S.storms&&S.storms.length),
         version:g(()=>document.title)}});
       step('state '+JSON.stringify(run.state));
       run.secondsToData=Math.round((Date.now()-t0)/1000);

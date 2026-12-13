@@ -14,14 +14,9 @@
   ],
   "dumpScan": false,
   "archive": true,
-  "fetch": [
-    "https://stormtracker-proxy.joshua-622.workers.dev/metar?ids=&format=json&taf=false&hours=3&bbox=29.42,-88.22,31.42,-86.22",
-    "https://api.weather.gov/points/30.4213,-87.2169",
-    "https://api.weather.gov/gridpoints/MOB/97,46/stations?limit=3",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
+  "fetch": [],
   "fetchSave": true,
-  "note": "v7.95 surface wind: METAR via worker; NWS current debug",
+  "note": "v7.95 overseas surface wind",
   "velocity": false,
   "sonarCard": true
 }

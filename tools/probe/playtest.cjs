@@ -176,6 +176,14 @@ function serveDocs(){
               if(await p.evaluate(()=>_sonarZoomMi)===before){step(`sonar can't reach ${z} (stuck at ${before})`);break}}
             await sleep(1500);await shot('20-sonar-'+(await p.evaluate(()=>_sonarZoomMi))+'mi','#mini-sonar-wrap');
           }
+          // whole sonar card with Technical Analysis open, and its text, so the
+          // wording can be checked against live data
+          if(req.sonarCard){
+            await p.evaluate(()=>{const d=document.querySelector('#mini-sonar-card details.sonar-technical');if(d)d.open=true}).catch(()=>{});
+            await sleep(800);await shot('21-sonar-card','#mini-sonar-card');
+            const txt=await p.evaluate(()=>(document.getElementById('mini-sonar-card')||{}).innerText||'').catch(e=>'error: '+e.message);
+            fs.writeFileSync(path.join(OUT,tag+'-sonar-card.txt'),txt);step('sonar card text saved ('+txt.length+' chars)');
+          }
         }
       }
       await ctx.close();

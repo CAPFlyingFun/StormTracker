@@ -4321,6 +4321,14 @@ function _scopeBriefUncertainty(){
   if(d.radarReady===false&&!d.forecast)warnings.push('Radar data is unavailable; current rain cannot be confirmed.');
   if(d.radarPartial)warnings.push('Radar coverage is partial; precipitation may be missed.');
   if(d.forecastReady===false||d.forecastPartial)warnings.push(_scopeForecastState().body);
+  // v7.94: cells timed by the upper-wind estimate while radar measures the rain
+  // moving at a very different speed: the cell times are the weaker of the two
+  const st=!d.forecast&&d.windows&&d.windows.length&&typeof getSteeringMv==='function'?getSteeringMv():null;
+  const lm=st&&st.source==='aloft'&&typeof lineMotionBest==='function'?lineMotionBest():null;
+  if(lm&&lm.source==='radar'&&st.speed>=5&&lm.speed>=5&&(st.speed/lm.speed>=1.6||lm.speed/st.speed>=1.6)){
+    const slower=lm.speed<st.speed;
+    warnings.push('Storm-cell times use the upper-wind estimate (about '+Math.round(st.speed)+' mph), but radar measures the rain moving at '+Math.round(lm.speed)+' mph, so cells may arrive '+(slower?'later':'earlier')+' than shown.');
+  }
   return _scopeBriefItem('Data limitations',warnings.join(' '),'caution');
 }
 function _scopeTechnicalAnalysis(la,fe,foot,moved){
@@ -4356,12 +4364,15 @@ function _scopeTechnicalAnalysis(la,fe,foot,moved){
     sections.push(`<h4>Movement sources and confidence</h4><p>${_scopeEscapeHtml(S._scopeMotionNotes.join(' · '))}</p>`);
   }
   const methods=[];
+  // v7.94: the plain-language "Rain-band motion and geometry" section below
+  // already gives the echo-path / band time; the method list keeps thresholds
+  const explanation=typeof _lineArrivalTxt==='function'?(_lineArrivalTxt(la,fe)||'').trim():'';
   const clock=minutes=>typeof fmtClock==='function'?fmtClock(new Date(Date.now()+minutes*60000)):'in '+Math.round(minutes)+' min';
-  if(la&&la.arrival){
+  if(la&&la.arrival&&!explanation){
     const a=la.arrival;
     methods.push(`Echo-path estimate: ${clock(a.etaMin)}${a.fromDeg!=null?' from '+_dirWithDegrees(a.fromDeg,a.fromDir):''}; threshold ≥${la.minDbz||20} dBZ, within ${la.corridorMi||3} mi of the projected path; ${la.source==='radar'?'radar-measured':'Corfidi-estimated'} motion${la.speed?' at '+la.speed+' mph':''}; radar-age adjustment ${Math.round(la.radarAgeMin||0)} min. A point projection does not confirm a connected band.`);
   }
-  if(fe&&fe.isLine&&fe.etaMin!=null){
+  if(fe&&fe.isLine&&fe.etaMin!=null&&!explanation){
     methods.push(`Connected-band estimate: ${clock(fe.etaMin)}${fe.leadMi!=null?', leading edge '+Math.round(fe.leadMi)+' mi away':''}; threshold ≥${fe.minDbz||30} dBZ, length ≥${fe.minLengthMi||60} mi, elongation ≥${fe.minElongation||2}:1; radar-age adjustment ${Math.round(fe.radarAgeMin||0)} min.`);
   }
   const d=S._rainClockData;
@@ -4372,7 +4383,7 @@ function _scopeTechnicalAnalysis(la,fe,foot,moved){
   const sampleStep=S._scanStep!=null?S._scanStep+' px':'not recorded';
   const scanRadius=S.scanRadius!=null?(S.radarMetric?Math.round(S.scanRadius*1.609)+' km':S.scanRadius+' mi'):'unavailable';
   sections.push(`<h4>Radar sampling</h4><p>${_scopeEscapeHtml(radarSource)} · data age ${_scopeEscapeHtml(radarAge)} · rain threshold ≥${_scopeEscapeHtml(String(typeof getRainFloorDbz==='function'?getRainFloorDbz():'unavailable'))} dBZ · sampling step ${_scopeEscapeHtml(sampleStep)} · scan radius ${_scopeEscapeHtml(scanRadius)}.</p>`);
-  if(d&&d.nearest){
+  if(d&&d.nearest&&!/The nearest echo/.test(explanation)){
     const relation=_rcNearestRelation(d.nearest);
     if(relation)sections.push(`<h4>Nearest-echo motion</h4><p>${_scopeEscapeHtml(_rcNearestRelationText(relation,relation.receding?'receding':relation.closing?'closing':'passing'))}.</p>`);
   }
@@ -4384,11 +4395,9 @@ function _scopeTechnicalAnalysis(la,fe,foot,moved){
     const update=_frontEstimateUpdateNote(model,event).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
     if(update)sections.push(`<h4>Forecast estimate changes</h4><p>${_scopeEscapeHtml(update)}</p>`);
   }
-  if(typeof _lineArrivalTxt==='function'){
-    const explanation=_lineArrivalTxt(la,fe);
-    if(explanation)sections.push(`<h4>Rain-band motion and geometry</h4><p>${_scopeEscapeHtml(explanation.trim())}</p>`);
-  }
+  if(explanation)sections.push(`<h4>Rain-band motion and geometry</h4><p>${_scopeEscapeHtml(explanation)}</p>`);
   const technicalFoot=(foot||'').replace(/Radar-based estimate[^<]*/g,'').replace(/Forecast-based[^<]*/g,'')
+    .replace(/Arrival times shifted[^<.]*radar age\.?/gi,'')
     .replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;/gi,' ').replace(/\s+/g,' ').trim();
   if(technicalFoot)sections.push(`<h4>Additional timing notes</h4><p>${_scopeEscapeHtml(technicalFoot)}</p>`);
   return `<details class="sonar-technical"><summary>Technical Analysis &amp; Data Sources</summary><div class="sonar-technical-body">${moved||''}${sections.join('')}</div></details>`;
@@ -4396,11 +4405,22 @@ function _scopeTechnicalAnalysis(la,fe,foot,moved){
 function _scopeLineEtaKinds(la,fe){
   const estimates=[];
   if(la&&la.arrival)estimates.push({kind:'echo-path',etaMin:la.arrival.etaMin,dbz:la.minDbz||20,
-    pathMi:la.corridorMi||3,radarAgeMin:la.radarAgeMin||0});
+    pathMi:la.corridorMi||3,radarAgeMin:la.radarAgeMin||0,
+    fromDeg:la.arrival.fromDeg,fromDir:la.arrival.fromDir,peakDbz:la.arrival.peakDbz});
   if(fe&&fe.isLine&&fe.etaMin!=null)estimates.push({kind:'connected-band',etaMin:fe.etaMin,
     dbz:fe.minDbz||30,minLengthMi:fe.minLengthMi||60,minElongation:fe.minElongation||2,
     radarAgeMin:fe.radarAgeMin||0});
   return estimates;
+}
+// v7.94: "light–moderate rain" for an echo-path arrival, from its peak dBZ.
+// An echo path follows one patch of rain; it is NOT a connected band, so it is
+// never called "the rain band" (owner's screenshot, Dec 12).
+function _scopeEtaRainLabel(e){
+  if(!e||e.kind==='connected-band')return 'rain band';
+  const cls=(typeof DBZ_SCALE!=='undefined'&&Number.isFinite(e.peakDbz))?DBZ_SCALE.filter(x=>e.peakDbz>=x.min).pop():null;
+  if(!cls||cls.min<20)return 'rain';
+  const l=cls.label.toLowerCase();
+  return /rain/.test(l)?l:l+' rain';
 }
 function _scopeStatusStrip(_la,_feLine){
   S._scopeLineApproaching=false;
@@ -4416,6 +4436,12 @@ function _scopeStatusStrip(_la,_feLine){
   const _nearMi=(d.nearest&&d.radarReady!==false)?d.nearest.mi:null;
   const _w0=(d.windows&&d.windows.length)?d.windows[0]:null;
   const _lc=(typeof _rcLocalCell==='function')?_rcLocalCell():null;
+  // v7.94: a radar echo-path / band arrival well before the first tracked cell
+  // leads the headline: it read "CELL CENTER ETA 23:49" while rain was due 21:16
+  const _o0w=_w0?_rcWindowOrigin(_w0):null;
+  const _cellT=_w0?((_o0w&&!_o0w.forecast&&_o0w.centerMin!=null)?_o0w.centerMin:_w0.startMin):null;
+  const _le=_scopeLineEtaKinds(_la,_feLine).sort((a,b)=>a.etaMin-b.etaMin)[0]||null;
+  const _leFirst=!!(_le&&_w0&&!d.forecast&&_o0w&&!_o0w.forecast&&_le.etaMin<_cellT-10);
   // the far band, kept visible as a second clause under a local headline
   const _nextBand=()=>{
     if(!_w0||_w0.startMin<=0)return '';
@@ -4453,6 +4479,15 @@ function _scopeStatusStrip(_la,_feLine){
     icon='🌦';main=(_hit?'RAIN POSSIBLE ~':'CELL PASSING ~')+_clock(_lc.etaMin);warm=_hit;
     rest='· IN '+(lm<60?lm+' MIN':_fmtRingOffset(lm).replace('+','').toUpperCase())
       +' · '+_mi(_lc.mi)+' '+_dirWithDegrees(_lc.bearing,_lc.dir)+' · PATH ~'+_mi(_lc.missMi)+' OFF'+_nextBand();
+  }else if(_leFirst){
+    lineEtaActive=true;
+    const lm=Math.max(1,Math.round(_le.etaMin));
+    const what=_scopeEtaRainLabel(_le).toUpperCase();
+    icon='🌦';main='RAIN MAY ARRIVE '+(_le.etaMin<=5?'SOON':'~'+_clock(_le.etaMin));
+    rest='· IN '+(lm<60?lm+' MIN':_fmtRingOffset(lm).replace('+','').toUpperCase())
+      +' · '+what+(_le.fromDeg!=null?' FROM THE '+_dirWithDegrees(_le.fromDeg,_le.fromDir):'')
+      +' · STORM CELL ~'+_clock(_cellT)+(_o0w.mi!=null?', '+_mi(_o0w.mi)+' '+_dirWithDegrees(_o0w.brg,_o0w.dir):'');
+    warm=true;
   }else if(d.windows&&d.windows.length){
     const w0=d.windows[0];
     // v7.66: headline the cell's arrival — the SAME clock its storm card shows —
@@ -4498,7 +4533,7 @@ function _scopeStatusStrip(_la,_feLine){
       lineEtaActive=true;
       const earliest=Math.min(...lineEtas.map(e=>e.etaMin));
       main='RAIN MAY ARRIVE '+(earliest<=5?'SOON':_clock(earliest));
-      bits.push(lineEtas.length>1?'Radar timing estimates differ; see the rain-band outlook.':'Radar estimate; not a guaranteed arrival.');
+      bits.push(lineEtas.length>1?'Radar timing estimates differ; see Technical Analysis.':'Radar estimate; not a guaranteed arrival.');
     }else if(_la&&_la.pass){
       bits.push(`Rain echoes are projected to pass ${_passDistance(_la.pass.distanceMi??_la.pass.mi)} ${_dirWithDegrees(_la.pass.bearing,_la.pass.dir)} of you.`);
     }
@@ -4786,7 +4821,7 @@ function _scopeBriefNextArrival(la,fe){
   }
   for(const e of _scopeLineEtaKinds(la,fe)){
     if(e.etaMin<=5&&d.rainingNow)continue;            // the band is the rain you are in
-    if(!best||e.etaMin<best.etaMin)best={kind:e.kind,etaMin:e.etaMin};
+    if(!best||e.etaMin<best.etaMin)best={kind:e.kind,etaMin:e.etaMin,fromDeg:e.fromDeg,fromDir:e.fromDir,peakDbz:e.peakDbz};
   }
   return best;
 }
@@ -4804,9 +4839,14 @@ function _scopeBriefNext(la,fe){
     const o=next.org;
     parts.push((d.rainingNow?'More rain':'Rain')+' about '+_scopeBriefClock(next.etaMin)+' (in '+_scopeBriefIn(next.etaMin)+')'
       +(o&&o.mi!=null?' from a cell now '+_scopeBriefDist(o.mi)+' '+o.dir:'')+'.');
-  }else if(next){
+  }else if(next&&next.kind==='connected-band'){
     parts.push(next.etaMin<=5?'The rain band is arriving now.'
       :'The rain band reaches you about '+_scopeBriefClock(next.etaMin)+' (in '+_scopeBriefIn(next.etaMin)+').');
+  }else if(next){
+    const lab=_scopeEtaRainLabel(next);
+    parts.push((d.rainingNow?'More '+lab:lab.charAt(0).toUpperCase()+lab.slice(1))+' may reach you '
+      +(next.etaMin<=5?'within minutes':'about '+_scopeBriefClock(next.etaMin)+' (in '+_scopeBriefIn(next.etaMin)+')')
+      +(next.fromDeg!=null?' from the '+_dirWithDegrees(next.fromDeg,next.fromDir):'')+'.');
   }
   // band speed/direction already sits in the LINE corner: not repeated here
   if(!next){
@@ -4825,6 +4865,14 @@ function _scopeBriefTrend(){
   }
   const h=S._regionalRadarHistory;
   if(!h||h.key!==[S._locReqId,S.lat,S.lon].join('|'))return '';
+  // v7.94: rain coming from the watch direction is what reaches you; when that
+  // sector is clearly changing, say so ahead of the region-wide average
+  const wd=typeof watchDirHint==='function'&&typeof getSteeringMv==='function'?watchDirHint(getSteeringMv()):null;
+  const dir=wd&&Number.isFinite(wd.fromDeg)?(Math.round(wd.fromDeg)+360)%360:null;
+  const p=dir!=null&&h.watch&&h.watch.dir===dir?h.watch.primary:null;
+  const pl=p&&p.rows&&p.rows.length?p.rows[p.rows.length-1]:null;
+  if(p&&Date.now()-p.validAt<=25*60000&&pl&&pl.peak>0&&p.label&&!/mixed|little change/i.test(p.label))
+    return _scopeBriefItem('Trend','Rain to the '+_dirWithDegrees(dir,wd.from)+', your watch direction: '+p.label.toLowerCase()+' over the last '+p.spanMin+' min.','trend');
   const r=h.result;
   if(!r||Date.now()-r.validAt>25*60000||/mixed/i.test(r.label||''))return '';
   return _scopeBriefItem('Trend',r.label+' over the last '+r.spanMin+' min.','trend');
@@ -4850,8 +4898,9 @@ function _scopeWatchLine(la,fe){
     _scopeBriefOutlook(),
     _scopeBriefUncertainty(),
   ].filter(Boolean);
-  const moved=_scopeBriefToTechnical(_scopeWatchHistoryGroup(la,fe)+_scopeRegionalHistoryGroup()+_scopeBriefRainBand(la,fe)
-    +((S._rainClockData&&S._rainClockData.fcReady)?'<div class="sonar-brief-item"><strong>Forecast timing</strong><span>Model timing is separate from radar arrivals.</span></div>':''));
+  // v7.94: no "Rain-band outlook" (the timing method says it) and no empty
+  // "Forecast timing" line
+  const moved=_scopeBriefToTechnical(_scopeWatchHistoryGroup(la,fe)+_scopeRegionalHistoryGroup());
   const technical=_scopeTechnicalAnalysis(la,fe,S._rcFootRest||'',moved);
   return items.length
     ?`<div class="sonar-brief" aria-label="Radar summary">${items.join('')}${technical}</div>`

@@ -55,9 +55,17 @@ test('dry with nothing tracked: says so, without repeating the Watch tile', () =
 
 test('band arrival is reported once, without repeating the LINE corner', () => {
   const c = ctx({ d: { ready: true, rainingNow: false, windows: [] }, cv: { direction: 70, speed: 30, source: 'corfidi' } });
-  const out = c._scopeBriefNext({ arrival: { etaMin: 90 } }, null);
+  const out = c._scopeBriefNext(null, { isLine: true, etaMin: 90 });
   assert.match(out, /The rain band reaches you about .* \(in 1h30\)\./);
   assert.doesNotMatch(out, /mph/);
+});
+
+test('an echo-path arrival is rain from a direction, never "the rain band" (v7.94)', () => {
+  const c = ctx({ d: { ready: true, rainingNow: false, windows: [] } });
+  c.DBZ_SCALE = [{ min: 20, label: 'Light rain' }, { min: 25, label: 'Light–moderate rain' }, { min: 30, label: 'Moderate rain' }];
+  const out = c._scopeBriefNext({ arrival: { etaMin: 142, fromDeg: 262, fromDir: 'W', peakDbz: 27 } }, null);
+  assert.match(out, /Light–moderate rain may reach you about .* \(in 2h22\) from the W \(262°\)\./);
+  assert.doesNotMatch(out, /rain band/);
 });
 
 test('trend: a "mixed changes" result says nothing and is dropped', () => {
@@ -101,4 +109,19 @@ test('training risk alone gets its own label', () => {
   const c = ctx({ d: { ready: true, rainingNow: false, windows: [] }, cv: { direction: 67, speed: 12, source: 'radar', training: true } });
   const out = c._scopeBriefNext({ arrival: { etaMin: 2 } }, null);
   assert.match(out, /<strong>Training risk<\/strong><span>New cells may keep forming/);
+});
+
+test('trend: a clearly changing watch direction is reported ahead of the region (v7.94)', () => {
+  const t = Date.now();
+  const history = {
+    key: '1|30|-87',
+    result: { label: 'Little change in radar intensity and coverage', spanMin: 60, validAt: t },
+    watch: { dir: 242, primary: { label: 'Increasing radar intensity and coverage', spanMin: 60, validAt: t, rows: [{ peak: 50 }] } },
+  };
+  const c = ctx({ d: { ready: true }, history });
+  c.getSteeringMv = () => ({ direction: 62, speed: 30 });
+  const out = c._scopeBriefTrend();
+  assert.match(out, /Rain to the WSW \(242°\), your watch direction: increasing radar intensity and coverage over the last 60 min\./);
+  history.watch.primary.label = 'Little change in radar intensity and coverage';
+  assert.match(c._scopeBriefTrend(), /<span>Little change in radar intensity and coverage over the last 60 min\./);
 });

@@ -10,7 +10,7 @@ const slice = (a, b) => { const i = weather.indexOf(a), j = weather.indexOf(b, i
 
 test('wind uses the stations alone when any station reports', () => {
   const c = vm.createContext({});
-  vm.runInContext(slice('const WIND_OBS_MAX_MI', 'async function fetchNWSCurrent('), c);
+  vm.runInContext(slice('const OBS_MAX_MI', 'async function fetchNWSCurrent('), c);
   const b = c.blendSources([
     { src: 'Open-Meteo', windKmh: 32, windDir: 128, gustKmh: 48, temp: 20 },
     { src: 'NWS·KPNS', station: 'KPNS', windKmh: 24, windDir: 120, gustKmh: 33, temp: 18 },
@@ -20,7 +20,7 @@ test('wind uses the stations alone when any station reports', () => {
   assert.equal(Math.round(b.windDir), 120);
   assert.equal(b.gustKmh, 33);
   assert.equal(b.windSrc, 'KPNS');
-  assert.equal(b.temp, (20 + 18 + 18) / 3, 'other fields keep their blend');
+  assert.equal(b.temp, 18, 'temperature is measured too (v7.96)');
   const far = c.blendSources([
     { src: 'Open-Meteo', windKmh: 32, windDir: 128, gustKmh: 48 },
     { src: 'AWC·FAQB', station: 'FAQB', windKmh: 5, windDir: 300, dist: 140 },
@@ -57,4 +57,86 @@ test('source note names the station when measured', () => {
   const notes = c._scopeMotionProvenance([{ lbl: 'surface', obs: 'KPNS' }]).join(' ');
   assert.match(notes, /SURFACE: measured at KPNS · fetched under 1m ago/);
   assert.doesNotMatch(notes, /share the winds-aloft profile/);
+});
+
+function blend() {
+  const c = vm.createContext({ Date, Math, Number, String, S: { radarMetric: false } });
+  vm.runInContext(slice('const OBS_MAX_MI', 'async function fetchNWSCurrent('), c);
+  return c;
+}
+
+test('every current field comes from live nearby stations; the model only fills gaps (v7.96)', () => {
+  const c = blend();
+  const b = c.blendSources([
+    { src: 'Open-Meteo', temp: 20, windKmh: 32, windDir: 128, gustKmh: 48, presMb: 1012, feelsC: 21, humidity: 80, visMeter: 24000 },
+    { src: 'AWC·KPNS', station: 'KPNS', temp: 15, dewp: 12, windKmh: 13, windDir: 40, gustKmh: null, presMb: 1018, visMeter: 16093, dist: 4, ageMin: 20 },
+  ]);
+  assert.equal(b.temp, 15);
+  assert.equal(b.presMb, 1018);
+  assert.equal(b.visMeter, 16093);
+  assert.equal(b.gustKmh, 13, 'no reported gust means no gust, not the model gust');
+  assert.equal(b.windDir, 40);
+  assert.equal(b.feelsC, 15, 'between wind-chill and heat-index ranges feels-like is the air temperature');
+  assert.equal(b.obsSrc, 'KPNS');
+  assert.deepEqual(Array.from(b.modelFields), []);
+});
+
+test('a stale station report is not "now"', () => {
+  const b = blend().blendSources([
+    { src: 'Open-Meteo', temp: 20, windKmh: 32 },
+    { src: 'NWS·KPNS', station: 'KPNS', temp: 15, windKmh: 13, dist: 4, ageMin: 180 },
+  ]);
+  assert.equal(b.temp, 20);
+  assert.equal(b.obsSrc, null);
+});
+
+test('fields a station does not report are named as model fill', () => {
+  const b = blend().blendSources([
+    { src: 'Open-Meteo', temp: 20, windKmh: 32, presMb: 1012 },
+    { src: 'NWS·KPNS', station: 'KPNS', temp: null, windKmh: 13, windDir: 40, presMb: null, dist: 4, ageMin: 10 },
+  ]);
+  assert.equal(b.temp, 20);
+  assert.deepEqual(Array.from(b.modelFields), ['temp', 'presMb']);
+});
+
+test('calm with no gust stays calm', () => {
+  const b = blend().blendSources([
+    { src: 'Open-Meteo', windKmh: 20, windDir: 90, gustKmh: 40 },
+    { src: 'AWC·KPNS', station: 'KPNS', windKmh: 0, windDir: null, dist: 4, ageMin: 5 },
+  ]);
+  assert.equal(b.windKmh, 0);
+  assert.equal(b.gustKmh, 0);
+  assert.equal(b.windDir, null);
+});
+
+test('feels-like follows the NWS wind-chill and heat-index formulas', () => {
+  const c = blend();
+  const F = (x) => Math.round(x * 9 / 5 + 32);
+  const C = (f) => (f - 32) * 5 / 9;
+  assert.equal(F(c._feelsLikeC(C(40), null, 20 * 1.609344)), 30);   // NWS chart: 40°F, 20 mph → 30°F
+  assert.equal(F(c._feelsLikeC(C(90), C(74.8), 5)), 100);           // ~60% RH at 90°F → 100°F
+  assert.equal(F(c._feelsLikeC(C(70), C(55), 30)), 70);
+});
+
+test('the hero says measured or model, with station, distance and age', () => {
+  const c = blend();
+  const now = Date.now();
+  assert.equal(c._heroSourceText({ _obsInfo: { src: 'KPNS', distMi: 4, ageMin: 12, modelFields: [], at: now } }), 'Measured · KPNS · 4 mi · 12 min ago');
+  assert.equal(c._heroSourceText({ _obsInfo: { src: 'KPNS', distMi: 1, ageMin: 0.2, modelFields: ['presMb'], at: now } }), 'Measured · KPNS · just now · model: pressure');
+  assert.match(c._heroSourceText({ _source: 'Open-Meteo [GFS+HRRR]' }), /^Model estimate · Open-Meteo \[GFS\+HRRR\] · no station within 30 mi$/);
+});
+
+test('a distant station fills nothing while the model is available', () => {
+  const b = blend().blendSources([
+    { src: 'Open-Meteo', temp: 20, windKmh: 32, presMb: 1012 },
+    { src: 'AWC·FAHS', station: 'FAHS', temp: 30, dewp: 18, cloudPct: 75, visMeter: 9000, wxString: 'Haze', dist: 60, ageMin: 10 },
+  ]);
+  assert.equal(b.temp, 20);
+  assert.equal(b.dewp, null);
+  assert.equal(b.cloudPct, null);
+  assert.equal(b.wxString, '');
+  const outage = blend().blendSources([
+    { src: 'AWC·FAHS', station: 'FAHS', temp: 30, dewp: 18, dist: 60, ageMin: 10 },
+  ]);
+  assert.equal(outage.temp, 30, 'with no model at all, the distant station is the last resort');
 });

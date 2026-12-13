@@ -476,12 +476,12 @@ async function fetchWeather(){
         sources.push({src:'NWS·'+nwsCur.station,temp:nwsCur.temp,dewp:nwsCur.dewp,
           windKmh:nwsCur.windKmh,windDir:nwsCur.windDir,gustKmh:nwsCur.gustKmh,
           presMb:nwsCur.presPa!=null?nwsCur.presPa/100:null,feelsC:nwsCur.feelsC,
-          humidity:null,visMeter:nwsCur.visMeter,wxString:nwsCur.wxString,station:nwsCur.station,dist:nwsCur.dist});
+          humidity:null,visMeter:nwsCur.visMeter,wxString:nwsCur.wxString,station:nwsCur.station,dist:nwsCur.dist,ageMin:nwsCur.ageMin});
       }
       if(awcCur){
         sources.push({src:'AWC·'+awcCur.icao,temp:awcCur.temp,dewp:awcCur.dewp,
           windKmh:awcCur.windKmh,windDir:awcCur.windDir,gustKmh:awcCur.gustKmh,
-          presMb:awcCur.presPa!=null?awcCur.presPa/100:null,feelsC:null,dist:awcCur.dist,
+          presMb:awcCur.presPa!=null?awcCur.presPa/100:null,feelsC:null,dist:awcCur.dist,ageMin:awcCur.ageMin,
           humidity:null,visMeter:awcCur.visMeter,wxString:awcCur.wxString||'',station:awcCur.icao});
       }
       if(sources.length){
@@ -513,6 +513,7 @@ async function fetchWeather(){
         }
         const _modelTag=omData._modelBlend?` [${omData._modelBlend}]`:'';
         omData.current._source=blend.sourceLabel+_modelTag+(isPartial?' · ⏳ Open-Meteo':'');
+        omData.current._obsInfo=blend.obsSrc?{src:blend.obsSrc,distMi:blend.obsDistMi,ageMin:blend.obsAgeMin,modelFields:blend.modelFields,at:Date.now()}:null;
         omData.current._sourceCount=sources.length;
         console.log('Weather blend: '+sources.map(s=>s.src).join(' + ')+' → '+blend.sourceLabel+_modelTag+(isPartial?' (PARTIAL — Open-Meteo down)':''));
       } else if(!isPartial){
@@ -769,9 +770,13 @@ async function _fetchAWCOnce(){
     if(data.length)break;
   }
   if(!data.length)return null;
+  // nearest station, and its NEWEST report (the 3 h window lists several)
+  const _t=m=>Number(m.obsTime)||Date.parse(m.reportTime||'')/1000||0;
   const nearest=data.reduce((best,m)=>{
     const d=haversine(S.lat,S.lon,m.lat,m.lon);
-    return(!best||d<best._dist)?{...m,_dist:d}:best;
+    if(!best||d<best._dist-0.01)return {...m,_dist:d};
+    if(Math.abs(d-best._dist)<=0.01&&_t(m)>_t(best))return {...m,_dist:d};
+    return best;
   },null);
   if(!nearest)return null;
   console.log('AWC nearest:',nearest.icaoId,'dist:',nearest._dist?.toFixed(1)+'mi');
@@ -784,7 +789,8 @@ async function _fetchAWCOnce(){
     gustKmh:nearest.wgst!=null?nearest.wgst*1.852:null,
     presPa:nearest.altim!=null?nearest.altim*100:null,
     visMeter:nearest.visib!=null?(String(nearest.visib).includes('+')?16093:Number(nearest.visib)>100?Number(nearest.visib):Number(nearest.visib)*1609.34):null,
-    wxString:nearest.wxString||'',cloudPct:_cloudPct,dist:nearest._dist
+    wxString:nearest.wxString||'',cloudPct:_cloudPct,dist:nearest._dist,
+    ageMin:_t(nearest)?Math.max(0,(Date.now()-_t(nearest)*1000)/60000):null
   };
 }
 function _metarCloudPct(m){
@@ -851,54 +857,119 @@ async function fetchAWCNearest(){
     catch(e2){console.log('AWC retry failed:',e2.message);return null}
   }
 }
-const WIND_OBS_MAX_MI=30;
+// v7.95/v7.96: CURRENT conditions are what a station measures. A station
+// counts when it is within OBS_MAX_MI of you and its report is under
+// OBS_MAX_AGE_MIN old; every field it reports comes from the stations alone.
+// The model ("forecast") only fills a field no such station reports. Owner:
+// "make sure it's live and not forecasted data".
+const OBS_MAX_MI=30,OBS_MAX_AGE_MIN=90,WIND_OBS_MAX_MI=OBS_MAX_MI;
+// NWS feels-like: wind chill at or below 50°F with wind over 3 mph, heat index
+// at or above 80°F (Rothfusz regression with the NWS adjustments), else the
+// air temperature (NWS Weather Prediction Center formulas).
+// v7.96: say plainly whether "now" is measured or modelled
+function _heroSourceText(c){
+  const o=c&&c._obsInfo;
+  if(!o){
+    const label=String(c&&c._source||'model').replace(/\s*\(×\d+ avg\)/,'');
+    return 'Model estimate · '+label+' · no station within '+(S.radarMetric?Math.round(OBS_MAX_MI*1.609)+' km':OBS_MAX_MI+' mi');
+  }
+  const parts=['Measured · '+o.src];
+  if(o.distMi!=null&&o.distMi>=2)parts.push(S.radarMetric?Math.round(o.distMi*1.609)+' km':Math.round(o.distMi)+' mi');
+  if(o.ageMin!=null){
+    const age=Math.round(o.ageMin+(Date.now()-(o.at||Date.now()))/60000);
+    parts.push(age<1?'just now':age+' min ago');
+  }
+  const names={temp:'temperature',dewp:'dew point',windKmh:'wind',presMb:'pressure',visMeter:'visibility'};
+  const m=(o.modelFields||[]).map(f=>names[f]).filter(Boolean);
+  if(m.length)parts.push('model: '+m.join(', '));
+  return parts.join(' · ');
+}
+function _feelsLikeC(tC,dewC,windKmh){
+  if(tC==null||!Number.isFinite(tC))return null;
+  const tF=tC*9/5+32,mph=windKmh!=null&&Number.isFinite(windKmh)?windKmh/1.609344:null;
+  let fF=tF;
+  if(tF<=50&&mph!=null&&mph>3){
+    fF=35.74+0.6215*tF-35.75*Math.pow(mph,0.16)+0.4275*tF*Math.pow(mph,0.16);
+  }else if(tF>=80&&dewC!=null&&Number.isFinite(dewC)){
+    const rh=Math.max(0,Math.min(100,100*Math.exp(17.625*dewC/(243.04+dewC))/Math.exp(17.625*tC/(243.04+tC))));
+    let hi=0.5*(tF+61+(tF-68)*1.2+rh*0.094);
+    if((hi+tF)/2>=80){
+      hi=-42.379+2.04901523*tF+10.14333127*rh-0.22475541*tF*rh-0.00683783*tF*tF-0.05481717*rh*rh
+        +0.00122874*tF*tF*rh+0.00085282*tF*rh*rh-0.00000199*tF*tF*rh*rh;
+      if(rh<13&&tF<=112)hi-=((13-rh)/4)*Math.sqrt((17-Math.abs(tF-95))/17);
+      else if(rh>85&&tF<=87)hi+=((rh-85)/10)*((87-tF)/5);
+    }
+    fF=hi;
+  }
+  return (fF-32)*5/9;
+}
 function blendSources(sources){
-  // v7.95: wind is what a station MEASURES. When an airport reports wind, use
-  // the stations alone; averaging in the model's 10 m forecast read 17 mph
-  // against an observed 15 (owner: "I thought that wind data was real").
   const _isModel=s=>/^(Open-Meteo|MET Norway)/.test(s.src||'');
-  // only a station close enough to stand for your wind (overseas the nearest
-  // METAR can be 150+ mi away; that one stays out of the wind reading)
-  const _windObs=sources.filter(s=>!_isModel(s)&&s.windKmh!=null&&!isNaN(s.windKmh)
-    &&(s.dist==null||s.dist<=WIND_OBS_MAX_MI));
-  const _windNear=sources.filter(s=>!(s.dist>WIND_OBS_MAX_MI));
-  const _windSet=_windObs.length?_windObs:(_windNear.length?_windNear:sources);
-  function avg(field,set){
-    const vals=(set||sources).map(s=>s[field]).filter(v=>v!=null&&!isNaN(v));
-    return vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
-  }
-  function first(field){
-    for(const s of sources){if(s[field]!=null)return s[field]}
-    return null;
-  }
-  function avgDir(field,set){
-    const dirs=(set||sources).map(s=>s[field]).filter(v=>v!=null&&!isNaN(v));
+  const _live=s=>!_isModel(s)&&(s.dist==null||s.dist<=OBS_MAX_MI)&&!(s.ageMin>OBS_MAX_AGE_MIN);
+  const obs=sources.filter(_live);
+  const models=sources.filter(_isModel);
+  // a distant or stale station is still better than nothing when the model
+  // is missing too (Open-Meteo outage): kept only as the last resort
+  const rest=sources.filter(s=>!_isModel(s)&&!_live(s));
+  const has=(s,f)=>s[f]!=null&&!(typeof s[f]==='number'&&isNaN(s[f]))&&s[f]!=='';
+  // distant/stale stations only when there is no model at all (outage)
+  const tiers=models.length?[obs,models]:[obs,models,rest];
+  const setFor=f=>{for(const g of tiers){const x=g.filter(s=>has(s,f));if(x.length)return x}return []};
+  const avg=f=>{const v=setFor(f).map(s=>Number(s[f]));return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+  const first=f=>{const x=setFor(f);return x.length?x[0][f]:null};
+  const avgDirOf=dirs=>{
     if(!dirs.length)return null;
     if(dirs.length===1)return dirs[0];
     let sx=0,sy=0;
     dirs.forEach(d=>{const r=d*Math.PI/180;sx+=Math.sin(r);sy+=Math.cos(r)});
-    let a=Math.atan2(sx/dirs.length,sy/dirs.length)*180/Math.PI;
+    const a=Math.atan2(sx/dirs.length,sy/dirs.length)*180/Math.PI;
     return((a%360)+360)%360;
-  }
-  const station=sources.find(s=>s.station)?.station||null;
-  const srcNames=sources.filter(s=>!s.src.startsWith('Open-Meteo')).map(s=>s.src);
-  const omSrc=sources.find(s=>s.src.startsWith('Open-Meteo'));
-  const sourceLabel=srcNames.length?srcNames.join('+'):(omSrc?omSrc.src:'Open-Meteo');
+  };
+  const avgDir=f=>{
+    const dirs=setFor(f).map(s=>Number(s[f]));
+    if(!dirs.length)return null;
+    if(dirs.length===1)return dirs[0];
+    let sx=0,sy=0;
+    dirs.forEach(d=>{const r=d*Math.PI/180;sx+=Math.sin(r);sy+=Math.cos(r)});
+    const a=Math.atan2(sx/dirs.length,sy/dirs.length)*180/Math.PI;
+    return((a%360)+360)%360;
+  };
+  const fromObs=f=>obs.some(s=>has(s,f));
+  const names=g=>g.map(s=>s.station||s.src).filter((v,i,a)=>a.indexOf(v)===i).join('+');
+  const temp=avg('temp'),dewp=first('dewp'),windKmh=avg('windKmh');
+  // feels-like from the measured air when the temperature is measured; the
+  // model's apparent temperature describes the model's air, not this one
+  let feelsC=null;
+  if(fromObs('temp')){
+    const nws=obs.find(s=>has(s,'feelsC'));
+    feelsC=nws?nws.feelsC:_feelsLikeC(temp,dewp,windKmh);
+  }else feelsC=first('feelsC');
+  const windObs=obs.filter(s=>has(s,'windKmh'));
+  const station=obs.find(s=>s.station)?.station||sources.find(s=>s.station)?.station||null;
+  const sourceLabel=obs.length?obs.map(s=>s.src).join('+')
+    :(models.length?models[0].src:(rest.length?rest.map(s=>s.src).join('+'):'Open-Meteo'));
+  const modelFields=['temp','dewp','windKmh','presMb','visMeter'].filter(f=>!fromObs(f)&&setFor(f).some(_isModel));
   return{
-    temp:avg('temp'),
-    dewp:first('dewp'),
-    windKmh:avg('windKmh',_windSet),
-    windDir:avgDir('windDir',_windSet),
-    gustKmh:Math.max(avg('gustKmh',_windSet)||0,avg('windKmh',_windSet)||0)||null,
-    windSrc:_windObs.length?_windObs.map(s=>s.station||s.src).filter((v,i,a)=>a.indexOf(v)===i).join('+'):null,
-    windDistMi:_windObs.length&&_windObs.every(s=>s.dist!=null)?Math.max(..._windObs.map(s=>s.dist)):null,
+    temp,dewp,windKmh,
+    // a station reporting wind without a gust or direction (calm/variable)
+    // means no gust / variable, never the model's numbers
+    windDir:windObs.length?(windObs.some(s=>has(s,'windDir'))?avgDirOf(windObs.filter(s=>has(s,'windDir')).map(s=>Number(s.windDir))):null):avgDir('windDir'),
+    gustKmh:windObs.length
+      ?Math.max(...windObs.filter(s=>has(s,'gustKmh')).map(s=>Number(s.gustKmh)),windKmh||0)
+      :Math.max(avg('gustKmh')||0,windKmh||0)||null,
+    windSrc:windObs.length?names(windObs):null,
+    windDistMi:windObs.length&&windObs.every(s=>s.dist!=null)?Math.max(...windObs.map(s=>s.dist)):null,
     presMb:avg('presMb'),
-    feelsC:first('feelsC'),
+    feelsC,
     humidity:first('humidity'),
     visMeter:first('visMeter'),
     cloudPct:first('cloudPct'),
-    wxString:sources.find(s=>s.wxString)?.wxString||'',
-    station,sourceLabel
+    wxString:(obs.find(s=>s.wxString)||(models.length?null:rest.find(s=>s.wxString))||{}).wxString||'',
+    station,sourceLabel,
+    obsSrc:obs.length?names(obs):null,
+    obsAgeMin:obs.length&&obs.every(s=>s.ageMin!=null)?Math.max(...obs.map(s=>s.ageMin)):null,
+    obsDistMi:obs.length&&obs.every(s=>s.dist!=null)?Math.max(...obs.map(s=>s.dist)):null,
+    modelFields
   };
 }
 async function fetchNWSCurrent(){
@@ -925,7 +996,10 @@ async function fetchNWSCurrent(){
     return{
       temp:p.temperature?.value??null,dewp:p.dewpoint?.value,
       windKmh:p.windSpeed?.value,windDir:p.windDirection?.value,
-      gustKmh:p.windGust?.value,presPa:p.barometricPressure?.value,
+      // sea-level pressure: barometricPressure is the STATION pressure, a few
+      // mb low wherever the station sits above sea level
+      gustKmh:p.windGust?.value,presPa:p.seaLevelPressure?.value??null,
+      ageMin:p.timestamp?Math.max(0,(Date.now()-Date.parse(p.timestamp))/60000):null,
       visMeter:p.visibility?.value,wxString:_validateWxString(p.textDescription||'',p.rawMessage||''),
       feelsC:p.windChill?.value??p.heatIndex?.value??null,
       station:icao,dist:_stDist
@@ -1151,6 +1225,10 @@ function renderWeather(data){
       // still loading, gauge dry) — show the sky, not fabricated rain.
       _heroDesc=cloudCategory(c.cloud_cover);
       _heroWCode=c.cloud_cover>=70?3:c.cloud_cover>=30?2:c.cloud_cover>10?1:0;
+    }else if(!c._nwsDesc&&c._cloudSrc==='METAR'&&c.cloud_cover!=null&&!_localPrecip){
+      // v7.96: the sky the station MEASURES, not the model's weather code
+      _heroDesc=cloudCategory(c.cloud_cover);
+      _heroWCode=c.cloud_cover>=70?3:c.cloud_cover>=30?2:c.cloud_cover>10?1:0;
     }else{
       _heroDesc=c._nwsDesc||desc;
       _heroWCode=c.weather_code;
@@ -1252,7 +1330,7 @@ function renderWeather(data){
       <div class="hero-icon-showcase">${animEmoji(_heroWCode,isDay,'340px',_heroDesc)}</div>
       <div class="hero-temp-line" style="font-size:2.8em;font-weight:800;line-height:1;background:linear-gradient(180deg,var(--text-primary) 0%,var(--text-secondary) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin:6px 0 2px">${_tempOk?fmtTempShort(tempC):'--'}<span style="-webkit-text-fill-color:initial;background:none">${_taC(_hv('temperature_2m'),_hv1('temperature_2m'),1)}</span></div>
       <div class="hero-desc-line" style="font-size:0.85em;color:${_zoneOverride?_zoneOverride.color:'var(--text-secondary)'};margin-bottom:2px">${_heroDesc}${_zoneOverride?'<span style="display:inline-block;margin-left:6px;font-size:0.65em;font-weight:700;padding:1px 6px;border-radius:4px;background:rgba(255,60,60,0.15);color:'+_zoneOverride.color+';border:1px solid '+_zoneOverride.color+'40;vertical-align:middle;letter-spacing:0.04em">LIVE RADAR</span>':''}</div>
-       ${c._source?`<div class="hero-source-line" style="font-size:0.55em;color:var(--accent-cyan);opacity:0.7;margin-bottom:2px">${c._source}${c._sourceCount>1?' (×'+c._sourceCount+' avg)':''}</div>`:''}
+       ${c._source||c._obsInfo?`<div class="hero-source-line" style="font-size:0.55em;color:var(--accent-cyan);opacity:0.7;margin-bottom:2px">${_heroSourceText(c)}</div>`:''}
        <div class="hero-source-line" style="font-size:0.49em;color:var(--text-muted);opacity:0.9;margin-bottom:4px">${_weatherMetaAgeText(data)}</div>
       <div class="hero-stats-grid">
         <div class="hero-stat-cell"><div class="hero-side-label">Feels Like</div><div class="hero-side-val">${feelsC!=null?fmtTemp(feelsC):'--'}${_taC(_hv('apparent_temperature'),_hv1('apparent_temperature'),1)}</div></div>
@@ -2457,7 +2535,7 @@ function startWindSim(){
         console.log('Wind refresh from AWC·'+awc.icao+': spd='+newSpd.toFixed(1)+'kmh dir='+newDir+'°');
         const newGust=awc.gustKmh!=null?awc.gustKmh:_windBase.gust;
         _windBase={spd:newSpd,dir:newDir,gust:newGust};
-        if(awc.dist==null||awc.dist<=WIND_OBS_MAX_MI)
+        if((awc.dist==null||awc.dist<=WIND_OBS_MAX_MI)&&!(awc.ageMin>OBS_MAX_AGE_MIN))
           S._sfcObs={kmh:newSpd,dir:awc.windDir,gustKmh:awc.gustKmh,src:awc.icao,distMi:awc.dist,at:Date.now(),lat:S.lat,lon:S.lon};
         _updateWindRange();
         _windLerpFrom={spd:_windCurSim.spd,dir:_windCurSim.dir};

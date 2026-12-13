@@ -855,7 +855,7 @@ async function plotAirportMarkers(map,stations,useNWS){
     const ids=stations.map(s=>s.icao).join(',');
     let metars=[];
     try{
-      const mr=await fetch(`https://aviationweather.gov/api/data/metar?ids=${ids}&format=json&hours=3`,{signal:AbortSignal.timeout(10000)});
+      const mr=await (typeof awcFetch==='function'?awcFetch('metar',`ids=${ids}&format=json&hours=3`,10000):fetch(`https://aviationweather.gov/api/data/metar?ids=${ids}&format=json&hours=3`,{signal:AbortSignal.timeout(10000)}));
       if(mr.ok)metars=await mr.json();
     }catch(e){console.log('Map airports AWC metar batch error:',e.message)}
     const metarMap=new Map();

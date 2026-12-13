@@ -911,9 +911,11 @@ async function fetchNWSCurrent(){
     if(!obsRes.ok)return null;
     const obs=await obsRes.json();
     const p=obs.properties||{};
-    if(p.temperature?.value==null)return null;
+    // v7.95: a report with a blank temperature can still carry a good wind
+    // (KPNS, Dec 12: temperature null, wind 13 km/h from 40°) — keep it
+    if(p.temperature?.value==null&&p.windSpeed?.value==null)return null;
     return{
-      temp:p.temperature.value,dewp:p.dewpoint?.value,
+      temp:p.temperature?.value??null,dewp:p.dewpoint?.value,
       windKmh:p.windSpeed?.value,windDir:p.windDirection?.value,
       gustKmh:p.windGust?.value,presPa:p.barometricPressure?.value,
       visMeter:p.visibility?.value,wxString:_validateWxString(p.textDescription||'',p.rawMessage||''),

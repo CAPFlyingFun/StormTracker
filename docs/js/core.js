@@ -126,7 +126,10 @@ function _splitAddr(name){
 }
 function setStatusLoc(prefix,name){
   if(typeof S!=='undefined')S._statusLoc={prefix,name};
-  const el=document.getElementById('status-text');if(!el)return;
+  _renderLoc(document.getElementById('status-text'),prefix,name);
+}
+function _renderLoc(el,prefix,name){
+  if(!el)return;
   const mode=_addrMode(),sp=_splitAddr(name);
   if(!sp.street||mode==='full'){el.textContent=prefix+(name||'');return}
   if(mode==='city'){el.textContent=prefix+(sp.rest||'Your location');return}
@@ -151,6 +154,7 @@ function setAddrDisplay(mode){
   try{localStorage.setItem('st_addrDisplay',mode)}catch(e){}
   syncAddrBtns();
   if(typeof S!=='undefined'&&S._statusLoc)setStatusLoc(S._statusLoc.prefix,S._statusLoc.name);
+  if(typeof updateTsLocation==='function')try{updateTsLocation()}catch(e){}
 }
 if(typeof window!=='undefined'){window.setStatusLoc=setStatusLoc;window.setAddrDisplay=setAddrDisplay;window.addEventListener('DOMContentLoaded',()=>{try{syncAddrBtns()}catch(e){}})}
 function setTimeFormat(fmt){
@@ -1033,7 +1037,7 @@ if (tsLayout) {
   locationCard.innerHTML = '<summary><span>📍</span><span class="ts-place"><strong id="ts-place"></strong><small id="ts-radius"></small></span></summary><div class="ts-location-actions"></div>';
   document.querySelector('.container').prepend(locationCard);
   const actions = locationCard.lastElementChild;
-  for (const [id,label] of [['btn-loc-open','Location'],['btn-travel','Travel'],['btn-notif','Notifications']]) {
+  for (const [id,label] of [['btn-loc-open','Location'],['btn-travel','Travel'],['btn-notif','Notifications'],['btn-share','Share image']]) {
     const control = document.getElementById(id);
     control.append(document.createTextNode(' '+label));
     actions.append(control);
@@ -1059,7 +1063,8 @@ function updateTsLocation(){
   if(!tsLayout)return;
   const place=document.getElementById('ts-place');
   if(!place)return;
-  place.textContent=S.locName || (Number.isFinite(S.lat)&&Number.isFinite(S.lon)?S.lat.toFixed(4)+', '+S.lon.toFixed(4):'Choose location');
+  if(S.locName&&typeof _renderLoc==='function')_renderLoc(place,'',S.locName);
+  else place.textContent=S.locName || (Number.isFinite(S.lat)&&Number.isFinite(S.lon)?S.lat.toFixed(4)+', '+S.lon.toFixed(4):'Choose location');
   const range=Math.round(S.scanRadius*(S.radarMetric?1.60934:1))+(S.radarMetric?' km':' mi');
   const source=typeof radarSrcLabel==='function'?radarSrcLabel():S.radarSource;
   document.getElementById('ts-radius').textContent=range+' Detection Radius · '+source;

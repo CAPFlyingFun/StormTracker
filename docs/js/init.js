@@ -376,8 +376,8 @@ async function init(){
 }
 function _hideBottomNav(){const n=document.querySelector('.bottom-nav');if(n)n.style.display='none'}
 function _showBottomNav(){const n=document.querySelector('.bottom-nav');if(n)n.style.display=''}
-function _hideHeaderBtns(){['btn-travel','btn-loc-open','btn-settings'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display='none'})}
-function _showHeaderBtns(){['btn-travel','btn-loc-open','btn-settings'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display=''})}
+function _hideHeaderBtns(){['btn-travel','btn-loc-open','btn-settings','btn-share'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display='none'})}
+function _showHeaderBtns(){['btn-travel','btn-loc-open','btn-settings','btn-share'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display=''})}
 async function _welcomeSearch(){
   const inp=document.getElementById('welcome-search-input');
   if(!inp)return;

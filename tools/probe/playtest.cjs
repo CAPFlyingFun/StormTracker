@@ -257,6 +257,24 @@ function serveDocs(){
           }
         }
       }
+      // v8.06 share image: build the picture for each option set and save it
+      for(const [si,spec] of (req.share||[]).entries()){
+        try{
+          await p.evaluate(o=>{localStorage.setItem('st_shareOpts',JSON.stringify(o))},spec);
+          const t0=Date.now();
+          await p.evaluate(()=>{closeShareImage();openShareImage()});
+          await p.waitForFunction(()=>{const e=document.getElementById('share-preview');return e&&(e.querySelector('img')||/Could not|Pick at least/.test(e.textContent))},null,{timeout:90000});
+          const res=await p.evaluate(async()=>{const im=document.querySelector('#share-preview img');
+            const secs=document.getElementById('share-secs').innerText.replace(/\n+/g,' | ');
+            if(!im)return{secs,err:document.getElementById('share-preview').textContent};
+            const bl=await (await fetch(im.src)).blob();const d=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(bl)});
+            return{secs,data:d,w:im.naturalWidth,h:im.naturalHeight}});
+          if(res.data)fs.writeFileSync(path.join(OUT,`${tag}-share-${si}.png`),Buffer.from(res.data.split(',')[1],'base64'));
+          step(`share ${si} ${JSON.stringify({tabs:spec.tabs,loc:spec.loc})}: ${res.err?'ERROR '+res.err:res.w+'x'+res.h} in ${Date.now()-t0} ms · sections: ${res.secs.slice(0,600)}`);
+          await shot('30-share-'+si);
+          await p.evaluate(()=>closeShareImage());
+        }catch(e){step('share '+si+' failed: '+e.message)}
+      }
       await ctx.close();
     }
   }

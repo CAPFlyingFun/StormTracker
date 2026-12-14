@@ -221,6 +221,9 @@ async function _shareCaptureTab(lib,tab,o,reps){
         imagePlaceholder:'data:image/gif;base64,R0lGODlhAQABAAAAACw=',
         filter:n=>{
           if(bad.has(n)||(n.classList&&n.classList.contains('leaflet-control-container')))return false;
+          // Closed drop-downs: keep the heading, skip what is folded inside.
+          const par=n.parentElement;
+          if(par&&par.tagName==='DETAILS'&&!par.open&&n.tagName!=='SUMMARY')return false;
           if(n.nodeType===1&&n.getClientRects){
             // Hidden parts (collapsed storm groups, closed menus) are not drawn anyway.
             if(!n.getClientRects().length&&!(n instanceof SVGElement))return false;

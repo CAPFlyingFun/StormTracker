@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const src = fs.readFileSync(new URL('../js/pirate.js', import.meta.url), 'utf8');
 const c = vm.createContext({});
-vm.runInContext(src.slice(src.indexOf('function pwBarHeight('), src.indexOf('function renderNextHour(')), c);
+vm.runInContext(src.slice(src.indexOf('const PW_REFRESH_MS'), src.indexOf('function renderNextHour(')), c);
 const mins = a => a.map(v => ({ precipIntensity: v }));
 
 test('dry, starting, ending and steady rain lines', () => {

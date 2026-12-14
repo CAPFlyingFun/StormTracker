@@ -201,7 +201,7 @@ function stnFit(){
     // landscape: nothing under the radar (its status line moves to the Rain tile); portrait keeps the readouts, not the colour legend
     if(info&&scope.contains(info))[...info.children].forEach((c,i,all)=>{c.style.display=land||(i===all.length-1&&all.length>2)?'none':''});
     const rs=st.querySelector('.stn-rstatus');
-    if(rs){const first=info&&info.firstElementChild;const txt=land&&first?(first.innerText||'').split('\n').map(x=>x.trim()).filter(Boolean)[0]||'':'';
+    if(rs){const first=info&&info.firstElementChild;const txt=land&&first?((first.innerText||'').split('\n').map(x=>x.trim()).filter(Boolean)[0]||'').replace(/([A-Z])([A-Z][a-z])/g,'$1 · $2'):'';
       rs.textContent=txt;rs.style.display=txt?'':'none';const n=rs.nextElementSibling;if(n)n.style.display=txt?'none':''}
     let size;
     if(land){

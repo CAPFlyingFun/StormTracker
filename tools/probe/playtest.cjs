@@ -235,6 +235,7 @@ function serveDocs(){
             pill:g(()=>(document.getElementById('header-storm-count')||{}).textContent),
             inboundMax:g(()=>Math.max(...S._inboundShown.map(x=>x.dbz))),inboundN:g(()=>S._inboundShown.length),
             directN:g(()=>S._stormTiers.direct.length),directMax:g(()=>Math.max(...S._stormTiers.direct.map(x=>x.dbz))),
+            windows:g(()=>(S._rainClockData.windows||[]).map(w=>Math.round(w.startMin)+'-'+Math.round(w.endMin)+'m/'+w.peakDbz+'dBZ/'+((w.cells||[]).length)+'c').join(' ')),
             banner:g(()=>(document.querySelector('.forecast-banner,#storm-forecast,.storm-forecast')||{}).innerText)}}).catch(e=>({err:e.message}))));
         }
         if(t==='weather'){

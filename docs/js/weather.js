@@ -3567,7 +3567,12 @@ function _rainClockProject(){
   // before the Storms tab has rendered once — so the dial, the pill, and the cards
   // always agree on which storms are inbound and how many there are. The raw scan
   // points are still used above for the "Nearest Precipitation" readout. ===
-  const inboundSrc=Array.isArray(S._inboundShown)?S._inboundShown
+  // v8.04: the dial paints EVERY Direct-tier cell (same tier, same filters as
+  // the Storms tab), not just the 12 the header pill summarizes. With 100+
+  // direct cells it painted 12 and showed one 10-min window under a long band
+  // of rain (owner, Dec 14 11:28 AM). The pill keeps its 12.
+  const _allDirect=S._stormTiers&&Array.isArray(S._stormTiers.direct)&&S._stormTiers.direct.length?S._stormTiers.direct:null;
+  const inboundSrc=_allDirect?_allDirect:Array.isArray(S._inboundShown)?S._inboundShown
     :((S._topStormAnalysis&&Array.isArray(S._topStormAnalysis.inbound))?S._topStormAnalysis.inbound
     :(Array.isArray(S._topStorms)?S._topStorms:[]));
   const cellList=[];

@@ -15,8 +15,8 @@
   "dumpScan": true,
   "archive": false,
   "fetch": [
-    "https://aviationweather.gov/api/data/metar?ids=KNPA,KPNS&hours=2&format=raw",
-    "https://api.weather.gov/stations/KNPA/observations?limit=6"
+    "https://aviationweather.gov/api/data/metar?ids=KNPA,KPNS&hours=3&format=raw",
+    "https://api.weather.gov/stations/KPNS/observations?limit=8"
   ],
   "fetchSave": true,
   "note": "pirate minutes + wind",

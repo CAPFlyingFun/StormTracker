@@ -3,7 +3,7 @@
 // The relay caches each ~1.4 mi square for 10+ minutes, so the free plan's
 // 10,000 calls a month go a long way.
 const PW_REFRESH_MS=10*60000;
-const PW_WET=0.0005; // in/h; below this a minute counts as dry (drizzle still shows)
+const PW_WET=0.0001; // in/h; Pirate's own summary counts even trace drizzle, so the bars do too
 const _pw={key:'',at:0,busy:false};
 
 function _pwBase(){try{return (typeof _pushApiUrl==='function')?_pushApiUrl():'https://stormtracker-proxy.joshua-622.workers.dev'}catch(e){return 'https://stormtracker-proxy.joshua-622.workers.dev'}}
@@ -31,14 +31,18 @@ async function fetchPirate(force){
 }
 
 // Rain rate (in/h) to a bar height from 0 to 1; light rain still shows.
-function pwBarHeight(inPerHr){
+// Scaled to the hour's peak (at least 0.02 in/h) so a drizzly hour is readable,
+// like CARROT's chart; the label above gives the real rate.
+function pwBarHeight(inPerHr,peak){
   const v=Math.max(0,Number(inPerHr)||0);
   if(v<PW_WET)return 0;
-  return Math.min(1,0.12+0.88*Math.sqrt(v/0.6));
+  const top=Math.max(0.02,Number(peak)||0);
+  return Math.min(1,0.12+0.88*Math.sqrt(v/top));
 }
 function pwRateLabel(inPerHr){
   const v=Number(inPerHr)||0;
   if(v<PW_WET)return 'Dry';
+  if(v<0.004)return 'Trace drizzle';
   if(v<0.01)return 'Drizzle';
   if(v<0.04)return 'Light';
   if(v<0.16)return 'Moderate';
@@ -79,14 +83,14 @@ function renderNextHour(){
   const modelDryNow=(Number(sixty[0]&&sixty[0].precipIntensity)||0)<PW_WET;
   const clash=radarNow&&modelDryNow?`<div style="font-size:0.68em;color:#facc15;margin:-4px 0 6px">Radar shows ${String(radarNow.label||'rain').replace(/[<>&]/g,'').toLowerCase()} over you now. This model forecast has not caught up, so go by the radar.</div>`:'';
   const bars=sixty.map((m,i)=>{
-    const v=Number(m.precipIntensity)||0,h=pwBarHeight(v),pr=Math.max(0.35,Math.min(1,Number(m.precipProbability)||0));
+    const v=Number(m.precipIntensity)||0,h=pwBarHeight(v,peak),pr=Math.max(0.35,Math.min(1,Number(m.precipProbability)||0));
     return `<div title="${i} min · ${pwRateLabel(v)} ${v.toFixed(2)} in/h · ${Math.round((Number(m.precipProbability)||0)*100)}%" style="flex:1;display:flex;align-items:flex-end;height:100%"><div style="width:100%;height:${h?Math.max(4,Math.round(h*100)):3}%;border-radius:2px;background:${h?pwBarColor(v):'rgba(255,255,255,0.08)'};opacity:${h?pr:1}"></div></div>`;
   }).join('');
   const ticks=[0,10,20,30,40,50,60].map(t=>`<span style="position:absolute;left:${(t/60*100).toFixed(1)}%;transform:translateX(${t===0?'0':t===60?'-100%':'-50%'})">${t===0?'Now':t+'m'}</span>`).join('');
   card.innerHTML=`
     <div class="sec-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
       <span class="card-title m-0" style="font-size:0.78em"><span class="icon">☔</span> Next Hour</span>
-      <span style="font-size:0.62em;color:var(--text-muted)">${peak>=PW_WET?'Peak '+pwRateLabel(peak).toLowerCase()+' · '+peak.toFixed(2)+' in/h':'Dry'}</span>
+      <span style="font-size:0.62em;color:var(--text-muted)">${peak>=PW_WET?'Peak '+pwRateLabel(peak).toLowerCase()+' · '+(peak<0.01?peak.toFixed(3):peak.toFixed(2))+' in/h':'Dry'}</span>
     </div>
     <div style="font-size:0.8em;color:var(--text-primary);margin:2px 0 8px">${summary}</div>${clash}
     <div style="display:flex;gap:1px;align-items:flex-end;height:64px;padding:0 1px">${bars}</div>

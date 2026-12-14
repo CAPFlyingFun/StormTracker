@@ -1,0 +1,245 @@
+// v8.16: "Station" layout for the Weather tab — the app as a weather-station
+// console. Same data as the cards (nothing new is fetched); the live radar sonar
+// sits in the middle as the storm scope, readings sit in tiles around it, and the
+// bottom tabs become console keys (fixed row in landscape, swipe row in portrait,
+// hold a key to reorder). Five skins; Retro LCD has four looks.
+const STN_SKINS=[['st','StormTracker'],['hd','HD'],['neon','Neon'],['realistic','Realistic'],['retro','Retro LCD']];
+const STN_RETRO=[['trend','Trend colour'],['strict','Strict LCD'],['backlit','Backlit'],['zoned','Colour-zoned']];
+
+function _stnGet(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}
+function _stnSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function wxLayout(){
+  const v=_stnGet('st_wxLayout',null);
+  if(v==='classic'||v==='cards'||v==='station')return v;
+  return _stnGet('st_wxCards','1')==='0'?'classic':'cards';
+}
+function stationOn(){return wxLayout()==='station'&&!(typeof document!=='undefined'&&document.documentElement.dataset.layout==='ts')}
+function stnSkin(){const v=_stnGet('st_stnSkin','st');return STN_SKINS.some(s=>s[0]===v)?v:'st'}
+function stnRetro(){const v=_stnGet('st_stnRetro','trend');return STN_RETRO.some(s=>s[0]===v)?v:'trend'}
+function setWxLayout(v){
+  _stnSet('st_wxLayout',v);_stnSet('st_wxCards',v==='classic'?'0':'1');
+  _stnApplyClasses();syncStationBtns();
+  if(typeof renderWeather==='function'&&typeof S!=='undefined'&&S._lastWeatherData)try{renderWeather(S._lastWeatherData)}catch(e){}
+  if(v!=='station')_stnTeardown();
+}
+function setStnSkin(v){_stnSet('st_stnSkin',v);_stnApplyClasses();syncStationBtns();stnRender(true)}
+function setStnRetro(v){_stnSet('st_stnRetro',v);_stnApplyClasses();syncStationBtns();stnRender(true)}
+function setStnNightLamp(on){_stnSet('st_stnLamp',on?'1':'0');_stnApplyClasses();syncStationBtns()}
+function _stnNight(){
+  try{const d=S._lastWeatherData&&S._lastWeatherData.daily;if(d&&d.sunrise&&d.sunset){const now=Date.now(),r=new Date(d.sunrise[0]).getTime(),s=new Date(d.sunset[0]).getTime();return now<r||now>s}}catch(e){}
+  const h=new Date().getHours();return h<7||h>=18;
+}
+function _stnApplyClasses(){
+  const root=document.documentElement,on=stationOn();
+  root.classList.toggle('wx-station',on);
+  STN_SKINS.forEach(([k])=>root.classList.toggle('stn-'+k,on&&stnSkin()===k));
+  STN_RETRO.forEach(([k])=>root.classList.toggle('stn-retro-'+k,on&&stnSkin()==='retro'&&(stnRetro()===k||(k==='backlit'&&_stnGet('st_stnLamp','0')==='1'&&_stnNight()))));
+}
+function _segBtn(b,on){b.style.background=on?'rgba(0,229,255,0.15)':'rgba(255,255,255,0.04)';b.style.borderColor=on?'var(--accent-cyan)':'var(--border-subtle)';b.style.color=on?'var(--accent-cyan)':'var(--text-muted)'}
+function syncStationBtns(){
+  const lay=wxLayout();
+  document.querySelectorAll('.wxl-btn').forEach(b=>_segBtn(b,b.dataset.v===lay||(b.dataset.v==='cards'&&lay==='cards')));
+  document.querySelectorAll('.stn-skin-btn').forEach(b=>_segBtn(b,b.dataset.v===stnSkin()));
+  document.querySelectorAll('.stn-retro-btn').forEach(b=>_segBtn(b,b.dataset.v===stnRetro()));
+  const lamp=document.getElementById('stn-lamp');if(lamp)lamp.checked=_stnGet('st_stnLamp','0')==='1';
+  const opts=document.getElementById('stn-opts');if(opts)opts.style.display=lay==='station'?'':'none';
+  const ro=document.getElementById('stn-retro-opts');if(ro)ro.style.display=stnSkin()==='retro'?'':'none';
+}
+
+// ---------- readings (all from data the app already has) ----------
+const _esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function _tNum(c){return c==null||!Number.isFinite(Number(c))?null:(S.tempUnit===0?Number(c)*9/5+32:Number(c))}
+function _tTxt(c,dp){const v=_tNum(c);return v==null?'--':v.toFixed(dp==null?1:dp)}
+function _tUnit(){return S.tempUnit===0?'°F':'°C'}
+function _wTxt(kmh){return kmh==null||!Number.isFinite(Number(kmh))?'--':(typeof kmhTo==='function'?kmhTo(Number(kmh),S.windUnit):(kmh/1.609).toFixed(1))}
+function _wUnit(){return typeof WIND_UNITS!=='undefined'?WIND_UNITS[S.windUnit]:'mph'}
+function stnReadings(){
+  const w=S.weather||{},d=(S._lastWeatherData&&S._lastWeatherData.daily)||{};
+  const ob=typeof _scopeSurfaceObs==='function'?_scopeSurfaceObs():null;
+  const kmh=ob?ob.kmh:Number(w.wind_speed_10m),gust=ob?ob.gustKmh:Number(w.wind_gusts_10m),dir=ob?ob.dir:w.wind_direction_10m;
+  const pw=S._pirate&&S._pirate.data&&S._pirate.data.currently||null;
+  const rc=S._rainClockData;
+  // lightning: strikes in the last 15 minutes and the nearest one
+  let strikes=null,nearest=null;
+  const L=S._ltgStrikes;
+  if(L&&Array.isArray(L.flashes)){const cut=Date.now()-15*60000;const fl=L.flashes.filter(f=>!f.t||f.t>=cut);strikes=fl.length;nearest=fl.reduce((m,f)=>Math.min(m,f.distMi),Infinity);if(!Number.isFinite(nearest))nearest=null}
+  let baro=null;try{if(typeof getBaroPrediction==='function'&&S._hourlyData)baro=getBaroPrediction(w,S._hourlyData)}catch(e){}
+  let radarNow=null;try{radarNow=typeof rainOverUserNow==='function'?rainOverUserNow():null}catch(e){}
+  let nowWin=null;try{nowWin=rc&&rc.rainingNow&&typeof _scopeNowWindow==='function'?_scopeNowWindow(rc):null}catch(e){}
+  return{
+    temp:w.temperature_2m,feels:w.apparent_temperature,dew:w.dew_point_2m,hum:w.relative_humidity_2m,code:w.weather_code,isDay:w.is_day===1,
+    hi:d.temperature_2m_max?d.temperature_2m_max[0]:null,lo:d.temperature_2m_min?d.temperature_2m_min[0]:null,
+    kmh,gust,dir,windSrc:ob?ob.src:'Model',
+    pres:w.pressure_msl,baro,
+    rainToday:pw&&Number.isFinite(pw.currentDayLiquid)?pw.currentDayLiquid:null,
+    rateNow:pw&&Number.isFinite(pw.precipIntensity)?pw.precipIntensity:null,
+    radarNow,rainEnd:nowWin&&nowWin.endMin<(rc.span||720)-1?Date.now()+nowWin.endMin*60000:null,
+    minutes:rc&&rc.ready&&Array.isArray(rc.minutes)?rc.minutes.slice(0,61):null,
+    strikes,nearest,
+    inbound:Array.isArray(S._inboundShown)?S._inboundShown.length:null,
+    alerts:(S.alerts||[]).map(a=>a.properties&&a.properties.event).filter(Boolean),
+  };
+}
+
+// ---------- tiles ----------
+function _stnDial(r,size){
+  const dir=r.dir!=null&&Number.isFinite(Number(r.dir))?Number(r.dir):null;
+  return `<div class="stn-dial" style="--sz:${size}px"><span class="n" style="top:3px;left:50%;transform:translateX(-50%)">N</span><span class="n" style="right:4px;top:50%;transform:translateY(-50%)">E</span><span class="n" style="bottom:2px;left:50%;transform:translateX(-50%)">S</span><span class="n" style="left:4px;top:50%;transform:translateY(-50%)">W</span>
+    ${dir==null?'':`<div class="stn-needle" style="transform:rotate(${dir}deg)"><i></i></div>`}
+    <div class="stn-dial-c"><b class="seg">${_wTxt(r.kmh)}</b><span>${_wUnit()}${dir==null?'':' '+(typeof degToDir==='function'?degToDir(dir):'')}</span></div></div>`;
+}
+function _stnStrip(mins){
+  if(!mins)return '<div class="stn-strip empty"></div>';
+  return `<div class="stn-strip">${mins.map(v=>{v=Number(v)||0;return `<i style="height:${v>=20?Math.min(100,30+(v-20)*2.5):8}%;background:${v>=20&&typeof dbzHex==='function'?dbzHex(v):'rgba(127,127,127,.18)'}"></i>`}).join('')}</div>`;
+}
+function _clk(t){return typeof fmtClock==='function'?fmtClock(new Date(t)):new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
+function stnTiles(r){
+  const ic=typeof wmoIcon==='function'&&r.code!=null?wmoIcon(r.code,r.isDay):'';
+  const tr=r.baro&&r.baro.trend;
+  const out=`<div class="stn-tile t-out" onclick="stnOpen('now')"><div class="stn-row"><span class="stn-lbl">Outdoor</span><span class="stn-ic">${ic}</span></div>
+    <div><b class="seg stn-xl">${_tTxt(r.temp)}</b><span class="seg stn-u">${_tUnit()}</span></div>
+    <div class="stn-row"><span class="stn-mini"><span class="tr-up">↑</span><b>${_tTxt(r.hi,0)}°</b> <span class="tr-dn">↓</span><b>${_tTxt(r.lo,0)}°</b></span><span class="stn-mini">💧<b>${r.hum!=null?Math.round(r.hum)+'%':'--'}</b></span></div>
+    <div class="stn-mini">Feels <b>${_tTxt(r.feels)}°</b> · Dew <b>${_tTxt(r.dew)}°</b></div></div>`;
+  const wind=`<div class="stn-tile t-wind" onclick="stnOpen('now')"><div class="stn-row"><span class="stn-lbl">Wind</span><span class="stn-mini">${_esc(r.windSrc)}</span></div>
+    <div class="stn-wind">${_stnDial(r,92)}<div class="stn-wind-side"><div class="stn-lbl s">Gust</div><b class="seg stn-l">${r.gust!=null&&Number.isFinite(Number(r.gust))&&r.gust>r.kmh?_wTxt(r.gust):'--'}</b><div class="stn-lbl s">Sustained</div><b class="seg stn-m">${_wTxt(r.kmh)}</b></div></div></div>`;
+  const rainLbl=r.radarNow?String(r.radarNow.label||'Rain'):'Dry';
+  const rain=`<div class="stn-tile t-rain" onclick="stnOpen('rain')"><div class="stn-row"><span class="stn-lbl">Rain</span><span class="stn-mini">${r.rainEnd?'until <b>'+_clk(r.rainEnd)+'</b>':_esc(rainLbl)}</span></div>
+    <div class="stn-row"><div><b class="seg stn-l">${r.rainToday!=null?r.rainToday.toFixed(2):'--'}</b><span class="stn-mini"> in today</span></div><span class="stn-mini"><b>${r.rateNow!=null?r.rateNow.toFixed(2):'--'}</b> in/h</span></div>
+    <div><div class="stn-mini">Next hour · radar</div>${_stnStrip(r.minutes)}</div></div>`;
+  const bolt=`<div class="stn-tile t-bolt" onclick="stnOpen('storms')"><div class="stn-row"><span class="stn-lbl"><span class="bolt">⚡</span> Lightning</span><span class="stn-mini">15 min</span></div>
+    <div class="stn-row"><div><b class="seg stn-l">${r.strikes!=null?r.strikes:'--'}</b><div class="stn-mini">strikes</div></div><div style="text-align:right"><b class="seg stn-l">${r.nearest!=null?Math.round(S.radarMetric?r.nearest*1.609:r.nearest):'--'}</b><span class="stn-mini"> ${S.radarMetric?'km':'mi'}</span><div class="stn-mini">nearest</div></div></div>
+    <div class="stn-mini">${r.inbound!=null?'<b>'+r.inbound+'</b> cells inbound':''}</div></div>`;
+  const presTxt=r.pres!=null&&typeof fmtPres==='function'?fmtPres(r.pres):'--';
+  const baro=`<div class="stn-tile t-baro" onclick="stnOpen('fc')"><div class="stn-row"><span class="stn-lbl">Barometer</span><span class="stn-mini"><span class="${tr==='rising'?'tr-up':tr==='falling'?'tr-dn':''}">${tr==='rising'?'↗':tr==='falling'?'↘':'→'}</span> ${_esc(tr||'')}</span></div>
+    <div><b class="seg stn-l">${_esc(presTxt.split(' ')[0])}</b><span class="stn-mini"> ${_esc(presTxt.split(' ').slice(1).join(' '))}</span></div><div class="stn-mini">${_esc(r.baro&&r.baro.prediction||'')}</div></div>`;
+  const al=r.alerts;
+  const alerts=`<div class="stn-tile t-alert" onclick="switchPage('alerts')"><div class="stn-row"><span class="stn-lbl">Alerts</span><span class="stn-mini">NWS · ${al.length}</span></div>
+    ${al.length?al.slice(0,3).map(e=>`<div class="stn-alert">⚠️ ${_esc(e)}</div>`).join(''):'<div class="stn-mini">No active alerts</div>'}</div>`;
+  return{out,wind,rain,bolt,baro,alerts};
+}
+function stnForecast(compact){
+  const h=S._hourlyData,idx=typeof fctWindow==='function'?fctWindow(h).slice(0,8):[];
+  const hrs=idx.map((i,k)=>{const d=new Date(h.time[i]),hr=d.getHours();const isDay=h.is_day?h.is_day[i]===1:(hr>=7&&hr<18);
+    const lab=k===0?'Now':(typeof _is24h==='function'&&_is24h()?String(hr).padStart(2,'0'):(hr%12||12)+(hr<12?'a':'p'));
+    const pp=h.precipitation_probability?h.precipitation_probability[i]:null;
+    return `<div>${lab}<i>${typeof wmoIcon==='function'?wmoIcon(h.weather_code[i],isDay):''}</i><b>${_tTxt(h.temperature_2m[i],0)}°</b>${compact?'':`<span class="pp">${pp!=null&&pp>=10?pp+'%':''}</span>`}</div>`}).join('');
+  let front='';
+  try{const m=typeof _frontModelData==='function'?_frontModelData():null;const fp=m&&typeof frontPassages==='function'?frontPassages(m):null;
+    const e=fp&&fp.events.filter(x=>x.type!=='weak'&&x.t>Date.now())[0];
+    if(e)front=`${e.type==='cold'?'❄️ Cold':'🌤️ Warm'} front ~${_clk(e.t)}`}catch(e){}
+  const d=(S._lastWeatherData&&S._lastWeatherData.daily)||{};
+  const names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const days=[1,2,3].filter(i=>d.time&&d.time[i]).map(i=>`<div>${names[new Date(d.time[i]+'T12:00').getDay()]} <b>${_tTxt(d.temperature_2m_max[i],0)}°/${_tTxt(d.temperature_2m_min[i],0)}°</b> ${typeof wmoIcon==='function'?wmoIcon(d.weather_code[i],true):''}</div>`).join('');
+  return{hrs,front,days};
+}
+function stnClock(){
+  const now=new Date(),d=(S._lastWeatherData&&S._lastWeatherData.daily)||{};
+  const t=_clk(now),parts=t.split(' ');
+  const date=now.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'}).toUpperCase().replace(',',' ·');
+  const sun=d.sunrise&&d.sunset?`☀️ ${_clk(d.sunrise[0])} · 🌙 ${_clk(d.sunset[0])}`:'';
+  return{time:parts[0],ap:parts[1]||'',date,sun};
+}
+
+// ---------- the console ----------
+function stnOpen(which){
+  if(which==='storms'){if(typeof switchPage==='function')switchPage('storms');return}
+  const id=which==='now'?'wxc-now':which==='rain'?'wxc-rain':'wxc-fc';
+  const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+let _stnLastHtml={};
+function _stnSetHtml(el,key,html){if(_stnLastHtml[key]!==html||!el.innerHTML){_stnLastHtml[key]=html;el.innerHTML=html}}
+function stnRender(force){
+  if(force)_stnLastHtml={};
+  _stnApplyClasses();
+  if(!stationOn()){_stnTeardown();return}
+  const page=document.getElementById('page-weather');if(!page||!S.weather)return;
+  let st=document.getElementById('stn');
+  if(!st){st=document.createElement('div');st.id='stn';st.innerHTML=
+    '<div class="stn-scope"><div class="stn-scope-slot"></div></div>'+
+    '<div class="stn-t" data-k="out"></div><div class="stn-t" data-k="wind"></div><div class="stn-t" data-k="rain"></div><div class="stn-t" data-k="bolt"></div><div class="stn-t" data-k="baro"></div><div class="stn-t" data-k="alerts"></div>'+
+    '<div class="stn-fc stn-tile" onclick="stnOpen(\'fc\')"></div><div class="stn-clock stn-tile"></div>'}
+  if(page.firstElementChild!==st)page.prepend(st);
+  // the live sonar (canvas + status + readouts) becomes the storm scope
+  const slot=st.querySelector('.stn-scope-slot');
+  for(const id of ['mini-sonar-wrap','mini-sonar-rc-info']){const n=document.getElementById(id);if(n&&n.parentElement!==slot)slot.appendChild(n)}
+  const r=stnReadings(),T=stnTiles(r);
+  st.querySelectorAll('.stn-t').forEach(el=>_stnSetHtml(el,el.dataset.k,T[el.dataset.k]));
+  const f=stnForecast(false),fl=stnForecast(true),c=stnClock();
+  _stnSetHtml(st.querySelector('.stn-fc'),'fc',`<div class="stn-row"><span class="stn-lbl">Forecast</span><span class="stn-mini">tap for 48 h ›</span></div>
+    <div class="stn-hours p-only">${f.hrs}</div><div class="stn-hours l-only">${fl.hrs}</div>
+    <div class="stn-row"><span class="stn-front">${_esc(f.front)}</span></div><div class="stn-days">${f.days}</div>`);
+  _stnSetHtml(st.querySelector('.stn-clock'),'clock',`<span><b class="seg stn-l">${c.time}</b><span class="stn-mini"> ${c.ap}</span></span><span class="stn-lbl">${_esc(c.date)}</span><span class="stn-mini">${c.sun}</span>`);
+  stnKeys();
+}
+function _stnTeardown(){
+  const st=document.getElementById('stn');
+  if(st){
+    // give the sonar back to its card before removing the console
+    const ms=document.getElementById('mini-sonar-card'),lay=ms&&ms.querySelector('.sonar-reading-layout');
+    const wrap=document.getElementById('mini-sonar-wrap'),info=document.getElementById('mini-sonar-rc-info');
+    if(lay){if(wrap)lay.appendChild(wrap);if(info)lay.appendChild(info)}
+    st.remove();_stnLastHtml={};
+  }
+  const k=document.getElementById('stn-keys');if(k)k.remove();
+}
+
+// ---------- console keys (replace the bottom tabs while Station is on) ----------
+function _stnNavItems(){
+  return [...document.querySelectorAll('.bottom-nav .nav-item')].filter(b=>b.style.display!=='none').map(b=>({
+    page:b.dataset.page,icon:(b.querySelector('.nav-icon')||{}).innerHTML||'',label:((b.querySelector('.nav-label')||{}).textContent||b.dataset.page||'').trim(),
+    badge:((b.querySelector('[id*="badge"],.nav-badge')||{}).textContent||'').trim()}));
+}
+function _stnKeyOrder(items){
+  let o=[];try{o=JSON.parse(_stnGet('st_stnKeys','[]'))||[]}catch(e){}
+  const pages=items.map(i=>i.page);
+  o=o.filter(p=>pages.includes(p));pages.forEach(p=>{if(!o.includes(p))o.push(p)});
+  return o.map(p=>items.find(i=>i.page===p));
+}
+let _stnEdit=false;
+function stnKeys(){
+  if(!stationOn())return;
+  let bar=document.getElementById('stn-keys');
+  if(!bar){bar=document.createElement('div');bar.id='stn-keys';document.body.appendChild(bar);_stnWireKeys(bar)}
+  const items=_stnKeyOrder(_stnNavItems());
+  const act=S.activePage||'weather';
+  const html=`<div class="stn-krow${_stnEdit?' edit':''}">${items.map(i=>`<button type="button" class="stn-key${i.page===act?' on':''}" data-page="${_esc(i.page)}"><span class="led"></span><span class="ki">${i.icon}</span><span class="kl">${_esc(i.label)}</span>${i.badge&&i.badge!=='0'?`<em>${_esc(i.badge)}</em>`:''}${_stnEdit?'<span class="grip">⋮⋮</span>':''}</button>`).join('')}</div>
+    ${_stnEdit?'<div class="stn-editbar"><span>Drag to reorder</span><button type="button" onclick="stnEditDone()">Done</button></div>':'<div class="stn-dots"></div>'}`;
+  if(bar._last!==html){const sc=bar.querySelector('.stn-krow'),x=sc?sc.scrollLeft:0;bar._last=html;bar.innerHTML=html;const s2=bar.querySelector('.stn-krow');if(s2)s2.scrollLeft=x}
+}
+function stnEditDone(){
+  const order=[...document.querySelectorAll('#stn-keys .stn-key')].map(k=>k.dataset.page);
+  _stnSet('st_stnKeys',JSON.stringify(order));_stnEdit=false;stnKeys();
+}
+function _stnWireKeys(bar){
+  let hold=null,drag=null;
+  bar.addEventListener('pointerdown',e=>{
+    const k=e.target.closest('.stn-key');if(!k)return;
+    if(_stnEdit){
+      drag={k,x0:e.clientX,moved:false};k.classList.add('lift');k.setPointerCapture(e.pointerId);return;
+    }
+    hold=setTimeout(()=>{hold=null;_stnEdit=true;stnKeys();if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}} ,550);
+  });
+  bar.addEventListener('pointermove',e=>{
+    if(hold&&Math.abs(e.movementX)+Math.abs(e.movementY)>6){clearTimeout(hold);hold=null}
+    if(!drag)return;
+    drag.moved=true;
+    const row=drag.k.parentElement,keys=[...row.children];
+    const over=keys.find(o=>{if(o===drag.k)return false;const r=o.getBoundingClientRect();return e.clientX>r.left&&e.clientX<r.right});
+    if(over){const a=keys.indexOf(drag.k),b=keys.indexOf(over);row.insertBefore(drag.k,a<b?over.nextSibling:over)}
+  });
+  const end=()=>{if(hold){clearTimeout(hold);hold=null}if(drag){drag.k.classList.remove('lift');drag=null}};
+  bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);
+  bar.addEventListener('click',e=>{
+    const k=e.target.closest('.stn-key');if(!k||_stnEdit)return;
+    if(typeof switchPage==='function')switchPage(k.dataset.page);
+    setTimeout(stnKeys,0);
+  });
+}
+
+if(typeof window!=='undefined'){
+  Object.assign(window,{wxLayout,stationOn,setWxLayout,setStnSkin,setStnRetro,setStnNightLamp,stnRender,stnOpen,stnEditDone,syncStationBtns,stnReadings});
+  window.addEventListener('DOMContentLoaded',()=>{_stnApplyClasses();syncStationBtns()});
+  setInterval(()=>{if(!document.hidden&&stationOn()){_stnApplyClasses();stnRender()}},15000);
+  // keep the keys in step with the page and the tab badges
+  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.bottom-nav,#stn-keys'))setTimeout(stnKeys,50)},true);
+}

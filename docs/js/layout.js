@@ -6,9 +6,11 @@ const WX_CARDS=[['now','🌡️','Now'],['rain','📡','Rain & Storms'],['fc','�
 
 function wxCardsOn(){
   if(typeof document!=='undefined'&&document.documentElement.dataset.layout==='ts')return false;
+  if(typeof wxLayout==='function')return wxLayout()!=='classic';   // Station builds on the cards
   try{return localStorage.getItem('st_wxCards')!=='0'}catch(e){return true}
 }
 function setWxCards(on){
+  if(typeof setWxLayout==='function'){setWxLayout(on?'cards':'classic');return}
   try{localStorage.setItem('st_wxCards',on?'1':'0')}catch(e){}
   syncWxCardsBtns();
   if(typeof renderWeather==='function'&&typeof S!=='undefined'&&S._lastWeatherData)try{renderWeather(S._lastWeatherData)}catch(e){}
@@ -222,6 +224,7 @@ function wxApplyCards(){
     [...page.children].forEach(n=>{if(!n.classList.contains('wx-card')&&first&&n.compareDocumentPosition(first)&Node.DOCUMENT_POSITION_PRECEDING)page.insertBefore(n,first)});
   }catch(e){console.warn('[Layout]',e&&e.message)}
   finally{
+    if(typeof stationOn==='function'&&stationOn())try{stnRender()}catch(e){console.warn('[Station]',e&&e.message)}
     _wxBusy=false;
     // our own moves are not a new render: drop them so the observer stays quiet
     try{if(_wxObs)_wxObs.takeRecords()}catch(e){}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
-<title>StormTracker v8.15</title>
+<title>StormTracker v8.16</title>
 <meta name="description" content="Real-time storm detection with live radar, weather alerts, and storm tracking. No account required.">
 <meta name="theme-color" content="#0a1020">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -28,7 +28,8 @@ try {
   document.documentElement.dataset.layout = localStorage.getItem('st_interfaceLayout') === 'ts' ? 'ts' : 'html';
 } catch (_) { document.documentElement.dataset.layout = 'html'; }
 </script>
-<link rel="stylesheet" href="css/style.css?v=913">
+<link rel="stylesheet" href="css/style.css?v=914">
+<link rel="stylesheet" href="css/station.css?v=914">
 </head>
 <body>
 <div class="toast-container" id="toast-container"></div>
@@ -40,7 +41,7 @@ try {
     <span class="storm-count-badge" id="header-storm-count" onclick="switchPage('storms')"></span>
   </div>
   <div class="header-center">
-    <h1><span id="header-lightning">⚡</span> StormTracker <span style="font-size:0.45em;font-weight:500;color:var(--text-muted);vertical-align:middle">v8.15</span></h1>
+    <h1><span id="header-lightning">⚡</span> StormTracker <span style="font-size:0.45em;font-weight:500;color:var(--text-muted);vertical-align:middle">v8.16</span></h1>
     <div class="header-status">
       <span class="status-dot" id="status-dot"></span>
       <span id="status-text">Initializing...</span>
@@ -301,10 +302,30 @@ try {
       <div class="setting-sep">
         <div class="setting-heading">🗂️ Weather tab layout</div>
         <div class="seg-row" style="margin-bottom:6px">
-          <button onclick="setWxCards(true)" class="wxl-btn mini-btn" data-v="cards">Cards</button>
-          <button onclick="setWxCards(false)" class="wxl-btn mini-btn" data-v="classic">Classic</button>
+          <button onclick="setWxLayout('classic')" class="wxl-btn mini-btn" data-v="classic">Classic</button>
+          <button onclick="setWxLayout('cards')" class="wxl-btn mini-btn" data-v="cards">Cards</button>
+          <button onclick="setWxLayout('station')" class="wxl-btn mini-btn" data-v="station">Station</button>
         </div>
-        <div class="text-xxs-muted">Cards: Now, Rain &amp; Storms, Forecast and Tropics. Classic: every section on its own.</div>
+        <div class="text-xxs-muted">Classic: every section on its own. Cards: Now, Rain &amp; Storms, Forecast, Tropics. Station: a weather-station console with the radar in the middle and console keys for the tabs (hold a key to reorder).</div>
+        <div id="stn-opts" style="display:none;margin-top:8px">
+          <div class="text-xxs-muted" style="margin-bottom:4px">Station skin</div>
+          <div class="seg-row-wrap" style="margin-bottom:6px">
+            <button onclick="setStnSkin('st')" class="stn-skin-btn seg-btn" data-v="st">⚡ StormTracker</button>
+            <button onclick="setStnSkin('hd')" class="stn-skin-btn seg-btn" data-v="hd">HD</button>
+            <button onclick="setStnSkin('neon')" class="stn-skin-btn seg-btn" data-v="neon">Neon</button>
+            <button onclick="setStnSkin('realistic')" class="stn-skin-btn seg-btn" data-v="realistic">Realistic</button>
+            <button onclick="setStnSkin('retro')" class="stn-skin-btn seg-btn" data-v="retro">Retro LCD</button>
+          </div>
+          <div id="stn-retro-opts" style="display:none">
+            <div class="seg-row-wrap" style="margin-bottom:6px">
+              <button onclick="setStnRetro('trend')" class="stn-retro-btn seg-btn" data-v="trend">Trend colour</button>
+              <button onclick="setStnRetro('strict')" class="stn-retro-btn seg-btn" data-v="strict">Strict</button>
+              <button onclick="setStnRetro('backlit')" class="stn-retro-btn seg-btn" data-v="backlit">Backlit</button>
+              <button onclick="setStnRetro('zoned')" class="stn-retro-btn seg-btn" data-v="zoned">Colour-zoned</button>
+            </div>
+            <label class="text-xxs-muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="stn-lamp" onchange="setStnNightLamp(this.checked)"> Backlight on automatically after sunset</label>
+          </div>
+        </div>
       </div>
       <div class="setting-sep">
         <div class="setting-heading">🏠 Address in header</div>
@@ -858,36 +879,37 @@ try {
   </div>
 </div>
 
-<script src="js/radar-shared.js?v=913" defer></script>
-<script src="js/core.js?v=913" defer></script>
-<script src="js/gauges.js?v=913" defer></script>
-<script src="js/icons.js?v=913" defer></script>
-<script src="js/open-meteo-client.js?v=913" defer></script>
-<script src="js/geo.js?v=913" defer></script>
-<script src="js/share.js?v=913" defer></script>
-<script src="js/pirate.js?v=913" defer></script>
-<script src="js/fctimeline.js?v=913" defer></script>
-<script src="js/layout.js?v=913" defer></script>
-<script src="js/settings.js?v=913" defer></script>
-<script src="js/thresholds.js?v=913" defer></script>
-<script src="js/borders.js?v=913" defer></script>
-<script src="js/weather.js?v=913" defer></script>
-<script src="js/radar.js?v=913" defer></script>
-<script src="js/tropical-model.js?v=913" defer></script>
-<script src="js/motion.js?v=913" defer></script>
-<script src="js/linemotion.js?v=913" defer></script>
-<script src="js/fronts.js?v=913" defer></script>
-<script src="js/velocity.js?v=913" defer></script>
-<script src="js/storm-lifecycle.js?v=913" defer></script>
-<script src="js/storms.js?v=913" defer></script>
-<script src="js/station.js?v=913" defer></script>
-<script src="js/alerts.js?v=913" defer></script>
-<script src="js/briefingEngine.js?v=913" defer></script>
-<script src="js/ai.js?v=913" defer></script>
-<script src="js/push.js?v=913" defer></script>
-<script src="js/qrcode.js?v=913" defer></script>
-<script src="js/devicelink.js?v=913" defer></script>
-<script src="js/init.js?v=913" defer></script>
+<script src="js/radar-shared.js?v=914" defer></script>
+<script src="js/core.js?v=914" defer></script>
+<script src="js/gauges.js?v=914" defer></script>
+<script src="js/icons.js?v=914" defer></script>
+<script src="js/open-meteo-client.js?v=914" defer></script>
+<script src="js/geo.js?v=914" defer></script>
+<script src="js/share.js?v=914" defer></script>
+<script src="js/pirate.js?v=914" defer></script>
+<script src="js/fctimeline.js?v=914" defer></script>
+<script src="js/stationui.js?v=914" defer></script>
+<script src="js/layout.js?v=914" defer></script>
+<script src="js/settings.js?v=914" defer></script>
+<script src="js/thresholds.js?v=914" defer></script>
+<script src="js/borders.js?v=914" defer></script>
+<script src="js/weather.js?v=914" defer></script>
+<script src="js/radar.js?v=914" defer></script>
+<script src="js/tropical-model.js?v=914" defer></script>
+<script src="js/motion.js?v=914" defer></script>
+<script src="js/linemotion.js?v=914" defer></script>
+<script src="js/fronts.js?v=914" defer></script>
+<script src="js/velocity.js?v=914" defer></script>
+<script src="js/storm-lifecycle.js?v=914" defer></script>
+<script src="js/storms.js?v=914" defer></script>
+<script src="js/station.js?v=914" defer></script>
+<script src="js/alerts.js?v=914" defer></script>
+<script src="js/briefingEngine.js?v=914" defer></script>
+<script src="js/ai.js?v=914" defer></script>
+<script src="js/push.js?v=914" defer></script>
+<script src="js/qrcode.js?v=914" defer></script>
+<script src="js/devicelink.js?v=914" defer></script>
+<script src="js/init.js?v=914" defer></script>
 <script>
 // Clean service-worker registration. sw.js calls skipWaiting() on install and
 // clients.claim() on activate (and its activate handler prunes old caches), so a
@@ -897,7 +919,7 @@ try {
 // background-notification connection on each app open and forced a fragile rebuild.
 if('serviceWorker' in navigator){
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('sw.js?v=913')
+    navigator.serviceWorker.register('sw.js?v=914')
       .then(function(reg){try{reg.update();}catch(e){}})
       .catch(function(e){console.log('SW register failed:',e);});
   });

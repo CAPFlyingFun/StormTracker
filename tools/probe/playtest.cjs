@@ -97,8 +97,9 @@ function serveDocs(){
       // A first-time visitor who has already said "no thanks" to GPS and the
       // tour, with the scan range opened up far enough for the widest zoom.
       const maxZ=Math.max(...zooms);
-      await ctx.addInitScript(r=>{try{localStorage.setItem('st_skipTutorial','1');localStorage.setItem('st_tutorialSeen','1');localStorage.setItem('st_autoGps','0');
-        if(r>80)localStorage.setItem('st_scanRadius',String(Math.min(200,Math.ceil(r/20)*20)))}catch(e){}},maxZ);
+      await ctx.addInitScript(({r,ls})=>{try{localStorage.setItem('st_skipTutorial','1');localStorage.setItem('st_tutorialSeen','1');localStorage.setItem('st_autoGps','0');
+        if(r>80)localStorage.setItem('st_scanRadius',String(Math.min(200,Math.ceil(r/20)*20)));
+        for(const k in (ls||{}))localStorage.setItem(k,String(ls[k]))}catch(e){}},{r:maxZ,ls:req.localStorage||{}});   // req.localStorage: preset settings (e.g. a layout)
       const p=await ctx.newPage();
       p.on('console',m=>{const t=m.text();if(m.type()==='error')run.consoleErrors.push(t.slice(0,300));else if((req.logMatch&&new RegExp(req.logMatch).test(t)))run.steps.push('log: '+t.slice(0,240))});
       p.on('pageerror',e=>run.consoleErrors.push('PAGEERROR '+e.message.slice(0,300)));

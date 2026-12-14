@@ -5258,7 +5258,10 @@ function _wxSyncBrief(ms,info,html){
   if(!html){if(slot)slot.remove();if(brief)brief.remove();return}
   if(!slot){slot=document.createElement('div');slot.id='sonar-nexthour-slot'}
   if(!brief){brief=document.createElement('div');brief.id='mini-sonar-brief'}
-  if(info.nextElementSibling!==slot)info.after(slot);
+  // v8.16: with the Station layout the sonar lives in the console, so the Next
+  // Hour block and the brief stay in the Rain & Storms card
+  if(typeof stationOn==='function'&&stationOn()){if(slot.parentElement!==ms)ms.appendChild(slot)}
+  else if(info.nextElementSibling!==slot)info.after(slot);
   if(slot.nextElementSibling!==brief)slot.after(brief);
   if(brief._last!==html){
     const d=brief.querySelector('.sonar-technical'),open=!!(d&&d.open);

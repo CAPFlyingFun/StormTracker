@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
-<title>StormTracker v8.04</title>
+<title>StormTracker v8.05</title>
 <meta name="description" content="Real-time storm detection with live radar, weather alerts, and storm tracking. No account required.">
 <meta name="theme-color" content="#0a1020">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -28,7 +28,7 @@ try {
   document.documentElement.dataset.layout = localStorage.getItem('st_interfaceLayout') === 'ts' ? 'ts' : 'html';
 } catch (_) { document.documentElement.dataset.layout = 'html'; }
 </script>
-<link rel="stylesheet" href="css/style.css?v=902">
+<link rel="stylesheet" href="css/style.css?v=903">
 </head>
 <body>
 <div class="toast-container" id="toast-container"></div>
@@ -39,7 +39,7 @@ try {
     <span class="storm-count-badge" id="header-storm-count" onclick="switchPage('storms')"></span>
   </div>
   <div class="header-center">
-    <h1><span id="header-lightning">⚡</span> StormTracker <span style="font-size:0.45em;font-weight:500;color:var(--text-muted);vertical-align:middle">v8.04</span></h1>
+    <h1><span id="header-lightning">⚡</span> StormTracker <span style="font-size:0.45em;font-weight:500;color:var(--text-muted);vertical-align:middle">v8.05</span></h1>
     <div class="header-status">
       <span class="status-dot" id="status-dot"></span>
       <span id="status-text">Initializing...</span>
@@ -296,6 +296,15 @@ try {
           </select>
         </div>
         <div class="text-xxs-muted">OFF = always visible · Always Hidden = never shown</div>
+      </div>
+      <div class="setting-sep">
+        <div class="setting-heading">🏠 Address in header</div>
+        <div class="seg-row" id="ubg-addr" style="margin-bottom:6px">
+          <button onclick="setAddrDisplay('full')" class="ad-btn mini-btn" data-ad="full">Full</button>
+          <button onclick="setAddrDisplay('blur')" class="ad-btn mini-btn" data-ad="blur">Blurred</button>
+          <button onclick="setAddrDisplay('city')" class="ad-btn mini-btn" data-ad="city">City only</button>
+        </div>
+        <div class="text-xxs-muted">Keeps a street address out of screenshots. Blurred: tap it to show for 5 seconds.</div>
       </div>
       <div class="setting-sep">
         <div class="setting-heading">📍 Auto-Locate on Load</div>
@@ -840,32 +849,32 @@ try {
   </div>
 </div>
 
-<script src="js/radar-shared.js?v=902" defer></script>
-<script src="js/core.js?v=902" defer></script>
-<script src="js/gauges.js?v=902" defer></script>
-<script src="js/icons.js?v=902" defer></script>
-<script src="js/open-meteo-client.js?v=902" defer></script>
-<script src="js/geo.js?v=902" defer></script>
-<script src="js/settings.js?v=902" defer></script>
-<script src="js/thresholds.js?v=902" defer></script>
-<script src="js/borders.js?v=902" defer></script>
-<script src="js/weather.js?v=902" defer></script>
-<script src="js/radar.js?v=902" defer></script>
-<script src="js/tropical-model.js?v=902" defer></script>
-<script src="js/motion.js?v=902" defer></script>
-<script src="js/linemotion.js?v=902" defer></script>
-<script src="js/fronts.js?v=902" defer></script>
-<script src="js/velocity.js?v=902" defer></script>
-<script src="js/storm-lifecycle.js?v=902" defer></script>
-<script src="js/storms.js?v=902" defer></script>
-<script src="js/station.js?v=902" defer></script>
-<script src="js/alerts.js?v=902" defer></script>
-<script src="js/briefingEngine.js?v=902" defer></script>
-<script src="js/ai.js?v=902" defer></script>
-<script src="js/push.js?v=902" defer></script>
-<script src="js/qrcode.js?v=902" defer></script>
-<script src="js/devicelink.js?v=902" defer></script>
-<script src="js/init.js?v=902" defer></script>
+<script src="js/radar-shared.js?v=903" defer></script>
+<script src="js/core.js?v=903" defer></script>
+<script src="js/gauges.js?v=903" defer></script>
+<script src="js/icons.js?v=903" defer></script>
+<script src="js/open-meteo-client.js?v=903" defer></script>
+<script src="js/geo.js?v=903" defer></script>
+<script src="js/settings.js?v=903" defer></script>
+<script src="js/thresholds.js?v=903" defer></script>
+<script src="js/borders.js?v=903" defer></script>
+<script src="js/weather.js?v=903" defer></script>
+<script src="js/radar.js?v=903" defer></script>
+<script src="js/tropical-model.js?v=903" defer></script>
+<script src="js/motion.js?v=903" defer></script>
+<script src="js/linemotion.js?v=903" defer></script>
+<script src="js/fronts.js?v=903" defer></script>
+<script src="js/velocity.js?v=903" defer></script>
+<script src="js/storm-lifecycle.js?v=903" defer></script>
+<script src="js/storms.js?v=903" defer></script>
+<script src="js/station.js?v=903" defer></script>
+<script src="js/alerts.js?v=903" defer></script>
+<script src="js/briefingEngine.js?v=903" defer></script>
+<script src="js/ai.js?v=903" defer></script>
+<script src="js/push.js?v=903" defer></script>
+<script src="js/qrcode.js?v=903" defer></script>
+<script src="js/devicelink.js?v=903" defer></script>
+<script src="js/init.js?v=903" defer></script>
 <script>
 // Clean service-worker registration. sw.js calls skipWaiting() on install and
 // clients.claim() on activate (and its activate handler prunes old caches), so a
@@ -875,7 +884,7 @@ try {
 // background-notification connection on each app open and forced a fragile rebuild.
 if('serviceWorker' in navigator){
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('sw.js?v=902')
+    navigator.serviceWorker.register('sw.js?v=903')
       .then(function(reg){try{reg.update();}catch(e){}})
       .catch(function(e){console.log('SW register failed:',e);});
   });

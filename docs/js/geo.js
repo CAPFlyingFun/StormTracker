@@ -697,7 +697,7 @@ function showHdScanDialog(){
     if(S._rangeCircle)S._rangeCircle.setLatLng([lat,lon]);
     showRadarLayer(S.map);
     updateNavForLocation();
-    document.getElementById('status-text').textContent='HD Scan · '+name;
+    setStatusLoc('HD Scan · ',name);
   }
   const homeBtn=document.getElementById('hd-home');
   if(homeBtn)homeBtn.addEventListener('click',()=>{
@@ -734,7 +734,7 @@ function setLoc(lat,lon,name,opts){
   S._anchorLoc={lat:lat,lon:lon,name:S.locName};
   document.getElementById('location-input').value=S.locName;
   document.getElementById('status-dot').classList.add('live');
-  document.getElementById('status-text').textContent='Loading · '+S.locName;
+  setStatusLoc('Loading · ',S.locName);
   S.station=null;S.stationId=null;S._stationSource=null;S.stormMovement=null;S._windCache=null;S._aloftData=null;S._aloftProviderInfo=null;S._upperWindDir=null;S._upperWindSpd=null;
   S.radarSource=(typeof defaultRadarSource==='function')?defaultRadarSource(lat,lon):(isUSLocation(lat,lon)?'nexrad':'rainviewer');   // v7.51: honours the US override
   if(typeof armRadarWatchdog==='function')armRadarWatchdog(lat,lon);   // v7.23: 10 s clock from the location fix
@@ -769,7 +769,7 @@ function setLoc(lat,lon,name,opts){
   if(typeof _bootStep==='function'){_bootStep('loc','Location: '+S.locName);_bootStepDone('loc','Location: '+S.locName)}
   S._locReqId=(S._locReqId||0)+1;
   const _reqId=S._locReqId;
-  document.getElementById('status-text').textContent=(fromTravel?'🧭 Travel Mode · ':'Live · ')+S.locName;
+  setStatusLoc(fromTravel?'🧭 Travel Mode · ':'Live · ',S.locName);
   fetchAlerts(true);
   // Start essential radar independently of the forecast provider. A failed
   // forecast must not stop the first radar scan or its later refreshes.
@@ -1134,7 +1134,7 @@ function stopTravelMode(){
   const hdrTravel=document.getElementById('btn-travel');
   if(hdrTravel){hdrTravel.style.opacity='0.5';hdrTravel.style.background='';hdrTravel.style.borderRadius='';}
   if(S.travelMarker&&S.map){S.map.removeLayer(S.travelMarker);S.travelMarker=null}
-  if(S.lat) document.getElementById('status-text').textContent='Live · '+S.locName;
+  if(S.lat) setStatusLoc('Live · ',S.locName);
   toast('Travel Mode OFF');
   scheduleAutoRefresh();
   startScanRefreshTimer();

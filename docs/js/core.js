@@ -116,6 +116,43 @@ function fmtHrLabel(d){
   if(_is24h()){return _pad2(d.getHours())+':00'}
   const hr=d.getHours(),ap=hr>=12?'p':'a';return(hr%12||12)+ap;
 }
+// v8.04: how the header shows a street address (owner: show / blur / none for
+// screenshots). Only a leading part with a house number ("123 Main St") counts
+// as the address; place names are never hidden. Stored on this device only.
+function _addrMode(){try{const m=localStorage.getItem('st_addrDisplay');return m==='blur'||m==='city'?m:'full'}catch(e){return 'full'}}
+function _splitAddr(name){
+  const parts=String(name||'').split(','),first=(parts[0]||'').trim();
+  return /^\d+[a-z]?\s+\S/i.test(first)?{street:first,rest:parts.slice(1).map(x=>x.trim()).filter(Boolean).join(', ')}:{street:'',rest:String(name||'')};
+}
+function setStatusLoc(prefix,name){
+  if(typeof S!=='undefined')S._statusLoc={prefix,name};
+  const el=document.getElementById('status-text');if(!el)return;
+  const mode=_addrMode(),sp=_splitAddr(name);
+  if(!sp.street||mode==='full'){el.textContent=prefix+(name||'');return}
+  if(mode==='city'){el.textContent=prefix+(sp.rest||'Your location');return}
+  el.textContent=prefix;
+  const span=document.createElement('span');
+  span.className='addr-blur';span.textContent=sp.street;span.title='Tap to show for 5 seconds';
+  span.style.cssText='filter:blur(5px);cursor:pointer;-webkit-user-select:none;user-select:none';
+  span.onclick=e=>{e.stopPropagation();span.style.filter='none';clearTimeout(span._t);span._t=setTimeout(()=>{span.style.filter='blur(5px)'},5000)};
+  el.appendChild(span);
+  if(sp.rest)el.appendChild(document.createTextNode(', '+sp.rest));
+}
+function syncAddrBtns(){
+  const m=_addrMode();
+  document.querySelectorAll('.ad-btn').forEach(b=>{
+    const on=b.dataset.ad===m;
+    b.style.background=on?'rgba(0,229,255,0.15)':'rgba(255,255,255,0.04)';
+    b.style.borderColor=on?'var(--accent-cyan)':'var(--border-subtle)';
+    b.style.color=on?'var(--accent-cyan)':'var(--text-muted)';
+  });
+}
+function setAddrDisplay(mode){
+  try{localStorage.setItem('st_addrDisplay',mode)}catch(e){}
+  syncAddrBtns();
+  if(typeof S!=='undefined'&&S._statusLoc)setStatusLoc(S._statusLoc.prefix,S._statusLoc.name);
+}
+if(typeof window!=='undefined'){window.setStatusLoc=setStatusLoc;window.setAddrDisplay=setAddrDisplay;window.addEventListener('DOMContentLoaded',()=>{try{syncAddrBtns()}catch(e){}})}
 function setTimeFormat(fmt){
   _timeFormat=fmt;localStorage.setItem('st_timeFormat',fmt);
   syncTimeFmtBtns();reRenderActive();

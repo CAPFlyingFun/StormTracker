@@ -179,9 +179,9 @@ function stnRender(force){
   const r=stnReadings(),T=stnTiles(r);
   st.querySelectorAll('.stn-t').forEach(el=>_stnSetHtml(el,el.dataset.k,T[el.dataset.k]));
   const f=stnForecast(false),fl=stnForecast(true),c=stnClock();
-  _stnSetHtml(st.querySelector('.stn-fc'),'fc',`<div class="stn-row"><span class="stn-lbl">Forecast</span><span class="stn-mini">tap for 48 h ›</span></div>
+  _stnSetHtml(st.querySelector('.stn-fc'),'fc',`<div class="stn-row"><span class="stn-lbl">Forecast</span><span class="stn-front l-only">${_esc(f.front)}</span><span class="stn-mini">tap for 48 h ›</span></div>
     <div class="stn-hours p-only">${f.hrs}</div><div class="stn-hours l-only">${fl.hrs}</div>
-    <div class="stn-row"><span class="stn-front">${_esc(f.front)}</span></div><div class="stn-days">${f.days}</div>`);
+    <div class="stn-row p-only"><span class="stn-front">${_esc(f.front)}</span></div><div class="stn-days">${f.days}</div>`);
   // landscape hides the app header, so the clock tile carries its buttons and the alert count
   const nAl=(S.alerts||[]).length;
   const tools=`<span class="stn-tools"><button type="button" onclick="event.stopPropagation();openShareImage()" title="Share image">📤</button><button type="button" onclick="event.stopPropagation();toggleLocOverlay(true)" title="Location">🗺️</button><button type="button" onclick="event.stopPropagation();toggleSettingsPanel()" title="Settings">⚙️</button>${nAl?`<button type="button" class="al" onclick="event.stopPropagation();switchPage('alerts')">⚠️ ${nAl}</button>`:''}</span>`;

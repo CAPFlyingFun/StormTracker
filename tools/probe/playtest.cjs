@@ -42,15 +42,28 @@ function serveDocs(){
   const tabs=req.tabs||['weather'];
   const report={target,url:URL_,startedUtc:new Date().toISOString(),note:req.note||'',runs:[]};
   // ── home-address privacy (see @home below) ──
-  const homeSecrets=[];
+  // Every form of the address that can show up is collected: the typed secret,
+  // the search suggestion that was tapped and the app's own location name, each
+  // with and without the house number and with street-type abbreviations
+  // (Lane/Ln …). Exact home coordinates are rounded wherever they appear.
+  const homeSecrets=[],homeNames=new Set(),homeCoords=[];
   const _esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const _SUF=[['lane','ln'],['street','st'],['road','rd'],['drive','dr'],['avenue','ave'],['court','ct'],['boulevard','blvd'],['circle','cir'],['place','pl'],['terrace','ter'],['parkway','pkwy'],['highway','hwy'],['trail','trl'],['way','wy']];
+  function addHomeName(str){
+    const street=String(str||'').split(',')[0].trim();if(street.length<4)return;
+    const forms=new Set([street]);
+    for(const [a,b] of _SUF){const re=new RegExp('\\b('+a+'|'+b+')\\.?$','i');if(re.test(street)){forms.add(street.replace(re,a));forms.add(street.replace(re,b))}}
+    for(const f of [...forms]){const noNum=f.replace(/^\d+[a-z]?\s+/i,'');if(noNum!==f)forms.add(noNum);const num=(f.match(/^\d+/)||[])[0];if(num&&num.length>=3)homeNames.add(num)}
+    for(const f of forms)if(f.length>=4){homeNames.add(f);homeNames.add(encodeURIComponent(f));homeNames.add(f.replace(/\s+/g,'+'))}
+  }
   function redactHome(text){
     let t=String(text);
-    for(const a of homeSecrets){
-      const street=a.split(',')[0].trim(),noNum=street.replace(/^\d+\s*/,'');
-      for(const v of [street,encodeURIComponent(street),street.replace(/\s+/g,'+'),noNum,encodeURIComponent(noNum),noNum.replace(/\s+/g,'+')]){
-        if(v&&v.length>=4)t=t.replace(new RegExp(_esc(v),'gi'),'[home]');
-      }
+    const names=[...homeNames].sort((x,y)=>y.length-x.length);
+    for(const v of names){
+      t=/^\d+$/.test(v)?t.replace(new RegExp('(^|[^0-9.])'+v+'(?![0-9])','g'),'$1[home]'):t.replace(new RegExp(_esc(v),'gi'),'[home]');
+    }
+    for(const [la,lo] of homeCoords){
+      t=t.replace(/-?\d{1,3}\.\d{3,}/g,m=>{const v=+m;return (Math.abs(v-la)<0.05||Math.abs(v-lo)<0.05)?v.toFixed(2):m});
     }
     return t;
   }
@@ -70,7 +83,7 @@ function serveDocs(){
       const isHome=place==='@home';
       const typed=isHome?String(process.env.HOME_ADDRESS||'').trim():place;
       if(isHome&&!typed){report.runs.push({place:'home (private)',size:sizeName,shots:[],consoleErrors:[],failedRequests:[],steps:['HOME_ADDRESS secret not available; skipped']});continue}
-      if(isHome)homeSecrets.push(typed);
+      if(isHome){homeSecrets.push(typed);addHomeName(typed)}
       const tag=`${isHome?'home':slug(place)}-${sizeName}`,run={place:isHome?'home (private)':place,size:sizeName,shots:[],consoleErrors:[],failedRequests:[],steps:[],home:isHome};
       report.runs.push(run);
       const step=s=>{s=redactHome(s);run.steps.push(s);console.log(`[${tag}] ${s}`)};
@@ -103,9 +116,10 @@ function serveDocs(){
       await inp.click().catch(()=>{});await inp.fill('');await inp.type(typed,{delay:70});
       let picked=false;
       try{await p.waitForSelector('.loc-sug-item',{timeout:15000});await shot('01-suggestions');
-        const first=await p.locator('.loc-sug-item').first().innerText();await p.locator('.loc-sug-item').first().click();picked=true;step('tapped suggestion: '+first.replace(/\s+/g,' '))}
+        const first=await p.locator('.loc-sug-item').first().innerText();if(isHome)addHomeName(first.replace(/\s+/g,' '));await p.locator('.loc-sug-item').first().click();picked=true;step('tapped suggestion: '+first.replace(/\s+/g,' '))}
       catch(e){step('no suggestions in 15s — pressing Enter');await inp.press('Enter')}
       try{await p.waitForFunction(()=>typeof S==='object'&&S.lat,null,{timeout:20000})}catch(e){step('location never set')}
+      if(isHome){try{const h=await p.evaluate(()=>({n:S.locName,la:S.lat,lo:S.lon}));addHomeName(h.n);if(Number.isFinite(h.la))homeCoords.push([h.la,h.lo])}catch(e){}}
       // ── let the real data land: weather + radar scan ──
       try{await p.waitForFunction(()=>S._rawScanPts!==undefined,null,{timeout:45000});step('radar scan finished')}catch(e){step('radar scan not finished after 45s')}
       try{await p.waitForFunction(()=>{const a=document.getElementById('app-loading');return !a||getComputedStyle(a).display==='none'},null,{timeout:60000});step('startup screen gone')}
@@ -257,7 +271,7 @@ function serveDocs(){
   }
   fs.writeFileSync(path.join(OUT,'README.md'),md);
   // last pass: scrub every text output of a home run
-  if(homeSecrets.length)for(const f of fs.readdirSync(OUT)){
+  if(homeSecrets.length||homeNames.size)for(const f of fs.readdirSync(OUT)){
     if(!/\.(json|md|txt)$/i.test(f))continue;
     const fp=path.join(OUT,f),t=fs.readFileSync(fp,'utf8'),r=redactHome(t);
     if(r!==t)fs.writeFileSync(fp,r);

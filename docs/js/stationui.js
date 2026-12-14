@@ -118,7 +118,7 @@ function stnTiles(r){
   const rain=`<div class="stn-tile t-rain" onclick="stnOpen('rain')"><div class="stn-row"><span class="stn-lbl">Rain</span><span class="stn-mini">${r.rainEnd?'until <b>'+_clk(r.rainEnd)+'</b>':_esc(rainLbl)}</span></div>
     <div class="stn-row"><div><b class="seg stn-l">${r.rainToday!=null?r.rainToday.toFixed(2):'--'}</b><span class="stn-mini"> in today</span></div><span class="stn-mini"><b>${r.rateNow!=null?r.rateNow.toFixed(2):'--'}</b> in/h</span></div>
     <div><div class="stn-mini">Next hour · radar</div>${_stnStrip(r.minutes)}</div></div>`;
-  const bolt=`<div class="stn-tile t-bolt" onclick="stnOpen('storms')"><div class="stn-row"><span class="stn-lbl"><span class="bolt">⚡</span> Lightning</span><span class="stn-mini">in range · 15 min</span></div>
+  const bolt=`<div class="stn-tile t-bolt" onclick="stnOpen('storms')"><div class="stn-row"><span class="stn-lbl"><span class="bolt">⚡</span> Lightning</span><span class="stn-mini">15 min</span></div>
     <div class="stn-row"><div><b class="seg stn-l">${r.strikes!=null?r.strikes:'--'}</b><div class="stn-mini">strikes</div></div><div style="text-align:right"><b class="seg stn-l">${r.nearest!=null?Math.round(S.radarMetric?r.nearest*1.609:r.nearest):'--'}</b><span class="stn-mini"> ${S.radarMetric?'km':'mi'}</span><div class="stn-mini">nearest</div></div></div>
     <div class="stn-mini">${r.inbound!=null?'<b>'+r.inbound+'</b> cells inbound':''}</div></div>`;
   const presTxt=r.pres!=null&&typeof fmtPres==='function'?fmtPres(r.pres):'--';

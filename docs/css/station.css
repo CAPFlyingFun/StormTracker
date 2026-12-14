@@ -106,11 +106,11 @@ html.stn-neon #stn{--tile:#0a1020;--bd:1px solid rgba(0,229,255,.28);--sh:0 0 14
 html.stn-neon #stn .t-wind .seg{text-shadow:0 0 10px rgba(0,229,255,.7)}html.stn-neon #stn .t-bolt .seg{text-shadow:0 0 10px rgba(255,43,214,.7)}
 html.stn-neon #stn-keys{--kbg:#0a1020;--kbd:1px solid rgba(0,229,255,.35);--kfg:#7dd3fc;--kon:#39ff14;--kbar:#05080f}
 html.stn-realistic #stn{--fg:#0b1a2a;--muted:#3a556f;--lbl:#0f3554;--num:#06131f;--c-wind:#06131f;--c-rain:#06131f;--c-bolt:#06131f;--c-baro:#06131f;--bd:1px solid rgba(255,255,255,.6);--sh:inset 0 1px 0 rgba(255,255,255,.8),0 3px 10px rgba(0,0,0,.35);--needle:#e11d48;--dialbg:radial-gradient(circle at 40% 35%,#dbeafe,#60a5fa 55%,#1e3a8a);--dialbd:4px solid #cbd5e1}
-html.stn-realistic #stn .t-out .stn-tile{background:linear-gradient(#bfe3ff,#e9f6ff)}
-html.stn-realistic #stn .t-wind .stn-tile{background:linear-gradient(#a7d8ff 0%,#dff1ff 58%,#7cc46a 59%,#4f9a3d 100%)}
-html.stn-realistic #stn .t-rain .stn-tile{background:linear-gradient(#c7f0d1,#86d99a)}
-html.stn-realistic #stn .t-bolt .stn-tile,html.stn-realistic #stn .t-alert .stn-tile{background:linear-gradient(#fbd5d5,#f5a3a3)}
-html.stn-realistic #stn .t-baro .stn-tile{background:linear-gradient(#e5e7eb,#cbd5e1)}
+html.stn-realistic #stn .stn-tile.t-out{background:linear-gradient(#bfe3ff,#e9f6ff)}
+html.stn-realistic #stn .stn-tile.t-wind{background:linear-gradient(#a7d8ff 0%,#dff1ff 58%,#7cc46a 59%,#4f9a3d 100%)}
+html.stn-realistic #stn .stn-tile.t-rain{background:linear-gradient(#c7f0d1,#86d99a)}
+html.stn-realistic #stn .stn-tile.t-bolt,html.stn-realistic #stn .stn-tile.t-alert{background:linear-gradient(#fbd5d5,#f5a3a3)}
+html.stn-realistic #stn .stn-tile.t-baro{background:linear-gradient(#e5e7eb,#cbd5e1)}
 html.stn-realistic #stn .stn-fc,html.stn-realistic #stn .stn-clock{background:linear-gradient(#fde68a,#f59e0b)}
 html.stn-realistic #stn .stn-dial-c b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
 html.stn-realistic #stn .stn-alert{color:#7c2d12}html.stn-realistic #stn .stn-front{color:#1e3a8a}
@@ -126,6 +126,6 @@ html.stn-retro #stn-keys .stn-key{border-radius:22px}
 html.stn-retro-trend #stn .tr-up{color:#c2410c}html.stn-retro-trend #stn .tr-dn{color:#1d4ed8}html.stn-retro-trend #stn .bolt{color:#ca8a04}
 html.stn-retro-backlit #stn{--tile:linear-gradient(#9fd8c9,#7cc3b1);--muted:#24423a;--lbl:#123129}
 html.stn-retro-backlit #stn .tr-up{color:#c2410c}html.stn-retro-backlit #stn .tr-dn{color:#1d4ed8}
-html.stn-retro-zoned #stn .t-wind .stn-tile{background:#a9d3c7}html.stn-retro-zoned #stn .t-rain .stn-tile{background:#a9c6e3}
-html.stn-retro-zoned #stn .t-bolt .stn-tile{background:#e3d39a}html.stn-retro-zoned #stn .t-baro .stn-tile,html.stn-retro-zoned #stn .t-out .stn-tile{background:#c9c3ad}
+html.stn-retro-zoned #stn .stn-tile.t-wind{background:#a9d3c7}html.stn-retro-zoned #stn .stn-tile.t-rain{background:#a9c6e3}
+html.stn-retro-zoned #stn .stn-tile.t-bolt{background:#e3d39a}html.stn-retro-zoned #stn .stn-tile.t-baro,html.stn-retro-zoned #stn .stn-tile.t-out{background:#c9c3ad}
 html.stn-retro-zoned #stn .stn-fc{background:#e3c29a}

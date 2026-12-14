@@ -31,3 +31,10 @@ test('text without the address is left alone, separators too', () => {
   assert.equal(c.shareRedactText(', ', reps), ', ');
   assert.equal(c.shareRedactText('Pressure 30.42 inHg', reps), 'Pressure 30.42 inHg');
 });
+test('a street name without a house number counts as the street', () => {
+  const reps = c.shareRedactions('West Main Street, Pensacola, Florida', 30.41, -87.21, 'city');
+  assert.equal(c.shareRedactText('West Main Street, Pensacola, Florida', reps), 'Pensacola, Florida');
+  assert.equal(c.shareTitleLoc('Oak Ln, Pensacola, FL', 'city'), 'Pensacola, FL');
+  assert.equal(c.shareTitleLoc('Pensacola Beach, FL', 'city'), 'Pensacola Beach, FL');
+  assert.equal(c.shareTitleLoc('Gulf Breeze', 'city'), 'Gulf Breeze');
+});

@@ -122,7 +122,9 @@ function fmtHrLabel(d){
 function _addrMode(){try{const m=localStorage.getItem('st_addrDisplay');return m==='full'||m==='city'?m:'blur'}catch(e){return 'blur'}}
 function _splitAddr(name){
   const parts=String(name||'').split(','),first=(parts[0]||'').trim();
-  return /^\d+[a-z]?\s+\S/i.test(first)?{street:first,rest:parts.slice(1).map(x=>x.trim()).filter(Boolean).join(', ')}:{street:'',rest:String(name||'')};
+  // A house number, or a street name ("West Main Street", "Oak Ln") ahead of the town.
+  const isStreet=/^\d+[a-z]?\s+\S/i.test(first)||(parts.length>1&&/\b(street|st|lane|ln|road|rd|avenue|ave|drive|dr|court|ct|circle|cir|boulevard|blvd|way|place|pl|terrace|ter|trail|trl|parkway|pkwy|highway|hwy|loop|cove|cv|pike|row|alley|aly|square|sq|crossing|xing|run|path|point|pt|ridge|bend)\.?$/i.test(first));
+  return isStreet?{street:first,rest:parts.slice(1).map(x=>x.trim()).filter(Boolean).join(', ')}:{street:'',rest:String(name||'')};
 }
 function setStatusLoc(prefix,name){
   if(typeof S!=='undefined')S._statusLoc={prefix,name};

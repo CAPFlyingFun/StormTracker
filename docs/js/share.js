@@ -4,6 +4,8 @@
 // a picture of the app. The capture library (html-to-image, MIT) loads on first use.
 const SHARE_TABS=[['weather','🌤️ Weather'],['storms','🌩️ Storms'],['radar','📡 Radar'],['alerts','🚨 Alerts'],['station','🏠 Station']];
 const _share={blob:null,url:null,busy:false,queued:false,timer:null,fontCSS:null,lib:null};
+const SHARE_MAX_H=2400;   // css px kept from one section; the rest is cut
+const SHARE_SEC_MS=25000; // give up on one section after this long
 
 function _shareOpts(){
   let o={};try{o=JSON.parse(localStorage.getItem('st_shareOpts')||'{}')||{}}catch(e){}
@@ -131,8 +133,15 @@ function shareToggleTab(tab){
   if(!t.length)return;
   o.tabs=t;_shareSave(o);_shareRenderOpts();_shareSchedule();
 }
+// Sections left out until the person changes them. On the Radar tab only the
+// map is on at first; the rest are controls.
+function _shareOff(tab,o){
+  if(Array.isArray(o.off[tab]))return o.off[tab];
+  if(tab==='radar')return _shareSections(tab).filter(s=>s.label!=='Radar map').map(s=>s.key);
+  return [];
+}
 function shareToggleSec(tab,key,on){
-  const o=_shareOpts();const off=new Set(o.off[tab]||[]);
+  const o=_shareOpts();const off=new Set(_shareOff(tab,o));
   if(on)off.delete(key);else off.add(key);
   o.off[tab]=[...off];_shareSave(o);_shareSchedule();
 }
@@ -153,7 +162,7 @@ function _shareRenderOpts(){
   let h='';
   for(const t of o.tabs){
     const secs=_shareSections(t);if(!secs.length)continue;
-    const off=new Set(o.off[t]||[]);
+    const off=new Set(_shareOff(t,o));
     h+=`<div style="font-size:0.72em;color:var(--text-muted);margin:8px 0 2px;text-transform:uppercase;letter-spacing:.05em">${esc((SHARE_TABS.find(x=>x[0]===t)||[t,t])[1])}</div>`;
     h+=secs.map(s=>`<label style="display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid rgba(255,255,255,0.05);font-size:0.85em"><input type="checkbox" ${off.has(s.key)?'':'checked'} onchange="shareToggleSec('${t}','${esc(s.key).replace(/'/g,'')}',this.checked)"> <span>${esc(shareRedactText(s.label,reps))}</span></label>`).join('');
   }
@@ -182,6 +191,7 @@ function _shareRedactDom(root,reps){
   root.querySelectorAll('input').forEach(i=>{const v=i.value,r=shareRedactText(v,reps);if(v&&r!==v){undo.push([i,v,1]);i.value=r}});
   return ()=>undo.forEach(([n,v,isInput])=>{if(isInput)n.value=v;else n.nodeValue=v});
 }
+const _shareTimed=pr=>Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timed out')),SHARE_SEC_MS))]);
 const _shareFrame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
 
 async function _shareCaptureTab(lib,tab,o,reps){
@@ -192,7 +202,7 @@ async function _shareCaptureTab(lib,tab,o,reps){
   try{
     await _shareFrame();
     if(tab==='radar'&&S.map){try{S.map.invalidateSize()}catch(e){}await new Promise(r=>setTimeout(r,900))}
-    const off=new Set(o.off[tab]||[]);
+    const off=new Set(_shareOff(tab,o));
     const bg=getComputedStyle(document.body).backgroundColor||'#05080f';
     // A canvas drawn from another site's pictures cannot be copied; leave it out.
     const bad=new Set();
@@ -200,15 +210,24 @@ async function _shareCaptureTab(lib,tab,o,reps){
     for(const s of _shareSections(tab)){
       if(off.has(s.key))continue;
       const r=s.el.getBoundingClientRect();if(r.width<4||r.height<4)continue;
+      // Long lists (thousands of storm cards) are cut at SHARE_MAX_H: nodes that
+      // start below it are never copied, which keeps the capture quick.
+      const cut=r.top+SHARE_MAX_H,tall=r.height>SHARE_MAX_H;
       const opts={pixelRatio:2,backgroundColor:bg,cacheBust:false,
         imagePlaceholder:'data:image/gif;base64,R0lGODlhAQABAAAAACw=',
-        filter:n=>!(bad.has(n)||(n.classList&&n.classList.contains('leaflet-control-container')))};
+        filter:n=>{
+          if(bad.has(n)||(n.classList&&n.classList.contains('leaflet-control-container')))return false;
+          if(tall&&n.nodeType===1&&n.getBoundingClientRect&&n.getBoundingClientRect().top>cut)return false;
+          return true;
+        }};
+      if(tall){opts.height=SHARE_MAX_H;opts.style={maxHeight:SHARE_MAX_H+'px',overflow:'hidden'}}
       if(_share.fontCSS!=null)opts.fontEmbedCSS=_share.fontCSS;
       try{
         if(_share.fontCSS==null){try{_share.fontCSS=await lib.getFontEmbedCSS(s.el)}catch(e){_share.fontCSS=''}opts.fontEmbedCSS=_share.fontCSS}
-        shots.push(await lib.toCanvas(s.el,opts));
+        shots.push(await _shareTimed(lib.toCanvas(s.el,opts)));
       }catch(e){
-        try{opts.skipFonts=true;delete opts.fontEmbedCSS;shots.push(await lib.toCanvas(s.el,opts))}
+        if(e&&e.message==='timed out'){console.warn('[Share] section timed out',s.label);continue}
+        try{opts.skipFonts=true;delete opts.fontEmbedCSS;shots.push(await _shareTimed(lib.toCanvas(s.el,opts)))}
         catch(e2){console.warn('[Share] section skipped',s.label,e2&&e2.message)}
       }
     }

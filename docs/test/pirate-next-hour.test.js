@@ -20,3 +20,8 @@ test('bars: dry is flat, light rain still shows, heavy tops out', () => {
   assert.equal(c.pwBarHeight(2), 1);
   assert.equal(c.pwRateLabel(0.1), 'Moderate');
 });
+test('drizzle counts as wet and gets its own label', () => {
+  assert.ok(c.pwBarHeight(0.001) > 0);
+  assert.equal(c.pwRateLabel(0.003), 'Drizzle');
+  assert.equal(c.pwNextHourLine(mins([...Array(55).fill(0), ...Array(6).fill(0.002)])), 'Rain starting in about 55 min.');
+});

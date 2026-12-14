@@ -60,7 +60,7 @@ function _shareLoadLib(){
   if(_share.lib)return _share.lib;
   _share.lib=new Promise((res,rej)=>{
     if(window.htmlToImage)return res(window.htmlToImage);
-    const s=document.createElement('script');s.src='js/vendor/html-to-image.js?v=905';
+    const s=document.createElement('script');s.src='js/vendor/html-to-image.js?v=906';
     s.onload=()=>window.htmlToImage?res(window.htmlToImage):rej(new Error('capture library missing'));
     s.onerror=()=>{_share.lib=null;rej(new Error('capture library failed to load'))};
     document.head.appendChild(s);
@@ -202,6 +202,28 @@ function _shareRedactDom(root,reps){
   return ()=>undo.forEach(([n,v,isInput])=>{if(isInput)n.value=v;else n.nodeValue=v});
 }
 const _shareTimed=pr=>Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timed out')),SHARE_SEC_MS))]);
+// Canvases, pictures and videos in a section that can be copied without
+// tainting the picture (other sites' images that do not allow it are left out).
+function _shareMedia(el,bad,cut){
+  const probe=document.createElement('canvas');probe.width=probe.height=1;
+  const pg=probe.getContext('2d');
+  return [...el.querySelectorAll('canvas,img,video')].filter(m=>{
+    if(bad.has(m)||!m.getClientRects().length)return false;
+    const r=m.getBoundingClientRect();
+    if(r.width<2||r.height<2||r.top>cut)return false;
+    if(m.tagName==='IMG'&&!(m.complete&&m.naturalWidth))return false;
+    if(m.tagName==='VIDEO'&&m.readyState<2)return false;
+    if(getComputedStyle(m).visibility==='hidden'||Number(getComputedStyle(m).opacity)===0)return false;
+    try{pg.clearRect(0,0,1,1);pg.drawImage(m,0,0,1,1);pg.getImageData(0,0,1,1);return true}catch(e){return false}
+  });
+}
+function _sharePaintMedia(shot,el,r,media){
+  const g=shot.getContext('2d'),k=shot.width/r.width;
+  for(const m of media){
+    const q=m.getBoundingClientRect();
+    try{g.drawImage(m,(q.left-r.left)*k,(q.top-r.top)*k,q.width*k,q.height*k)}catch(e){}
+  }
+}
 const _shareFrame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
 
 async function _shareCaptureTab(lib,tab,o,reps){
@@ -239,6 +261,10 @@ async function _shareCaptureTab(lib,tab,o,reps){
         }};
       if(tall){opts.height=SHARE_MAX_H;opts.style={maxHeight:SHARE_MAX_H+'px',overflow:'hidden'}}
       if(_share.fontCSS!=null)opts.fontEmbedCSS=_share.fontCSS;
+      // Pictures and drawn canvases (the radar sonar, icons) are painted onto
+      // the shot directly: iPhone Safari leaves them blank inside the copied page.
+      const media=_shareMedia(s.el,bad,tall?cut:Infinity);
+      media.forEach(m=>{m._stVis=m.style.visibility;m.style.visibility='hidden'});
       const t0=performance.now();
       try{
         if(_share.fontCSS==null){try{_share.fontCSS=await lib.getFontEmbedCSS(s.el)}catch(e){_share.fontCSS=''}opts.fontEmbedCSS=_share.fontCSS}
@@ -248,7 +274,8 @@ async function _shareCaptureTab(lib,tab,o,reps){
         if(e&&e.message==='timed out'){console.warn('[Share] section timed out',s.label);continue}
         try{opts.skipFonts=true;delete opts.fontEmbedCSS;shots.push(await _shareTimed(lib.toCanvas(s.el,opts)))}
         catch(e2){console.warn('[Share] section skipped',s.label,e2&&e2.message)}
-      }
+      }finally{media.forEach(m=>{m.style.visibility=m._stVis||''})}
+      if(shots.length&&media.length)_sharePaintMedia(shots[shots.length-1],s.el,r,media);
     }
   }finally{restoreText();restoreTab()}
   return shots;

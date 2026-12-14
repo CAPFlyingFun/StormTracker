@@ -81,13 +81,15 @@ function loadBest({ pts, measured = null, downwind = 82, cap = 76, upwind = null
     Math,
     S: { lat: 30.42, lon: -87.22, scanRadius: 200, _rawScanPts: pts },
     corfidiVectors: () => ({ downwind: { direction: dwDir, speed: downwind }, upwind, mean: { speed: 44 }, training: false }),
-    _lineFromWarnings: () => warnings,
+    _nwsNearby: () => warnings || [],
     ...(lm ? { _LM: lm } : {}),
     lineMotionNow: () => measured,
     _lmSpeedCap: () => cap,
     haversine: () => 999,
   });
-  vm.runInContext(storms.slice(a, b), ctx);
+  const bd = storms.indexOf('function _blendDir('), be = storms.indexOf('function _aloftMv(', bd);
+  const na = storms.indexOf('const NWS_BLEND_MAX_MI'), nb = storms.indexOf('function _nwsNearby(', na);
+  vm.runInContext(storms.slice(bd, be) + storms.slice(na, nb) + storms.slice(a, b), ctx);
   return ctx.lineMotionBest();
 }
 const rain = (dist, n = 5) => Array.from({ length: n }, () => ({ dist, dbz: 35, lat: 0, lng: 0 }));
@@ -114,10 +116,17 @@ test('v7.97: a slow radar reading is shown as measured, not swapped for a wind v
   assert.equal(r.speed, 4);
 });
 
-test('v7.97: a nearby NWS line warning outranks both', () => {
-  const at = Date.now() - 10 * 60000;
+test('v8.10: a nearby NWS line warning is blended 60/40 with the radar reading', () => {
   const r = loadBest({ pts: [], measured: { direction: 137, speed: 2 }, upwind: { direction: 135, speed: 37 },
-    warnings: { wm: { toDeg: 126, mph: 33, office: 'New Orleans LA', event: 'Special Marine Warning', t: at }, d: 18 } });
+    warnings: [{ toDeg: 126, mph: 33, office: 'New Orleans LA', event: 'Special Marine Warning', ageMin: 10, distMi: 18 }] });
+  assert.equal(r.source, 'radar');
+  assert.ok(r.nws, 'marked as blended');
+  assert.equal(r.direction, 130);
+  assert.equal(r.speed, 21);
+});
+
+test('v8.10: with no radar reading, the NWS line motion stands alone', () => {
+  const r = loadBest({ pts: [], warnings: [{ toDeg: 126, mph: 33, event: 'Special Marine Warning', ageMin: 10, distMi: 18 }] });
   assert.equal(r.source, 'nws');
   assert.equal(r.direction, 126);
   assert.equal(r.speed, 33);

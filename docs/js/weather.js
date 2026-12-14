@@ -1891,7 +1891,7 @@ function _renderScopeKeyBands(items,place){
       ${hasSpeed
         ?`<div style="color:${item.col};font-size:15px;font-weight:750;line-height:1.2">${_scopeEscapeHtml(speed)}</div>
       ${item.calm?'':`<div style="color:#abc8dd;font-size:10px;font-weight:550">To: ${_scopeEscapeHtml(to)}</div>
-      <div style="color:#8fa9bd;font-size:10px;font-weight:550">From: ${_scopeEscapeHtml(from)}</div>`}${item.lbl==='line'&&item.srcText?`<div data-line-src style="color:#6f8aa0;font-size:9.5px;font-weight:600">${_scopeEscapeHtml(item.srcText)}</div>`:''}${item.lbl==='surface'
+      <div style="color:#8fa9bd;font-size:10px;font-weight:550">From: ${_scopeEscapeHtml(from)}</div>`}${(item.lbl==='line'||item.lbl==='cells')&&item.srcText?`<div data-line-src style="color:#6f8aa0;font-size:9.5px;font-weight:600">${_scopeEscapeHtml(item.srcText)}</div>`:''}${item.lbl==='surface'
         ?`<div data-surface-src style="color:#6f8aa0;font-size:9.5px;font-weight:600">${item.obs?'Measured · '+_scopeEscapeHtml(item.obs)+(item.obsMi!=null&&item.obsMi>=2?' · '+_scopeEscapeHtml(S.radarMetric?Math.round(item.obsMi*1.609)+' km':Math.round(item.obsMi)+' mi'):''):'Model estimate'}</div>`:''}`
         :`<div data-motion-reason style="color:#abc8dd;font-size:11.5px;font-weight:650;line-height:1.3;margin-top:2px">${_scopeEscapeHtml(_scopeMissingReason(item))}</div>`}
     </div>`});
@@ -2210,7 +2210,8 @@ function drawMiniSonar(){
         ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(_srcLbl,slx,sly);
         ctx.restore();
       }
-      _mKey.push({lbl:'cells',dir:mvDir,mph:mv.speed,col:neonC,source:mv.source,confidence:mv.confidence,still:mvDir==null,evidenceReason:mv.radarEvidence&&mv.radarEvidence.reason});
+      _mKey.push({lbl:'cells',dir:mvDir,mph:mv.speed,col:neonC,source:mv.source,confidence:mv.confidence,still:mvDir==null,evidenceReason:mv.radarEvidence&&mv.radarEvidence.reason,
+        srcText:mv.nws?(mv.source==='nws'?'NWS warning':(mv.source==='aloft'?'Winds aloft':'Radar')+' + NWS'):null});
     }
     if(_sonarCfg.showRelMotion&&typeof calcStormETAForBriefing==='function'&&topInbound.length){
       const shown=topInbound.slice(0,6);
@@ -5049,7 +5050,7 @@ function _scopeLineMotion(kind){
         const radarMotion=kind==='echo-path'?'Radar echoes move '
           :kind==='connected-band'?'The connected band is moving ':'Radar echo field is moving ';
         let text=cv.source==='radar'
-          ?radarMotion+dir+' at '+cv.speed+' mph by radar.'
+          ?radarMotion+dir+' at '+cv.speed+' mph by radar'+(cv.nws?', blended with the NWS '+(cv.nws.event||'warning')+' motion.':'.')
           :cv.source==='nws'?'The NWS reports the line moving '+dir+' at '+cv.speed+' mph.'
           :'Estimated '+(kind==='echo-path'?'echo-field':kind==='connected-band'?'connected-band':'radar echo-field')+' motion is '+dir+' at '+cv.speed+' mph.';
         if(cv.training)text+=' New cells may keep forming over the same ground.';

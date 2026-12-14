@@ -1892,7 +1892,18 @@ function _radarMotionEvidence(){
   if(tracks.some(t=>t.deltas.length<2))return {matchedTracks:tracks.length,usableTracks:0,reason:'matched tracks need at least three scans before motion confidence is assigned'};
   return {matchedTracks:tracks.length,usableTracks:0,reason:'matched cell directions are inconsistent or cancel across the scan'};
 }
+// v8.10: single-storm warnings / statements within 50 mi nudge the cell motion
+// (see nwsMotionBlend). Only in Auto; a pinned motion source is left alone.
 function getSteeringMv(){
+  const base=_getSteeringMvBase();
+  const _src=(typeof getMotionSource==='function')?getMotionSource():'auto';
+  if(_src!=='auto')return base;
+  let nb=null;try{nb=nwsMotionBlend(base,_nwsNearby(false))}catch(e){}
+  if(!nb)return base;
+  if(!base)return{direction:nb.direction,speed:nb.speed,source:'nws',confidence:0,nws:nb};
+  return Object.assign({},base,{direction:nb.direction,speed:nb.speed,baseDir:base.direction,baseSpeed:base.speed,nws:nb});
+}
+function _getSteeringMvBase(){
   const aloft=_aloftMv();
   // v7.35: frame correlation measures the IMAGE, so it outranks the cell
   // tracker as the observed term — the tracker's band mis-pairing is exactly
@@ -4464,6 +4475,46 @@ function _wmDistMi(wm){
   return best;
 }
 const _LM_NWS_MAX_MI=100,_LM_NWS_MAX_AGE_MIN=60;
+// v8.10: official storm motion (warnings and Special Weather Statements) within
+// 50 mi is blended with the app's own motion instead of replacing it. NWS gets
+// 60% while the statement is under 30 min old, fading to 0% at 60 min; a
+// statement 25-50 mi away counts less the farther it is. Several nearby
+// statements are combined by those same weights. Owner's call, Dec 14: radar
+// 60° and NWS 65° should read 63°.
+const NWS_BLEND_MAX_MI=50,NWS_BLEND_SHARE=0.6,NWS_BLEND_FULL_MIN=30,NWS_BLEND_MAX_MIN=60;
+function nwsBlendWeight(ageMin,distMi){
+  if(!(ageMin>=-10)||ageMin>NWS_BLEND_MAX_MIN||!(distMi<=NWS_BLEND_MAX_MI))return 0;
+  const a=ageMin<=NWS_BLEND_FULL_MIN?1:(NWS_BLEND_MAX_MIN-ageMin)/(NWS_BLEND_MAX_MIN-NWS_BLEND_FULL_MIN);
+  const d=distMi<=25?1:(NWS_BLEND_MAX_MI-distMi)/(NWS_BLEND_MAX_MI-25);
+  return Math.max(0,Math.min(1,a))*Math.max(0,Math.min(1,d));
+}
+// base: {direction,speed} or null. list: [{toDeg,mph,ageMin,distMi,...}].
+// Returns {direction,speed,share,count,used} with direction/speed rounded.
+function nwsMotionBlend(base,list){
+  const use=(list||[]).map(w=>({w,k:nwsBlendWeight(w.ageMin,w.distMi)})).filter(x=>x.k>0&&x.w.mph>=1);
+  if(!use.length)return null;
+  let x=0,y=0,sp=0,kt=0,kmax=0;
+  for(const {w,k} of use){const r=w.toDeg*Math.PI/180;x+=Math.sin(r)*k;y+=Math.cos(r)*k;sp+=w.mph*k;kt+=k;kmax=Math.max(kmax,k)}
+  const nDir=(Math.atan2(x,y)*180/Math.PI+360)%360,nSpd=sp/kt;
+  const haveBase=base&&Number.isFinite(base.direction)&&Number.isFinite(base.speed)&&base.speed>=1;
+  const share=haveBase?NWS_BLEND_SHARE*kmax:1;
+  const dir=haveBase?_blendDir(base.direction,nDir,share):nDir;
+  const spd=haveBase?base.speed*(1-share)+nSpd*share:nSpd;
+  const best=use.slice().sort((a,b)=>b.k-a.k)[0].w;
+  return{direction:Math.round(dir)%360,speed:Math.round(spd),share:Math.round(share*100)/100,count:use.length,
+    nwsDir:Math.round(nDir)%360,nwsMph:Math.round(nSpd),event:best.event,office:best.office,ageMin:Math.round(best.ageMin),distMi:Math.round(best.distMi)};
+}
+function _nwsNearby(lineOnly){
+  if(typeof S==='undefined'||!Array.isArray(S._warnMotions)||S.lat==null)return [];
+  const now=Date.now(),out=[];
+  for(const wm of S._warnMotions){
+    if(!(wm.mph>=1)||wm.t==null)continue;
+    if(lineOnly!==undefined&&wm.isLine!==lineOnly)continue;
+    out.push({toDeg:wm.toDeg,mph:wm.mph,ageMin:(now-wm.t)/60000,distMi:_wmDistMi(wm),event:wm.event,office:wm.office});
+  }
+  return out;
+}
+if(typeof window!=='undefined'){window.nwsMotionBlend=nwsMotionBlend;window.nwsBlendWeight=nwsBlendWeight;}
 function _lineFromWarnings(){
   if(typeof S==='undefined'||!Array.isArray(S._warnMotions))return null;
   const now=Date.now();
@@ -4480,9 +4531,12 @@ function lineMotionBest(){
   const cv=corfidiVectors();
   // v7.97: 1) a nearby NWS line warning's own motion (Dec 13: NWS 306° 29 kt
   // while the radar echo field read 2 mph)
-  const w=typeof _lineFromWarnings==='function'?_lineFromWarnings():null;
-  if(w)return{direction:w.wm.toDeg,speed:w.wm.mph,source:'nws',office:w.wm.office,event:w.wm.event,at:w.wm.t,distMi:Math.round(w.d),training:cv?cv.training:false};
+  // v8.10: line warnings within 50 mi are blended with the radar measurement
+  // (they used to replace it out to 100 mi).
   const m=(typeof lineMotionNow==='function')?lineMotionNow():null;
+  const nb=nwsMotionBlend(m,_nwsNearby(true));
+  if(nb&&!m)return{direction:nb.direction,speed:nb.speed,source:'nws',office:nb.office,event:nb.event,at:Date.now()-nb.ageMin*60000,distMi:nb.distMi,nws:nb,training:cv?cv.training:false};
+  if(nb&&m)return{direction:nb.direction,speed:nb.speed,source:'radar',r:m.r,dtMin:m.dtMin,pairs:m.pairs||null,method:m.method||null,measuredBy:m.source,radarDir:m.direction,radarSpeed:m.speed,nws:nb,training:cv?cv.training:false};
   // 2) the radar measurement. (v7.97 tried swapping a near-stationary reading
   // for a same-direction Corfidi vector: it matched the NWS at Grand Isle but at
   // Pensacola chose 52 mph ENE off a 4 mph reading whose direction had swung
@@ -4523,10 +4577,11 @@ if(typeof window!=='undefined')window.lineTrainingRisk=lineTrainingRisk;
 // v7.97: how each LINE source is named on screen
 function lineSourceText(cv,style){
   if(!cv)return '';
-  if(style==='corner')return cv.source==='nws'?'NWS warning':cv.source==='radar'?'Radar':cv.source==='radar-wind'?'Wind est. · radar dir':'Wind estimate';
+  if(style==='corner')return cv.source==='nws'?'NWS warning':cv.source==='radar'?(cv.nws?'Radar + NWS':'Radar'):cv.source==='radar-wind'?'Wind est. · radar dir':'Wind estimate';
   if(style==='adj')return cv.source==='nws'?'NWS-reported':cv.source==='radar'?'radar-measured':cv.source==='radar-wind'?'wind-based':'Corfidi-estimated';
   // note
   if(cv.source==='nws')return 'LINE: NWS '+(cv.event||'warning')+' motion'+(cv.office?' · '+cv.office:'')+(cv.at?' · issued '+Math.max(0,Math.round((Date.now()-cv.at)/60000))+'m ago':'')+(cv.distMi!=null?' · line '+cv.distMi+' mi away':'');
+  if(cv.source==='radar'&&cv.nws){const n=cv.nws;return 'LINE: radar '+cv.radarDir+'° '+cv.radarSpeed+' mph blended with NWS '+(n.event||'warning')+' '+n.nwsDir+'° '+n.nwsMph+' mph ('+Math.round(n.share*100)+'% NWS · issued '+n.ageMin+'m ago · '+n.distMi+' mi away'+(n.count>1?' · '+n.count+' statements':'')+')';}
   if(cv.source==='radar')return cv.method?'LINE: '+cv.method+' · median of '+cv.pairs+' frame pairs '+Math.round(cv.dtMin)+' min apart':'LINE: radar echo-field motion ('+(cv.measuredBy==='scans'?'two radar scans '+Math.round(cv.dtMin)+' min apart':'radar')+')';
   if(cv.source==='radar-wind')return 'LINE: wind-based propagation (Corfidi) speed in the radar-measured direction · radar echo field read '+cv.radarSpeed+' mph (rain shield filling in place)';
   if(cv.source==='corfidi')return 'LINE: Corfidi estimate · same winds-aloft profile';

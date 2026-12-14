@@ -217,14 +217,20 @@ async function _shareCaptureTab(lib,tab,o,reps){
         imagePlaceholder:'data:image/gif;base64,R0lGODlhAQABAAAAACw=',
         filter:n=>{
           if(bad.has(n)||(n.classList&&n.classList.contains('leaflet-control-container')))return false;
-          if(tall&&n.nodeType===1&&n.getBoundingClientRect&&n.getBoundingClientRect().top>cut)return false;
+          if(n.nodeType===1&&n.getClientRects){
+            // Hidden parts (collapsed storm groups, closed menus) are not drawn anyway.
+            if(!n.getClientRects().length&&!(n instanceof SVGElement))return false;
+            if(tall&&n.getBoundingClientRect().top>cut)return false;
+          }
           return true;
         }};
       if(tall){opts.height=SHARE_MAX_H;opts.style={maxHeight:SHARE_MAX_H+'px',overflow:'hidden'}}
       if(_share.fontCSS!=null)opts.fontEmbedCSS=_share.fontCSS;
+      const t0=performance.now();
       try{
         if(_share.fontCSS==null){try{_share.fontCSS=await lib.getFontEmbedCSS(s.el)}catch(e){_share.fontCSS=''}opts.fontEmbedCSS=_share.fontCSS}
         shots.push(await _shareTimed(lib.toCanvas(s.el,opts)));
+        console.log('[Share] '+tab+' · '+s.label.slice(0,24)+' '+Math.round(performance.now()-t0)+' ms'+(tall?' (cut)':''));
       }catch(e){
         if(e&&e.message==='timed out'){console.warn('[Share] section timed out',s.label);continue}
         try{opts.skipFonts=true;delete opts.fontEmbedCSS;shots.push(await _shareTimed(lib.toCanvas(s.el,opts)))}

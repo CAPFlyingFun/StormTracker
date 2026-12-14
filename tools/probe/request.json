@@ -22,7 +22,7 @@
   "velocity": false,
   "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "LineMotion|Stations",
+  "logMatch": "LineMotion|Stations|Share",
   "share": [
     {
       "tabs": [

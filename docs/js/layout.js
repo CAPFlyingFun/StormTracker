@@ -153,7 +153,7 @@ function _wxTropics(body){
   return true;
 }
 
-let _wxBusy=false,_wxQueued=false;
+let _wxBusy=false,_wxQueued=false,_wxObs=null,_wxRuns=0;
 function wxApplyCards(){
   const page=document.getElementById('page-weather');
   if(!wxCardsOn()){document.documentElement.classList.remove('wx-cards');return}
@@ -206,30 +206,40 @@ function wxApplyCards(){
     const tb=_wxBody(cards.trop);
     const hasTrop=_wxTropics(tb);
     // place the cards in the saved order, right after anything that must stay on top
-    const order=_wxCardOrder();
-    for(const id of order){
-      const c=cards[id];
-      if(id==='trop'&&!hasTrop){if(c.parentElement)c.remove();continue}
-      if(id!=='trop'&&!_wxBody(c).children.length){if(c.parentElement)c.remove();continue}
-      page.appendChild(c);
-    }
+    // v8.14.1: only move a card when it is out of place. Re-appending cards
+    // that were already in order re-inserted them on every pass (animated icons
+    // restarted, the page jumped) and each move looked like a new render.
+    const want=_wxCardOrder().filter(id=>{
+      const c=cards[id],keep=id==='trop'?hasTrop:_wxBody(c).children.length>0;
+      if(!keep&&c.parentElement)c.remove();
+      return keep;
+    }).map(id=>cards[id]);
+    const have=[...page.children].filter(n=>n.classList.contains('wx-card'));
+    const inOrder=have.length===want.length&&want.every((c,i)=>have[i]===c);
+    if(!inOrder)want.forEach(c=>page.appendChild(c));
     // anything the cards do not claim (banners, stale notes) stays above them
     const first=page.querySelector(':scope > .wx-card');
     [...page.children].forEach(n=>{if(!n.classList.contains('wx-card')&&first&&n.compareDocumentPosition(first)&Node.DOCUMENT_POSITION_PRECEDING)page.insertBefore(n,first)});
   }catch(e){console.warn('[Layout]',e&&e.message)}
-  finally{_wxBusy=false}
+  finally{
+    _wxBusy=false;
+    // our own moves are not a new render: drop them so the observer stays quiet
+    try{if(_wxObs)_wxObs.takeRecords()}catch(e){}
+    _wxRuns++;
+  }
   if(_wxQueued){_wxQueued=false;requestAnimationFrame(wxApplyCards)}
 }
 
 if(typeof window!=='undefined'){
-  Object.assign(window,{wxCardsOn,setWxCards,moveWxCard,wxToggleWindGauge,wxFcTab,wxMountOutlook,wxApplyCards,wxWindRow});
+  Object.assign(window,{wxRuns:()=>_wxRuns,wxCardsOn,setWxCards,moveWxCard,wxToggleWindGauge,wxFcTab,wxMountOutlook,wxApplyCards,wxWindRow});
   window.addEventListener('DOMContentLoaded',()=>{
     syncWxCardsBtns();
     const page=document.getElementById('page-weather');
     if(!page)return;
     let t=null;
     // The Weather tab is rebuilt on every refresh; regroup after each rebuild.
-    new MutationObserver(()=>{if(_wxBusy)return;clearTimeout(t);t=setTimeout(wxApplyCards,30)}).observe(page,{childList:true});
+    _wxObs=new MutationObserver(()=>{if(_wxBusy)return;clearTimeout(t);t=setTimeout(wxApplyCards,30)});
+    _wxObs.observe(page,{childList:true});
     // keep the wind row in step with new station readings
     setInterval(()=>{if(!document.hidden&&wxCardsOn()){const r=document.querySelector('#wxc-now .wx-wind-txt');if(r){const h=wxWindRow();if(r._last!==h){r._last=h;r.innerHTML=h}}}},30000);
   });

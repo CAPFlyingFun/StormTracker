@@ -198,6 +198,8 @@ function stnFit(){
   const scope=st.querySelector('.stn-scope'),wrap=document.getElementById('mini-sonar-wrap'),info=document.getElementById('mini-sonar-rc-info');
   if(scope&&wrap&&scope.contains(wrap)){
     const land=window.matchMedia&&window.matchMedia(_STN_LAND).matches;
+    // landscape keeps only the status line under the radar; portrait keeps the readouts too (not the colour legend)
+    if(info&&scope.contains(info))[...info.children].forEach((c,i,all)=>{c.style.display=(land&&i>0)||(!land&&i===all.length-1&&all.length>2)?'none':''});
     let size;
     if(land){
       const statusH=info&&scope.contains(info)?info.offsetHeight+6:0;
@@ -209,11 +211,11 @@ function stnFit(){
     if(wrap._stnSize!==size){wrap._stnSize=size;wrap.style.setProperty('width',size+'px','important');wrap.style.setProperty('margin','0 auto','important');
       if(typeof drawMiniSonar==='function')try{drawMiniSonar()}catch(e){}}
   }
-  st.querySelectorAll('.stn-tile').forEach(t=>{
+  requestAnimationFrame(()=>st.querySelectorAll('.stn-tile').forEach(t=>{
     t.style.fontSize='';
     let f=1;
     while((t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1)&&f>0.55){f-=0.06;t.style.fontSize=f.toFixed(2)+'em'}
-  });
+  }));
 }
 function _stnTeardown(){
   const st=document.getElementById('stn');

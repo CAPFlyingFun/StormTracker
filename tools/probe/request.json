@@ -1,63 +1,28 @@
 {
   "target": "branch",
   "places": [
-    "222 W Main St, Pensacola, FL"
+    "Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather"
+    "weather",
+    "storms"
   ],
   "sizes": [
-    "phone",
-    "phone-land"
+    "phone"
   ],
   "dumpScan": true,
-  "archive": false,
+  "archive": true,
+  "fetch": [
+    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+    "https://api.weather.gov/stations/KPNS/observations/latest"
+  ],
   "fetchSave": true,
-  "note": "v8.16 station fit",
+  "note": "v8.02 storms tab check",
   "velocity": false,
-  "sonarCard": false,
+  "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "Station",
-  "localStorage": {
-    "st_wxLayout": "station",
-    "st_stnSkin": "st"
-  },
-  "extraShots": [],
-  "evalShots": [
-    {
-      "name": "41-hd",
-      "js": "setStnSkin('hd');setTimeout(()=>{window.__ov=[...document.querySelectorAll('#stn .stn-tile,#stn .stn-scope')].filter(t=>t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1).map(t=>t.className+' '+t.scrollHeight+'/'+t.clientHeight+' '+t.scrollWidth+'/'+t.clientWidth);const w=document.getElementById('mini-sonar-wrap');console.log('[Station] 41-hd overflow: '+(window.__ov.length?window.__ov.join(' | '):'none')+' \u00b7 radar '+(w?w.clientWidth:0)+'px \u00b7 tile fonts '+[...document.querySelectorAll('#stn .stn-tile')].map(t=>t.style.fontSize||'1').join(','))},1800)"
-    },
-    {
-      "name": "42-neon",
-      "js": "setStnSkin('neon');setTimeout(()=>{window.__ov=[...document.querySelectorAll('#stn .stn-tile,#stn .stn-scope')].filter(t=>t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1).map(t=>t.className+' '+t.scrollHeight+'/'+t.clientHeight+' '+t.scrollWidth+'/'+t.clientWidth);const w=document.getElementById('mini-sonar-wrap');console.log('[Station] 42-neon overflow: '+(window.__ov.length?window.__ov.join(' | '):'none')+' \u00b7 radar '+(w?w.clientWidth:0)+'px \u00b7 tile fonts '+[...document.querySelectorAll('#stn .stn-tile')].map(t=>t.style.fontSize||'1').join(','))},1800)"
-    },
-    {
-      "name": "43-realistic",
-      "js": "setStnSkin('realistic');setTimeout(()=>{window.__ov=[...document.querySelectorAll('#stn .stn-tile,#stn .stn-scope')].filter(t=>t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1).map(t=>t.className+' '+t.scrollHeight+'/'+t.clientHeight+' '+t.scrollWidth+'/'+t.clientWidth);const w=document.getElementById('mini-sonar-wrap');console.log('[Station] 43-realistic overflow: '+(window.__ov.length?window.__ov.join(' | '):'none')+' \u00b7 radar '+(w?w.clientWidth:0)+'px \u00b7 tile fonts '+[...document.querySelectorAll('#stn .stn-tile')].map(t=>t.style.fontSize||'1').join(','))},1800)"
-    },
-    {
-      "name": "44-retro-trend",
-      "js": "setStnSkin('retro');setStnRetro('trend');setTimeout(()=>{window.__ov=[...document.querySelectorAll('#stn .stn-tile,#stn .stn-scope')].filter(t=>t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1).map(t=>t.className+' '+t.scrollHeight+'/'+t.clientHeight+' '+t.scrollWidth+'/'+t.clientWidth);const w=document.getElementById('mini-sonar-wrap');console.log('[Station] 44-retro-trend overflow: '+(window.__ov.length?window.__ov.join(' | '):'none')+' \u00b7 radar '+(w?w.clientWidth:0)+'px \u00b7 tile fonts '+[...document.querySelectorAll('#stn .stn-tile')].map(t=>t.style.fontSize||'1').join(','))},1800)"
-    },
-    {
-      "name": "45-retro-strict",
-      "js": "setStnRetro('strict');setTimeout(()=>{window.__ov=[...document.querySelectorAll('#stn .stn-tile,#stn .stn-scope')].filter(t=>t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1).map(t=>t.className+' '+t.scrollHeight+'/'+t.clientHeight+' '+t.scrollWidth+'/'+t.clientWidth);const w=document.getElementById('mini-sonar-wrap');console.log('[Station] 45-retro-strict overflow: '+(window.__ov.length?window.__ov.join(' | '):'none')+' \u00b7 radar '+(w?w.clientWidth:0)+'px \u00b7 tile fonts '+[...document.querySelectorAll('#stn .stn-tile')].map(t=>t.style.fontSize||'1').join(','))},1800)"
-    },
-    {
-      "name": "46-retro-backlit",
-      "js": "setStnRetro('backlit');setTimeout(()=>{window.__ov=[...document.querySelectorAll('#stn .stn-tile,#stn .stn-scope')].filter(t=>t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1).map(t=>t.className+' '+t.scrollHeight+'/'+t.clientHeight+' '+t.scrollWidth+'/'+t.clientWidth);const w=document.getElementById('mini-sonar-wrap');console.log('[Station] 46-retro-backlit overflow: '+(window.__ov.length?window.__ov.join(' | '):'none')+' \u00b7 radar '+(w?w.clientWidth:0)+'px \u00b7 tile fonts '+[...document.querySelectorAll('#stn .stn-tile')].map(t=>t.style.fontSize||'1').join(','))},1800)"
-    },
-    {
-      "name": "47-retro-zoned",
-      "js": "setStnRetro('zoned');setTimeout(()=>{window.__ov=[...document.querySelectorAll('#stn .stn-tile,#stn .stn-scope')].filter(t=>t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1).map(t=>t.className+' '+t.scrollHeight+'/'+t.clientHeight+' '+t.scrollWidth+'/'+t.clientWidth);const w=document.getElementById('mini-sonar-wrap');console.log('[Station] 47-retro-zoned overflow: '+(window.__ov.length?window.__ov.join(' | '):'none')+' \u00b7 radar '+(w?w.clientWidth:0)+'px \u00b7 tile fonts '+[...document.querySelectorAll('#stn .stn-tile')].map(t=>t.style.fontSize||'1').join(','))},1800)"
-    },
-    {
-      "name": "48-st",
-      "js": "setStnSkin('st');setTimeout(()=>{window.__ov=[...document.querySelectorAll('#stn .stn-tile,#stn .stn-scope')].filter(t=>t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1).map(t=>t.className+' '+t.scrollHeight+'/'+t.clientHeight+' '+t.scrollWidth+'/'+t.clientWidth);const w=document.getElementById('mini-sonar-wrap');console.log('[Station] 48-st overflow: '+(window.__ov.length?window.__ov.join(' | '):'none')+' \u00b7 radar '+(w?w.clientWidth:0)+'px \u00b7 tile fonts '+[...document.querySelectorAll('#stn .stn-tile')].map(t=>t.style.fontSize||'1').join(','))},1800)"
-    }
-  ]
+  "logMatch": "LineMotion|Stations|Pirate|LINE"
 }

@@ -4762,6 +4762,8 @@ function _scopeStatusStrip(_la,_feLine){
     // the let-up time.
     const nw=_scopeNowWindow(d);
     icon='🌧';main='RAINING NOW';warm=true;
+    // v8.13: one line says it all — how hard, as well as until when
+    try{const ov=typeof rainOverUserNow==='function'?rainOverUserNow():null;if(ov&&ov.label)main+=' · '+String(ov.label).toUpperCase()}catch(e){}
     if(nw&&nw.endMin<(d.span||720)-1){
       const left=Math.max(1,Math.round(nw.endMin));
       rest='· UNTIL '+_clock(nw.endMin)+' · '+(left<60?left+' MIN LEFT':_fmtRingOffset(left).replace('+','').toUpperCase()+' LEFT');
@@ -5227,12 +5229,18 @@ function _scopeBriefStationaryLine(){
   return _scopeBriefItem(l.nearestMi<=15?'Stationary line · training risk':'Stationary line',body,'risk');
 }
 function _scopeWatchLine(la,fe){
+  // v8.13: in the card layout the front outlook lives in the Forecast card,
+  // next to the chart it explains (layout.js mounts S._wxOutlookHtml there)
+  const _cards=typeof wxCardsOn==='function'&&wxCardsOn();
+  const _outlook=_scopeBriefOutlook();
+  S._wxOutlookHtml=_outlook;
+  if(_cards&&typeof wxMountOutlook==='function')try{wxMountOutlook()}catch(e){}
   const items=[
     _scopeBriefNext(la,fe),
     _scopeBriefStationaryLine(),
     _scopeBriefTrend(),
     _scopeBriefModelRain(la,fe),
-    _scopeBriefOutlook(),
+    _cards?'':_outlook,
     _scopeBriefUncertainty(),
   ].filter(Boolean);
   // v7.94: no "Rain-band outlook" (the timing method says it) and no empty
@@ -5242,6 +5250,22 @@ function _scopeWatchLine(la,fe){
   return items.length
     ?`<div class="sonar-brief" aria-label="Radar summary">${items.join('')}${technical}</div>`
     :technical;
+}
+// v8.13: the written brief (Next, Trend, Technical) in its own box under the
+// Next Hour slot, so the minute chart sits right below the readouts.
+function _wxSyncBrief(ms,info,html){
+  let slot=document.getElementById('sonar-nexthour-slot'),brief=document.getElementById('mini-sonar-brief');
+  if(!html){if(slot)slot.remove();if(brief)brief.remove();return}
+  if(!slot){slot=document.createElement('div');slot.id='sonar-nexthour-slot'}
+  if(!brief){brief=document.createElement('div');brief.id='mini-sonar-brief'}
+  if(info.nextElementSibling!==slot)info.after(slot);
+  if(slot.nextElementSibling!==brief)slot.after(brief);
+  if(brief._last!==html){
+    const d=brief.querySelector('.sonar-technical'),open=!!(d&&d.open);
+    brief._last=html;brief.innerHTML=html;
+    const u=brief.querySelector('.sonar-technical');if(u)u.open=open;
+  }
+  if(typeof renderNextHour==='function'&&!document.getElementById('nexthour-block'))try{renderNextHour()}catch(e){}
 }
 function _syncStormScope(){
   const rc=document.getElementById('rain-clock');
@@ -5266,7 +5290,10 @@ function _syncStormScope(){
     if(info){
       // The instrument headline and fixed three readouts stay adjacent to the
       // dial; a short field brief follows, with deeper diagnostics collapsed.
-      const status=_scopeStatusStrip(la,fe);const details=_scopeWatchLine(la,fe);const head=status+_scopeSummaryCells()+_scopeLegend()+details;
+      const status=_scopeStatusStrip(la,fe);const details=_scopeWatchLine(la,fe);
+      // v8.13: card layout puts the Next Hour block between the readouts and the brief
+      const _cards=typeof wxCardsOn==='function'&&wxCardsOn();
+      const head=status+_scopeSummaryCells()+_scopeLegend()+(_cards?'':details);
       // v6.86: tap-through text view. Tapping the radar flips between the
       // compact summary and the Rain Clock's plain-language arrival details
       // (the same phrases the RC's TEXT view shows) — no settings hunting.
@@ -5277,7 +5304,8 @@ function _syncStormScope(){
       }
       // the ⇄ hint lives on the caption below (drawMiniSonar), so it stays the
       // last line on the card now that the caption sits under this block
-      const html=head+detail;
+      const html=head+(_cards?'':detail);
+      _wxSyncBrief(ms,info,_cards?details+detail:'');
       if(info._last!==html){
         const disclosure=info.querySelector('.sonar-technical');
         const expanded=!!(disclosure&&disclosure.open);

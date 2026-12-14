@@ -105,13 +105,18 @@ function pwRateToDbz(inPerHr){
 function renderNextHour(){
   const page=document.getElementById('page-weather');if(!page)return;
   const p=S._pirate,mins=p&&p.data&&p.data.minutely&&p.data.minutely.data;
-  const host=page.querySelector('[data-sec="rainbars"]');
+  // v8.13: card layout — under the sonar's readouts (Rain & Storms card)
+  const slot=(typeof wxCardsOn==='function'&&wxCardsOn())?document.getElementById('sonar-nexthour-slot'):null;
+  const host=slot?null:page.querySelector('[data-sec="rainbars"]');
   let block=document.getElementById('nexthour-block');
   const old=document.getElementById('nexthour-card');if(old)old.remove();
   if(!Array.isArray(mins)||!mins.length){if(block)block.remove();return}
   if(!block){block=document.createElement('div');block.id='nexthour-block'}
   // At the bottom of the 48-hour precipitation card. If that card is hidden, stand alone.
-  if(host){
+  if(slot){
+    if(block.parentElement!==slot)slot.appendChild(block);
+    block.className='';block.style.cssText='margin:8px 0 2px;padding:8px;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:10px';
+  }else if(host){
     if(block.parentElement!==host||block.nextElementSibling)host.appendChild(block);
     block.className='';block.style.cssText='margin:10px 0 2px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06)';
   }else{

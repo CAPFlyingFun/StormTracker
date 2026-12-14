@@ -1184,3 +1184,38 @@ html[data-layout="ts"] #page-weather [role="button"]:focus-visible {
 @media(min-width:1024px), (orientation:landscape) and (min-width:760px){
   #page-weather > #mini-sonar-card{column-span:all;max-width:100%}
 }
+
+/* v8.13: Weather tab in four cards (layout.js). html.wx-cards is set only while
+   the card layout is on; the classic layout is untouched. */
+html.wx-cards .wx-card{padding:10px 10px 8px;margin:0 0 10px}
+html.wx-cards .wx-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+html.wx-cards .wx-card-body>.card,html.wx-cards .wx-card-body>.weather-section,html.wx-cards .wx-card-body .weather-hero,
+html.wx-cards #rain-forecast-bars>.card,html.wx-cards #wxc-fc [data-sec="trends"] #trend-card{background:transparent!important;border:none!important;box-shadow:none!important;padding:0!important;margin:0 0 8px!important}
+html.wx-cards .wx-card-body .sec-btns{display:none}
+html.wx-cards #mini-sonar-card>div:first-child{display:none}
+html.wx-cards .wx-card-head .wx-head-tools{display:flex;gap:4px;align-items:center;margin-left:auto;margin-right:6px}
+/* Now: icon beside the temperature, stats in four columns */
+html.wx-cards #wxc-now .weather-hero{display:grid;grid-template-columns:84px 1fr;column-gap:12px;align-items:center;text-align:left}
+html.wx-cards #wxc-now .weather-hero>*{grid-column:1/-1}
+html.wx-cards #wxc-now .hero-icon-showcase{grid-column:1;grid-row:span 4;margin:0;max-width:84px}
+html.wx-cards #wxc-now .hero-icon-showcase img,html.wx-cards #wxc-now .hero-icon-showcase svg,html.wx-cards #wxc-now .hero-icon-showcase video{width:84px!important;height:84px!important}
+html.wx-cards #wxc-now .hero-temp-line,html.wx-cards #wxc-now .hero-desc-line,html.wx-cards #wxc-now .hero-source-line{grid-column:2}
+html.wx-cards #wxc-now .hero-stats-grid{grid-template-columns:repeat(4,1fr)!important;gap:5px;margin-top:8px}
+html.wx-cards #wxc-now .hero-stat-cell{padding:5px 3px}
+html.wx-cards #wxc-now .hero-side-label{font-size:0.56em}
+.wx-wind-row{display:flex;align-items:center;gap:10px;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:10px;padding:7px 10px;margin:6px 0 4px;cursor:pointer}
+.wx-wind-row svg{flex:none}
+.wx-wind-txt{font-size:0.8em;color:var(--text-secondary);line-height:1.35}
+.wx-wind-txt b{color:#5eead4;font-size:1.25em}
+.wx-wind-sub{font-size:0.82em;color:var(--text-muted)}
+/* Forecast tabs */
+.wx-tabs{display:flex;gap:5px;margin-bottom:8px}
+.wx-tabs button{flex:1;padding:6px 0;border-radius:8px;border:1px solid var(--border-subtle);background:rgba(255,255,255,0.04);color:var(--text-muted);font-size:0.74em;font-weight:700;cursor:pointer}
+.wx-tabs button.on{background:rgba(0,229,255,0.12);border-color:var(--accent-cyan);color:var(--accent-cyan)}
+.wx-outlook{margin:2px 0 10px}
+/* Tropics: one folded line */
+details.wx-trop>summary{cursor:pointer;font-size:0.8em;color:var(--text-secondary);list-style:none;padding:2px 0}
+details.wx-trop>summary::-webkit-details-marker{display:none}
+details.wx-trop>summary::after{content:' ▸';color:var(--text-muted)}
+details.wx-trop[open]>summary::after{content:' ▾'}
+html.wx-cards #wxc-trop .wx-card-head{display:none}

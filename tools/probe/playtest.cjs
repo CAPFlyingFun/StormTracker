@@ -41,6 +41,19 @@ function serveDocs(){
   const zooms=(req.zooms||[80]).map(Number);
   const tabs=req.tabs||['weather'];
   const report={target,url:URL_,startedUtc:new Date().toISOString(),note:req.note||'',runs:[]};
+  // ── home-address privacy (see @home below) ──
+  const homeSecrets=[];
+  const _esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  function redactHome(text){
+    let t=String(text);
+    for(const a of homeSecrets){
+      const street=a.split(',')[0].trim(),noNum=street.replace(/^\d+\s*/,'');
+      for(const v of [street,encodeURIComponent(street),street.replace(/\s+/g,'+'),noNum,encodeURIComponent(noNum),noNum.replace(/\s+/g,'+')]){
+        if(v&&v.length>=4)t=t.replace(new RegExp(_esc(v),'gi'),'[home]');
+      }
+    }
+    return t;
+  }
   // Optional raw API checks from the runner's network: {"fetch":["url",...]}
   report.fetch=[];
   let _fi=0;for(const u of (req.fetch||[])){try{const r=await fetch(u,{headers:{'User-Agent':'StormTracker-playtest','Accept':'application/geo+json, application/json;q=0.9, */*;q=0.5'}});const raw=await r.text();if(req.fetchSave)fs.writeFileSync(path.join(OUT,'fetch-'+(_fi++)+'.json'),raw);const t=raw.replace(/\s+/g,' ');
@@ -49,12 +62,23 @@ function serveDocs(){
   for(const sizeName of (req.sizes||['phone'])){
     const [w,h,dpr,touch]=SIZES[sizeName]||SIZES.phone;
     for(const place of (req.places||['Pensacola, FL'])){
-      const tag=`${slug(place)}-${sizeName}`,run={place,size:sizeName,shots:[],consoleErrors:[],failedRequests:[],steps:[]};
+      // "@home" = the owner's address from the HOME_ADDRESS Actions secret. The
+      // results branch is public, so a home run never shows the address: the
+      // screenshots of the typed search are skipped, the header location line
+      // is masked, coordinates are rounded to ~0.5 mi, and every text output is
+      // scrubbed (see redactHome).
+      const isHome=place==='@home';
+      const typed=isHome?String(process.env.HOME_ADDRESS||'').trim():place;
+      if(isHome&&!typed){report.runs.push({place:'home (private)',size:sizeName,shots:[],consoleErrors:[],failedRequests:[],steps:['HOME_ADDRESS secret not available; skipped']});continue}
+      if(isHome)homeSecrets.push(typed);
+      const tag=`${isHome?'home':slug(place)}-${sizeName}`,run={place:isHome?'home (private)':place,size:sizeName,shots:[],consoleErrors:[],failedRequests:[],steps:[],home:isHome};
       report.runs.push(run);
-      const step=s=>{run.steps.push(s);console.log(`[${tag}] ${s}`)};
+      const step=s=>{s=redactHome(s);run.steps.push(s);console.log(`[${tag}] ${s}`)};
       const shot=async(name,el)=>{const f=`${tag}-${name}.png`;try{
-        if(el){const e=await p.$(el);if(!e){step('no element '+el);return}await e.scrollIntoViewIfNeeded();await e.screenshot({path:path.join(OUT,f)})}
-        else await p.screenshot({path:path.join(OUT,f)});run.shots.push(f)}catch(e){step('shot '+name+' failed: '+e.message)}};
+        if(isHome&&/^0[01]-/.test(name))return;                       // the typed address is on screen
+        const mask=isHome?[p.locator('#status-text'),p.locator('#location-input'),p.locator('.loc-sug-item')]:[];
+        if(el){const e=await p.$(el);if(!e){step('no element '+el);return}await e.scrollIntoViewIfNeeded();await e.screenshot({path:path.join(OUT,f),mask})}
+        else await p.screenshot({path:path.join(OUT,f),mask});run.shots.push(f)}catch(e){step('shot '+name+' failed: '+e.message)}};
       const ctx=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:dpr,isMobile:touch,hasTouch:touch,serviceWorkers:'block',timezoneId:req.timezone||'America/Chicago',
         userAgent:touch?'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1':undefined});
       // A first-time visitor who has already said "no thanks" to GPS and the
@@ -76,7 +100,7 @@ function serveDocs(){
       await p.evaluate(()=>{const o=document.getElementById('loc-overlay');if(o&&getComputedStyle(o).display==='none'&&typeof toggleLocOverlay==='function')toggleLocOverlay(true)});
       await sleep(600);
       const inp=p.locator('#location-input');
-      await inp.click().catch(()=>{});await inp.fill('');await inp.type(place,{delay:70});
+      await inp.click().catch(()=>{});await inp.fill('');await inp.type(typed,{delay:70});
       let picked=false;
       try{await p.waitForSelector('.loc-sug-item',{timeout:15000});await shot('01-suggestions');
         const first=await p.locator('.loc-sug-item').first().innerText();await p.locator('.loc-sug-item').first().click();picked=true;step('tapped suggestion: '+first.replace(/\s+/g,' '))}
@@ -93,6 +117,7 @@ function serveDocs(){
         maxDbz:g(()=>S._rawScanPts&&S._rawScanPts.reduce((m,p)=>Math.max(m,p.dbz),0)),
         radarSource:g(()=>S.radarSource||S.radarSrc||null),wxSource:g(()=>S.weather&&S.weather._source),pill:g(()=>(document.getElementById('header-storm-count')||{}).textContent),inboundMax:g(()=>Array.isArray(S._inboundShown)&&S._inboundShown.length?Math.max(...S._inboundShown.map(x=>x.dbz)):null),directMax:g(()=>S._stormTiers&&S._stormTiers.direct&&S._stormTiers.direct.length?Math.max(...S._stormTiers.direct.map(x=>x.dbz)):null),sfcObs:g(()=>S._sfcObs),wind:g(()=>S.weather&&[S.weather.wind_speed_10m,S.weather.wind_direction_10m]),cur:g(()=>{const c=S.weather;return c&&{t:c.temperature_2m,feels:c.apparent_temperature,rh:c.relative_humidity_2m,p:c.pressure_msl,cloud:c.cloud_cover,gust:c.wind_gusts_10m,obs:c._obsInfo}}),hero:g(()=>[...document.querySelectorAll('.hero-desc-line,.hero-source-line')].map(e=>e.innerText.trim()).join(' | ')),stormCount:g(()=>S.storms&&S.storms.length),
         version:g(()=>document.title)}});
+      if(isHome&&run.state){run.state.name=null;for(const k of ['lat','lon'])if(typeof run.state[k]==='number')run.state[k]=+run.state[k].toFixed(2)}
       step('state '+JSON.stringify(run.state));
       run.secondsToData=Math.round((Date.now()-t0)/1000);
       // Optional: save the raw scan (and again after N minutes, from a fresh
@@ -121,6 +146,7 @@ function serveDocs(){
         strip:((document.getElementById('mini-sonar-rc-info')||{}).innerText||'').replace(/\n+/g,' | ').slice(0,900),
         aloft:S._aloftData,w300:S._w300||null,
         pts:(S._rawScanPts||[]).map(p=>[+p.lat.toFixed(4),+p.lng.toFixed(4),p.dbz])}));
+        if(isHome){for(const k of ['lat','lon'])if(typeof d[k]==='number')d[k]=+d[k].toFixed(2)}
         fs.writeFileSync(path.join(OUT,`${tag}-scan-${lbl}.json`),JSON.stringify(d));step(`scan dump ${lbl}: ${d.pts.length} pts`)};
       if(req.dumpMet){try{await p.waitForFunction(()=>S._pmet,null,{timeout:30000})}catch(e){}
         const m=await p.evaluate(()=>S._pmet||null);if(m){fs.writeFileSync(path.join(OUT,`${tag}-meteogram.json`),JSON.stringify(m));step('meteogram dumped: '+m.times.length+' h')}else step('no meteogram')}
@@ -230,4 +256,10 @@ function serveDocs(){
     md+='\n'+r.shots.map(f=>`![${f}](${f})`).join('\n')+'\n';
   }
   fs.writeFileSync(path.join(OUT,'README.md'),md);
+  // last pass: scrub every text output of a home run
+  if(homeSecrets.length)for(const f of fs.readdirSync(OUT)){
+    if(!/\.(json|md|txt)$/i.test(f))continue;
+    const fp=path.join(OUT,f),t=fs.readFileSync(fp,'utf8'),r=redactHome(t);
+    if(r!==t)fs.writeFileSync(fp,r);
+  }
 })().catch(e=>{console.error('PLAYTEST FAILED',e);process.exit(1)});

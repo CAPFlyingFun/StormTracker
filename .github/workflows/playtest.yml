@@ -82,6 +82,9 @@ jobs:
         env:
           PW_DIR: ${{ runner.temp }}/pw
           CHROME_PATH: /usr/bin/google-chrome
+          # place "@home" reads the owner's address from this secret; the probe
+          # scrubs it from everything it publishes
+          HOME_ADDRESS: ${{ secrets.HOME_ADDRESS }}
         run: node tools/probe/playtest.cjs "$RUNNER_TEMP/request.json" "$RUNNER_TEMP/out"
 
       - name: Publish results to render-probe branch
@@ -103,6 +106,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           grep -q '"archive": *true' "$RUNNER_TEMP/request.json" || exit 0
+          # never keep a home run in the permanent archive history
+          grep -q '@home' "$RUNNER_TEMP/request.json" && exit 0
           [ -d "$RUNNER_TEMP/out" ] || exit 0
           stamp=$(date -u +%Y%m%dT%H%MZ)
           git clone -q --depth 1 --branch playtest-archive "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" arch 2>/dev/null || {

@@ -1,9 +1,9 @@
 import json,sys,os,math,re
-D=sys.argv[1];out={'t':os.path.basename(D)}
+D=sys.argv[1];out={'t':os.path.basename(D)};TAG=os.environ.get('TAG','pensacola-fl')
 def L(f):
     try:return json.load(open(os.path.join(D,f)))
     except Exception:return None
-s=L('pensacola-fl-phone-scan-a.json') or {}
+s=L(TAG+'-phone-scan-a.json') or {}
 ln=s.get('line') or {};st=s.get('steering') or {}
 out['LINE']=f"{ln.get('speed')}mph→{ln.get('direction')}° {ln.get('source')} {ln.get('method') or ''} pairs={ln.get('pairs')}"
 out['CELLS']=f"{st.get('speed')}mph→{st.get('direction')}° {st.get('source')}"
@@ -13,7 +13,7 @@ def dist(p):return math.hypot((p[0]-lat)*69,(p[1]-lon)*69.17*math.cos(math.radia
 near=[dist(p) for p in pts if p[2]>=25] if lat else []
 out['rain25_within']={k:sum(1 for d in near if d<=k) for k in (10,30,60)}
 out['nearest25mi']=round(min(near),1) if near else None
-card=open(os.path.join(D,'pensacola-fl-phone-sonar-card.txt')).read() if os.path.exists(os.path.join(D,'pensacola-fl-phone-sonar-card.txt')) else ''
+card=open(os.path.join(D,TAG+'-phone-sonar-card.txt')).read() if os.path.exists(os.path.join(D,TAG+'-phone-sonar-card.txt')) else ''
 m=re.search(r'\n(RAINING NOW|RAIN NEARBY|RAIN MAY ARRIVE[^\n]*|CELL CENTER ETA[^\n]*|CELL PASSING[^\n]*|RAIN POSSIBLE[^\n]*|NO RAIN CURRENTLY TRACKED TOWARD YOU|DETERMINING STORM MOTION|FORECAST RAIN[^\n]*)\n([^\n]*)',card)
 out['headline']=(m.group(1)+' '+m.group(2)).strip() if m else None
 sf=re.search(r'SURFACE\n([^\n]+)\nTo: [^\n]+\nFrom: ([^\n]+)\n([^\n]+)',card)

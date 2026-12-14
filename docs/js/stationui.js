@@ -105,6 +105,14 @@ function _stnStrip(mins){
   return `<div class="stn-strip">${mins.map(v=>{v=Number(v)||0;return `<i style="height:${v>=20?Math.min(100,30+(v-20)*2.5):8}%;background:${v>=20&&typeof dbzHex==='function'?dbzHex(v):'rgba(127,127,127,.18)'}"></i>`}).join('')}</div>`;
 }
 function _clk(t){return typeof fmtClock==='function'?fmtClock(new Date(t)):new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
+// Lightning credit wherever strikes are shown (WarPulse attribution, EULA s.6),
+// matching the radar map and sonar wording
+function _stnLtgCredit(){
+  const L=typeof S!=='undefined'?S._ltgStrikes:null;
+  if(L&&L.src==='glm')return '⚡ Lightning data: NOAA GOES GLM satellite';
+  if(L&&L.src==='warpulse')return '⚡ Lightning data: <a href="https://lightningapi.dev/" target="_blank" rel="noopener" onclick="event.stopPropagation()">WarPulse Lightning API</a>';
+  return '⚡ Radar-estimated lightning (no live strike feed)';
+}
 function stnTiles(r){
   const ic=typeof wmoIcon==='function'&&r.code!=null?wmoIcon(r.code,r.isDay):'';
   const tr=r.baro&&r.baro.trend;
@@ -120,7 +128,8 @@ function stnTiles(r){
     <div><div class="stn-mini">Next hour · radar</div>${_stnStrip(r.minutes)}</div></div>`;
   const bolt=`<div class="stn-tile t-bolt" onclick="stnOpen('storms')"><div class="stn-row"><span class="stn-lbl"><span class="bolt">⚡</span> Lightning</span><span class="stn-mini">15 min</span></div>
     <div class="stn-row"><div><b class="seg stn-l">${r.strikes!=null?r.strikes:'--'}</b><div class="stn-mini">strikes</div></div><div style="text-align:right"><b class="seg stn-l">${r.nearest!=null?Math.round(S.radarMetric?r.nearest*1.609:r.nearest):'--'}</b><span class="stn-mini"> ${S.radarMetric?'km':'mi'}</span><div class="stn-mini">nearest</div></div></div>
-    <div class="stn-mini">${r.inbound!=null?'<b>'+r.inbound+'</b> cells inbound':''}</div></div>`;
+    <div class="stn-mini">${r.inbound!=null?'<b>'+r.inbound+'</b> cells inbound':''}</div>
+    <div class="stn-src">${_stnLtgCredit()}</div></div>`;
   const presTxt=r.pres!=null&&typeof fmtPres==='function'?fmtPres(r.pres):'--';
   const baro=`<div class="stn-tile t-baro" onclick="stnOpen('fc')"><div class="stn-row"><span class="stn-lbl">Barometer</span><span class="stn-mini"><span class="${tr==='rising'?'tr-up':tr==='falling'?'tr-dn':''}">${tr==='rising'?'↗':tr==='falling'?'↘':'→'}</span> ${_esc(tr||'')}</span></div>
     <div><b class="seg stn-l">${_esc(presTxt.split(' ')[0])}</b><span class="stn-mini"> ${_esc(presTxt.split(' ').slice(1).join(' '))}</span></div><div class="stn-mini">${_esc(r.baro&&r.baro.prediction||'')}</div></div>`;
@@ -175,7 +184,14 @@ function stnRender(force){
   if(page.firstElementChild!==st)page.prepend(st);
   // the live sonar (canvas + status + readouts) becomes the storm scope
   const slot=st.querySelector('.stn-scope-slot');
-  for(const id of ['mini-sonar-wrap','mini-sonar-rc-info']){const n=document.getElementById(id);if(n&&n.parentElement!==slot)slot.appendChild(n)}
+  for(const id of ['mini-sonar-wrap','mini-sonar-rc-info','mini-sonar-info']){const n=document.getElementById(id);if(n&&n.parentElement!==slot)slot.appendChild(n)}
+  // data-source credits under the console (the app footer is hidden in this layout)
+  let at=document.getElementById('stn-attr');
+  if(!at){at=document.createElement('div');at.id='stn-attr'}
+  if(at.previousElementSibling!==st)st.after(at);
+  const pb=document.querySelector('.powered-by');
+  const ah=(pb?pb.innerHTML.replace(/<br\s*\/?>/i,' · '):'')+' · <a href="https://pirateweather.net" target="_blank" rel="noopener">Pirate Weather</a> · '+_stnLtgCredit();
+  if(at._last!==ah){at._last=ah;at.innerHTML=ah}
   const r=stnReadings(),T=stnTiles(r);
   st.querySelectorAll('.stn-t').forEach(el=>_stnSetHtml(el,el.dataset.k,T[el.dataset.k]));
   const f=stnForecast(false),fl=stnForecast(true),c=stnClock();
@@ -200,6 +216,7 @@ function stnFit(){
     const land=window.matchMedia&&window.matchMedia(_STN_LAND).matches;
     // landscape: nothing under the radar (its status line moves to the Rain tile); portrait keeps the readouts, not the colour legend
     if(info&&scope.contains(info))[...info.children].forEach((c,i,all)=>{c.style.display=land||(i===all.length-1&&all.length>2)?'none':''});
+    const cap=document.getElementById('mini-sonar-info');if(cap&&scope.contains(cap))cap.style.display=land?'none':'';
     const rs=st.querySelector('.stn-rstatus');
     if(rs){const first=info&&info.firstElementChild;const txt=land&&first?((first.innerText||'').split('\n').map(x=>x.trim()).filter(Boolean)[0]||'').replace(/([A-Z])([A-Z][a-z])/g,'$1 · $2'):'';
       rs.textContent=txt;rs.style.display=txt?'':'none';const n=rs.nextElementSibling;if(n)n.style.display=txt?'none':''}
@@ -229,6 +246,7 @@ function stnScopeFull(on){
     if(!ov){ov=document.createElement('div');ov.id='stn-full';ov.innerHTML='<button type="button" class="stn-full-x" onclick="stnScopeFull(false)" aria-label="Close">✕</button><div class="stn-full-body"></div>';document.body.appendChild(ov)}
     const body=ov.querySelector('.stn-full-body');
     body.appendChild(wrap);if(info){body.appendChild(info);[...info.children].forEach(c=>c.style.display='')}
+    const cap=document.getElementById('mini-sonar-info');if(cap){cap.style.display='';(info||body).appendChild(cap)}
     ov.style.display='flex';
     requestAnimationFrame(()=>{
       const land=window.innerWidth>window.innerHeight;
@@ -240,7 +258,8 @@ function stnScopeFull(on){
   }else{
     if(ov)ov.style.display='none';
     const slot=document.querySelector('#stn .stn-scope-slot');
-    if(slot){if(wrap)slot.appendChild(wrap);if(info)slot.appendChild(info)}
+    const cap=document.getElementById('mini-sonar-info');
+    if(slot){if(wrap)slot.appendChild(wrap);if(info)slot.appendChild(info);if(cap)slot.appendChild(cap)}
     if(wrap)wrap._stnSize=null;
     stnFit();
   }
@@ -251,7 +270,9 @@ function _stnTeardown(){
   if(st){
     // give the sonar back to its card before removing the console
     const ms=document.getElementById('mini-sonar-card'),lay=ms&&ms.querySelector('.sonar-reading-layout');
-    const wrap=document.getElementById('mini-sonar-wrap'),info=document.getElementById('mini-sonar-rc-info');
+    const wrap=document.getElementById('mini-sonar-wrap'),info=document.getElementById('mini-sonar-rc-info'),cap=document.getElementById('mini-sonar-info');
+    if(cap&&ms){cap.style.display='';ms.appendChild(cap)}
+    const att=document.getElementById('stn-attr');if(att)att.remove();
     if(lay){if(wrap){lay.appendChild(wrap);wrap.style.removeProperty('width');wrap.style.width='100%';wrap.style.removeProperty('margin');wrap._stnSize=null}if(info)lay.appendChild(info)}
     st.remove();_stnLastHtml={};
   }

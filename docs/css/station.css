@@ -56,6 +56,12 @@ html.wx-station #page-weather>#stn{column-span:all;-webkit-column-span:all;break
 #stn .stn-days{display:flex;gap:4px}#stn .stn-days div{flex:1;font-size:0.62em;color:var(--muted);text-align:center;border-top:1px solid rgba(127,127,127,.25);padding-top:3px}#stn .stn-days b{color:var(--fg)}
 #stn .stn-clock{flex-direction:row;align-items:center;cursor:default}
 #stn .l-only{display:none}
+#stn .stn-src{font-size:0.56em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stn .stn-src a{color:#facc15;text-decoration:none;font-weight:700}
+#stn .stn-scope #mini-sonar-info{margin:0 6px 6px}
+#stn-attr{text-align:center;font-size:0.62em;color:var(--text-muted);padding:4px 8px 12px;line-height:1.6}
+#stn-attr a{color:var(--accent-cyan);text-decoration:none}
+#stn-full #mini-sonar-info{font-size:0.75em;margin-top:6px}
 #stn .stn-tools{display:flex;flex-wrap:wrap;gap:4px}
 #stn .stn-tools button{border:var(--bd);background:rgba(255,255,255,.04);color:var(--fg);border-radius:8px;padding:3px 6px;font-size:0.8em;cursor:pointer}
 #stn .stn-tools button.al{color:#fbbf24;font-weight:800}

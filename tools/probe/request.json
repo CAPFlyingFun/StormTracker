@@ -19,9 +19,14 @@
     "https://api.weather.gov/stations/KPNS/observations/latest"
   ],
   "fetchSave": true,
-  "note": "overnight watch, Pensacola (live site)",
+  "note": "lab: stationary line + rain-end, also hourly check",
   "velocity": false,
   "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "LineMotion"
+  "logMatch": "LineMotion",
+  "rvFrames": {
+    "n": 8,
+    "z": 7,
+    "t": 2
+  }
 }

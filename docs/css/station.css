@@ -15,6 +15,12 @@ html.wx-station body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))
 #stn-full .stn-full-body{display:flex;flex-direction:column;align-items:center;gap:8px;max-height:100%;overflow:auto}
 @media (orientation:landscape){#stn-full .stn-full-body{flex-direction:row;align-items:center}#stn-full #mini-sonar-rc-info{max-width:34vw}}
 #stn-full #mini-sonar-key-top,#stn-full #mini-sonar-key-bottom{display:none!important}
+/* the status and readouts: one centred column, every line centred */
+#stn-full #mini-sonar-rc-info{width:min(92vw,440px);margin:0 auto!important;text-align:center}
+#stn-full #mini-sonar-rc-info>*{margin-left:auto!important;margin-right:auto!important;text-align:center;justify-content:center}
+#stn-full #mini-sonar-rc-info>*:first-child>*{text-align:center}
+#stn-full #mini-sonar-rc-info>*:last-child{margin-top:10px!important}
+@media (orientation:landscape){#stn-full #mini-sonar-rc-info{width:min(38vw,440px)}}
 #stn-full .stn-full-x{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;width:38px;height:38px;border-radius:50%;border:1px solid #334155;background:#0f172a;color:#e6edf3;font-size:18px;z-index:2;cursor:pointer}
 /* the Weather page uses CSS columns on wide screens; the console spans them all */
 html.wx-station #page-weather>#stn{column-span:all;-webkit-column-span:all;break-inside:avoid}

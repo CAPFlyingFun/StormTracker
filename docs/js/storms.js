@@ -1900,6 +1900,7 @@ function getSteeringMv(){
   if(_src!=='auto')return base;
   let nb=null;try{nb=nwsMotionBlend(base,_nwsNearby(false))}catch(e){}
   if(!nb)return base;
+  try{const k=nb.event+nb.nwsDir+nb.nwsMph+nb.distMi;if(S._nwsBlendLog!==k){S._nwsBlendLog=k;console.log('[LINE] CELLS blended with NWS '+nb.event+' ('+(nb.office||'')+') '+nb.nwsDir+'° '+nb.nwsMph+' mph · '+nb.distMi+' mi · '+nb.ageMin+' min old · share '+Math.round(nb.share*100)+'% · base '+(base?base.direction+'° '+base.speed+' mph':'none')+' → '+nb.direction+'° '+nb.speed+' mph')}}catch(e){}
   if(!base)return{direction:nb.direction,speed:nb.speed,source:'nws',confidence:0,nws:nb};
   return Object.assign({},base,{direction:nb.direction,speed:nb.speed,baseDir:base.direction,baseSpeed:base.speed,nws:nb});
 }

@@ -19,14 +19,9 @@
     "https://api.weather.gov/stations/KPNS/observations/latest"
   ],
   "fetchSave": true,
-  "note": "lab: stationary line + rain-end, also hourly check",
+  "note": "v8.01 check",
   "velocity": false,
   "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "LineMotion",
-  "rvFrames": {
-    "n": 8,
-    "z": 7,
-    "t": 2
-  }
+  "logMatch": "LineMotion|Stations"
 }

@@ -28,36 +28,16 @@
   "extraShots": [],
   "evalShots": [
     {
-      "name": "41-hd",
-      "js": "setStnSkin('hd')"
-    },
-    {
-      "name": "42-neon",
-      "js": "setStnSkin('neon')"
-    },
-    {
       "name": "43-realistic",
       "js": "setStnSkin('realistic')"
     },
     {
-      "name": "44-retro-trend",
-      "js": "setStnSkin('retro');setStnRetro('trend')"
-    },
-    {
-      "name": "45-retro-strict",
-      "js": "setStnRetro('strict')"
-    },
-    {
-      "name": "46-retro-backlit",
-      "js": "setStnRetro('backlit')"
-    },
-    {
       "name": "47-retro-zoned",
-      "js": "setStnRetro('zoned')"
+      "js": "setStnSkin('retro');setStnRetro('zoned')"
     },
     {
-      "name": "48-st",
-      "js": "setStnSkin('st')"
+      "name": "44-retro-trend",
+      "js": "setStnRetro('trend')"
     }
   ]
 }

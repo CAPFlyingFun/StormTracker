@@ -95,11 +95,10 @@ function renderNextHour(){
   const old=document.getElementById('nexthour-card');if(old)old.remove();
   if(!Array.isArray(mins)||!mins.length){if(block)block.remove();return}
   if(!block){block=document.createElement('div');block.id='nexthour-block'}
-  // Inside the Rain card, under its header. If that card is hidden, stand alone.
+  // At the bottom of the 48-hour precipitation card. If that card is hidden, stand alone.
   if(host){
-    const hdr=host.querySelector('.sec-header');
-    if(hdr&&block.previousElementSibling!==hdr)hdr.after(block);
-    block.className='';block.style.cssText='margin:2px 0 8px';
+    if(block.parentElement!==host||block.nextElementSibling)host.appendChild(block);
+    block.className='';block.style.cssText='margin:10px 0 2px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06)';
   }else{
     const hero=page.querySelector('.weather-hero');if(!hero)return;
     if(block.previousElementSibling!==hero)hero.after(block);
@@ -123,7 +122,7 @@ function renderNextHour(){
   const ticks=[0,10,20,30,40,50,60].map(t=>`<span style="position:absolute;left:${(t/60*100).toFixed(1)}%;transform:translateX(${t===0?'0':t===60?'-100%':'-50%'})">${t===0?'Now':t+'m'}</span>`).join('');
   const lbl='font-size:0.58em;color:var(--text-muted);letter-spacing:.06em;text-transform:uppercase';
   block.innerHTML=`
-    <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="${lbl}">Next hour</span>
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="${lbl}">☔ Next hour · minute by minute</span>
       <span style="font-size:0.62em;color:var(--text-muted)">${peak>=PW_WET?'Model peak '+pwRateLabel(peak).toLowerCase()+' · '+(peak<0.01?peak.toFixed(3):peak.toFixed(2))+' in/h':'Model: dry'}</span></div>
     <div style="font-size:0.8em;color:var(--text-primary);margin:2px 0 4px">${radarNow?'Radar: '+String(radarNow.label||'rain').replace(/[<>&]/g,'')+' over you now. ':''}Model: ${summary}</div>
     ${cmp?`<div style="font-size:0.68em;color:${cmpColor};margin:0 0 6px">${cmp.kind.startsWith('agree')?'✓ ':'⚠ '}${cmp.text}</div>`:''}
@@ -131,7 +130,7 @@ function renderNextHour(){
     <div style="display:flex;align-items:flex-end;gap:6px"><span style="${lbl};width:38px">Model</span><div style="flex:1;display:flex;gap:1px;align-items:flex-end;height:52px">${modelBars}</div></div>
     <div style="display:flex;gap:6px"><span style="width:38px"></span><div style="flex:1;position:relative;height:14px;margin-top:3px;font-size:0.6em;color:var(--text-muted)">${ticks}</div></div>
     <div style="font-size:0.56em;color:var(--text-muted);opacity:0.8;margin-top:2px">Radar: measured, moved along tracked storm motion · Model: Pirate Weather minute forecast, ${age<1?'just now':age+' min ago'}</div>
-    ${host?`<div style="${lbl};margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06)">Next 48 hrs</div>`:''}`;
+`;
 }
 
 if(typeof window!=='undefined'){

@@ -1,0 +1,92 @@
+📡
+RADAR SONAR
+＋
+ー
+⚙
+Open Radar →
+CELLS
+28 mph
+To: NNE (21°)
+From: SSW (201°)
+LINE
+29 mph
+To: ENE (77°)
+From: WSW (257°)
+NWS warning
+UPPER
+56 mph
+To: NE (45°)
+From: SW (225°)
+SURFACE
+16 mph
+To: WNW (290°)
+From: ESE (110°)
+Measured · KPNS · 4 mi
+🌧
+RAIN NEARBY
+Moving closer (estimated). More rain is possible around 6:40 PM.
+NEAREST RAIN
+2 mi
+WSW (252°) · Moving closer (estimated)
+RADAR RAIN WINDOW
+6:38–6:41 PM
+3 min · dBZ ≥25 · tracked cells
+WATCH
+SSW (201°)
+186°–216°
+dBZ
+LIGHT
+HEAVY
+FORECAST
+Trend
+Little change in radar intensity and coverage over the last 60 min.
+Technical Analysis & Data Sources
+👀 Watch directions
+
+Primary · SSW (201°). Rain detected 9 mi SSW (194°). History: little change in radar intensity and coverage over 60 min within 200 mi. Watch this direction for possible new storm development. NWS-reported echo field motion is ENE (77°) at 29 mph.
+
+Extended watch area
+
+Rain detected 2 mi WSW (252°). History: little change in radar intensity and coverage over 60 min within 200 mi.
+
+Regional radar trend
+
+Little change in radar intensity and coverage over 60 min (RainViewer). Not an individual storm trend.
+
+Watch sector analysis
+
+Primary ±15°; extended ±70° excluding the primary sector. Same bearing across all compared frames. Sampled radius 200 mi, limited by mosaic coverage. Monitoring sectors are not impact probabilities.
+
+Historical regional radar
+
+7 complete RainViewer mosaics over 60 minutes. Fixed map area; echoes moving into or out of coverage may affect the trend.
+
+5:10 PM · peak 65 dBZ · ≥30 dBZ 21196 pixels | 5:20 PM · peak 65 dBZ · ≥30 dBZ 21361 pixels | 5:30 PM · peak 75 dBZ · ≥30 dBZ 21452 pixels | 5:40 PM · peak 65 dBZ · ≥30 dBZ 21263 pixels | 5:50 PM · peak 65 dBZ · ≥30 dBZ 21329 pixels | 6:00 PM · peak 65 dBZ · ≥30 dBZ 21840 pixels | 6:10 PM · peak 65 dBZ · ≥30 dBZ 22079 pixels
+
+Storm-relative airflow sampling
+
+Unavailable: regional wind-grid context or storm motion is not currently usable.
+
+Movement sources and confidence
+
+Line motion: NWS warning · Gradient wind 51 mph · easing · CELLS: winds-aloft steering · Open-Meteo · under 1m old · radar motion unavailable: matched tracks need at least three scans before motion confidence is assigned · LINE: NWS Special Marine Warning motion · Tallahassee FL · issued 56m ago · line 38 mi away · UPPER: 500 hPa wind · same Open-Meteo · under 1m old · SURFACE: measured at KPNS · fetched under 1m ago · Input overlap: these estimates share the winds-aloft profile; agreement is not independent confirmation.
+
+Radar timing method
+
+Tracked-cell window threshold: ≥25 dBZ. Echo-path, connected-band and tracked-cell timing use different geometry; they may differ.
+
+Radar sampling
+
+NEXRAD · data age 5 min · rain threshold ≥25 dBZ · sampling step 2 px · scan radius 200 mi.
+
+Forecast source and validity
+
+Open-Meteo regional pressure grid · data under 1 minute old · downloaded under 1 minute ago · valid Dec 13 6:00 AM – Dec 14 5:00 PM · model run time not supplied
+
+Rain-band motion and geometry
+
+The nearest echo (2 mi): wind-profile steering suggests moving closer. An echo ≥20 dBZ within 3 mi of the projected line-motion path reaches you around 6:16 PM from the WSW (252°), at moderate rain intensity. This is a point projection using NWS-reported line motion at 29 mph; adjusted earlier by about 5 min for radar age; it does not confirm a connected band. New echoes can form or existing ones can weaken or shift.
+
+6692 zones · Peak 55 dBZ · 200mi radius
+⚡ Lightning data: WarPulse Lightning API
+Tap a cell for its pass · Tap open radar for arrival details

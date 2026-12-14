@@ -1,35 +1,28 @@
 {
   "target": "branch",
   "places": [
-    "222 W Main St, Pensacola, FL"
+    "Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather"
+    "weather",
+    "storms"
   ],
   "sizes": [
-    "phone",
-    "phone-land"
+    "phone"
   ],
   "dumpScan": true,
-  "archive": false,
+  "archive": true,
+  "fetch": [
+    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+    "https://api.weather.gov/stations/KPNS/observations/latest"
+  ],
   "fetchSave": true,
-  "note": "v8.16 full-screen text centred",
+  "note": "v8.02 storms tab check",
   "velocity": false,
-  "sonarCard": false,
+  "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "Station",
-  "localStorage": {
-    "st_wxLayout": "station",
-    "st_stnSkin": "st"
-  },
-  "extraShots": [],
-  "evalShots": [
-    {
-      "name": "51-full",
-      "js": "stnScopeFull(true);setTimeout(()=>{const i=document.getElementById('mini-sonar-rc-info'),w=document.getElementById('mini-sonar-wrap');const a=i.getBoundingClientRect(),b=w.getBoundingClientRect();console.log('[Station] text centre '+Math.round(a.left+a.width/2)+' radar centre '+Math.round(b.left+b.width/2)+' \u00b7 text mid '+Math.round(a.top+a.height/2)+' radar mid '+Math.round(b.top+b.height/2))},1500)"
-    }
-  ]
+  "logMatch": "LineMotion|Stations|Pirate|LINE"
 }

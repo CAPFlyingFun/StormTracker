@@ -58,3 +58,16 @@ test('model rate to radar strength: today\'s 0.03 in/h is light rain (~21 dBZ), 
   assert.ok(c2.pwRateToDbz(0.5) > 40);
   assert.equal(c2.pwRateToDbz(0), 0);
 });
+test('model colours only move forward as rain gets stronger', () => {
+  const src2 = fs.readFileSync(new URL('../js/pirate.js', import.meta.url), 'utf8');
+  const c2 = vm.createContext({});
+  vm.runInContext(src2.slice(src2.indexOf('function pwModelColor('), src2.indexOf('function pwRateToDbz(')), c2);
+  const order = ['#2E7BF0', '#28D028', '#FCE300', '#FF9D00', '#FF3B23'];
+  let last = 0;
+  for (const r of [0.0005, 0.005, 0.009, 0.012, 0.02, 0.05, 0.09, 0.12, 0.3, 0.6, 1.5]) {
+    const i = order.indexOf(c2.pwModelColor(r));
+    assert.ok(i >= last, r + ' went back to ' + c2.pwModelColor(r));
+    last = i;
+  }
+  assert.equal(c2.pwModelColor(0.02), '#28D028', 'light rain is green');
+});

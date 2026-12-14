@@ -90,6 +90,17 @@ function pwCompare(radarDbz,modelIn){
 function _pwDbzColor(v){return v>=PW_RADAR_WET?(typeof dbzHex==='function'?dbzHex(v):'#4ade80'):'rgba(255,255,255,0.06)'}
 // Rain rate to radar strength (Marshall-Palmer, Z = 200 R^1.6, R in mm/h), so a
 // model rate lands on the same colour radar would show for it.
+// v8.12: model bars step through colours in one direction only as rain gets
+// stronger (owner, Dec 14: stronger rain was turning a LIGHTER blue). Drizzle is
+// blue, then the radar map's own green, yellow, orange and red.
+function pwModelColor(inPerHr){
+  const v=Math.max(0,Number(inPerHr)||0);
+  if(v<0.01)return '#2E7BF0';   // trace / drizzle
+  if(v<0.1)return '#28D028';    // light to moderate
+  if(v<0.25)return '#FCE300';   // heavy
+  if(v<0.5)return '#FF9D00';    // very heavy
+  return '#FF3B23';             // intense
+}
 function pwRateToDbz(inPerHr){
   const mm=Math.max(0,Number(inPerHr)||0)*25.4;
   return mm>0?10*Math.log10(200*Math.pow(mm,1.6)):0;
@@ -124,7 +135,7 @@ function renderNextHour(){
   const cmpColor=!cmp?'':cmp.kind.startsWith('agree')?'var(--accent-green,#22c55e)':cmp.kind==='model-dry'?'#facc15':'#fb923c';
   const modelBars=sixty.map((m,i)=>{
     const v=model[i],h=pwBarHeight(v,peak),pr=Math.max(0.75,Math.min(1,Number(m.precipProbability)||0));
-    const col=typeof dbzHex==='function'?dbzHex(pwRateToDbz(v)):pwBarColor(v);
+    const col=pwModelColor(v);
     return `<div title="${i} min · ${pwRateLabel(v)} ${v.toFixed(3)} in/h · about ${Math.round(pwRateToDbz(v))} dBZ" style="flex:1;display:flex;align-items:flex-end;height:100%"><div style="width:100%;height:${h?Math.max(4,Math.round(h*100)):3}%;border-radius:2px;background:${h?col:'rgba(255,255,255,0.08)'};opacity:${h?pr:1}"></div></div>`;
   }).join('');
   const radarStrip=radar?radar.map((v,i)=>`<div title="${i} min · radar ${Math.round(v)} dBZ" style="flex:1;height:100%;background:${_pwDbzColor(v)};border-radius:1px"></div>`).join(''):'';

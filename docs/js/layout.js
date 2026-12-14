@@ -91,15 +91,16 @@ function _wxPlaceGauge(){
     sec.style.display='';
     const stats=sec.querySelector('.wind-stats-2x2');
     if(gauge.parentElement!==sec)sec.insertBefore(gauge,stats||null);
-    gauge.style.transform='';holder.style.width=holder.style.height='';holder.style.display='none';
+    gauge.style.transform='';gauge.style.width=gauge.style.height='';holder.style.width=holder.style.height='';holder.style.display='none';
   }else{
     sec.style.display='none';holder.style.display='';
     if(gauge.parentElement!==holder)holder.appendChild(gauge);
-    gauge.style.transform='';
-    const w=gauge.scrollWidth||gauge.offsetWidth||200,hgt=gauge.scrollHeight||gauge.offsetHeight||w;
-    const k=Math.min(1,104/Math.max(w,hgt));
+    // drawn at a fixed 300 px (the full gauge's own size) and scaled down, so
+    // every gauge style keeps its proportions and live updates
+    const D=300,k=104/D;
+    gauge.style.width=D+'px';gauge.style.height=D+'px';
     gauge.style.transformOrigin='top left';gauge.style.transform='scale('+k.toFixed(3)+')';
-    holder.style.width=Math.round(w*k)+'px';holder.style.height=Math.round(hgt*k)+'px';
+    holder.style.width=Math.round(D*k)+'px';holder.style.height=Math.round(D*k)+'px';
   }
 }
 

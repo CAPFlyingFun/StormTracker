@@ -1221,7 +1221,8 @@ details.wx-trop[open]>summary::after{content:' ▾'}
 html.wx-cards #wxc-trop .wx-card-head{display:none}
 /* v8.14: live gauge in the Now card's wind row */
 .wx-gauge-holder{flex:none;overflow:hidden;position:relative}
-.wx-gauge-holder>.wind-gauge-full{position:absolute;left:0;top:0;margin:0!important}
+.wx-gauge-holder>.wind-gauge-full{position:absolute;left:0;top:0;margin:0!important;padding:0!important;align-items:center}
+.wx-gauge-holder>.wind-gauge-full>*{width:300px!important;max-width:300px!important;height:300px!important}
 /* v8.14: Forecast timeline */
 .fct-top{display:flex;justify-content:space-between;font-size:0.66em;color:var(--text-muted);letter-spacing:.04em;margin-bottom:4px}
 .fct-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -10px;scrollbar-width:none}

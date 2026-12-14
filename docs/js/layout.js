@@ -135,7 +135,8 @@ function _wxTropics(body){
 let _wxBusy=false,_wxQueued=false;
 function wxApplyCards(){
   const page=document.getElementById('page-weather');
-  if(!page||!wxCardsOn())return;
+  if(!wxCardsOn()){document.documentElement.classList.remove('wx-cards');return}
+  if(!page)return;
   if(!page.querySelector('.weather-hero')&&!document.getElementById('mini-sonar-card'))return;   // welcome / loading
   if(_wxBusy){_wxQueued=true;return}
   _wxBusy=true;

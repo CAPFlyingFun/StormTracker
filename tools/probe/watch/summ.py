@@ -16,8 +16,8 @@ out['nearest25mi']=round(min(near),1) if near else None
 card=open(os.path.join(D,TAG+'-phone-sonar-card.txt')).read() if os.path.exists(os.path.join(D,TAG+'-phone-sonar-card.txt')) else ''
 m=re.search(r'\n(RAINING NOW|RAIN NEARBY|RAIN MAY ARRIVE[^\n]*|CELL CENTER ETA[^\n]*|CELL PASSING[^\n]*|RAIN POSSIBLE[^\n]*|NO RAIN CURRENTLY TRACKED TOWARD YOU|DETERMINING STORM MOTION|FORECAST RAIN[^\n]*)\n([^\n]*)',card)
 out['headline']=(m.group(1)+' '+m.group(2)).strip() if m else None
-sf=re.search(r'SURFACE\n([^\n]+)\nTo: [^\n]+\nFrom: ([^\n]+)\n([^\n]+)',card)
-out['SURFACE']=' '.join(sf.groups()) if sf else None
+sf=re.search(r'SURFACE\n([^\n]+)\n(?:To: [^\n]+\nFrom: ([^\n]+)\n)?((?:Measured|Model)[^\n]*)',card)
+out['SURFACE']=' '.join(g for g in sf.groups() if g) if sf else None
 ob=L('fetch-1.json')
 try:
     p=ob['properties'];v=lambda k:p[k]['value']

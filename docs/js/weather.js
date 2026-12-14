@@ -3937,6 +3937,7 @@ function renderRainClock(){
   if(!el)return;
   const data=_rainClockProject();
   S._rainClockData=data;
+  if(typeof renderNextHour==='function')setTimeout(()=>{try{renderNextHour()}catch(e){}},0); // v8.09: radar strip in the Rain card
   // v5.82: while holding for storm motion, poll a re-render so the dial lifts the
   // hold the instant winds-aloft/motion resolves (or the grace window elapses),
   // even if no scan fires in between. Self-cancels once we're no longer waiting.
@@ -5425,7 +5426,9 @@ function toggleGraphGrid(key){const cur=_graphGridOn(key);try{localStorage.setIt
 // FC_FLOOR_MM the Rain Clock's forecast hours already use. Anything at or above
 // this is real rain worth drawing; below it is model noise.
 const FC_MIN_MM=0.1;
-function renderRainForecastBars(){
+// v8.09: the Rain card also carries the Next Hour block (pirate.js).
+function renderRainForecastBars(){_renderRainForecastBarsInner();if(typeof renderNextHour==='function')try{renderNextHour()}catch(e){}}
+function _renderRainForecastBarsInner(){
   const el=document.getElementById('rain-forecast-bars');
   if(!el)return;
   const h=S._hourlyData;
@@ -5438,7 +5441,7 @@ function renderRainForecastBars(){
   // see the section exists and that it's a data issue, not a missing widget.
   if(!h||!h.time||!h.precipitation||!h.time.length){
     const msg='⏳ Hourly precipitation data is unavailable from the current forecast sources; missing values are not treated as zero.';
-    el.innerHTML=`<div class="card weather-section" data-sec="rainbars" style="padding:8px;margin-bottom:8px"><div class="sec-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span class="card-title m-0" style="font-size:0.78em"><span class="icon">📊</span> Total Precipitation Next 48 hrs</span><div style="display:flex;gap:4px;align-items:center">${gridBtn}${reorder}</div></div><div style="font-size:0.7em;color:var(--text-secondary);text-align:center;padding:14px 6px">${msg}</div></div>`;
+    el.innerHTML=`<div class="card weather-section" data-sec="rainbars" style="padding:8px;margin-bottom:8px"><div class="sec-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span class="card-title m-0" style="font-size:0.78em"><span class="icon">☔</span> Rain</span><div style="display:flex;gap:4px;align-items:center">${gridBtn}${reorder}</div></div><div style="font-size:0.7em;color:var(--text-secondary);text-align:center;padding:14px 6px">${msg}</div></div>`;
     return;
   }
   const now=Date.now();
@@ -5482,7 +5485,7 @@ function renderRainForecastBars(){
   // = the precipitation forecast (0-36h).
   const knownSlots=slots.filter(s=>s.mm!=null);
   const missingHours=slots.length-knownSlots.length;
-  if(!slots.length||!knownSlots.length){el.innerHTML=`<div class="card weather-section" data-sec="rainbars" style="padding:8px"><div class="sec-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span class="card-title m-0" style="font-size:0.78em"><span class="icon">📊</span> Total Precipitation Next 48 hrs</span><div style="display:flex;gap:4px;align-items:center">${gridBtn}${reorder}</div></div><div style="font-size:0.7em;color:var(--text-secondary);text-align:center;padding:14px 6px">Hourly precipitation values are unavailable; the chart will not assume missing hours are dry.</div></div>`;return;}
+  if(!slots.length||!knownSlots.length){el.innerHTML=`<div class="card weather-section" data-sec="rainbars" style="padding:8px"><div class="sec-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span class="card-title m-0" style="font-size:0.78em"><span class="icon">☔</span> Rain</span><div style="display:flex;gap:4px;align-items:center">${gridBtn}${reorder}</div></div><div style="font-size:0.7em;color:var(--text-secondary);text-align:center;padding:14px 6px">Hourly precipitation values are unavailable; the chart will not assume missing hours are dry.</div></div>`;return;}
   const total=knownSlots.reduce((a,s)=>a+s.mm,0);
   const maxMm=Math.max(0.05,...knownSlots.map(s=>s.mm));
   const W=300,H=110,padL=8,padR=8,padT=14,padB=22;
@@ -5554,7 +5557,7 @@ function renderRainForecastBars(){
   el.innerHTML=`
     <div class="card weather-section" data-sec="rainbars" style="padding:8px 8px 6px;margin-bottom:8px">
       <div class="sec-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-        <span class="card-title m-0" style="font-size:0.78em"><span class="icon">📊</span> Total Precipitation Next 48 hrs</span>
+        <span class="card-title m-0" style="font-size:0.78em"><span class="icon">☔</span> Rain</span>
         <div style="display:flex;align-items:center;gap:6px">
           <span style="font-size:0.6em;color:var(--text-muted)">total ${totalLbl}${missingHours?'*':''}</span>
           ${gridBtn}${reorder}

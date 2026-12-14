@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const src = fs.readFileSync(new URL('../js/pirate.js', import.meta.url), 'utf8');
 const c = vm.createContext({});
-vm.runInContext(src.slice(src.indexOf('const PW_REFRESH_MS'), src.indexOf('function renderNextHour(')), c);
+vm.runInContext(src.slice(src.indexOf('const PW_REFRESH_MS'), src.indexOf('function _pwDbzColor(')), c);
 const mins = a => a.map(v => ({ precipIntensity: v }));
 
 test('dry, starting, ending and steady rain lines', () => {
@@ -31,4 +31,21 @@ test('the live 1 PM case: drizzle ending at 9 min and returning at 25 min', () =
   const v = [0.0056,0.0048,0.0042,0.0036,0.0031,0.0023,0.0015,0.0009,0.0004, ...Array(16).fill(0), 0.0001,0.0002,0.0003,0.0005,0.0006,0.0008, ...Array(30).fill(0.001)];
   assert.equal(c.pwNextHourLine(mins(v)), 'Rain ending in about 9 min.');
   assert.ok(c.pwBarHeight(0.0001, 0.0056) > 0, 'the returning drizzle has a bar');
+});
+const z = n => Array(n).fill(0);
+test('radar vs model: agree, model misses, model early, both dry', () => {
+  assert.equal(c.pwCompare(z(61), z(61)).kind, 'agree-dry');
+  const radar = [...z(20), ...Array(41).fill(35)], model = [...z(20), ...Array(41).fill(0.05)];
+  assert.equal(c.pwCompare(radar, model).kind, 'agree');
+  assert.equal(c.pwCompare(radar, z(61)).kind, 'model-dry');
+  const early = [...z(5), ...Array(56).fill(0.05)];
+  const r = c.pwCompare([...z(30), ...Array(31).fill(35)], early);
+  assert.equal(r.kind, 'timing');
+  assert.match(r.text, /25 min earlier/);
+  assert.equal(c.pwCompare(z(61), Array(61).fill(0.05)).kind, 'radar-dry');
+});
+test('both wet now, model ends 20 min earlier', () => {
+  const r = c.pwCompare([...Array(40).fill(40), ...z(21)], [...Array(20).fill(0.05), ...z(41)]);
+  assert.equal(r.kind, 'timing');
+  assert.match(r.text, /20 min earlier than radar/);
 });

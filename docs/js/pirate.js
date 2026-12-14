@@ -62,40 +62,76 @@ function pwNextHourLine(mins){
   return chg<0?'No rain expected in the next hour.':'Rain starting in about '+chg+' min.';
 }
 
+// v8.09: radar and model side by side for the next hour. Radar (Rain Clock
+// minutes, dBZ) is measured and projected along tracked motion; the model is
+// Pirate Weather's minute forecast. Returns one plain line comparing them.
+const PW_RADAR_WET=20; // dBZ: light rain on radar
+function pwCompare(radarDbz,modelIn){
+  const n=61,rw=[],mw=[];
+  for(let t=0;t<n;t++){rw.push((Number(radarDbz&&radarDbz[t])||0)>=PW_RADAR_WET);mw.push((Number(modelIn&&modelIn[t])||0)>=PW_WET)}
+  const rAny=rw.some(Boolean),mAny=mw.some(Boolean);
+  if(!rAny&&!mAny)return{kind:'agree-dry',text:'Radar and model agree: dry for the next hour.'};
+  const same=rw.filter((w,i)=>w===mw[i]).length/n;
+  if(same>=0.8)return{kind:'agree',text:'Radar and model agree on the next hour.'};
+  if(rAny&&!mAny)return{kind:'model-dry',text:'Radar is tracking rain the model does not show. Go by the radar.'};
+  if(!rAny&&mAny)return{kind:'radar-dry',text:'The model expects rain that radar does not see yet. It may form nearby, or the model may be early.'};
+  const rs=rw.indexOf(true),ms=mw.indexOf(true);
+  if(rs===0&&ms===0){
+    const re=rw.indexOf(false),me=mw.indexOf(false);
+    if(re>0&&me>0&&Math.abs(re-me)>=5)return{kind:'timing',text:'Both show rain now. The model ends it '+Math.abs(me-re)+' min '+(me<re?'earlier':'later')+' than radar.'};
+    return{kind:'agree',text:'Radar and model both show rain now.'};
+  }
+  const d=ms-rs;
+  if(Math.abs(d)<5)return{kind:'agree',text:'Radar and model agree on when rain starts.'};
+  return{kind:'timing',text:'The model brings rain '+Math.abs(d)+' min '+(d<0?'earlier':'later')+' than radar.'};
+}
+function _pwDbzColor(v){return v>=50?'#ef4444':v>=40?'#facc15':v>=30?'#22c55e':v>=PW_RADAR_WET?'#4ade80':'rgba(255,255,255,0.06)'}
+
 function renderNextHour(){
   const page=document.getElementById('page-weather');if(!page)return;
-  let card=document.getElementById('nexthour-card');
   const p=S._pirate,mins=p&&p.data&&p.data.minutely&&p.data.minutely.data;
-  if(!Array.isArray(mins)||!mins.length){if(card)card.remove();return}
-  const hero=page.querySelector('.weather-hero');if(!hero)return;
-  if(!card){
-    card=document.createElement('div');card.id='nexthour-card';
-    card.className='card weather-section';card.dataset.sec='nexthour';
-    card.style.cssText='padding:10px 10px 8px;margin-bottom:8px';
+  const host=page.querySelector('[data-sec="rainbars"]');
+  let block=document.getElementById('nexthour-block');
+  const old=document.getElementById('nexthour-card');if(old)old.remove();
+  if(!Array.isArray(mins)||!mins.length){if(block)block.remove();return}
+  if(!block){block=document.createElement('div');block.id='nexthour-block'}
+  // Inside the Rain card, under its header. If that card is hidden, stand alone.
+  if(host){
+    const hdr=host.querySelector('.sec-header');
+    if(hdr&&block.previousElementSibling!==hdr)hdr.after(block);
+    block.className='';block.style.cssText='margin:2px 0 8px';
+  }else{
+    const hero=page.querySelector('.weather-hero');if(!hero)return;
+    if(block.previousElementSibling!==hero)hero.after(block);
+    block.className='card weather-section';block.dataset.sec='nexthour';block.style.cssText='padding:10px 10px 8px;margin-bottom:8px';
   }
-  if(card.previousElementSibling!==hero)hero.after(card);
   const sixty=mins.slice(0,61);
-  const peak=sixty.reduce((m,x)=>Math.max(m,Number(x.precipIntensity)||0),0);
+  const model=sixty.map(m=>Number(m.precipIntensity)||0);
+  const peak=model.reduce((m,x)=>Math.max(m,x),0);
+  const rc=S._rainClockData;
+  const radar=rc&&rc.ready&&Array.isArray(rc.minutes)&&!rc.awaitingMotion?rc.minutes.slice(0,61).map(v=>Number(v)||0):null;
+  const cmp=radar?pwCompare(radar,model):null;
+  let radarNow=null;try{radarNow=typeof rainOverUserNow==='function'?rainOverUserNow():null}catch(e){}
   const summary=(p.data.minutely.summary||pwNextHourLine(sixty)).replace(/[<>&]/g,'');
   const age=Math.max(0,Math.round((Date.now()-p.fetchedAt)/60000));
-  // Radar is measured; this chart is a model. Say so when they disagree.
-  let radarNow=null;try{radarNow=typeof rainOverUserNow==='function'?rainOverUserNow():null}catch(e){}
-  const modelDryNow=(Number(sixty[0]&&sixty[0].precipIntensity)||0)<PW_WET;
-  const clash=radarNow&&modelDryNow?`<div style="font-size:0.68em;color:#facc15;margin:-4px 0 6px">Radar shows ${String(radarNow.label||'rain').replace(/[<>&]/g,'').toLowerCase()} over you now. This model forecast has not caught up, so go by the radar.</div>`:'';
-  const bars=sixty.map((m,i)=>{
-    const v=Number(m.precipIntensity)||0,h=pwBarHeight(v,peak),pr=Math.max(0.35,Math.min(1,Number(m.precipProbability)||0));
-    return `<div title="${i} min · ${pwRateLabel(v)} ${v.toFixed(2)} in/h · ${Math.round((Number(m.precipProbability)||0)*100)}%" style="flex:1;display:flex;align-items:flex-end;height:100%"><div style="width:100%;height:${h?Math.max(4,Math.round(h*100)):3}%;border-radius:2px;background:${h?pwBarColor(v):'rgba(255,255,255,0.08)'};opacity:${h?pr:1}"></div></div>`;
+  const cmpColor=!cmp?'':cmp.kind.startsWith('agree')?'var(--accent-green,#22c55e)':cmp.kind==='model-dry'?'#facc15':'#fb923c';
+  const modelBars=sixty.map((m,i)=>{
+    const v=model[i],h=pwBarHeight(v,peak),pr=Math.max(0.35,Math.min(1,Number(m.precipProbability)||0));
+    return `<div title="${i} min · ${pwRateLabel(v)} ${v.toFixed(3)} in/h" style="flex:1;display:flex;align-items:flex-end;height:100%"><div style="width:100%;height:${h?Math.max(4,Math.round(h*100)):3}%;border-radius:2px;background:${h?pwBarColor(v):'rgba(255,255,255,0.08)'};opacity:${h?pr:1}"></div></div>`;
   }).join('');
+  const radarStrip=radar?radar.map((v,i)=>`<div title="${i} min · radar ${Math.round(v)} dBZ" style="flex:1;height:100%;background:${_pwDbzColor(v)};border-radius:1px"></div>`).join(''):'';
   const ticks=[0,10,20,30,40,50,60].map(t=>`<span style="position:absolute;left:${(t/60*100).toFixed(1)}%;transform:translateX(${t===0?'0':t===60?'-100%':'-50%'})">${t===0?'Now':t+'m'}</span>`).join('');
-  card.innerHTML=`
-    <div class="sec-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-      <span class="card-title m-0" style="font-size:0.78em"><span class="icon">☔</span> Next Hour</span>
-      <span style="font-size:0.62em;color:var(--text-muted)">${peak>=PW_WET?'Peak '+pwRateLabel(peak).toLowerCase()+' · '+(peak<0.01?peak.toFixed(3):peak.toFixed(2))+' in/h':'Dry'}</span>
-    </div>
-    <div style="font-size:0.8em;color:var(--text-primary);margin:2px 0 8px">${summary}</div>${clash}
-    <div style="display:flex;gap:1px;align-items:flex-end;height:64px;padding:0 1px">${bars}</div>
-    <div style="position:relative;height:14px;margin-top:3px;font-size:0.6em;color:var(--text-muted)">${ticks}</div>
-    <div style="font-size:0.56em;color:var(--text-muted);opacity:0.8;margin-top:4px">Pirate Weather · minute-by-minute model forecast · ${age<1?'just now':age+' min ago'}</div>`;
+  const lbl='font-size:0.58em;color:var(--text-muted);letter-spacing:.06em;text-transform:uppercase';
+  block.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="${lbl}">Next hour</span>
+      <span style="font-size:0.62em;color:var(--text-muted)">${peak>=PW_WET?'Model peak '+pwRateLabel(peak).toLowerCase()+' · '+(peak<0.01?peak.toFixed(3):peak.toFixed(2))+' in/h':'Model: dry'}</span></div>
+    <div style="font-size:0.8em;color:var(--text-primary);margin:2px 0 4px">${radarNow?'Radar: '+String(radarNow.label||'rain').replace(/[<>&]/g,'')+' over you now. ':''}Model: ${summary}</div>
+    ${cmp?`<div style="font-size:0.68em;color:${cmpColor};margin:0 0 6px">${cmp.kind.startsWith('agree')?'✓ ':'⚠ '}${cmp.text}</div>`:''}
+    ${radar?`<div style="display:flex;align-items:center;gap:6px;margin-bottom:3px"><span style="${lbl};width:38px">Radar</span><div style="flex:1;display:flex;gap:1px;height:9px">${radarStrip}</div></div>`:''}
+    <div style="display:flex;align-items:flex-end;gap:6px"><span style="${lbl};width:38px">Model</span><div style="flex:1;display:flex;gap:1px;align-items:flex-end;height:52px">${modelBars}</div></div>
+    <div style="display:flex;gap:6px"><span style="width:38px"></span><div style="flex:1;position:relative;height:14px;margin-top:3px;font-size:0.6em;color:var(--text-muted)">${ticks}</div></div>
+    <div style="font-size:0.56em;color:var(--text-muted);opacity:0.8;margin-top:2px">Radar: measured, moved along tracked storm motion · Model: Pirate Weather minute forecast, ${age<1?'just now':age+' min ago'}</div>
+    ${host?`<div style="${lbl};margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06)">Next 48 hrs</div>`:''}`;
 }
 
 if(typeof window!=='undefined'){
@@ -107,6 +143,6 @@ if(typeof window!=='undefined'){
     setTimeout(()=>fetchPirate(false),4000);
     const page=document.getElementById('page-weather');
     // The weather tab is rebuilt on every refresh; put the card back each time.
-    if(page)new MutationObserver(()=>{if(S._pirate&&!document.getElementById('nexthour-card'))renderNextHour()}).observe(page,{childList:true});
+    if(page)new MutationObserver(()=>{if(S._pirate&&!document.getElementById('nexthour-block'))renderNextHour()}).observe(page,{childList:true});
   });
 }

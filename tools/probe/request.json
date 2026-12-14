@@ -25,10 +25,5 @@
     "st_wxLayout": "station",
     "st_stnSkin": "st"
   },
-  "extraShots": [
-    {
-      "name": "40-station",
-      "sel": "#stn"
-    }
-  ]
+  "extraShots": []
 }

@@ -2597,7 +2597,9 @@ function _updateWindRange(){
   const ws=Number(_windBase.spd)||0;
   const wg=Number(_windBase.gust)||ws;
   _windFloor=Math.max(0,ws*0.5);
-  _windCeil=wg*1.1;
+  // v8.08: never animate above a measured gust (Dec 14: 32 kt gust shown as
+  // 38.7 mph). With no gust reported, allow a small 10% flutter over the wind.
+  _windCeil=wg>ws?wg:ws*1.1;
   if(_windCeil<=_windFloor)_windCeil=_windFloor+1;
 }
 function _getForecastWind(now){
@@ -2649,7 +2651,8 @@ function startWindSim(){
         const newSpd=awc.windKmh;
         const newDir=awc.windDir!=null?awc.windDir:_windBase.dir;
         console.log('Wind refresh from AWC·'+awc.icao+': spd='+newSpd.toFixed(1)+'kmh dir='+newDir+'°');
-        const newGust=awc.gustKmh!=null?awc.gustKmh:_windBase.gust;
+        // A report with no gust means no gust now, not "keep the last one".
+        const newGust=awc.gustKmh!=null?awc.gustKmh:newSpd;
         _windBase={spd:newSpd,dir:newDir,gust:newGust};
         if((awc.dist==null||awc.dist<=WIND_OBS_MAX_MI)&&!(awc.ageMin>OBS_MAX_AGE_MIN))
           S._sfcObs={kmh:newSpd,dir:awc.windDir,gustKmh:awc.gustKmh,src:awc.icao,distMi:awc.dist,at:Date.now(),lat:S.lat,lon:S.lon};

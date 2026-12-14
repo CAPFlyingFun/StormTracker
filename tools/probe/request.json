@@ -1,28 +1,68 @@
 {
   "target": "branch",
   "places": [
-    "Pensacola, FL"
+    "222 W Main St, Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather",
-    "storms"
+    "weather"
   ],
   "sizes": [
-    "phone"
+    "phone",
+    "phone-land"
   ],
   "dumpScan": true,
-  "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
+  "archive": false,
   "fetchSave": true,
-  "note": "v8.02 storms tab check",
+  "note": "v8.16 station fit",
   "velocity": false,
-  "sonarCard": true,
+  "sonarCard": false,
   "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE"
+  "logMatch": "Station",
+  "localStorage": {
+    "st_wxLayout": "station",
+    "st_stnSkin": "st"
+  },
+  "extraShots": [],
+  "evalShots": [
+    {
+      "name": "41-hd",
+      "js": "setStnSkin('hd')"
+    },
+    {
+      "name": "42-neon",
+      "js": "setStnSkin('neon')"
+    },
+    {
+      "name": "43-realistic",
+      "js": "setStnSkin('realistic')"
+    },
+    {
+      "name": "44-retro-trend",
+      "js": "setStnSkin('retro');setStnRetro('trend')"
+    },
+    {
+      "name": "45-retro-strict",
+      "js": "setStnRetro('strict')"
+    },
+    {
+      "name": "46-retro-backlit",
+      "js": "setStnRetro('backlit')"
+    },
+    {
+      "name": "47-retro-zoned",
+      "js": "setStnRetro('zoned')"
+    },
+    {
+      "name": "48-st",
+      "js": "setStnSkin('st')"
+    },
+    {
+      "name": "49-overflow",
+      "js": "window.__ov=[...document.querySelectorAll('#stn .stn-tile,#stn .stn-scope')].filter(t=>t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1).map(t=>t.className+' '+t.scrollHeight+'/'+t.clientHeight+' '+t.scrollWidth+'/'+t.clientWidth);console.log('[Station] overflowing boxes: '+(window.__ov.length?window.__ov.join(' | '):'none'))",
+      "wait": 500
+    }
+  ]
 }

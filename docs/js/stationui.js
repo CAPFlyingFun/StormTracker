@@ -96,7 +96,7 @@ function stnReadings(){
 // ---------- tiles ----------
 function _stnDial(r,size){
   const dir=r.dir!=null&&Number.isFinite(Number(r.dir))?Number(r.dir):null;
-  return `<div class="stn-dial" style="--sz:${size}px"><span class="n" style="top:3px;left:50%;transform:translateX(-50%)">N</span><span class="n" style="right:4px;top:50%;transform:translateY(-50%)">E</span><span class="n" style="bottom:2px;left:50%;transform:translateX(-50%)">S</span><span class="n" style="left:4px;top:50%;transform:translateY(-50%)">W</span>
+  return `<div class="stn-dial" style="--sz:${size}"><span class="n" style="top:3px;left:50%;transform:translateX(-50%)">N</span><span class="n" style="right:4px;top:50%;transform:translateY(-50%)">E</span><span class="n" style="bottom:2px;left:50%;transform:translateX(-50%)">S</span><span class="n" style="left:4px;top:50%;transform:translateY(-50%)">W</span>
     ${dir==null?'':`<div class="stn-needle" style="transform:rotate(${dir}deg)"><i></i></div>`}
     <div class="stn-dial-c"><b class="seg">${_wTxt(r.kmh)}</b><span>${_wUnit()}${dir==null?'':' '+(typeof degToDir==='function'?degToDir(dir):'')}</span></div></div>`;
 }
@@ -187,6 +187,33 @@ function stnRender(force){
   const tools=`<span class="stn-tools"><button type="button" onclick="event.stopPropagation();openShareImage()" title="Share image">📤</button><button type="button" onclick="event.stopPropagation();toggleLocOverlay(true)" title="Location">🗺️</button><button type="button" onclick="event.stopPropagation();toggleSettingsPanel()" title="Settings">⚙️</button>${nAl?`<button type="button" class="al" onclick="event.stopPropagation();switchPage('alerts')">⚠️ ${nAl}</button>`:''}</span>`;
   _stnSetHtml(st.querySelector('.stn-clock'),'clock',`<span><b class="seg stn-l">${c.time}</b><span class="stn-mini"> ${c.ap}</span></span><span class="stn-lbl">${_esc(c.date)}</span><span class="stn-mini stn-sun">${c.sun}</span>${tools}`);
   stnKeys();
+  requestAnimationFrame(stnFit);
+}
+// v8.16: fit to the screen. The radar takes the largest square that fits its
+// box (landscape: under the status line) and is redrawn at that size; then any
+// tile whose text overflows steps its font size down until nothing is cut off.
+const _STN_LAND='(orientation:landscape) and (min-width:600px)';
+function stnFit(){
+  const st=document.getElementById('stn');if(!st||!stationOn())return;
+  const scope=st.querySelector('.stn-scope'),wrap=document.getElementById('mini-sonar-wrap'),info=document.getElementById('mini-sonar-rc-info');
+  if(scope&&wrap&&scope.contains(wrap)){
+    const land=window.matchMedia&&window.matchMedia(_STN_LAND).matches;
+    let size;
+    if(land){
+      const statusH=info&&scope.contains(info)?info.offsetHeight+6:0;
+      size=Math.floor(Math.min(scope.clientWidth-12,scope.clientHeight-statusH-10));
+    }else{
+      size=Math.floor(Math.min(scope.clientWidth-12,Math.max(200,window.innerHeight*0.30)));
+    }
+    size=Math.max(120,size);
+    if(wrap._stnSize!==size){wrap._stnSize=size;wrap.style.setProperty('width',size+'px','important');wrap.style.setProperty('margin','0 auto','important');
+      if(typeof drawMiniSonar==='function')try{drawMiniSonar()}catch(e){}}
+  }
+  st.querySelectorAll('.stn-tile').forEach(t=>{
+    t.style.fontSize='';
+    let f=1;
+    while((t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1)&&f>0.55){f-=0.06;t.style.fontSize=f.toFixed(2)+'em'}
+  });
 }
 function _stnTeardown(){
   const st=document.getElementById('stn');
@@ -194,7 +221,7 @@ function _stnTeardown(){
     // give the sonar back to its card before removing the console
     const ms=document.getElementById('mini-sonar-card'),lay=ms&&ms.querySelector('.sonar-reading-layout');
     const wrap=document.getElementById('mini-sonar-wrap'),info=document.getElementById('mini-sonar-rc-info');
-    if(lay){if(wrap)lay.appendChild(wrap);if(info)lay.appendChild(info)}
+    if(lay){if(wrap){lay.appendChild(wrap);wrap.style.removeProperty('width');wrap.style.width='100%';wrap.style.removeProperty('margin');wrap._stnSize=null}if(info)lay.appendChild(info)}
     st.remove();_stnLastHtml={};
   }
   const k=document.getElementById('stn-keys');if(k)k.remove();
@@ -256,6 +283,8 @@ function _stnWireKeys(bar){
 if(typeof window!=='undefined'){
   Object.assign(window,{wxLayout,stationOn,setWxLayout,setStnSkin,setStnRetro,setStnNightLamp,stnRender,stnOpen,stnEditDone,syncStationBtns,stnReadings});
   window.addEventListener('DOMContentLoaded',()=>{_stnApplyClasses();syncStationBtns()});
+  let _fitT=null;const refit=()=>{clearTimeout(_fitT);_fitT=setTimeout(()=>{const w=document.getElementById('mini-sonar-wrap');if(w)w._stnSize=null;stnFit()},150)};
+  window.addEventListener('resize',refit);window.addEventListener('orientationchange',refit);
   setInterval(()=>{if(!document.hidden&&stationOn()){_stnApplyClasses();stnRender()}},15000);
   // keep the keys in step with the page and the tab badges
   document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.bottom-nav,#stn-keys'))setTimeout(stnKeys,50)},true);

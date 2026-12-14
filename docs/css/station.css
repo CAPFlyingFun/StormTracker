@@ -13,7 +13,7 @@ html.wx-station body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))
 html.wx-station #page-weather>#stn{column-span:all;-webkit-column-span:all;break-inside:avoid}
 #stn .stn-fc,#stn .stn-clock{grid-column:1/-1}
 #stn .stn-tile,#stn .stn-scope{border-radius:var(--r);background:var(--tile);border:var(--bd);box-shadow:var(--sh);overflow:hidden}
-#stn .stn-tile{padding:7px 9px;display:flex;flex-direction:column;justify-content:space-between;gap:2px;cursor:pointer;min-width:0}
+#stn .stn-tile{padding:7px 9px;display:flex;flex-direction:column;justify-content:space-between;gap:2px;cursor:pointer;min-width:0;min-height:0}
 #stn .stn-t{display:flex;min-width:0}#stn .stn-t>.stn-tile{flex:1}
 #stn .stn-row{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
 #stn .stn-lbl{font-size:0.62em;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--lbl)}
@@ -25,7 +25,7 @@ html.wx-station #page-weather>#stn{column-span:all;-webkit-column-span:all;break
 #stn .t-wind .seg{color:var(--c-wind)}#stn .t-rain .seg{color:var(--c-rain)}#stn .t-bolt .seg{color:var(--c-bolt)}#stn .t-baro .seg{color:var(--c-baro)}
 #stn .stn-wind{display:flex;align-items:center;justify-content:space-between;gap:4px}
 #stn .stn-wind-side{text-align:right}
-#stn .stn-dial{position:relative;width:var(--sz);height:var(--sz);flex:none;border-radius:50%;background:var(--dialbg);border:var(--dialbd)}
+#stn .stn-dial{position:relative;width:calc(var(--sz) * 0.0625em);height:calc(var(--sz) * 0.0625em);flex:none;border-radius:50%;background:var(--dialbg);border:var(--dialbd)}
 #stn .stn-dial .n{position:absolute;font-size:0.55em;font-weight:800;color:var(--lbl)}
 #stn .stn-needle{position:absolute;inset:0}
 #stn .stn-needle i{position:absolute;left:50%;top:2px;margin-left:-6px;border-left:6px solid transparent;border-right:6px solid transparent;border-top:14px solid var(--needle)}
@@ -48,7 +48,7 @@ html.wx-station #page-weather>#stn{column-span:all;-webkit-column-span:all;break
 #stn .stn-tools button.al{color:#fbbf24;font-weight:800}
 /* the live sonar inside the console */
 #stn .stn-scope #mini-sonar-key-top,#stn .stn-scope #mini-sonar-key-bottom{display:none!important}
-#stn .stn-scope #mini-sonar-wrap{width:min(100%,30vh)!important;min-width:200px;margin:0 auto}
+#stn .stn-scope #mini-sonar-wrap{margin:0 auto}
 #stn .stn-scope #mini-sonar-rc-info>*:last-child{display:none}
 #stn .stn-scope #mini-sonar-rc-info{margin:2px 6px 6px!important}
 /* ---------- landscape: the same tiles, wind and outdoor left, scope centre, rain / lightning / barometer right ---------- */
@@ -67,9 +67,9 @@ html.wx-station #page-weather>#stn{column-span:all;-webkit-column-span:all;break
   /* one screen: no app header, the console fills the space above the keys */
   #stn{height:calc(100dvh - 92px - env(safe-area-inset-bottom,0px));grid-template-rows:1.35fr 1fr 1fr auto;margin-bottom:12px}
   #stn .stn-t,#stn .stn-scope{min-height:0}
-  #stn .stn-scope{display:flex;flex-direction:column;justify-content:center}
+  #stn .stn-scope{display:flex;flex-direction:column;justify-content:center;align-items:center}
+  #stn .stn-scope-slot{width:100%}
   #stn .stn-scope-slot{min-height:0}
-  #stn .stn-scope #mini-sonar-wrap{width:min(100%,calc(100dvh - 92px - 70px))!important;min-width:0}
   #stn .stn-scope #mini-sonar-rc-info>*:not(:first-child){display:none}
   #stn .stn-clock{gap:2px}
   #stn .stn-clock .stn-sun{display:none}

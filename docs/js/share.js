@@ -6,6 +6,7 @@ const SHARE_TABS=[['weather','🌤️ Weather'],['storms','🌩️ Storms'],['ra
 const _share={blob:null,url:null,busy:false,queued:false,timer:null,fontCSS:null,lib:null};
 const SHARE_MAX_H=2400;   // css px kept from one section; the rest is cut
 const SHARE_SEC_MS=25000; // give up on one section after this long
+const SHARE_MAX_NODES=5000; // sections bigger than this (the hex grid) are left out
 
 function _shareOpts(){
   let o={};try{o=JSON.parse(localStorage.getItem('st_shareOpts')||'{}')||{}}catch(e){}
@@ -80,7 +81,7 @@ function _shareSections(tab){
     if(el.style&&el.style.display==='none')return;
     const hasText=(el.textContent||'').trim().length>0,hasGfx=!!(el.querySelector&&el.querySelector('canvas,svg,img,.leaflet-container'));
     if(!hasText&&!hasGfx)return;
-    out.push({el,key:_shareKey(el,i),label:_shareLabel(el,i)});
+    out.push({el,key:_shareKey(el,i),label:_shareLabel(el,i),heavy:el.getElementsByTagName('*').length>SHARE_MAX_NODES});
   });
   return out;
 }
@@ -164,7 +165,9 @@ function _shareRenderOpts(){
     const secs=_shareSections(t);if(!secs.length)continue;
     const off=new Set(_shareOff(t,o));
     h+=`<div style="font-size:0.72em;color:var(--text-muted);margin:8px 0 2px;text-transform:uppercase;letter-spacing:.05em">${esc((SHARE_TABS.find(x=>x[0]===t)||[t,t])[1])}</div>`;
-    h+=secs.map(s=>`<label style="display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid rgba(255,255,255,0.05);font-size:0.85em"><input type="checkbox" ${off.has(s.key)?'':'checked'} onchange="shareToggleSec('${t}','${esc(s.key).replace(/'/g,'')}',this.checked)"> <span>${esc(shareRedactText(s.label,reps))}</span></label>`).join('');
+    h+=secs.map(s=>s.heavy
+      ?`<label style="display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid rgba(255,255,255,0.05);font-size:0.85em;opacity:0.5"><input type="checkbox" disabled> <span>${esc(shareRedactText(s.label,reps))} <span class="text-xxs-muted">(too large to include)</span></span></label>`
+      :`<label style="display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid rgba(255,255,255,0.05);font-size:0.85em"><input type="checkbox" ${off.has(s.key)?'':'checked'} onchange="shareToggleSec('${t}','${esc(s.key).replace(/'/g,'')}',this.checked)"> <span>${esc(shareRedactText(s.label,reps))}</span></label>`).join('');
   }
   document.getElementById('share-secs').innerHTML=h||'<div class="text-xxs-muted">Nothing to share on these tabs yet.</div>';
 }
@@ -208,7 +211,7 @@ async function _shareCaptureTab(lib,tab,o,reps){
     const bad=new Set();
     page.querySelectorAll('canvas').forEach(c=>{try{c.toDataURL()}catch(e){bad.add(c)}});
     for(const s of _shareSections(tab)){
-      if(off.has(s.key))continue;
+      if(off.has(s.key)||s.heavy)continue;
       const r=s.el.getBoundingClientRect();if(r.width<4||r.height<4)continue;
       // Long lists (thousands of storm cards) are cut at SHARE_MAX_H: nodes that
       // start below it are never copied, which keeps the capture quick.

@@ -80,3 +80,11 @@ test('scope indicators retain metric speeds, unknown headings, and hidden placem
     assert.equal(bottom.style.display, 'none');
   }
 });
+
+test('v8.03: calm surface wind shows "Calm" and no direction', () => {
+  const { context: c, bottom } = fixture(true);
+  c._renderScopeKeyBands([{ lbl: 'surface', dir: null, from: null, mph: 0, col: '#5eead4', calm: true, obs: 'KPNS', obsMi: 12 }], 'key');
+  assert.match(bottom.innerHTML, /Calm/);
+  assert.doesNotMatch(bottom.innerHTML, /To:|From:/);
+  assert.match(bottom.innerHTML, /Measured · KPNS/);
+});

@@ -1890,8 +1890,8 @@ function _renderScopeKeyBands(items,place){
       <div style="display:flex;align-items:center;justify-content:${right?'flex-end':'flex-start'};gap:4px;color:${item.col};font-size:10.5px;font-weight:800;letter-spacing:.035em">${_scopeEscapeHtml(item.lbl==='cells'||item.lbl==='storm'||item.lbl==='hybrid'?'CELLS':item.lbl.toUpperCase())}${arrow}</div>
       ${hasSpeed
         ?`<div style="color:${item.col};font-size:15px;font-weight:750;line-height:1.2">${_scopeEscapeHtml(speed)}</div>
-      <div style="color:#abc8dd;font-size:10px;font-weight:550">To: ${_scopeEscapeHtml(to)}</div>
-      <div style="color:#8fa9bd;font-size:10px;font-weight:550">From: ${_scopeEscapeHtml(from)}</div>${item.lbl==='line'&&item.srcText?`<div data-line-src style="color:#6f8aa0;font-size:9.5px;font-weight:600">${_scopeEscapeHtml(item.srcText)}</div>`:''}${item.lbl==='surface'
+      ${item.calm?'':`<div style="color:#abc8dd;font-size:10px;font-weight:550">To: ${_scopeEscapeHtml(to)}</div>
+      <div style="color:#8fa9bd;font-size:10px;font-weight:550">From: ${_scopeEscapeHtml(from)}</div>`}${item.lbl==='line'&&item.srcText?`<div data-line-src style="color:#6f8aa0;font-size:9.5px;font-weight:600">${_scopeEscapeHtml(item.srcText)}</div>`:''}${item.lbl==='surface'
         ?`<div data-surface-src style="color:#6f8aa0;font-size:9.5px;font-weight:600">${item.obs?'Measured · '+_scopeEscapeHtml(item.obs)+(item.obsMi!=null&&item.obsMi>=2?' · '+_scopeEscapeHtml(S.radarMetric?Math.round(item.obsMi*1.609)+' km':Math.round(item.obsMi)+' mi'):''):'Model estimate'}</div>`:''}`
         :`<div data-motion-reason style="color:#abc8dd;font-size:11.5px;font-weight:650;line-height:1.3;margin-top:2px">${_scopeEscapeHtml(_scopeMissingReason(item))}</div>`}
     </div>`});
@@ -2342,6 +2342,7 @@ function drawMiniSonar(){
         _mKey.push({lbl:'surface',dir:fromDir==null?null:_scopeReciprocalDir(fromDir),from:fromDir,
           mph:ob?ob.kmh/1.609344:cw?Number(cw.wind_speed_10m)/1.609344:(sf&&sf.rawMs!=null?sf.rawMs*2.23694:null),col:'#5eead4',
           obs:ob?ob.src:null,obsMi:ob?ob.distMi:null,calm:!!(ob&&ob.kmh<1)});
+        if(_mKey[_mKey.length-1].calm){_mKey[_mKey.length-1].dir=null;_mKey[_mKey.length-1].from=null}   // v8.03: calm has no direction (METAR reports 0°)
       }
     }
     // Keep every enabled slot present while waiting on data; unavailable
@@ -5126,6 +5127,15 @@ function _scopeBriefNext(la,fe){
   if(!next){
     if(d.rainingNow)parts.push('Nothing else is tracked toward you after this rain.');
     else parts.push('Nothing is tracked toward you.');   // the Watch tile shows where new storms would come from
+    // v8.03: the forecast tile can show a model rain time while radar tracks
+    // nothing (owner, Dec 14: "Forecast rain 11:59 · 3h27" beside "Nothing is
+    // tracked toward you"); say both so the summary matches the tile
+    const fcMin=d.fcReady&&d.forecastReady!==false?d.fcFirstMin:null;
+    if(fcMin!=null&&!d.rainingNow){
+      parts[parts.length-1]=parts[parts.length-1].replace(/\.$/,' on radar.');
+      parts.push(fcMin<=5?'The forecast model suggests rain this hour.'
+        :'The forecast model suggests rain around '+_scopeBriefClock(fcMin)+' (in '+_scopeBriefIn(fcMin)+').');
+    }
   }
   const training=typeof lineTrainingRisk==='function'?lineTrainingRisk():!!(cv&&cv.training);
   const onlyRisk=!parts.length&&training;
@@ -5158,6 +5168,7 @@ function _scopeBriefModelRain(la,fe){
   if(!d||!d.ready||!d.fcReady||!d.forecastReady||d.fcFirstMin==null)return '';
   if(d.rainingNow||(d.nearest&&d.nearest.mi<=30))return '';
   const next=_scopeBriefNextArrival(la,fe);if(next&&next.etaMin<=120)return '';
+  if(!next)return '';                                   // v8.03: Next already names the model time
   return _scopeBriefItem('Rain forecast',d.fcFirstMin<=5?'The model suggests rain this hour.'
     :'The model suggests rain around '+_scopeBriefClock(d.fcFirstMin)+'.',d.forecastPartial?'caution':'');
 }

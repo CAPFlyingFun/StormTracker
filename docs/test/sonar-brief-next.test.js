@@ -80,7 +80,8 @@ test('model rain is shown only when radar has nothing soon', () => {
   assert.equal(ctx({ d: { ...base, rainingNow: true } })._scopeBriefModelRain(null, null), '');
   assert.equal(ctx({ d: { ...base, nearest: { mi: 12 } } })._scopeBriefModelRain(null, null), '');
   assert.equal(ctx({ d: base })._scopeBriefModelRain({ arrival: { etaMin: 45 } }, null), '');
-  assert.match(ctx({ d: base })._scopeBriefModelRain(null, null), /Rain forecast.*The model suggests rain around/);
+  assert.equal(ctx({ d: base })._scopeBriefModelRain(null, null), '', 'v8.03: with nothing on radar, Next carries the model time');
+  assert.match(ctx({ d: base })._scopeBriefModelRain({ arrival: { etaMin: 300 } }, null), /Rain forecast.*The model suggests rain around/);
   assert.doesNotMatch(ctx({ d: base })._scopeBriefModelRain(null, null), /separate from radar/);
 });
 
@@ -124,4 +125,11 @@ test('trend: a clearly changing watch direction is reported ahead of the region 
   assert.match(out, /Rain to the WSW \(242°\), your watch direction: increasing radar intensity and coverage over the last 60 min\./);
   history.watch.primary.label = 'Little change in radar intensity and coverage';
   assert.match(c._scopeBriefTrend(), /<span>Little change in radar intensity and coverage over the last 60 min\./);
+});
+
+test('v8.03: nothing on radar but a model rain time — Next says both', () => {
+  const c = ctx({ d: { ready: true, rainingNow: false, windows: [], fcReady: true, forecastReady: true, fcFirstMin: 207 } });
+  const out = c._scopeBriefNext(null, null);
+  assert.match(out, /Nothing is tracked toward you on radar\. The forecast model suggests rain around .* \(in 3h27\)\./);
+  assert.equal(c._scopeBriefModelRain(null, null), '', 'no second, separate forecast line');
 });

@@ -6,7 +6,7 @@ const SHARE_TABS=[['weather','🌤️ Weather'],['storms','🌩️ Storms'],['ra
 const _share={blob:null,url:null,busy:false,queued:false,timer:null,fontCSS:null,lib:null};
 const SHARE_MAX_H=2400;   // css px kept from one section; the rest is cut
 const SHARE_SEC_MS=25000; // give up on one section after this long
-const SHARE_MAX_NODES=5000; // sections bigger than this (the hex grid) are left out
+const SHARE_MAX_SHAPES=3000; // sections drawing more shapes than this (the hex grid) are left out
 
 function _shareOpts(){
   let o={};try{o=JSON.parse(localStorage.getItem('st_shareOpts')||'{}')||{}}catch(e){}
@@ -81,7 +81,8 @@ function _shareSections(tab){
     if(el.style&&el.style.display==='none')return;
     const hasText=(el.textContent||'').trim().length>0,hasGfx=!!(el.querySelector&&el.querySelector('canvas,svg,img,.leaflet-container'));
     if(!hasText&&!hasGfx)return;
-    out.push({el,key:_shareKey(el,i),label:_shareLabel(el,i),heavy:el.getElementsByTagName('*').length>SHARE_MAX_NODES});
+    out.push({el,key:_shareKey(el,i),label:_shareLabel(el,i),heavy:el.querySelectorAll('path,polygon,polyline,circle,rect,line,use').length>SHARE_MAX_SHAPES,
+      controls:!!el.querySelector('select')});
   });
   return out;
 }
@@ -139,7 +140,7 @@ function shareToggleTab(tab){
 function _shareOff(tab,o){
   if(Array.isArray(o.off[tab]))return o.off[tab];
   if(tab==='radar')return _shareSections(tab).filter(s=>s.label!=='Radar map').map(s=>s.key);
-  return [];
+  return _shareSections(tab).filter(s=>s.controls).map(s=>s.key); // sort / filter rows
 }
 function shareToggleSec(tab,key,on){
   const o=_shareOpts();const off=new Set(_shareOff(tab,o));

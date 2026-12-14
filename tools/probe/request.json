@@ -10,7 +10,6 @@
     "weather"
   ],
   "sizes": [
-    "phone",
     "phone-land"
   ],
   "dumpScan": true,
@@ -29,11 +28,7 @@
   "evalShots": [
     {
       "name": "55-attr",
-      "js": "setTimeout(()=>{const t=document.querySelector('#stn .t-bolt'),c=document.getElementById('mini-sonar-info'),a=document.getElementById('stn-attr');console.log('[Station] tile credit: '+(t?(t.querySelector('.stn-src')||{}).innerText:'none')+' | sonar caption in station: '+!!(c&&c.closest('#stn'))+' visible '+!!(c&&c.offsetParent)+' | footer: '+(a?a.innerText:'none'))},800)"
-    },
-    {
-      "name": "56-full",
-      "js": "stnScopeFull(true)"
+      "js": "setTimeout(()=>{const t=document.querySelector('#stn .t-bolt'),s=t&&t.querySelector('.stn-src');const tb=t.getBoundingClientRect(),sb=s.getBoundingClientRect();console.log('[Station] credit inside tile: '+(sb.bottom<=tb.bottom+1&&sb.height>0)+' \u00b7 '+s.innerText)},800)"
     }
   ]
 }

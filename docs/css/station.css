@@ -90,6 +90,7 @@ html.wx-station #page-weather>#stn{column-span:all;-webkit-column-span:all;break
   #stn .stn-scope-slot{min-height:0}
   #stn .stn-clock{gap:2px}
   #stn .stn-rstatus{display:block}
+  #stn .stn-inb{display:none}
   /* compact status line under the radar: one small line instead of two big ones */
   #stn .stn-scope #mini-sonar-rc-info{margin:2px 4px 4px!important}
   #stn .stn-scope #mini-sonar-rc-info>*:first-child{font-size:0.62em!important;padding:3px 8px!important;gap:4px!important}

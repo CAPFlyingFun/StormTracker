@@ -24,10 +24,6 @@
     {
       "name": "30-card-now",
       "sel": "#wxc-now"
-    },
-    {
-      "name": "32-card-fc",
-      "sel": "#wxc-fc"
     }
   ]
 }

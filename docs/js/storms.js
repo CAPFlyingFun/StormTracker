@@ -5576,6 +5576,21 @@ if(typeof window!=='undefined')window.getFilteredStorms=getFilteredStorms;
 // "no storms approaching" message is also returned as a one-element array so
 // callers can decide how to render it. Returns [] when there is no usable
 // storm-movement vector or no storms at all.
+// v8.02: the 12 inbound cells the header pill, the Storms-tab banner and the
+// Rain Clock read. Taking the first 12 by miss distance kept only light echoes
+// next to you (Dec 13, 9:17 PM: 232 Direct cells, "Light rain inbound · max
+// 39 dBZ", green pill) while 52 dBZ cells on the same path were left out and the
+// ticker warned of them. The 4 strongest always make the set (as the briefing
+// already does); the rest keep the closest-path order.
+const INBOUND_SHOWN_CAP=12,INBOUND_STRONG_GUARANTEE=4;
+function pickInboundShown(cells){
+  if(!Array.isArray(cells)||cells.length<=INBOUND_SHOWN_CAP)return (cells||[]).slice();
+  const order=new Map(cells.map((c,i)=>[c,i]));
+  const strong=cells.slice().sort((a,b)=>(b.dbz||0)-(a.dbz||0)||order.get(a)-order.get(b)).slice(0,INBOUND_STRONG_GUARANTEE);
+  const keep=new Set(strong);
+  for(const c of cells){if(keep.size>=INBOUND_SHOWN_CAP)break;keep.add(c)}
+  return cells.filter(c=>keep.has(c));
+}
 function buildStormForecastLines(plain){
   const storms=(S.storms||[]);
   const mv=(typeof getSteeringMv==='function')?getSteeringMv():(S.stormMovement&&S.stormMovement.speed>=2?S.stormMovement:null);
@@ -5992,7 +6007,7 @@ function _renderStormsCore(){
   // v5.76: header pill / Rain Clock "inbound" set = the Direct tier (cells whose
   // track threads within 1.5 mi of you), so the badge matches the Direct tab
   // instead of showing 0 (the old inbound set used a different approach calc).
-  inboundCapped=gDirect.slice(0,12);
+  inboundCapped=pickInboundShown(gDirect);
   S._inboundShown=inboundCapped;
   const _GRP_CAP=25;
   // Accordion open-state: undefined (first render) → open highest-priority

@@ -23,6 +23,7 @@ async function fetchPirate(force){
       const fetchedAt=Number(r.headers.get('X-StormTracker-Fetched-At'))||Date.now();
       S._pirate={data:d,fetchedAt,cache:r.headers.get('X-StormTracker-Cache')||''};
       console.log('[Pirate] next hour: '+((d.minutely&&d.minutely.summary)||'no minutely')+' · cache '+S._pirate.cache);
+      try{const md=(d.minutely&&d.minutely.data)||[];console.log('[Pirate] minutes in/h: '+md.map(m=>(+m.precipIntensity||0).toFixed(4)).join(' ')+' | prob: '+md.filter((m,i)=>i%5===0).map(m=>Math.round((+m.precipProbability||0)*100)).join(' ')+' | now wind '+(d.currently&&d.currently.windSpeed)+' mph gust '+(d.currently&&d.currently.windGust)+' from '+(d.currently&&d.currently.windBearing))}catch(e){}
     }
   }catch(e){console.warn('[Pirate]',e&&e.message)}
   finally{_pw.busy=false}

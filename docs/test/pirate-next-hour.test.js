@@ -49,3 +49,12 @@ test('both wet now, model ends 20 min earlier', () => {
   assert.equal(r.kind, 'timing');
   assert.match(r.text, /20 min earlier than radar/);
 });
+test('model rate to radar strength: today\'s 0.03 in/h is light rain (~21 dBZ), drizzle is sprinkles', () => {
+  const src2 = fs.readFileSync(new URL('../js/pirate.js', import.meta.url), 'utf8');
+  const c2 = vm.createContext({});
+  vm.runInContext(src2.slice(src2.indexOf('function pwRateToDbz('), src2.indexOf('function renderNextHour(')), c2);
+  assert.equal(Math.round(c2.pwRateToDbz(0.03)), 21);
+  assert.ok(c2.pwRateToDbz(0.003) < 10);
+  assert.ok(c2.pwRateToDbz(0.5) > 40);
+  assert.equal(c2.pwRateToDbz(0), 0);
+});

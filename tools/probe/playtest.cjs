@@ -249,6 +249,7 @@ function serveDocs(){
           }
           // whole sonar card with Technical Analysis open, and its text, so the
           // wording can be checked against live data
+          for(const x of (req.extraShots||[])){try{await p.evaluate(sel=>{const e=document.querySelector(sel);if(e)e.scrollIntoView({block:'center'})},x.sel);await sleep(800);await shot(x.name,x.sel)}catch(e){step('extra shot '+x.name+' failed: '+e.message)}}
           if(req.sonarCard){
             await p.evaluate(()=>{const d=document.querySelector('#mini-sonar-card details.sonar-technical');if(d)d.open=true}).catch(()=>{});
             await sleep(800);await shot('21-sonar-card','#mini-sonar-card');

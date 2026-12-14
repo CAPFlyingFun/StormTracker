@@ -1684,15 +1684,27 @@ function _drawScopeBezel(ctx,cx,cy,G,size){
     if(run!=null)flush(run,span);
     ctx.restore();
   }
-  // OUTER lane: observed radar rain windows
-  if(rcd&&rcd.ready&&rcd.windows&&rcd.windows.length){
-    ctx.save();ctx.lineCap='round';
-    for(const w of rcd.windows){
-      const s=Math.max(0,w.startMin),e=Math.min(span,w.endMin);
-      if(e<=s)continue;
-      const col=_ringDbzColor(w.peakDbz||30);
-      ctx.shadowColor=col;ctx.shadowBlur=8;
-      ctx.beginPath();ctx.arc(cx,cy,G.ARC_R,angOf(s),angOf(e));
+  // OUTER lane: observed radar rain, minute by minute (v8.12). Each minute is
+  // its own small segment in the app's radar colours, the same as the Rain
+  // card's radar strip, so intensity changes show along the ring instead of one
+  // flat arc per window. Segments are grouped by colour so each colour is one
+  // stroke (cheap, and the glow stays soft).
+  if(rcd&&rcd.ready&&Array.isArray(rcd.minutes)&&rcd.minutes.some(v=>v>=20)){
+    ctx.save();ctx.lineCap='butt';
+    const mins=rcd.minutes,byCol=new Map();
+    const step=span>180?2:1;                       // 6 h dial: 2-minute segments
+    for(let m=0;m<span;m+=step){
+      let v=0;for(let k=m;k<m+step&&k<=span;k++)v=Math.max(v,Number(mins[k])||0);
+      if(v<20)continue;
+      const col=(typeof dbzHex==='function')?dbzHex(v):_ringDbzColor(v);
+      if(!byCol.has(col))byCol.set(col,[]);
+      byCol.get(col).push(m);
+    }
+    const gap=(angOf(step)-angOf(0))*0.22;
+    for(const [col,list] of byCol){
+      ctx.shadowColor=col;ctx.shadowBlur=5;
+      ctx.beginPath();
+      for(const m of list){const a0=angOf(m)+gap/2,a1=angOf(Math.min(span,m+step))-gap/2;ctx.moveTo(cx+Math.cos(a0)*G.ARC_R,cy+Math.sin(a0)*G.ARC_R);ctx.arc(cx,cy,G.ARC_R,a0,a1)}
       ctx.strokeStyle=col;ctx.lineWidth=G.ARC_W;ctx.stroke();
     }
     ctx.restore();

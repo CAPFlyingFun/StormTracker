@@ -1,28 +1,29 @@
 {
   "target": "branch",
   "places": [
-    "Pensacola, FL"
+    "222 W Main St, Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather",
-    "storms"
+    "weather"
   ],
   "sizes": [
     "phone"
   ],
   "dumpScan": true,
-  "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
+  "archive": false,
   "fetchSave": true,
-  "note": "v8.02 storms tab check",
+  "note": "v8.12 ring + palette",
   "velocity": false,
   "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE"
+  "logMatch": "Pirate",
+  "extraShots": [
+    {
+      "name": "22-rain-card",
+      "sel": "[data-sec=\"rainbars\"]"
+    }
+  ]
 }

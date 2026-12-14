@@ -85,7 +85,15 @@ function pwCompare(radarDbz,modelIn){
   if(Math.abs(d)<5)return{kind:'agree',text:'Radar and model agree on when rain starts.'};
   return{kind:'timing',text:'The model brings rain '+Math.abs(d)+' min '+(d<0?'earlier':'later')+' than radar.'};
 }
-function _pwDbzColor(v){return v>=50?'#ef4444':v>=40?'#facc15':v>=30?'#22c55e':v>=PW_RADAR_WET?'#4ade80':'rgba(255,255,255,0.06)'}
+// v8.12: one palette — the app's radar colours (DBZ_SCALE) for the radar strip,
+// the model bars and the Rain Clock ring alike.
+function _pwDbzColor(v){return v>=PW_RADAR_WET?(typeof dbzHex==='function'?dbzHex(v):'#4ade80'):'rgba(255,255,255,0.06)'}
+// Rain rate to radar strength (Marshall-Palmer, Z = 200 R^1.6, R in mm/h), so a
+// model rate lands on the same colour radar would show for it.
+function pwRateToDbz(inPerHr){
+  const mm=Math.max(0,Number(inPerHr)||0)*25.4;
+  return mm>0?10*Math.log10(200*Math.pow(mm,1.6)):0;
+}
 
 function renderNextHour(){
   const page=document.getElementById('page-weather');if(!page)return;
@@ -115,8 +123,9 @@ function renderNextHour(){
   const age=Math.max(0,Math.round((Date.now()-p.fetchedAt)/60000));
   const cmpColor=!cmp?'':cmp.kind.startsWith('agree')?'var(--accent-green,#22c55e)':cmp.kind==='model-dry'?'#facc15':'#fb923c';
   const modelBars=sixty.map((m,i)=>{
-    const v=model[i],h=pwBarHeight(v,peak),pr=Math.max(0.35,Math.min(1,Number(m.precipProbability)||0));
-    return `<div title="${i} min · ${pwRateLabel(v)} ${v.toFixed(3)} in/h" style="flex:1;display:flex;align-items:flex-end;height:100%"><div style="width:100%;height:${h?Math.max(4,Math.round(h*100)):3}%;border-radius:2px;background:${h?pwBarColor(v):'rgba(255,255,255,0.08)'};opacity:${h?pr:1}"></div></div>`;
+    const v=model[i],h=pwBarHeight(v,peak),pr=Math.max(0.75,Math.min(1,Number(m.precipProbability)||0));
+    const col=typeof dbzHex==='function'?dbzHex(pwRateToDbz(v)):pwBarColor(v);
+    return `<div title="${i} min · ${pwRateLabel(v)} ${v.toFixed(3)} in/h · about ${Math.round(pwRateToDbz(v))} dBZ" style="flex:1;display:flex;align-items:flex-end;height:100%"><div style="width:100%;height:${h?Math.max(4,Math.round(h*100)):3}%;border-radius:2px;background:${h?col:'rgba(255,255,255,0.08)'};opacity:${h?pr:1}"></div></div>`;
   }).join('');
   const radarStrip=radar?radar.map((v,i)=>`<div title="${i} min · radar ${Math.round(v)} dBZ" style="flex:1;height:100%;background:${_pwDbzColor(v)};border-radius:1px"></div>`).join(''):'';
   const ticks=[0,10,20,30,40,50,60].map(t=>`<span style="position:absolute;left:${(t/60*100).toFixed(1)}%;transform:translateX(${t===0?'0':t===60?'-100%':'-50%'})">${t===0?'Now':t+'m'}</span>`).join('');

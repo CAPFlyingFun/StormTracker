@@ -164,3 +164,18 @@ test('v8.01: the station blend applies in place and says whether a live station 
   assert.equal(b.current._obsInfo.src, 'KPNS');
   assert.equal(c.S._sfcObs.src, 'KPNS');
 });
+
+test('v8.02: the nearest station with a fresh report is used, not a closed one', () => {
+  const c = vm.createContext({ Date, Math, Number, Map, haversine: (a, b, c2, d) => Math.hypot((a - c2) * 69, (b - d) * 60) });
+  vm.runInContext(slice('function pickAwcStation(', 'async function _fetchAWCOnce('), c);
+  const now = Date.parse('2026-12-14T04:20:00Z');
+  const t = (iso) => Date.parse(iso) / 1000;
+  const data = [
+    { icaoId: 'KNPA', lat: 30.35, lon: -87.32, obsTime: t('2026-12-14T02:30:00Z') },   // nearest, closed overnight
+    { icaoId: 'KNPA', lat: 30.35, lon: -87.32, obsTime: t('2026-12-14T01:55:00Z') },
+    { icaoId: 'KPNS', lat: 30.47, lon: -87.19, obsTime: t('2026-12-14T03:53:00Z') },   // a little farther, fresh
+  ];
+  assert.equal(c.pickAwcStation(data, 30.5, -87.39, now).icaoId, 'KPNS');
+  const allOld = data.map(m => ({ ...m, obsTime: t('2026-12-13T20:00:00Z') }));
+  assert.equal(c.pickAwcStation(allOld, 30.5, -87.39, now).icaoId, 'KNPA', 'none fresh: nearest, as before');
+});

@@ -698,6 +698,29 @@ async function awcFetch(kind,query,timeoutMs){
   return fetch('https://aviationweather.gov/api/data/'+kind+'?'+query,{signal:AbortSignal.timeout(timeoutMs||8000)});
 }
 if(typeof window!=='undefined')window.awcFetch=awcFetch;
+// v8.02: the nearest station WITH A FRESH REPORT, using each station's newest
+// report. Overnight the nearest field can stop reporting (NAS Pensacola, KNPA,
+// Dec 13: last report >90 min old), and the stale report was then refused,
+// leaving "Model estimate" while Pensacola airport (KPNS), a mile farther,
+// reports around the clock. Falls back to the nearest station if none is fresh.
+function pickAwcStation(data,lat,lon,nowMs){
+  const _t=m=>Number(m.obsTime)||Date.parse(m.reportTime||'')/1000||0;
+  const newest=new Map();
+  for(const m of data||[]){
+    if(m==null||m.lat==null||m.lon==null)continue;
+    const k=m.icaoId||(m.lat+','+m.lon),cur=newest.get(k);
+    if(!cur||_t(m)>_t(cur))newest.set(k,m);
+  }
+  let best=null,bestFresh=null;
+  const maxAge=(typeof OBS_MAX_AGE_MIN!=='undefined'?OBS_MAX_AGE_MIN:90)*60;
+  for(const m of newest.values()){
+    const d=haversine(lat,lon,m.lat,m.lon),it={...m,_dist:d};
+    if(!best||d<best._dist)best=it;
+    const t=_t(m);
+    if(t&&nowMs/1000-t<=maxAge&&(!bestFresh||d<bestFresh._dist))bestFresh=it;
+  }
+  return bestFresh||best;
+}
 async function _fetchAWCOnce(){
   const _isUS=isNWSCoverage(S.lat,S.lon);
   const _bboxLevels=_isUS?[1.0,2.0,3.5]:[1.5,3.0];
@@ -713,14 +736,8 @@ async function _fetchAWCOnce(){
     if(data.length)break;
   }
   if(!data.length)return null;
-  // nearest station, and its NEWEST report (the 3 h window lists several)
   const _t=m=>Number(m.obsTime)||Date.parse(m.reportTime||'')/1000||0;
-  const nearest=data.reduce((best,m)=>{
-    const d=haversine(S.lat,S.lon,m.lat,m.lon);
-    if(!best||d<best._dist-0.01)return {...m,_dist:d};
-    if(Math.abs(d-best._dist)<=0.01&&_t(m)>_t(best))return {...m,_dist:d};
-    return best;
-  },null);
+  const nearest=pickAwcStation(data,S.lat,S.lon,Date.now());
   if(!nearest)return null;
   console.log('AWC nearest:',nearest.icaoId,'dist:',nearest._dist?.toFixed(1)+'mi');
   const _cloudPct=_metarCloudPct(nearest);
@@ -1060,14 +1077,24 @@ async function fetchNWSCurrent(){
     const stRes=await fetch(stUrl,{...NWS_HDR,signal:AbortSignal.timeout(6000)});
     if(!stRes.ok)return null;
     const stData=await stRes.json();
-    const nearest=stData.features?.[0];
-    if(!nearest)return null;
+    // v8.02: the nearest station whose latest report is fresh (a field that
+    // closes overnight would otherwise be refused as stale)
+    const maxAge=typeof OBS_MAX_AGE_MIN!=='undefined'?OBS_MAX_AGE_MIN:90;
+    let nearest=null,obs=null;
+    for(const f of (stData.features||[]).slice(0,4)){
+      const id=f.properties&&f.properties.stationIdentifier;if(!id)continue;
+      const r=await fetch(`https://api.weather.gov/stations/${id}/observations/latest`,{...NWS_HDR,signal:AbortSignal.timeout(6000)}).catch(()=>null);
+      if(!r||!r.ok)continue;
+      const o=await r.json().catch(()=>null),pp=o&&o.properties;
+      if(!pp)continue;
+      const age=pp.timestamp?(Date.now()-Date.parse(pp.timestamp))/60000:Infinity;
+      if(!obs){nearest=f;obs=o}                               // fallback: the nearest that answered
+      if(age<=maxAge&&(pp.windSpeed?.value!=null||pp.temperature?.value!=null)){nearest=f;obs=o;break}
+    }
+    if(!nearest||!obs)return null;
     const icao=nearest.properties?.stationIdentifier;
     const _c=nearest.geometry&&nearest.geometry.coordinates;
     const _stDist=Array.isArray(_c)&&typeof haversine==='function'?haversine(S.lat,S.lon,_c[1],_c[0]):null;
-    const obsRes=await fetch(`https://api.weather.gov/stations/${icao}/observations/latest`,{...NWS_HDR,signal:AbortSignal.timeout(6000)});
-    if(!obsRes.ok)return null;
-    const obs=await obsRes.json();
     const p=obs.properties||{};
     // v7.95: a report with a blank temperature can still carry a good wind
     // (KPNS, Dec 12: temperature null, wind 13 km/h from 40°) — keep it

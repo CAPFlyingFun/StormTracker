@@ -463,66 +463,7 @@ async function fetchWeather(){
     if(reqId!==S._locReqId)return;
     S.forecast=omData;
     try{
-      const sources=[];
-      if(!isPartial||_usedMet){
-        const _omHostLabel=_usedMet?'MET Norway':'Open-Meteo';
-        sources.push({src:_omHostLabel,temp:omData.current.temperature_2m,dewp:null,
-          windKmh:omData.current.wind_speed_10m,windDir:omData.current.wind_direction_10m,
-          gustKmh:omData.current.wind_gusts_10m,presMb:omData.current.pressure_msl,
-          feelsC:omData.current.apparent_temperature,humidity:omData.current.relative_humidity_2m,
-          visMeter:null,wxString:''});
-      }
-      if(nwsCur){
-        sources.push({src:'NWS·'+nwsCur.station,temp:nwsCur.temp,dewp:nwsCur.dewp,
-          windKmh:nwsCur.windKmh,windDir:nwsCur.windDir,gustKmh:nwsCur.gustKmh,
-          presMb:nwsCur.presPa!=null?nwsCur.presPa/100:null,feelsC:nwsCur.feelsC,
-          humidity:null,visMeter:nwsCur.visMeter,wxString:nwsCur.wxString,station:nwsCur.station,dist:nwsCur.dist,ageMin:nwsCur.ageMin,
-          cloudPct:nwsCur.cloudPct});
-      }
-      if(awcCur){
-        sources.push({src:'AWC·'+awcCur.icao,temp:awcCur.temp,dewp:awcCur.dewp,
-          windKmh:awcCur.windKmh,windDir:awcCur.windDir,gustKmh:awcCur.gustKmh,
-          presMb:awcCur.presPa!=null?awcCur.presPa/100:null,feelsC:null,dist:awcCur.dist,ageMin:awcCur.ageMin,
-          cloudPct:awcCur.cloudPct,
-          humidity:null,visMeter:awcCur.visMeter,wxString:awcCur.wxString||'',station:awcCur.icao});
-      }
-      if(sources.length){
-        const blend=blendSources(sources);
-        if(blend.temp!=null)omData.current.temperature_2m=blend.temp;
-        if(blend.windKmh!=null)omData.current.wind_speed_10m=blend.windKmh;
-        if(blend.windDir!=null)omData.current.wind_direction_10m=blend.windDir;
-        if(blend.gustKmh!=null)omData.current.wind_gusts_10m=blend.gustKmh;
-        S._sfcObs=blend.windSrc&&blend.windKmh!=null
-          ?{kmh:blend.windKmh,dir:blend.windDir,gustKmh:blend.gustKmh,src:blend.windSrc,distMi:blend.windDistMi,at:Date.now(),lat:S.lat,lon:S.lon}:null;
-        if(blend.presMb!=null)omData.current.pressure_msl=blend.presMb;
-        if(blend.feelsC!=null)omData.current.apparent_temperature=blend.feelsC;
-        if(blend.humidity!=null)omData.current.relative_humidity_2m=blend.humidity;
-        if(blend.visMeter!=null)S._nwsVisM=blend.visMeter;
-        if(blend.dewp!=null){
-          omData.current._directDewC=blend.dewp;
-          const _tFor=omData.current.temperature_2m!=null?omData.current.temperature_2m:blend.dewp;
-          const rh=Math.round(100*Math.exp((17.27*blend.dewp)/(237.7+blend.dewp))/Math.exp((17.27*_tFor)/(237.7+_tFor)));
-          omData.current.relative_humidity_2m=Math.min(100,Math.max(0,rh));
-        }
-        const _hasPrecipWx=blend.wxString&&/rain|snow|drizzle|thunder|storm|fog|mist|haze|sleet|hail|freezing|shower/i.test(blend.wxString);
-        if(_hasPrecipWx) omData.current._nwsDesc=blend.wxString;
-        omData.current._nwsStation=blend.station||null;
-        if(blend.cloudPct!=null){
-          const _omCC=omData.current.cloud_cover;
-          omData.current.cloud_cover=blend.cloudPct;
-          omData.current._cloudSrc='METAR';
-          console.log('Cloud cover from METAR: '+_omCC+'% → '+blend.cloudPct+'% ('+blend.station+')');
-        }
-        const _modelTag=omData._modelBlend?` [${omData._modelBlend}]`:'';
-        omData.current._source=blend.sourceLabel+_modelTag+(isPartial?' · ⏳ Open-Meteo':'');
-        omData.current._obsInfo=blend.obsSrc?{src:blend.obsSrc,distMi:blend.obsDistMi,ageMin:blend.obsAgeMin,modelFields:blend.modelFields,at:Date.now()}:null;
-        omData.current._sourceCount=sources.length;
-        console.log('Weather blend: '+sources.map(s=>s.src).join(' + ')+' → '+blend.sourceLabel+_modelTag+(isPartial?' (PARTIAL — Open-Meteo down)':''));
-      } else if(!isPartial){
-        const _omHostLabel='Open-Meteo';
-        omData.current._source=_omHostLabel+(omData._modelBlend?` [${omData._modelBlend}]`:'');
-        omData.current._sourceCount=1;
-      }
+      if(!_applyStationBlend(omData,nwsCur,awcCur,isPartial,_usedMet))_scheduleStationRetry(reqId);
       if(nwsFc&&nwsFc.length){
         omData._nwsForecast=nwsFc;
         console.log('Weather: NWS forecast loaded ('+nwsFc.length+' periods)');
@@ -838,16 +779,24 @@ function _heroBandFromZone(zone){
 // are binned per mile; the rain ends at the first gap of at least ~10 minutes'
 // travel (>= 5 mi). Assumes the field keeps its shape (new rain can still fill
 // in), so it is an estimate. App tuning.
-const _RCS_HALF_MI=3,_RCS_GAP_MIN=10,_RCS_GAP_MIN_MI=5;
+// v8.01 (Dec 13 replay of 35 "raining now" checks against when the rain really
+// stopped): v8.00 ran long every time (median error 158 min). Rain upstream
+// counts only from 30 dBZ — lighter fringes mostly fade before they arrive —
+// and the rain passes at the FASTER of the rain-area (LINE) and cell-steering
+// speeds: median error 20 min, 21 of 35 within 30 min, and no bias between
+// hi-res and normal scans (16 vs 24 min). App tuning.
+const _RCS_HALF_MI=3,_RCS_GAP_MIN=10,_RCS_GAP_MIN_MI=5,_RCS_MIN_DBZ=30;
 function _rcShieldAhead(span){
   try{
     const lm=typeof lineMotionBest==='function'?lineMotionBest():null;
     if(!lm||!(lm.speed>=3)||(lm.source!=='radar'&&lm.source!=='nws'))return null;
     const pts=S._rawScanPts;if(!pts||!pts.length||S.lat==null)return null;
-    const floor=typeof getRainFloorDbz==='function'?getRainFloorDbz():25;
+    const floor=Math.max(_RCS_MIN_DBZ,typeof getRainFloorDbz==='function'?getRainFloorDbz():25);
+    const st=typeof steeringNow==='function'?steeringNow():null;
+    const speed=Math.max(lm.speed,st&&st.speed>0?st.speed:0);
     const kx=69.17*Math.cos(S.lat*Math.PI/180),ky=69.0;
     const th=lm.direction*Math.PI/180,ux=Math.sin(th),uy=Math.cos(th);
-    const maxMi=lm.speed*span/60,N=Math.ceil(maxMi)+2,bins=new Float32Array(N);
+    const maxMi=speed*span/60,N=Math.ceil(maxMi)+2,bins=new Float32Array(N);
     for(const p of pts){
       if(!(p.dbz>=floor))continue;
       const dx=(p.lng-S.lon)*kx,dy=(p.lat-S.lat)*ky;
@@ -857,16 +806,16 @@ function _rcShieldAhead(span){
       const k=Math.max(0,Math.floor(up));
       if(p.dbz>bins[k])bins[k]=p.dbz;
     }
-    const gapMi=Math.max(_RCS_GAP_MIN_MI,lm.speed*_RCS_GAP_MIN/60);
+    const gapMi=Math.max(_RCS_GAP_MIN_MI,speed*_RCS_GAP_MIN/60);
     let last=-1,gap=0;
     for(let k=0;k<N;k++){
       if(bins[k]>0){last=k;gap=0}
       else if(++gap>=gapMi)break;
     }
     if(last<0)return null;
-    const lengthMi=last+1,endMin=lengthMi/lm.speed*60;
-    return{endMin,lengthMi,speed:lm.speed,source:lm.source,
-      dbzAt:t=>{const k=Math.floor(lm.speed*t/60);let m=0;for(let j=Math.max(0,k-1);j<=Math.min(N-1,k+1);j++)if(bins[j]>m)m=bins[j];return m||floor}};
+    const lengthMi=last+1,endMin=lengthMi/speed*60;
+    return{endMin,lengthMi,speed,source:lm.source,
+      dbzAt:t=>{const k=Math.floor(speed*t/60);let m=0;for(let j=Math.max(0,k-1);j<=Math.min(N-1,k+1);j++)if(bins[j]>m)m=bins[j];return m||floor}};
   }catch(e){return null}
 }
 function rainOverUserNow(){
@@ -901,6 +850,97 @@ async function fetchAWCNearest(){
 // OBS_MAX_AGE_MIN old; every field it reports comes from the stations alone.
 // The model ("forecast") only fills a field no such station reports. Owner:
 // "make sure it's live and not forecasted data".
+// v8.01: one place that folds station reports into current conditions, so a
+// retry can apply late reports the same way. Returns true when a live nearby
+// station supplied any reading.
+function _applyStationBlend(omData,nwsCur,awcCur,isPartial,_usedMet){
+  const sources=[];
+  if(!isPartial||_usedMet){
+    const _omHostLabel=_usedMet?'MET Norway':'Open-Meteo';
+    sources.push({src:_omHostLabel,temp:omData.current.temperature_2m,dewp:null,
+      windKmh:omData.current.wind_speed_10m,windDir:omData.current.wind_direction_10m,
+      gustKmh:omData.current.wind_gusts_10m,presMb:omData.current.pressure_msl,
+      feelsC:omData.current.apparent_temperature,humidity:omData.current.relative_humidity_2m,
+      visMeter:null,wxString:''});
+  }
+  if(nwsCur){
+    sources.push({src:'NWS·'+nwsCur.station,temp:nwsCur.temp,dewp:nwsCur.dewp,
+      windKmh:nwsCur.windKmh,windDir:nwsCur.windDir,gustKmh:nwsCur.gustKmh,
+      presMb:nwsCur.presPa!=null?nwsCur.presPa/100:null,feelsC:nwsCur.feelsC,
+      humidity:null,visMeter:nwsCur.visMeter,wxString:nwsCur.wxString,station:nwsCur.station,dist:nwsCur.dist,ageMin:nwsCur.ageMin,
+      cloudPct:nwsCur.cloudPct});
+  }
+  if(awcCur){
+    sources.push({src:'AWC·'+awcCur.icao,temp:awcCur.temp,dewp:awcCur.dewp,
+      windKmh:awcCur.windKmh,windDir:awcCur.windDir,gustKmh:awcCur.gustKmh,
+      presMb:awcCur.presPa!=null?awcCur.presPa/100:null,feelsC:null,dist:awcCur.dist,ageMin:awcCur.ageMin,
+      cloudPct:awcCur.cloudPct,
+      humidity:null,visMeter:awcCur.visMeter,wxString:awcCur.wxString||'',station:awcCur.icao});
+  }
+  if(sources.length){
+    const blend=blendSources(sources);
+    if(blend.temp!=null)omData.current.temperature_2m=blend.temp;
+    if(blend.windKmh!=null)omData.current.wind_speed_10m=blend.windKmh;
+    if(blend.windDir!=null)omData.current.wind_direction_10m=blend.windDir;
+    if(blend.gustKmh!=null)omData.current.wind_gusts_10m=blend.gustKmh;
+    S._sfcObs=blend.windSrc&&blend.windKmh!=null
+      ?{kmh:blend.windKmh,dir:blend.windDir,gustKmh:blend.gustKmh,src:blend.windSrc,distMi:blend.windDistMi,at:Date.now(),lat:S.lat,lon:S.lon}:null;
+    if(blend.presMb!=null)omData.current.pressure_msl=blend.presMb;
+    if(blend.feelsC!=null)omData.current.apparent_temperature=blend.feelsC;
+    if(blend.humidity!=null)omData.current.relative_humidity_2m=blend.humidity;
+    if(blend.visMeter!=null)S._nwsVisM=blend.visMeter;
+    if(blend.dewp!=null){
+      omData.current._directDewC=blend.dewp;
+      const _tFor=omData.current.temperature_2m!=null?omData.current.temperature_2m:blend.dewp;
+      const rh=Math.round(100*Math.exp((17.27*blend.dewp)/(237.7+blend.dewp))/Math.exp((17.27*_tFor)/(237.7+_tFor)));
+      omData.current.relative_humidity_2m=Math.min(100,Math.max(0,rh));
+    }
+    const _hasPrecipWx=blend.wxString&&/rain|snow|drizzle|thunder|storm|fog|mist|haze|sleet|hail|freezing|shower/i.test(blend.wxString);
+    if(_hasPrecipWx) omData.current._nwsDesc=blend.wxString;
+    omData.current._nwsStation=blend.station||null;
+    if(blend.cloudPct!=null){
+      const _omCC=omData.current.cloud_cover;
+      omData.current.cloud_cover=blend.cloudPct;
+      omData.current._cloudSrc='METAR';
+      console.log('Cloud cover from METAR: '+_omCC+'% → '+blend.cloudPct+'% ('+blend.station+')');
+    }
+    const _modelTag=omData._modelBlend?` [${omData._modelBlend}]`:'';
+    omData.current._source=blend.sourceLabel+_modelTag+(isPartial?' · ⏳ Open-Meteo':'');
+    omData.current._obsInfo=blend.obsSrc?{src:blend.obsSrc,distMi:blend.obsDistMi,ageMin:blend.obsAgeMin,modelFields:blend.modelFields,at:Date.now()}:null;
+    omData.current._sourceCount=sources.length;
+    console.log('Weather blend: '+sources.map(s=>s.src).join(' + ')+' → '+blend.sourceLabel+_modelTag+(isPartial?' (PARTIAL — Open-Meteo down)':''));
+  } else if(!isPartial){
+    const _omHostLabel='Open-Meteo';
+    omData.current._source=_omHostLabel+(omData._modelBlend?` [${omData._modelBlend}]`:'');
+    omData.current._sourceCount=1;
+  }
+  return !!(omData.current&&omData.current._obsInfo);
+}
+// v8.01: when no nearby station answered on load (monitoring, Dec 13 7:01 PM:
+// both feeds missed and every reading fell back to the model until the next
+// full refresh), ask both again once, 45 s later, and apply them in place.
+let _stationRetry=null;
+function _scheduleStationRetry(reqId){
+  if(_stationRetry)clearTimeout(_stationRetry);
+  _stationRetry=setTimeout(async()=>{
+    _stationRetry=null;
+    const data=S._lastWeatherData;
+    if(reqId!==S._locReqId||!data||!data.current||data.current._obsInfo)return;
+    const _isUS=typeof isUSLocation==='function'&&isUSLocation(S.lat,S.lon);
+    const [a,n]=await Promise.allSettled([fetchAWCNearest(),_isUS?fetchNWSCurrent():Promise.resolve(null)]);
+    if(reqId!==S._locReqId)return;
+    const awcCur=a.status==='fulfilled'?a.value:null,nwsCur=n.status==='fulfilled'?n.value:null;
+    if(!awcCur&&!nwsCur){console.log('[Stations] retry: still no report');return}
+    try{
+      if(_applyStationBlend(data,nwsCur,awcCur,!!data._omPartial,!!data._metFallback)){
+        S.weather=data.current;
+        console.log('[Stations] retry: measured conditions applied');
+        if(typeof renderWeather==='function')renderWeather(data);
+        if(typeof drawMiniSonar==='function')try{drawMiniSonar()}catch(e){}
+      }
+    }catch(e){console.log('[Stations] retry failed: '+e.message)}
+  },45000);
+}
 const OBS_MAX_MI=30,OBS_MAX_AGE_MIN=90,WIND_OBS_MAX_MI=OBS_MAX_MI;
 // NWS feels-like: wind chill at or below 50°F with wind over 3 mph, heat index
 // at or above 80°F (Rothfusz regression with the NWS adjustments), else the
@@ -5098,9 +5138,25 @@ function _scopeBriefModelRain(la,fe){
 function _scopeBriefToTechnical(html){
   return (html||'').replace(/<div class="sonar-brief-item[^"]*"><strong>([^<]*)<\/strong><span>([^<]*)<\/span><\/div>/g,'<h4>$1</h4><p>$2</p>');
 }
+// v8.01: a narrow heavy line that has not moved for ~40 min (RainViewer frames)
+function _scopeBriefStationaryLine(){
+  const st=S._stationaryLines;
+  if(!st||!st.lines||!st.lines.length||Date.now()-st.at>20*60000)return '';
+  if(Math.abs(st.lat-S.lat)>0.1||Math.abs(st.lon-S.lon)>0.1)return '';
+  const R=S.scanRadius||200,l=st.lines.find(x=>x.nearestMi<=R);
+  if(!l)return '';
+  const dist=mi=>S.radarMetric?Math.round(mi*1.609)+' km':Math.round(mi)+' mi';
+  const nm=d=>typeof degToDir==='function'?degToDir(d):'';
+  const axis=nm(l.axisDeg)+'–'+nm((l.axisDeg+180)%360);
+  const body=l.nearestMi<=5
+    ?'A line of heavy rain over you has stayed in place for '+l.minutes+' min; rain keeps falling on the same ground (flooding risk).'
+    :'A narrow line of heavy rain '+dist(l.nearestMi)+' '+_dirWithDegrees(l.bearing)+' ('+dist(l.lengthMi)+' long, running '+axis+') has stayed in place for '+l.minutes+' min; rain keeps falling on the same areas there.';
+  return _scopeBriefItem(l.nearestMi<=15?'Stationary line · training risk':'Stationary line',body,'risk');
+}
 function _scopeWatchLine(la,fe){
   const items=[
     _scopeBriefNext(la,fe),
+    _scopeBriefStationaryLine(),
     _scopeBriefTrend(),
     _scopeBriefModelRain(la,fe),
     _scopeBriefOutlook(),

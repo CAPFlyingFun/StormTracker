@@ -148,3 +148,19 @@ test('measured cloud cover reaches the blend (it never did before v7.96)', () =>
   ]);
   assert.equal(b.cloudPct, 75);
 });
+
+test('v8.01: the station blend applies in place and says whether a live station was used', () => {
+  const c = vm.createContext({ Date, Math, Number, String, console: { log() {} }, S: { radarMetric: false, lat: 30.42, lon: -87.22 } });
+  vm.runInContext(slice('function _applyStationBlend(', 'let _stationRetry') + slice('const OBS_MAX_MI', 'async function fetchNWSCurrent('), c);
+  const om = () => ({ current: { temperature_2m: 20, wind_speed_10m: 32, wind_direction_10m: 128, wind_gusts_10m: 48, pressure_msl: 1012, apparent_temperature: 21, relative_humidity_2m: 80 } });
+  const a = om();
+  assert.equal(c._applyStationBlend(a, null, null, false, false), false, 'model only: retry later');
+  assert.equal(a.current.wind_speed_10m, 32);
+  const b = om();
+  const awc = { icao: 'KPNS', temp: 15, dewp: 12, windKmh: 13, windDir: 40, gustKmh: null, presPa: 101800, dist: 4, ageMin: 20, cloudPct: 100 };
+  assert.equal(c._applyStationBlend(b, null, awc, false, false), true);
+  assert.equal(b.current.temperature_2m, 15);
+  assert.equal(b.current.wind_speed_10m, 13);
+  assert.equal(b.current._obsInfo.src, 'KPNS');
+  assert.equal(c.S._sfcObs.src, 'KPNS');
+});

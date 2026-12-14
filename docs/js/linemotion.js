@@ -177,6 +177,52 @@ function _lmfSnap(grid,tx0,ty0,z,vt,refLat,refLon,minDbz){
   }
   return{vt,src:'frames',hiRes:false,refLat,refLon,lat:Float32Array.from(lat),lon:Float32Array.from(lon),dbz:Float32Array.from(dbz)};
 }
+// v8.01: STATIONARY LINE (owner, Dec 13: "that line near the Mississippi and
+// Alabama line is pretty much stationary"). A narrow band of heavy echo that
+// sits in the same place frame after frame while rain keeps forming on it is
+// the training setup: the same ground is rained on again and again. On the last
+// 5 RainViewer frames (40 min), 2-mi bins that hold >=40 dBZ in EVERY frame are
+// grouped; a group at least 20 mi long, at most 12 mi wide and 3x longer than
+// wide is reported. Dec 13 7:30-8:10 PM: one line, 30.11N 88.69W, 21 mi long,
+// NNE-SSW — the owner's line; the Dec 12-13 overnight frames (cores moving
+// ~30 mph): none. App tuning.
+const _LMS={frames:5,minDbz:40,bin:2,R:170,minBins:12,minLenMi:20,maxWidMi:12,minElong:3};
+function _lmStationaryLines(snaps,refLat,refLon){
+  const B=_LMS.bin,R=_LMS.R,N=Math.ceil(2*R/B),kx=69.17*Math.cos(refLat*Math.PI/180),ky=69.0;
+  const P=new Uint8Array(N*N);
+  for(const sn of snaps){
+    const g=new Uint8Array(N*N);
+    for(let i=0;i<sn.lat.length;i++){
+      if(sn.dbz[i]<_LMS.minDbz)continue;
+      const x=Math.floor(((sn.lon[i]-refLon)*kx+R)/B),y=Math.floor(((sn.lat[i]-refLat)*ky+R)/B);
+      if(x>=0&&y>=0&&x<N&&y<N)g[y*N+x]=1;
+    }
+    for(let k=0;k<N*N;k++)P[k]+=g[k];
+  }
+  const need=snaps.length,seen=new Uint8Array(N*N),out=[];
+  for(let s0=0;s0<N*N;s0++){
+    if(P[s0]<need||seen[s0])continue;
+    const q=[s0],cells=[];seen[s0]=1;
+    while(q.length){const c=q.pop();cells.push(c);const cx=c%N,cy=(c/N)|0;
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;
+        const k=ny*N+nx;if(P[k]>=need&&!seen[k]){seen[k]=1;q.push(k)}}}
+    if(cells.length<_LMS.minBins)continue;
+    let mx=0,my=0;for(const c of cells){mx+=c%N;my+=(c/N)|0}mx/=cells.length;my/=cells.length;
+    let sxx=0,syy=0,sxy=0;for(const c of cells){const dx=c%N-mx,dy=((c/N)|0)-my;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy}
+    sxx/=cells.length;syy/=cells.length;sxy/=cells.length;
+    const tr=sxx+syy,det=sxx*syy-sxy*sxy,disc=Math.sqrt(Math.max(0,tr*tr/4-det));
+    const len=4*Math.sqrt(tr/2+disc)*B,wid=4*Math.sqrt(Math.max(0.05,tr/2-disc))*B;
+    if(len<_LMS.minLenMi||wid>_LMS.maxWidMi||len/wid<_LMS.minElong)continue;
+    const ex=mx*B-R,ny=my*B-R,ang=Math.atan2(2*sxy,sxx-syy)/2;
+    const ax=Math.cos(ang),ay=Math.sin(ang);
+    const t=Math.max(-len/2,Math.min(len/2,-(ex*ax+ny*ay))),px=ex+ax*t,py=ny+ay*t;
+    out.push({lat:+(refLat+ny/ky).toFixed(3),lon:+(refLon+ex/kx).toFixed(3),lengthMi:Math.round(len),widthMi:Math.round(wid),
+      distMi:Math.round(Math.hypot(ex,ny)),nearestMi:Math.round(Math.hypot(px,py)),
+      bearing:Math.round((Math.atan2(ex,ny)*180/Math.PI+360)%360),axisDeg:Math.round(((90-ang*180/Math.PI)%180+180)%180),
+      minutes:Math.round((snaps[snaps.length-1].vt-snaps[0].vt)/60000)});
+  }
+  return out.sort((a,b)=>a.nearestMi-b.nearestMi);
+}
 // median of the pair vectors, component-wise (one odd frame cannot swing it)
 function _lmMedianVector(rs){
   const med=a=>{const b=a.slice().sort((x,y)=>x-y),k=b.length>>1;return b.length%2?b[k]:(b[k-1]+b[k])/2};
@@ -206,6 +252,17 @@ async function lineMotionFromFrames(lat,lon){
     const sn=g?_lmfSnap(g,tx0,ty0,z,f.time*1000,lat,lon,_LM_LIGHT.minDbz):null;
     snaps.set(f.time,sn);return sn;
   };
+  // v8.01: stationary-line check on the newest frames (same snapshots)
+  try{
+    const lastF=past.slice(-_LMS.frames);
+    if(lastF.length===_LMS.frames&&(lastF[lastF.length-1].time-lastF[0].time)/60>=30){
+      const sn=[];for(const f of lastF){const x=await snapOf(f);if(x)sn.push(x)}
+      if(sn.length===_LMS.frames&&typeof S!=='undefined'&&_lmNearby(lat,lon,S.lat,S.lon)){
+        S._stationaryLines={at:Date.now(),lat,lon,lines:_lmStationaryLines(sn,lat,lon)};
+        if(S._stationaryLines.lines.length)console.log('[LineMotion] stationary line(s): '+S._stationaryLines.lines.map(l=>l.distMi+' mi '+l.bearing+'°, '+l.lengthMi+' mi long').join('; '));
+      }
+    }
+  }catch(e){console.log('[LineMotion] stationary check failed: '+e.message)}
   const tiers=[_LM_CORE,_LM_LIGHT];
   let rs=[],used=_LM_CORE;
   for(const cfg of tiers){
@@ -253,4 +310,4 @@ function lineMotionReset(lat,lon){
   if(r&&(!_lmNearby(lat,lon,r.refLat,r.refLon)||Date.now()-r.vt>_LM_STALE_MS))_LM.result=null;
   if(!_lmNearby(lat,lon,_LM.fLat,_LM.fLon))_LM.fLastAt=0;
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={lineMotionOnScan,lineMotionNow,lineMotionReset,_LM,_lmMeasure,_lmSpeedCap,_lmMedianVector,_LM_CORE};
+if(typeof module!=='undefined'&&module.exports)module.exports={lineMotionOnScan,lineMotionNow,lineMotionReset,_LM,_lmMeasure,_lmSpeedCap,_lmMedianVector,_LM_CORE,_lmStationaryLines};

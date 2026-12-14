@@ -669,6 +669,8 @@ function _dbzColSyncRow(min,hex){
 }
 function _refreshRadarColors(){
   try{if(typeof drawMiniSonar==='function')drawMiniSonar()}catch(e){}
+  try{if(typeof renderRainForecastBars==='function')renderRainForecastBars()}catch(e){}   // v8.12: 48 h bars + Next Hour block
+  try{if(typeof renderRainClock==='function')renderRainClock()}catch(e){}
   try{if(typeof renderStorms==='function')renderStorms()}catch(e){}
   try{if(typeof refreshRadarLegend==='function')refreshRadarLegend()}catch(e){}
   try{if(typeof S!=='undefined'&&S.map&&typeof plotStormMarkers==='function')plotStormMarkers(S.map)}catch(e){}

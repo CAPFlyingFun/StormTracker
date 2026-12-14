@@ -62,7 +62,7 @@ test('model colours only move forward as rain gets stronger', () => {
   const src2 = fs.readFileSync(new URL('../js/pirate.js', import.meta.url), 'utf8');
   const c2 = vm.createContext({});
   vm.runInContext(src2.slice(src2.indexOf('function pwModelColor('), src2.indexOf('function pwRateToDbz(')), c2);
-  const order = ['#2E7BF0', '#28D028', '#FCE300', '#FF9D00', '#FF3B23'];
+  const order = ['#2E7BF0', '#28D028', '#FCE300', '#FF9D00', '#FF3B23'];   // defaults, no Settings loaded
   let last = 0;
   for (const r of [0.0005, 0.005, 0.009, 0.012, 0.02, 0.05, 0.09, 0.12, 0.3, 0.6, 1.5]) {
     const i = order.indexOf(c2.pwModelColor(r));
@@ -70,4 +70,15 @@ test('model colours only move forward as rain gets stronger', () => {
     last = i;
   }
   assert.equal(c2.pwModelColor(0.02), '#28D028', 'light rain is green');
+});
+test('model colours come from the radar colours in Settings', () => {
+  const src2 = fs.readFileSync(new URL('../js/pirate.js', import.meta.url), 'utf8');
+  const custom = { 20: '#111111', 30: '#222222', 40: '#333333', 45: '#444444', 50: '#555555' };
+  const c2 = vm.createContext({ dbzHex: d => custom[d] });
+  vm.runInContext(src2.slice(src2.indexOf('function pwModelColor('), src2.indexOf('function pwRateToDbz(')), c2);
+  assert.equal(c2.pwModelColor(0.005), '#111111');
+  assert.equal(c2.pwModelColor(0.03), '#222222');
+  assert.equal(c2.pwModelColor(0.15), '#333333');
+  assert.equal(c2.pwModelColor(0.3), '#444444');
+  assert.equal(c2.pwModelColor(1), '#555555');
 });

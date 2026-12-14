@@ -49,10 +49,6 @@ function pwRateLabel(inPerHr){
   if(v<0.6)return 'Heavy';
   return 'Very heavy';
 }
-function pwBarColor(inPerHr){
-  const v=Number(inPerHr)||0;
-  return v<0.01?'#7dd3fc':v<0.04?'#38bdf8':v<0.16?'#22c55e':v<0.6?'#facc15':'#ef4444';
-}
 // Short line for the card from the minute data, used when the summary is missing.
 function pwNextHourLine(mins){
   if(!Array.isArray(mins)||!mins.length)return '';
@@ -94,12 +90,12 @@ function _pwDbzColor(v){return v>=PW_RADAR_WET?(typeof dbzHex==='function'?dbzHe
 // stronger (owner, Dec 14: stronger rain was turning a LIGHTER blue). Drizzle is
 // blue, then the radar map's own green, yellow, orange and red.
 function pwModelColor(inPerHr){
+  // Each step borrows the colour of a radar band from Settings → radar colours
+  // (DBZ_SCALE, which a custom colour edits in place), so a change there shows here.
   const v=Math.max(0,Number(inPerHr)||0);
-  if(v<0.01)return '#2E7BF0';   // trace / drizzle
-  if(v<0.1)return '#28D028';    // light to moderate
-  if(v<0.25)return '#FCE300';   // heavy
-  if(v<0.5)return '#FF9D00';    // very heavy
-  return '#FF3B23';             // intense
+  const band=v<0.01?20:v<0.1?30:v<0.25?40:v<0.5?45:50;   // drizzle, light–moderate, heavy, very heavy, intense
+  if(typeof dbzHex==='function')return dbzHex(band);
+  return {20:'#2E7BF0',30:'#28D028',40:'#FCE300',45:'#FF9D00',50:'#FF3B23'}[band];
 }
 function pwRateToDbz(inPerHr){
   const mm=Math.max(0,Number(inPerHr)||0)*25.4;

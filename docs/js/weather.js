@@ -1550,6 +1550,8 @@ function _fmtRingOffset(min){
   return '+'+h+'h'+(r?String(r).padStart(2,'0'):'');
 }
 function _ringDbzColor(dbz){
+  // v8.12: the radar colours from Settings, like every other dBZ colour
+  if(typeof dbzHex==='function')return dbzHex(Math.max(20,Number(dbz)||0));
   if(dbz>=55)return '#f87171';
   if(dbz>=45)return '#fb923c';
   if(dbz>=35)return '#facc15';

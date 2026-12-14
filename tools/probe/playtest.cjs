@@ -229,6 +229,8 @@ function serveDocs(){
         await sleep(t==='weather'?1500:0);
         await shot('10-'+t);
         if(t==='storms'){
+          // stations again after the 45 s retry window (v8.01 station retry)
+          step('stations after retry window: '+JSON.stringify(await p.evaluate(()=>({src:S.weather&&S.weather._source,obs:!!(S.weather&&S.weather._obsInfo),sfc:S._sfcObs?S._sfcObs.src:null})).catch(e=>({err:e.message}))));
           step('storms tab: '+JSON.stringify(await p.evaluate(()=>{const g=f=>{try{return f()}catch(e){return null}};return{
             pill:g(()=>(document.getElementById('header-storm-count')||{}).textContent),
             inboundMax:g(()=>Math.max(...S._inboundShown.map(x=>x.dbz))),inboundN:g(()=>S._inboundShown.length),

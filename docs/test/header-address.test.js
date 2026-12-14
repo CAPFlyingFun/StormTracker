@@ -22,7 +22,7 @@ function ctx(mode) {
 const ADDR = '123 Example Lane, Pensacola, FL';
 
 test('full shows everything', () => {
-  const { c, el } = ctx(null);
+  const { c, el } = ctx('full');
   c.setStatusLoc('Live · ', ADDR);
   assert.equal(el.textContent, 'Live · ' + ADDR);
 });
@@ -31,6 +31,11 @@ test('city only drops the street part', () => {
   c.setStatusLoc('Live · ', ADDR);
   assert.equal(el.textContent, 'Live · Pensacola, FL');
   assert.ok(!el.textContent.includes('123'));
+});
+test('blurred is the default', () => {
+  const { c, el } = ctx(null);
+  c.setStatusLoc('Live · ', ADDR);
+  assert.equal(el.kids[0].className, 'addr-blur');
 });
 test('blurred puts the street in a blurred span', () => {
   const { c, el } = ctx('blur');

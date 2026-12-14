@@ -119,7 +119,7 @@ function fmtHrLabel(d){
 // v8.04: how the header shows a street address (owner: show / blur / none for
 // screenshots). Only a leading part with a house number ("123 Main St") counts
 // as the address; place names are never hidden. Stored on this device only.
-function _addrMode(){try{const m=localStorage.getItem('st_addrDisplay');return m==='blur'||m==='city'?m:'full'}catch(e){return 'full'}}
+function _addrMode(){try{const m=localStorage.getItem('st_addrDisplay');return m==='full'||m==='city'?m:'blur'}catch(e){return 'blur'}}
 function _splitAddr(name){
   const parts=String(name||'').split(','),first=(parts[0]||'').trim();
   return /^\d+[a-z]?\s+\S/i.test(first)?{street:first,rest:parts.slice(1).map(x=>x.trim()).filter(Boolean).join(', ')}:{street:'',rest:String(name||'')};

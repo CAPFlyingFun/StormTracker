@@ -115,7 +115,7 @@ function stnTiles(r){
   const wind=`<div class="stn-tile t-wind" onclick="stnOpen('now')"><div class="stn-row"><span class="stn-lbl">Wind</span><span class="stn-mini">${_esc(r.windSrc)}</span></div>
     <div class="stn-wind">${_stnDial(r,92)}<div class="stn-wind-side"><div class="stn-lbl s">Gust</div><b class="seg stn-l">${r.gust!=null&&Number.isFinite(Number(r.gust))&&r.gust>r.kmh?_wTxt(r.gust):'--'}</b><div class="stn-lbl s">Sustained</div><b class="seg stn-m">${_wTxt(r.kmh)}</b></div></div></div>`;
   const rainLbl=r.radarNow?String(r.radarNow.label||'Rain'):'Dry';
-  const rain=`<div class="stn-tile t-rain" onclick="stnOpen('rain')"><div class="stn-row"><span class="stn-lbl">Rain</span><span class="stn-mini">${r.rainEnd?'until <b>'+_clk(r.rainEnd)+'</b>':_esc(rainLbl)}</span></div>
+  const rain=`<div class="stn-tile t-rain" onclick="stnOpen('rain')"><div class="stn-row"><span class="stn-lbl">Rain</span><span class="stn-rstatus"></span><span class="stn-mini">${r.rainEnd?'until <b>'+_clk(r.rainEnd)+'</b>':_esc(rainLbl)}</span></div>
     <div class="stn-row"><div><b class="seg stn-l">${r.rainToday!=null?r.rainToday.toFixed(2):'--'}</b><span class="stn-mini"> in today</span></div><span class="stn-mini"><b>${r.rateNow!=null?r.rateNow.toFixed(2):'--'}</b> in/h</span></div>
     <div><div class="stn-mini">Next hour · radar</div>${_stnStrip(r.minutes)}</div></div>`;
   const bolt=`<div class="stn-tile t-bolt" onclick="stnOpen('storms')"><div class="stn-row"><span class="stn-lbl"><span class="bolt">⚡</span> Lightning</span><span class="stn-mini">15 min</span></div>
@@ -169,7 +169,7 @@ function stnRender(force){
   const page=document.getElementById('page-weather');if(!page||!S.weather)return;
   let st=document.getElementById('stn');
   if(!st){st=document.createElement('div');st.id='stn';st.innerHTML=
-    '<div class="stn-scope"><div class="stn-scope-slot"></div></div>'+
+    '<div class="stn-scope"><div class="stn-scope-slot"></div><button type="button" class="stn-expand" onclick="event.stopPropagation();stnScopeFull(true)" aria-label="Radar full screen">⤢</button></div>'+
     '<div class="stn-t" data-k="out"></div><div class="stn-t" data-k="wind"></div><div class="stn-t" data-k="rain"></div><div class="stn-t" data-k="bolt"></div><div class="stn-t" data-k="baro"></div><div class="stn-t" data-k="alerts"></div>'+
     '<div class="stn-fc stn-tile" onclick="stnOpen(\'fc\')"></div><div class="stn-clock stn-tile"></div>'}
   if(page.firstElementChild!==st)page.prepend(st);
@@ -198,8 +198,11 @@ function stnFit(){
   const scope=st.querySelector('.stn-scope'),wrap=document.getElementById('mini-sonar-wrap'),info=document.getElementById('mini-sonar-rc-info');
   if(scope&&wrap&&scope.contains(wrap)){
     const land=window.matchMedia&&window.matchMedia(_STN_LAND).matches;
-    // landscape keeps only the status line under the radar; portrait keeps the readouts too (not the colour legend)
-    if(info&&scope.contains(info))[...info.children].forEach((c,i,all)=>{c.style.display=(land&&i>0)||(!land&&i===all.length-1&&all.length>2)?'none':''});
+    // landscape: nothing under the radar (its status line moves to the Rain tile); portrait keeps the readouts, not the colour legend
+    if(info&&scope.contains(info))[...info.children].forEach((c,i,all)=>{c.style.display=land||(i===all.length-1&&all.length>2)?'none':''});
+    const rs=st.querySelector('.stn-rstatus');
+    if(rs){const first=info&&info.firstElementChild;const txt=land&&first?(first.innerText||'').split('\n').map(x=>x.trim()).filter(Boolean)[0]||'':'';
+      rs.textContent=txt;rs.style.display=txt?'':'none';const n=rs.nextElementSibling;if(n)n.style.display=txt?'none':''}
     let size;
     if(land){
       const statusH=info&&scope.contains(info)?info.offsetHeight+6:0;
@@ -217,7 +220,33 @@ function stnFit(){
     while((t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1)&&f>0.55){f-=0.06;t.style.fontSize=f.toFixed(2)+'em'}
   }));
 }
+// the radar full screen (landscape especially): the same live sonar, as big as the screen allows
+function stnScopeFull(on){
+  const wrap=document.getElementById('mini-sonar-wrap'),info=document.getElementById('mini-sonar-rc-info');
+  let ov=document.getElementById('stn-full');
+  if(on){
+    if(!wrap)return;
+    if(!ov){ov=document.createElement('div');ov.id='stn-full';ov.innerHTML='<button type="button" class="stn-full-x" onclick="stnScopeFull(false)" aria-label="Close">✕</button><div class="stn-full-body"></div>';document.body.appendChild(ov)}
+    const body=ov.querySelector('.stn-full-body');
+    body.appendChild(wrap);if(info){body.appendChild(info);[...info.children].forEach(c=>c.style.display='')}
+    ov.style.display='flex';
+    requestAnimationFrame(()=>{
+      const land=window.innerWidth>window.innerHeight;
+      const infoH=info&&!land?info.offsetHeight+16:0;
+      const size=Math.floor(Math.min(land?window.innerHeight-24:window.innerWidth-24,(land?window.innerWidth*0.62:window.innerHeight-infoH-70)));
+      wrap.style.setProperty('width',size+'px','important');wrap._stnSize=null;
+      if(typeof drawMiniSonar==='function')try{drawMiniSonar()}catch(e){}
+    });
+  }else{
+    if(ov)ov.style.display='none';
+    const slot=document.querySelector('#stn .stn-scope-slot');
+    if(slot){if(wrap)slot.appendChild(wrap);if(info)slot.appendChild(info)}
+    if(wrap)wrap._stnSize=null;
+    stnFit();
+  }
+}
 function _stnTeardown(){
+  if(document.getElementById('stn-full'))stnScopeFull(false);
   const st=document.getElementById('stn');
   if(st){
     // give the sonar back to its card before removing the console
@@ -283,7 +312,7 @@ function _stnWireKeys(bar){
 }
 
 if(typeof window!=='undefined'){
-  Object.assign(window,{wxLayout,stationOn,setWxLayout,setStnSkin,setStnRetro,setStnNightLamp,stnRender,stnOpen,stnEditDone,syncStationBtns,stnReadings});
+  Object.assign(window,{stnScopeFull,wxLayout,stationOn,setWxLayout,setStnSkin,setStnRetro,setStnNightLamp,stnRender,stnOpen,stnEditDone,syncStationBtns,stnReadings});
   window.addEventListener('DOMContentLoaded',()=>{_stnApplyClasses();syncStationBtns()});
   let _fitT=null;const refit=()=>{clearTimeout(_fitT);_fitT=setTimeout(()=>{const w=document.getElementById('mini-sonar-wrap');if(w)w._stnSize=null;stnFit()},150)};
   window.addEventListener('resize',refit);window.addEventListener('orientationchange',refit);

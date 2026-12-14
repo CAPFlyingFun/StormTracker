@@ -250,7 +250,9 @@ function serveDocs(){
           // whole sonar card with Technical Analysis open, and its text, so the
           // wording can be checked against live data
           // fixed header / nav / ticker hidden while a (possibly tall) element is shot, so they do not paint over it
+          const _vp0=p.viewportSize();if((req.extraShots||[]).length){await p.setViewportSize({width:_vp0.width,height:4200});await sleep(1500)}
           for(const x of (req.extraShots||[])){try{await p.evaluate(sel=>{document.querySelectorAll('.app-header,.bottom-nav,#threat-ticker,.toast-container').forEach(n=>{n.dataset.pv=n.style.visibility;n.style.visibility='hidden'});const e=document.querySelector(sel);if(e)e.scrollIntoView({block:'start'})},x.sel);await sleep(800);await shot(x.name,x.sel);await p.evaluate(()=>document.querySelectorAll('[data-pv]').forEach(n=>{n.style.visibility=n.dataset.pv||'';delete n.dataset.pv}))}catch(e){step('extra shot '+x.name+' failed: '+e.message)}}
+          if((req.extraShots||[]).length){await p.setViewportSize(_vp0);await sleep(500)}
           if(req.sonarCard){
             await p.evaluate(()=>{const d=document.querySelector('#mini-sonar-card details.sonar-technical');if(d)d.open=true}).catch(()=>{});
             await sleep(800);await shot('21-sonar-card','#mini-sonar-card');

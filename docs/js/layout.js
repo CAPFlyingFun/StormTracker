@@ -160,6 +160,7 @@ function wxApplyCards(){
     const head=cards.rain.querySelector('.wx-card-head');
     if(tools&&head&&!tools.classList.contains('wx-head-tools')){
       head.querySelectorAll('.wx-head-tools').forEach(n=>n.remove());
+      if(tools.parentElement)tools.parentElement.style.display='none';   // its "Radar Sonar" title row
       tools.classList.add('wx-head-tools');tools.removeAttribute('style');
       head.insertBefore(tools,head.querySelector('.sec-btns'));
     }

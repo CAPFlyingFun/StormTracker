@@ -26,7 +26,7 @@ function setStnSkin(v){_stnSet('st_stnSkin',v);_stnApplyClasses();syncStationBtn
 function setStnRetro(v){_stnSet('st_stnRetro',v);_stnApplyClasses();syncStationBtns();stnRender(true)}
 function setStnNightLamp(on){_stnSet('st_stnLamp',on?'1':'0');_stnApplyClasses();syncStationBtns()}
 function _stnNight(){
-  try{const d=S._lastWeatherData&&S._lastWeatherData.daily;if(d&&d.sunrise&&d.sunset){const now=Date.now(),r=new Date(d.sunrise[0]).getTime(),s=new Date(d.sunset[0]).getTime();return now<r||now>s}}catch(e){}
+  try{const d=S._lastWeatherData&&S._lastWeatherData.daily;if(d&&d.sunrise&&d.sunset){const i=_stnToday(d),now=Date.now(),r=new Date(d.sunrise[i]).getTime(),s=new Date(d.sunset[i]).getTime();return now<r||now>s}}catch(e){}
   const h=new Date().getHours();return h<7||h>=18;
 }
 function _stnApplyClasses(){
@@ -53,8 +53,20 @@ function _tTxt(c,dp){const v=_tNum(c);return v==null?'--':v.toFixed(dp==null?1:d
 function _tUnit(){return S.tempUnit===0?'°F':'°C'}
 function _wTxt(kmh){return kmh==null||!Number.isFinite(Number(kmh))?'--':(typeof kmhTo==='function'?kmhTo(Number(kmh),S.windUnit):(kmh/1.609).toFixed(1))}
 function _wUnit(){return typeof WIND_UNITS!=='undefined'?WIND_UNITS[S.windUnit]:'mph'}
+// index of today in the daily arrays (they can start with past days)
+function _stnToday(d){
+  if(!d||!Array.isArray(d.time))return 0;
+  const n=new Date(),k=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');
+  const i=d.time.indexOf(k);return i<0?0:i;
+}
+function _stnDew(w){
+  // same rule as the Now card: measured dew point, else the model's, else from temperature and humidity; never above the temperature
+  const t=w.temperature_2m;
+  let dw=w._directDewC!=null?w._directDewC:w.dew_point_2m!=null?w.dew_point_2m:(t!=null&&w.relative_humidity_2m!=null&&typeof calcDewC==='function'?calcDewC(t,Math.min(100,w.relative_humidity_2m)):null);
+  return dw==null?null:(t==null?dw:Math.min(t,dw));
+}
 function stnReadings(){
-  const w=S.weather||{},d=(S._lastWeatherData&&S._lastWeatherData.daily)||{};
+  const w=S.weather||{},d=(S._lastWeatherData&&S._lastWeatherData.daily)||{},di=_stnToday(d);
   const ob=typeof _scopeSurfaceObs==='function'?_scopeSurfaceObs():null;
   const kmh=ob?ob.kmh:Number(w.wind_speed_10m),gust=ob?ob.gustKmh:Number(w.wind_gusts_10m),dir=ob?ob.dir:w.wind_direction_10m;
   const pw=S._pirate&&S._pirate.data&&S._pirate.data.currently||null;
@@ -67,8 +79,8 @@ function stnReadings(){
   let radarNow=null;try{radarNow=typeof rainOverUserNow==='function'?rainOverUserNow():null}catch(e){}
   let nowWin=null;try{nowWin=rc&&rc.rainingNow&&typeof _scopeNowWindow==='function'?_scopeNowWindow(rc):null}catch(e){}
   return{
-    temp:w.temperature_2m,feels:w.apparent_temperature,dew:w.dew_point_2m,hum:w.relative_humidity_2m,code:w.weather_code,isDay:w.is_day===1,
-    hi:d.temperature_2m_max?d.temperature_2m_max[0]:null,lo:d.temperature_2m_min?d.temperature_2m_min[0]:null,
+    temp:w.temperature_2m,feels:w.apparent_temperature,dew:_stnDew(w),hum:w.relative_humidity_2m,code:w.weather_code,isDay:w.is_day===1,
+    hi:d.temperature_2m_max?d.temperature_2m_max[di]:null,lo:d.temperature_2m_min?d.temperature_2m_min[di]:null,
     kmh,gust,dir,windSrc:ob?ob.src:'Model',
     pres:w.pressure_msl,baro,
     rainToday:pw&&Number.isFinite(pw.currentDayLiquid)?pw.currentDayLiquid:null,
@@ -89,7 +101,7 @@ function _stnDial(r,size){
     <div class="stn-dial-c"><b class="seg">${_wTxt(r.kmh)}</b><span>${_wUnit()}${dir==null?'':' '+(typeof degToDir==='function'?degToDir(dir):'')}</span></div></div>`;
 }
 function _stnStrip(mins){
-  if(!mins)return '<div class="stn-strip empty"></div>';
+  if(!mins)mins=new Array(61).fill(0);
   return `<div class="stn-strip">${mins.map(v=>{v=Number(v)||0;return `<i style="height:${v>=20?Math.min(100,30+(v-20)*2.5):8}%;background:${v>=20&&typeof dbzHex==='function'?dbzHex(v):'rgba(127,127,127,.18)'}"></i>`}).join('')}</div>`;
 }
 function _clk(t){return typeof fmtClock==='function'?fmtClock(new Date(t)):new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
@@ -106,7 +118,7 @@ function stnTiles(r){
   const rain=`<div class="stn-tile t-rain" onclick="stnOpen('rain')"><div class="stn-row"><span class="stn-lbl">Rain</span><span class="stn-mini">${r.rainEnd?'until <b>'+_clk(r.rainEnd)+'</b>':_esc(rainLbl)}</span></div>
     <div class="stn-row"><div><b class="seg stn-l">${r.rainToday!=null?r.rainToday.toFixed(2):'--'}</b><span class="stn-mini"> in today</span></div><span class="stn-mini"><b>${r.rateNow!=null?r.rateNow.toFixed(2):'--'}</b> in/h</span></div>
     <div><div class="stn-mini">Next hour · radar</div>${_stnStrip(r.minutes)}</div></div>`;
-  const bolt=`<div class="stn-tile t-bolt" onclick="stnOpen('storms')"><div class="stn-row"><span class="stn-lbl"><span class="bolt">⚡</span> Lightning</span><span class="stn-mini">15 min</span></div>
+  const bolt=`<div class="stn-tile t-bolt" onclick="stnOpen('storms')"><div class="stn-row"><span class="stn-lbl"><span class="bolt">⚡</span> Lightning</span><span class="stn-mini">in range · 15 min</span></div>
     <div class="stn-row"><div><b class="seg stn-l">${r.strikes!=null?r.strikes:'--'}</b><div class="stn-mini">strikes</div></div><div style="text-align:right"><b class="seg stn-l">${r.nearest!=null?Math.round(S.radarMetric?r.nearest*1.609:r.nearest):'--'}</b><span class="stn-mini"> ${S.radarMetric?'km':'mi'}</span><div class="stn-mini">nearest</div></div></div>
     <div class="stn-mini">${r.inbound!=null?'<b>'+r.inbound+'</b> cells inbound':''}</div></div>`;
   const presTxt=r.pres!=null&&typeof fmtPres==='function'?fmtPres(r.pres):'--';
@@ -129,14 +141,16 @@ function stnForecast(compact){
     if(e)front=`${e.type==='cold'?'❄️ Cold':'🌤️ Warm'} front ~${_clk(e.t)}`}catch(e){}
   const d=(S._lastWeatherData&&S._lastWeatherData.daily)||{};
   const names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-  const days=[1,2,3].filter(i=>d.time&&d.time[i]).map(i=>`<div>${names[new Date(d.time[i]+'T12:00').getDay()]} <b>${_tTxt(d.temperature_2m_max[i],0)}°/${_tTxt(d.temperature_2m_min[i],0)}°</b> ${typeof wmoIcon==='function'?wmoIcon(d.weather_code[i],true):''}</div>`).join('');
+  const t0=_stnToday(d);
+  const days=[t0+1,t0+2,t0+3].filter(i=>d.time&&d.time[i]).map(i=>`<div>${names[new Date(d.time[i]+'T12:00').getDay()]} <b>${_tTxt(d.temperature_2m_max[i],0)}°/${_tTxt(d.temperature_2m_min[i],0)}°</b> ${typeof wmoIcon==='function'?wmoIcon(d.weather_code[i],true):''}</div>`).join('');
   return{hrs,front,days};
 }
 function stnClock(){
   const now=new Date(),d=(S._lastWeatherData&&S._lastWeatherData.daily)||{};
   const t=_clk(now),parts=t.split(' ');
   const date=now.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'}).toUpperCase().replace(',',' ·');
-  const sun=d.sunrise&&d.sunset?`☀️ ${_clk(d.sunrise[0])} · 🌙 ${_clk(d.sunset[0])}`:'';
+  const di=_stnToday(d);
+  const sun=d.sunrise&&d.sunset&&d.sunrise[di]?`☀️ ${_clk(d.sunrise[di])} · 🌙 ${_clk(d.sunset[di])}`:'';
   return{time:parts[0],ap:parts[1]||'',date,sun};
 }
 

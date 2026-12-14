@@ -6,6 +6,8 @@ html.wx-station body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))
   --c-wind:#5eead4;--c-rain:#38bdf8;--c-bolt:#facc15;--c-baro:#f1f5f9;--needle:#5eead4;--dialbg:radial-gradient(circle,#0d1626,#070c16);--dialbd:2px solid rgba(0,229,255,.35);
   display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px;color:var(--fg)}
 #stn .stn-scope{grid-column:1/-1}
+/* the Weather page uses CSS columns on wide screens; the console spans them all */
+html.wx-station #page-weather>#stn{column-span:all;-webkit-column-span:all;break-inside:avoid}
 #stn .stn-fc,#stn .stn-clock{grid-column:1/-1}
 #stn .stn-tile,#stn .stn-scope{border-radius:var(--r);background:var(--tile);border:var(--bd);box-shadow:var(--sh);overflow:hidden}
 #stn .stn-tile{padding:7px 9px;display:flex;flex-direction:column;justify-content:space-between;gap:2px;cursor:pointer;min-width:0}
@@ -40,7 +42,7 @@ html.wx-station body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))
 #stn .l-only{display:none}
 /* the live sonar inside the console */
 #stn .stn-scope #mini-sonar-key-top,#stn .stn-scope #mini-sonar-key-bottom{display:none!important}
-#stn .stn-scope #mini-sonar-wrap{max-width:min(100%,46vh);margin:0 auto}
+#stn .stn-scope #mini-sonar-wrap{width:min(100%,38vh);min-width:220px;margin:0 auto}
 #stn .stn-scope #mini-sonar-rc-info{margin:2px 6px 6px!important}
 /* ---------- landscape: the same tiles, wind and outdoor left, scope centre, rain / lightning / barometer right ---------- */
 @media (orientation:landscape) and (min-width:600px){
@@ -55,7 +57,7 @@ html.wx-station body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))
   #stn .stn-clock{grid-column:1;grid-row:4;flex-direction:column;justify-content:center;align-items:flex-start}
   #stn .stn-fc{grid-column:2/4;grid-row:4}
   #stn .p-only,#stn .stn-days{display:none}#stn .l-only{display:flex}
-  #stn .stn-scope #mini-sonar-wrap{max-width:min(100%,58vh)}
+  #stn .stn-scope #mini-sonar-wrap{width:min(100%,64vh)}
 }
 /* ---------- console keys ---------- */
 #stn-keys{position:fixed;left:0;right:0;bottom:0;z-index:900;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));

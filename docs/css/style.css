@@ -1219,3 +1219,29 @@ details.wx-trop>summary::-webkit-details-marker{display:none}
 details.wx-trop>summary::after{content:' ▸';color:var(--text-muted)}
 details.wx-trop[open]>summary::after{content:' ▾'}
 html.wx-cards #wxc-trop .wx-card-head{display:none}
+/* v8.14: live gauge in the Now card's wind row */
+.wx-gauge-holder{flex:none;overflow:hidden;position:relative}
+.wx-gauge-holder>.wind-gauge-full{position:absolute;left:0;top:0;margin:0!important}
+/* v8.14: Forecast timeline */
+.fct-top{display:flex;justify-content:space-between;font-size:0.66em;color:var(--text-muted);letter-spacing:.04em;margin-bottom:4px}
+.fct-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -10px;scrollbar-width:none}
+.fct-scroll::-webkit-scrollbar{display:none}
+.fct-strip{position:relative;display:flex;padding:0 10px}
+.fct-col{width:46px;flex:none;text-align:center;position:relative}
+.fct-h{font-size:0.7em;color:var(--text-secondary);font-weight:600;height:16px}
+.fct-ic{font-size:1.05em;height:24px;line-height:24px}
+.fct-line{height:64px}
+.fct-pp{font-size:0.62em;color:#38bdf8;height:14px}
+.fct-bar{height:36px;display:flex;align-items:flex-end;justify-content:center}
+.fct-bar i{width:26px;border-radius:3px 3px 0 0;display:block}
+.fct-w{font-size:0.62em;color:var(--text-secondary);height:30px;line-height:1.15}
+.fct-w span{display:inline-block;color:#5eead4;font-size:1.15em}
+.fct-day{position:absolute;top:0;bottom:0;left:0;border-left:1px dashed #2a3a55;pointer-events:none}
+.fct-day em{position:absolute;top:-1px;left:3px;font-size:0.6em;font-style:normal;color:#9fb3c8;font-weight:700;background:var(--bg-card);padding:0 2px}
+.fct-svg{position:absolute;top:40px;pointer-events:none;overflow:visible}
+.fct-front{position:absolute;top:40px;height:118px;border-left:2px solid #60a5fa;pointer-events:none}
+.fct-front.warm{border-left-color:#f87171}
+.fct-front em{position:absolute;top:70px;left:4px;font-size:0.6em;font-style:normal;color:#93c5fd;white-space:nowrap;font-weight:700;background:var(--bg-card);padding:0 2px}
+.fct-front.warm em{color:#fca5a5}
+.fct-btns{margin-top:6px}
+.fct-btns button{font-size:0.66em;padding:5px 0}

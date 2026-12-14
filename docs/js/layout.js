@@ -71,16 +71,36 @@ function wxWindRow(){
   const bfName=bf!=null&&typeof _BFT_NAME!=='undefined'?' · F'+bf+' '+_BFT_NAME[bf]:'';
   const src=ob?'Measured · '+ob.src:'Model estimate';
   const rot=dir!=null&&!calm?((Number(dir)+180)%360):0;
-  return `<div class="wx-wind-row" onclick="wxToggleWindGauge()" role="button" aria-label="Show the full wind gauge">
-    <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="rgba(94,234,212,.35)" stroke-width="2.5"/>${calm?'':`<path d="M20 31V9M14.5 14.5 20 9l5.5 5.5" fill="none" stroke="#5eead4" stroke-width="2.6" stroke-linecap="round" transform="rotate(${rot} 20 20)"/>`}</svg>
-    <div class="wx-wind-txt"><div><b>${calm?'Calm':f(kmh)}</b> <span>${from}${g}</span></div><div class="wx-wind-sub">${src}${bfName} · tap for the full gauge</div></div></div>`;
+  return `<div><b>${calm?'Calm':f(kmh)}</b> <span>${from}</span></div>${g?`<div>${g.replace(' · ','')}</div>`:''}<div class="wx-wind-sub">${src}${bfName}</div><div class="wx-wind-sub">tap for the full gauge</div>`;
 }
+// v8.14: the row shows YOUR gauge (Settings → gauge style), live, at about half
+// size; tapping opens the full Wind section with the gauge at full size.
 function wxToggleWindGauge(){
-  const w=document.querySelector('#wxc-now [data-sec="wind"]');
-  if(!w)return;
-  const open=w.style.display==='none';
-  w.style.display=open?'':'none';
-  try{localStorage.setItem('st_wxWindOpen',open?'1':'0')}catch(e){}
+  let open='0';try{open=localStorage.getItem('st_wxWindOpen')==='1'?'0':'1';localStorage.setItem('st_wxWindOpen',open)}catch(e){}
+  _wxPlaceGauge();
+}
+function _wxPlaceGauge(){
+  const row=document.querySelector('#wxc-now .wx-wind-slot');
+  const sec=document.querySelector('#wxc-now [data-sec="wind"]');
+  if(!row||!sec)return;
+  let open=false;try{open=localStorage.getItem('st_wxWindOpen')==='1'}catch(e){}
+  const holder=row.querySelector('.wx-gauge-holder');
+  const gauge=document.querySelector('#wxc-now .wind-gauge-full');
+  if(!gauge||!holder)return;
+  if(open){
+    sec.style.display='';
+    const stats=sec.querySelector('.wind-stats-2x2');
+    if(gauge.parentElement!==sec)sec.insertBefore(gauge,stats||null);
+    gauge.style.transform='';holder.style.width=holder.style.height='';holder.style.display='none';
+  }else{
+    sec.style.display='none';holder.style.display='';
+    if(gauge.parentElement!==holder)holder.appendChild(gauge);
+    gauge.style.transform='';
+    const w=gauge.scrollWidth||gauge.offsetWidth||200,hgt=gauge.scrollHeight||gauge.offsetHeight||w;
+    const k=Math.min(1,104/Math.max(w,hgt));
+    gauge.style.transformOrigin='top left';gauge.style.transform='scale('+k.toFixed(3)+')';
+    holder.style.width=Math.round(w*k)+'px';holder.style.height=Math.round(hgt*k)+'px';
+  }
 }
 
 // Forecast card tabs: Rain (48 h precipitation) and Trends (48 h lines with
@@ -147,11 +167,13 @@ function wxApplyCards(){
     const nb=_wxBody(cards.now);
     _wxPut(nb,page.querySelector(':scope > .weather-hero')||nb.querySelector('.weather-hero'));
     let row=nb.querySelector('.wx-wind-slot');
-    if(!row){row=document.createElement('div');row.className='wx-wind-slot'}
-    const rh=wxWindRow();if(row._last!==rh){row._last=rh;row.innerHTML=rh}
+    if(!row){row=document.createElement('div');row.className='wx-wind-slot wx-wind-row';row.setAttribute('role','button');row.onclick=wxToggleWindGauge;
+      row.innerHTML='<div class="wx-gauge-holder"></div><div class="wx-wind-txt"></div>'}
+    const txt=row.querySelector('.wx-wind-txt'),rh=wxWindRow();if(txt._last!==rh){txt._last=rh;txt.innerHTML=rh}
     _wxPut(nb,row);
     const wind=page.querySelector(':scope > [data-sec="wind"]');
-    if(wind){let open='0';try{open=localStorage.getItem('st_wxWindOpen')||'0'}catch(e){}wind.style.display=open==='1'?'':'none';_wxPut(nb,wind)}
+    if(wind)_wxPut(nb,wind);
+    _wxPlaceGauge();
     // Rain & Storms: the sonar (status, readouts, Next Hour, brief) and the Rain Clock
     const rb=_wxBody(cards.rain);
     _wxPut(rb,document.getElementById('mini-sonar-card'));
@@ -171,7 +193,13 @@ function wxApplyCards(){
     for(const k of ['trends','hourly'])_wxPut(fb,page.querySelector(`:scope > [data-sec="${k}"]`));
     _wxPut(fb,page.querySelector(':scope > [data-sec="forecast"]'));
     const week=fb.querySelector('[data-sec="forecast"]');if(week)fb.appendChild(week);
-    _wxFcTabs(fb);
+    // v8.14: one swipeable 48 h timeline replaces the Rain / Trends tabs; the
+    // old charts stay in the DOM (hidden) for anything that reads them
+    for(const sel of ['#rain-forecast-bars','[data-sec="trends"]']){const n=fb.querySelector(sel);if(n)n.style.display='none'}
+    {const hs=fb.querySelector('[data-sec="hourly"]');if(hs)hs.style.display=''}
+    const oldTabs=fb.querySelector('.wx-tabs:not(.fct-btns)');if(oldTabs)oldTabs.remove();
+    if(typeof renderForecastTimeline==='function')renderForecastTimeline();
+    const tl=fb.querySelector('.fct');if(tl&&fb.firstElementChild!==tl)fb.prepend(tl);
     wxMountOutlook();
     // Tropics
     const tb=_wxBody(cards.trop);
@@ -202,6 +230,6 @@ if(typeof window!=='undefined'){
     // The Weather tab is rebuilt on every refresh; regroup after each rebuild.
     new MutationObserver(()=>{if(_wxBusy)return;clearTimeout(t);t=setTimeout(wxApplyCards,30)}).observe(page,{childList:true});
     // keep the wind row in step with new station readings
-    setInterval(()=>{if(!document.hidden&&wxCardsOn()){const r=document.querySelector('#wxc-now .wx-wind-slot');if(r){const h=wxWindRow();if(r._last!==h){r._last=h;r.innerHTML=h}}}},30000);
+    setInterval(()=>{if(!document.hidden&&wxCardsOn()){const r=document.querySelector('#wxc-now .wx-wind-txt');if(r){const h=wxWindRow();if(r._last!==h){r._last=h;r.innerHTML=h}}}},30000);
   });
 }

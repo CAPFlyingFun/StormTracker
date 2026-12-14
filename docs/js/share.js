@@ -12,7 +12,7 @@ function _shareOpts(){
   let o={};try{o=JSON.parse(localStorage.getItem('st_shareOpts')||'{}')||{}}catch(e){}
   if(!Array.isArray(o.tabs))o.tabs=null;
   if(!o.off||typeof o.off!=='object')o.off={};
-  if(!['full','city','hide'].includes(o.loc))o.loc='city';
+  if(o.loc!=='full')o.loc='hide'; // two choices: show all of it, or none of it
   if(typeof o.title!=='boolean')o.title=true;
   return o;
 }
@@ -20,17 +20,20 @@ function _shareSave(o){try{localStorage.setItem('st_shareOpts',JSON.stringify(o)
 
 // Replacements that remove the address (and exact coordinates) from text.
 // Pure, so it can be tested: returns [[find, replace], ...], longest first.
+// Hidden removes all of it: street, city, state and ZIP.
 function shareRedactions(name,lat,lon,mode){
   if(mode==='full')return [];
   const out=[];
-  const sp=typeof _splitAddr==='function'?_splitAddr(name):{street:'',rest:String(name||'')};
   const full=String(name||'').trim();
   if(full){
-    if(mode==='hide')out.push([full,'My location']);
-    else if(sp.street)out.push([full,sp.rest||'My location']);
+    out.push([full,'My location']);
+    const parts=full.split(',').map(x=>x.trim()).filter(Boolean);
+    for(let i=1;i<parts.length;i++)out.push([parts.slice(0,i+1).join(', '),'My location']);
+    for(const pt of parts){
+      out.push([pt,'•••']);
+      for(const w of pt.split(/\s+/))if(/^\d{5}(-\d{4})?$/.test(w))out.push([w,'•••']); // ZIP inside "FL 32501"
+    }
   }
-  if(sp.street)out.push([sp.street,'•••']);
-  if(mode==='hide'&&sp.rest&&sp.street)out.push([sp.rest,'']);
   for(const v of [lat,lon]){
     if(!Number.isFinite(v))continue;
     for(let d=6;d>=3;d--){const s=v.toFixed(d);out.push([s,'••'])}
@@ -39,14 +42,18 @@ function shareRedactions(name,lat,lon,mode){
 }
 function shareRedactText(text,reps){
   let t=String(text),hit=false;
-  for(const [f,r] of reps)if(t.includes(f)){t=t.split(f).join(r);hit=true}
+  // Whole words only, so "FL" does not eat the start of "FLOOD".
+  for(const [f,r] of reps){
+    if(!t.includes(f))continue;
+    const re=new RegExp('(^|[^A-Za-z0-9])'+f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![A-Za-z0-9])','g');
+    const n=t.replace(re,(m,pre)=>pre+r);
+    if(n!==t){t=n;hit=true}
+  }
   return hit?t.replace(/(?:, ){2,}/g,', ').replace(/ · , /g,' · ').replace(/^, |, $/g,''):t;
 }
 // Title line for the picture.
 function shareTitleLoc(name,mode){
-  if(mode==='hide')return '';
-  if(mode==='city'){const sp=_splitAddr(name);return sp.street?(sp.rest||''):String(name||'')}
-  return String(name||'');
+  return mode==='full'?String(name||''):'';
 }
 
 function _shareLoadLib(){
@@ -102,8 +109,7 @@ function openShareImage(){
         <div id="share-preview" style="display:flex;justify-content:center;align-items:flex-start;min-height:160px;max-height:46vh;overflow:auto;background:rgba(255,255,255,0.03);border:1px solid var(--border-subtle);border-radius:12px;padding:8px"></div>
         <div class="setting-heading" style="margin-top:14px">Location in picture</div>
         <div class="seg-row" id="share-loc" style="margin:6px 0 4px">
-          <button class="mini-btn" data-v="full" onclick="shareSet('loc','full')">Full</button>
-          <button class="mini-btn" data-v="city" onclick="shareSet('loc','city')">City only</button>
+          <button class="mini-btn" data-v="full" onclick="shareSet('loc','full')">Show</button>
           <button class="mini-btn" data-v="hide" onclick="shareSet('loc','hide')">Hidden</button>
         </div>
         <label style="display:flex;align-items:center;gap:8px;font-size:0.85em;margin:8px 0"><input type="checkbox" id="share-title" onchange="shareSet('title',this.checked)"> Title bar with time</label>

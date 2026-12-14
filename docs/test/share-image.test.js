@@ -10,31 +10,25 @@ vm.runInContext(core.slice(core.indexOf('function _splitAddr('), core.indexOf('f
 vm.runInContext(share.slice(share.indexOf('function shareRedactions('), share.indexOf('function _shareLoadLib(')), c);
 const NAME = '123 Example Lane, Pensacola, FL', LAT = 30.4213, LON = -87.2169;
 
-test('city only: street and coordinates are removed, the city stays', () => {
-  const reps = c.shareRedactions(NAME, LAT, LON, 'city');
-  assert.equal(c.shareRedactText('Live · ' + NAME, reps), 'Live · Pensacola, FL');
-  assert.equal(c.shareRedactText('123 Example Lane', reps), '•••');
-  assert.equal(c.shareRedactText('at 30.4213, -87.2169', reps), 'at ••, ••');
-  assert.equal(c.shareTitleLoc(NAME, 'city'), 'Pensacola, FL');
+test('hidden: street, city, state and ZIP are all gone', () => {
+  const name = '123 Example Lane, Pensacola, FL 32501';
+  const reps = c.shareRedactions(name, LAT, LON, 'hide');
+  assert.equal(c.shareRedactText('Live · ' + name, reps), 'Live · My location');
+  const t = c.shareRedactText('Rain over Pensacola now; FL 32501 area; 123 Example Lane; at 30.4213, -87.2169', reps);
+  for (const w of ['Pensacola', '32501', 'Example', '30.4213', '87.2169']) assert.ok(!t.includes(w), w + ' left in: ' + t);
+  assert.equal(c.shareTitleLoc(name, 'hide'), '');
 });
-test('hidden: nothing of the address is left', () => {
+test('whole words only: FL does not change FLOOD, and other numbers stay', () => {
   const reps = c.shareRedactions(NAME, LAT, LON, 'hide');
-  assert.equal(c.shareRedactText('Live · ' + NAME, reps), 'Live · My location');
-  assert.equal(c.shareTitleLoc(NAME, 'hide'), '');
+  assert.equal(c.shareRedactText('FLOOD WATCH', reps), 'FLOOD WATCH');
+  assert.equal(c.shareRedactText('Pressure 30.42 inHg', reps), 'Pressure 30.42 inHg');
+  assert.equal(c.shareRedactText(', ', reps), ', ');
 });
-test('full changes nothing', () => {
+test('show changes nothing', () => {
   assert.equal(c.shareRedactions(NAME, LAT, LON, 'full').length, 0);
   assert.equal(c.shareTitleLoc(NAME, 'full'), NAME);
 });
-test('text without the address is left alone, separators too', () => {
-  const reps = c.shareRedactions(NAME, LAT, LON, 'city');
-  assert.equal(c.shareRedactText(', ', reps), ', ');
-  assert.equal(c.shareRedactText('Pressure 30.42 inHg', reps), 'Pressure 30.42 inHg');
-});
-test('a street name without a house number counts as the street', () => {
-  const reps = c.shareRedactions('West Main Street, Pensacola, Florida', 30.41, -87.21, 'city');
-  assert.equal(c.shareRedactText('West Main Street, Pensacola, Florida', reps), 'Pensacola, Florida');
-  assert.equal(c.shareTitleLoc('Oak Ln, Pensacola, FL', 'city'), 'Pensacola, FL');
-  assert.equal(c.shareTitleLoc('Pensacola Beach, FL', 'city'), 'Pensacola Beach, FL');
-  assert.equal(c.shareTitleLoc('Gulf Breeze', 'city'), 'Gulf Breeze');
+test('a street name without a house number is hidden too', () => {
+  const reps = c.shareRedactions('West Main Street, Pensacola, Florida', 30.41, -87.21, 'hide');
+  assert.equal(c.shareRedactText('near West Main Street', reps), 'near •••');
 });

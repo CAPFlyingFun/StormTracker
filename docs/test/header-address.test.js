@@ -51,3 +51,8 @@ test('a plain place name is never hidden', () => {
     assert.equal(el.textContent, 'Live · Pensacola, FL');
   }
 });
+test('city only also drops a street name without a house number', () => {
+  const { c, el } = ctx('city');
+  c.setStatusLoc('Live · ', 'West Main Street, Pensacola, Florida');
+  assert.equal(el.textContent, 'Live · Pensacola, Florida');
+});

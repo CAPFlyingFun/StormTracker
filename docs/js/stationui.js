@@ -182,7 +182,10 @@ function stnRender(force){
   _stnSetHtml(st.querySelector('.stn-fc'),'fc',`<div class="stn-row"><span class="stn-lbl">Forecast</span><span class="stn-mini">tap for 48 h ›</span></div>
     <div class="stn-hours p-only">${f.hrs}</div><div class="stn-hours l-only">${fl.hrs}</div>
     <div class="stn-row"><span class="stn-front">${_esc(f.front)}</span></div><div class="stn-days">${f.days}</div>`);
-  _stnSetHtml(st.querySelector('.stn-clock'),'clock',`<span><b class="seg stn-l">${c.time}</b><span class="stn-mini"> ${c.ap}</span></span><span class="stn-lbl">${_esc(c.date)}</span><span class="stn-mini">${c.sun}</span>`);
+  // landscape hides the app header, so the clock tile carries its buttons and the alert count
+  const nAl=(S.alerts||[]).length;
+  const tools=`<span class="stn-tools"><button type="button" onclick="event.stopPropagation();openShareImage()" title="Share image">📤</button><button type="button" onclick="event.stopPropagation();toggleLocOverlay(true)" title="Location">🗺️</button><button type="button" onclick="event.stopPropagation();toggleSettingsPanel()" title="Settings">⚙️</button>${nAl?`<button type="button" class="al" onclick="event.stopPropagation();switchPage('alerts')">⚠️ ${nAl}</button>`:''}</span>`;
+  _stnSetHtml(st.querySelector('.stn-clock'),'clock',`<span><b class="seg stn-l">${c.time}</b><span class="stn-mini"> ${c.ap}</span></span><span class="stn-lbl">${_esc(c.date)}</span><span class="stn-mini stn-sun">${c.sun}</span>${tools}`);
   stnKeys();
 }
 function _stnTeardown(){

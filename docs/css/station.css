@@ -29,7 +29,7 @@ html.wx-station #page-weather>#stn{column-span:all;-webkit-column-span:all;break
 #stn .stn-dial-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #stn .stn-dial-c b{font-size:1.45em}#stn .stn-dial-c span{font-size:0.55em;color:var(--muted)}
 #stn .stn-strip{display:flex;gap:1px;height:16px;align-items:flex-end;margin-top:2px}
-#stn .stn-strip i{flex:1;border-radius:1px}
+#stn .stn-strip i{flex:1;border-radius:1px;min-height:2px}
 #stn .stn-alert{font-size:0.66em;font-weight:700;color:#fbbf24;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #stn .stn-hours{display:flex;justify-content:space-between;text-align:center;gap:2px;margin:3px 0}
 #stn .stn-hours div{flex:1;font-size:0.62em;color:var(--muted)}
@@ -40,6 +40,9 @@ html.wx-station #page-weather>#stn{column-span:all;-webkit-column-span:all;break
 #stn .stn-days{display:flex;gap:4px}#stn .stn-days div{flex:1;font-size:0.62em;color:var(--muted);text-align:center;border-top:1px solid rgba(127,127,127,.25);padding-top:3px}#stn .stn-days b{color:var(--fg)}
 #stn .stn-clock{flex-direction:row;align-items:center;cursor:default}
 #stn .l-only{display:none}
+#stn .stn-tools{display:none;gap:4px}
+#stn .stn-tools button{border:var(--bd);background:rgba(255,255,255,.04);color:var(--fg);border-radius:8px;padding:3px 6px;font-size:0.8em;cursor:pointer}
+#stn .stn-tools button.al{color:#fbbf24;font-weight:800}
 /* the live sonar inside the console */
 #stn .stn-scope #mini-sonar-key-top,#stn .stn-scope #mini-sonar-key-bottom{display:none!important}
 #stn .stn-scope #mini-sonar-wrap{width:min(100%,38vh);min-width:220px;margin:0 auto}
@@ -57,7 +60,19 @@ html.wx-station #page-weather>#stn{column-span:all;-webkit-column-span:all;break
   #stn .stn-clock{grid-column:1;grid-row:4;flex-direction:column;justify-content:center;align-items:flex-start}
   #stn .stn-fc{grid-column:2/4;grid-row:4}
   #stn .p-only,#stn .stn-days{display:none}#stn .l-only{display:flex}
-  #stn .stn-scope #mini-sonar-wrap{width:min(100%,64vh)}
+  /* one screen: no app header, the console fills the space above the keys */
+  html.wx-station .app-header{display:none!important}
+  html.wx-station .container{padding-top:6px!important}
+  #stn{height:calc(100dvh - 92px - env(safe-area-inset-bottom,0px));grid-template-rows:1fr 1fr 1fr auto;margin-bottom:12px}
+  #stn .stn-t,#stn .stn-scope{min-height:0}
+  #stn .stn-scope{display:flex;flex-direction:column;justify-content:center}
+  #stn .stn-scope-slot{min-height:0}
+  #stn .stn-scope #mini-sonar-wrap{width:min(100%,calc(100dvh - 92px - 150px))}
+  #stn .stn-scope #mini-sonar-rc-info>*:not(:first-child){display:none}
+  #stn .stn-clock{gap:2px}
+  #stn .stn-clock .stn-sun{display:none}
+  #stn .stn-tools{display:flex;flex-wrap:wrap}
+  #stn .stn-xl{font-size:2.2em}
 }
 /* ---------- console keys ---------- */
 #stn-keys{position:fixed;left:0;right:0;bottom:0;z-index:900;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));

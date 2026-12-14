@@ -60,7 +60,7 @@ function _shareLoadLib(){
   if(_share.lib)return _share.lib;
   _share.lib=new Promise((res,rej)=>{
     if(window.htmlToImage)return res(window.htmlToImage);
-    const s=document.createElement('script');s.src='js/vendor/html-to-image.js?v=904';
+    const s=document.createElement('script');s.src='js/vendor/html-to-image.js?v=905';
     s.onload=()=>window.htmlToImage?res(window.htmlToImage):rej(new Error('capture library missing'));
     s.onerror=()=>{_share.lib=null;rej(new Error('capture library failed to load'))};
     document.head.appendChild(s);

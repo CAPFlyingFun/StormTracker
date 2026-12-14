@@ -862,6 +862,53 @@ async function serveStats(env) {
   }, null, 2), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60', ...CORS } });
 }
 
+// ---- Pirate Weather relay ----
+// The key lives only in this Worker (secret PIRATE_WEATHER_API, set at deploy
+// time from the GitHub Actions secret of the same name). The browser never sees
+// it. Free plan: 10,000 calls a month, shared by everyone, so answers are cached
+// per ~1.4 mi grid square and the month is capped below the plan limit.
+const PW_MONTH_CAP = 9000;
+const PW_GRID = 0.02; // degrees; also keeps exact coordinates out of the cache key
+function _pwRound(v) { return Math.round(v / PW_GRID) * PW_GRID; }
+function _pwTtl(used) {
+  if (used >= PW_MONTH_CAP * 0.8) return 45 * 60000;
+  if (used >= PW_MONTH_CAP * 0.5) return 20 * 60000;
+  return 10 * 60000;
+}
+async function pirateServe(url, env) {
+  const lat = Number(url.searchParams.get('lat')), lon = Number(url.searchParams.get('lon'));
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return json({ error: 'lat and lon required' }, 400);
+  if (!env.PIRATE_WEATHER_API) return json({ error: 'Pirate Weather is not set up on the relay' }, 503);
+  if (!env.DB) return json({ error: 'cache database unavailable' }, 503);
+  const rl = _pwRound(lat).toFixed(2), rn = _pwRound(lon).toFixed(2);
+  const cacheKey = 'pw:cache:' + rl + ',' + rn;
+  const usageKey = 'pw:usage:' + new Date().toISOString().slice(0, 7);
+  const now = Date.now();
+  const used = Math.max(0, Number(await metaGet(env, usageKey)) || 0);
+  let cached = null;
+  try { cached = JSON.parse((await metaGet(env, cacheKey)) || 'null'); } catch (_) {}
+  const send = (c, state) => new Response(c.body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=120', ...CORS,
+    'X-StormTracker-Cache': state, 'X-StormTracker-Fetched-At': String(c.fetchedAt), 'X-StormTracker-Data-Age-Ms': String(now - c.fetchedAt) } });
+  if (cached && now - cached.fetchedAt <= _pwTtl(used)) return send(cached, 'hit');
+  if (!(await _wxReserve(env, usageKey, 1, PW_MONTH_CAP))) {
+    if (cached) return send(cached, 'stale-budget');
+    return json({ error: 'monthly Pirate Weather budget used up' }, 429);
+  }
+  const api = 'https://api.pirateweather.net/forecast/' + encodeURIComponent(env.PIRATE_WEATHER_API) + '/' + rl + ',' + rn
+    + '?units=us&version=2&exclude=alerts';
+  let r;
+  try { r = await fetch(api, { headers: { 'User-Agent': 'StormTracker relay' } }); } catch (_) { r = null; }
+  if (!r || !r.ok) {
+    // Never pass the upstream text along: it could echo the request URL.
+    if (cached) return send(cached, 'stale-error');
+    return json({ error: 'Pirate Weather unavailable', status: r ? r.status : 0 }, 502);
+  }
+  const body = await r.text();
+  const entry = { fetchedAt: now, body };
+  try { await metaSet(env, cacheKey, JSON.stringify(entry)); } catch (_) {}
+  return send(entry, 'miss');
+}
+
 export default {
   // Cloudflare Cron Trigger (every 5 min) — the reliable heartbeat that kicks
   // off each background storm scan. See triggerScan() above.
@@ -878,6 +925,7 @@ export default {
     // ---- AWC proxy (unchanged) ----
     if (path === '/weather' && request.method === 'POST') return _weatherApi(request, env);
     if (path === '/metar') return proxyAWC('metar', url);
+    if (path === '/pirate' && request.method === 'GET') return pirateServe(url, env);
     if (path === '/taf') return proxyAWC('taf', url);
     if (path === '/lightning' && request.method === 'GET') { ctx.waitUntil(recordUsage(env, request)); return proxyLightning(url, request, env, ctx); }
     if (path === '/glm-ingest' && request.method === 'POST') return glmIngest(request, env);

@@ -765,6 +765,7 @@ function setLoc(lat,lon,name,opts){
   if(typeof _showBottomNav==='function')_showBottomNav();
   if(typeof _showHeaderBtns==='function')_showHeaderBtns();
   const wEl=document.getElementById('page-weather');if(wEl)showSkel(wEl,6);
+  if(typeof fetchPirate==='function')setTimeout(()=>fetchPirate(true),1500);
   if(typeof showLoadingScreen==='function')showLoadingScreen(S.locName);
   if(typeof _bootStep==='function'){_bootStep('loc','Location: '+S.locName);_bootStepDone('loc','Location: '+S.locName)}
   S._locReqId=(S._locReqId||0)+1;

@@ -10,6 +10,8 @@ name: Deploy Worker
 #                          Create Token → "Edit Cloudflare Workers" template
 #   CLOUDFLARE_ACCOUNT_ID  Workers & Pages overview page, right sidebar
 #   D1_DATABASE_ID         Storage & Databases → D1 → stormtracker_push → ID
+#   PIRATE_WEATHER_API     (optional) Pirate Weather key; copied into the Worker
+#                          as a secret on each deploy so /pirate can use it
 #                          (the checked-in wrangler.toml deliberately holds a
 #                          placeholder; this secret is injected at deploy time)
 #
@@ -68,6 +70,20 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: worker
+
+      # Pirate Weather key: copied from the Actions secret into the Worker's own
+      # secret store on every deploy. Never printed, never committed.
+      - name: Set Pirate Weather key on the Worker
+        if: steps.check.outputs.skip == 'false'
+        working-directory: worker
+        env:
+          PW: ${{ secrets.PIRATE_WEATHER_API }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$PW" ]; then echo "::notice::PIRATE_WEATHER_API not set; /pirate stays off"; exit 0; fi
+          printf '%s' "$PW" | npx --yes wrangler@3 secret put PIRATE_WEATHER_API >/dev/null
+          echo "Pirate Weather key set on the Worker"
 
       - name: Verify live routes
         if: steps.check.outputs.skip == 'false'

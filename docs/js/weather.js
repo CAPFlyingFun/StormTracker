@@ -1795,6 +1795,14 @@ function _scopeEscapeHtml(value){
 // v7.90: say WHY a motion corner has no value instead of a row of dashes
 // (owner's ask). Nothing missing here is an error unless the winds failed.
 // v7.95: the nearest station's measured wind, if it is recent and for here
+// v8.11: "Gusts 37 mph" under the surface speed, when gusts beat the steady wind
+function _scopeGustLine(item,mph){
+  if(!item||item.lbl!=='surface'||item.calm)return '';
+  const g=Number(item.gustMph);
+  if(!Number.isFinite(g)||!(g>=(Number(mph)||0)+3))return '';
+  const t=S.radarMetric?Math.round(g*1.60934)+' km/h':Math.round(g)+' mph';
+  return `<div data-surface-gust style="color:${item.col};font-size:11px;font-weight:700;opacity:.9">Gusts ${_scopeEscapeHtml(t)}</div>`;
+}
 function _scopeSurfaceObs(){
   const o=typeof S!=='undefined'?S._sfcObs:null;
   if(!o||!Number.isFinite(o.kmh)||Date.now()-o.at>90*60000)return null;
@@ -1889,7 +1897,7 @@ function _renderScopeKeyBands(items,place){
     bySlot[slot<2?0:1].push({slot,html:`<div data-motion="${slot===0?'cells':item.lbl}" style="grid-column:${slot%2+1};min-width:0;text-align:${right?'right':'left'};border-${right?'right':'left'}:2px solid ${item.col};padding-${right?'right':'left'}:6px;line-height:1.22">
       <div style="display:flex;align-items:center;justify-content:${right?'flex-end':'flex-start'};gap:4px;color:${item.col};font-size:10.5px;font-weight:800;letter-spacing:.035em">${_scopeEscapeHtml(item.lbl==='cells'||item.lbl==='storm'||item.lbl==='hybrid'?'CELLS':item.lbl.toUpperCase())}${arrow}</div>
       ${hasSpeed
-        ?`<div style="color:${item.col};font-size:15px;font-weight:750;line-height:1.2">${_scopeEscapeHtml(speed)}</div>
+        ?`<div style="color:${item.col};font-size:15px;font-weight:750;line-height:1.2">${_scopeEscapeHtml(speed)}</div>${_scopeGustLine(item,mph)}
       ${item.calm?'':`<div style="color:#abc8dd;font-size:10px;font-weight:550">To: ${_scopeEscapeHtml(to)}</div>
       <div style="color:#8fa9bd;font-size:10px;font-weight:550">From: ${_scopeEscapeHtml(from)}</div>`}${(item.lbl==='line'||item.lbl==='cells')&&item.srcText?`<div data-line-src style="color:#6f8aa0;font-size:9.5px;font-weight:600">${_scopeEscapeHtml(item.srcText)}</div>`:''}${item.lbl==='surface'
         ?`<div data-surface-src style="color:#6f8aa0;font-size:9.5px;font-weight:600">${item.obs?'Measured · '+_scopeEscapeHtml(item.obs)+(item.obsMi!=null&&item.obsMi>=2?' · '+_scopeEscapeHtml(S.radarMetric?Math.round(item.obsMi*1.609)+' km':Math.round(item.obsMi)+' mi'):''):'Model estimate'}</div>`:''}`
@@ -2342,7 +2350,10 @@ function drawMiniSonar(){
         const fromDir=_scopeNormalizeDir(ob?ob.dir:cw&&cw.wind_direction_10m!=null?Number(cw.wind_direction_10m):sf?sf.dir:null);
         _mKey.push({lbl:'surface',dir:fromDir==null?null:_scopeReciprocalDir(fromDir),from:fromDir,
           mph:ob?ob.kmh/1.609344:cw?Number(cw.wind_speed_10m)/1.609344:(sf&&sf.rawMs!=null?sf.rawMs*2.23694:null),col:'#5eead4',
-          obs:ob?ob.src:null,obsMi:ob?ob.distMi:null,calm:!!(ob&&ob.kmh<1)});
+          obs:ob?ob.src:null,obsMi:ob?ob.distMi:null,calm:!!(ob&&ob.kmh<1),
+          // v8.11: gusts. A station reports a gust only when there is one; with no
+          // station nearby, the same model gust the Wind section shows.
+          gustMph:ob?(Number.isFinite(ob.gustKmh)?ob.gustKmh/1.609344:null):cw&&Number.isFinite(Number(cw.wind_gusts_10m))?Number(cw.wind_gusts_10m)/1.609344:null});
         if(_mKey[_mKey.length-1].calm){_mKey[_mKey.length-1].dir=null;_mKey[_mKey.length-1].from=null}   // v8.03: calm has no direction (METAR reports 0°)
       }
     }

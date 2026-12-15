@@ -980,14 +980,26 @@ function _heroSourceText(c){
   if(m.length)parts.push('model: '+m.join(', '));
   return parts.join(' · ');
 }
-function _feelsLikeC(tC,dewC,windKmh){
+// v8.23: which one applies, so every layout can label it "Wind Chill" /
+// "Heat Index" (as the NWS does) instead of a generic "Feels Like".
+// rh is a fallback when no dew point is reported.
+function feelsInfo(tC,dewC,windKmh,rh){
+  const c=_feelsLikeC(tC,dewC,windKmh,rh);
+  if(c==null)return null;
+  const tF=tC*9/5+32,mph=windKmh!=null&&Number.isFinite(Number(windKmh))?Number(windKmh)/1.609344:null;
+  const hasRh=(dewC!=null&&Number.isFinite(dewC))||(rh!=null&&Number.isFinite(Number(rh)));
+  const kind=(tF<=50&&mph!=null&&mph>3)?'chill':(tF>=80&&hasRh)?'heat':'air';
+  return{c,kind,label:kind==='chill'?'Wind Chill':kind==='heat'?'Heat Index':'Feels Like'};
+}
+function _feelsLikeC(tC,dewC,windKmh,rhIn){
   if(tC==null||!Number.isFinite(tC))return null;
-  const tF=tC*9/5+32,mph=windKmh!=null&&Number.isFinite(windKmh)?windKmh/1.609344:null;
+  const tF=tC*9/5+32,mph=windKmh!=null&&Number.isFinite(Number(windKmh))?Number(windKmh)/1.609344:null;
   let fF=tF;
+  const hasDew=dewC!=null&&Number.isFinite(dewC),hasRh=rhIn!=null&&Number.isFinite(Number(rhIn));
   if(tF<=50&&mph!=null&&mph>3){
     fF=35.74+0.6215*tF-35.75*Math.pow(mph,0.16)+0.4275*tF*Math.pow(mph,0.16);
-  }else if(tF>=80&&dewC!=null&&Number.isFinite(dewC)){
-    const rh=Math.max(0,Math.min(100,100*Math.exp(17.625*dewC/(243.04+dewC))/Math.exp(17.625*tC/(243.04+tC))));
+  }else if(tF>=80&&(hasDew||hasRh)){
+    const rh=hasDew?Math.max(0,Math.min(100,100*Math.exp(17.625*dewC/(243.04+dewC))/Math.exp(17.625*tC/(243.04+tC)))):Math.max(0,Math.min(100,Number(rhIn)));
     let hi=0.5*(tF+61+(tF-68)*1.2+rh*0.094);
     if((hi+tF)/2>=80){
       hi=-42.379+2.04901523*tF+10.14333127*rh-0.22475541*tF*rh-0.00683783*tF*tF-0.05481717*rh*rh
@@ -1033,13 +1045,12 @@ function blendSources(sources){
   const fromObs=f=>obs.some(s=>has(s,f));
   const names=g=>g.map(s=>s.station||s.src).filter((v,i,a)=>a.indexOf(v)===i).join('+');
   const temp=avg('temp'),dewp=first('dewp'),windKmh=avg('windKmh');
-  // feels-like from the measured air when the temperature is measured; the
-  // model's apparent temperature describes the model's air, not this one
-  let feelsC=null;
-  if(fromObs('temp')){
-    const nws=obs.find(s=>has(s,'feelsC'));
-    feelsC=nws?nws.feelsC:_feelsLikeC(temp,dewp,windKmh);
-  }else feelsC=first('feelsC');
+  // v8.23: feels-like is always the NWS wind chill / heat index (else the air
+  // temperature) worked out from the SAME temperature, dew point and wind the
+  // app shows — measured when a station reports them, the model's otherwise.
+  // (Was: a station's own reported value, or the model's apparent temperature.)
+  let feelsC=temp!=null?_feelsLikeC(temp,dewp,windKmh,first('humidity')):null;
+  if(feelsC==null)feelsC=first('feelsC');
   const windObs=obs.filter(s=>has(s,'windKmh'));
   const station=obs.find(s=>s.station)?.station||sources.find(s=>s.station)?.station||null;
   const sourceLabel=obs.length?obs.map(s=>s.src).join('+')
@@ -1305,6 +1316,7 @@ function renderWeather(data){
   const el=document.getElementById('page-weather');
   const c=data.current,isDay=c.is_day===1;
   const tempC=c.temperature_2m,feelsC=c.apparent_temperature;
+  const _feelsI=feelsInfo(tempC,c._directDewC!=null?c._directDewC:c.dew_point_2m,c.wind_speed_10m,c.relative_humidity_2m);
   const icon=wmoIcon(c.weather_code,isDay),desc=wmoDesc(c.weather_code,isDay);
   const wxNavBtn=document.querySelector('[data-page="weather"] .nav-icon');
   if(wxNavBtn)wxNavBtn.innerHTML=neonWx(c.weather_code,isDay,20);
@@ -1441,7 +1453,7 @@ function renderWeather(data){
        ${c._source||c._obsInfo?`<div class="hero-source-line" style="font-size:0.55em;color:var(--accent-cyan);opacity:0.7;margin-bottom:2px">${_heroSourceText(c)}</div>`:''}
        <div class="hero-source-line" style="font-size:0.49em;color:var(--text-muted);opacity:0.9;margin-bottom:4px">${_weatherMetaAgeText(data)}</div>
       <div class="hero-stats-grid">
-        <div class="hero-stat-cell"><div class="hero-side-label">Feels Like</div><div class="hero-side-val">${feelsC!=null?fmtTemp(feelsC):'--'}${_taC(_hv('apparent_temperature'),_hv1('apparent_temperature'),1)}</div></div>
+        <div class="hero-stat-cell"><div class="hero-side-label">${_feelsI?_feelsI.label:'Feels Like'}</div><div class="hero-side-val">${(_feelsI?_feelsI.c:feelsC)!=null?fmtTemp(_feelsI?_feelsI.c:feelsC):'--'}${_taC(_hv('apparent_temperature'),_hv1('apparent_temperature'),1)}</div></div>
         <div class="hero-stat-cell"><div class="hero-side-label">Humidity</div><div class="hero-side-val">${_humStr}${_taC(_hv('relative_humidity_2m'),_hv1('relative_humidity_2m'),3)}</div></div>
         <div class="hero-stat-cell"><div class="hero-side-label">☁️ Clouds</div><div class="hero-side-val">${_ccStr}${_taC(_hv('cloud_cover'),_hv1('cloud_cover'),10)}</div></div>
         <div class="hero-stat-cell"><div class="hero-side-label">Pressure</div><div class="hero-side-val">${_presStr}${_ta(_hv('pressure_msl'),_hv1('pressure_msl'),0.5)}</div></div>

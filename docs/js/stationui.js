@@ -78,8 +78,9 @@ function stnReadings(){
   let baro=null;try{if(typeof getBaroPrediction==='function'&&S._hourlyData)baro=getBaroPrediction(w,S._hourlyData)}catch(e){}
   let radarNow=null;try{radarNow=typeof rainOverUserNow==='function'?rainOverUserNow():null}catch(e){}
   let nowWin=null;try{nowWin=rc&&rc.rainingNow&&typeof _scopeNowWindow==='function'?_scopeNowWindow(rc):null}catch(e){}
+  const _fi=typeof feelsInfo==='function'?feelsInfo(w.temperature_2m,w._directDewC!=null?w._directDewC:w.dew_point_2m,w.wind_speed_10m,w.relative_humidity_2m):null;
   return{
-    temp:w.temperature_2m,feels:w.apparent_temperature,dew:_stnDew(w),hum:w.relative_humidity_2m,code:w.weather_code,isDay:w.is_day===1,
+    temp:w.temperature_2m,feels:_fi?_fi.c:w.apparent_temperature,feelsLbl:_fi?(_fi.kind==='chill'?'Wind chill':_fi.kind==='heat'?'Heat index':'Feels'):'Feels',dew:_stnDew(w),hum:w.relative_humidity_2m,code:w.weather_code,isDay:w.is_day===1,
     hi:d.temperature_2m_max?d.temperature_2m_max[di]:null,lo:d.temperature_2m_min?d.temperature_2m_min[di]:null,
     kmh,gust,dir,windSrc:ob?ob.src:'Model',
     pres:w.pressure_msl,baro,
@@ -119,7 +120,7 @@ function stnTiles(r){
   const out=`<div class="stn-tile t-out" onclick="stnOpen('now')"><div class="stn-row"><span class="stn-lbl">Outdoor</span><span class="stn-ic">${ic}</span></div>
     <div><b class="seg stn-xl">${_tTxt(r.temp)}</b><span class="seg stn-u">${_tUnit()}</span></div>
     <div class="stn-row"><span class="stn-mini"><span class="tr-up">↑</span><b>${_tTxt(r.hi,0)}°</b> <span class="tr-dn">↓</span><b>${_tTxt(r.lo,0)}°</b></span><span class="stn-mini">💧<b>${r.hum!=null?Math.round(r.hum)+'%':'--'}</b></span></div>
-    <div class="stn-mini">Feels <b>${_tTxt(r.feels)}°</b> · Dew <b>${_tTxt(r.dew)}°</b></div></div>`;
+    <div class="stn-mini">${r.feelsLbl||'Feels'} <b>${_tTxt(r.feels)}°</b> · Dew <b>${_tTxt(r.dew)}°</b></div></div>`;
   const wind=`<div class="stn-tile t-wind" onclick="stnOpen('now')"><div class="stn-row"><span class="stn-lbl">Wind</span><span class="stn-mini">${_esc(r.windSrc)}</span></div>
     <div class="stn-wind">${_stnDial(r,92)}<div class="stn-wind-side"><div class="stn-lbl s">Gust</div><b class="seg stn-l">${r.gust!=null&&Number.isFinite(Number(r.gust))&&r.gust>r.kmh?_wTxt(r.gust):'--'}</b><div class="stn-lbl s">Sustained</div><b class="seg stn-m">${_wTxt(r.kmh)}</b></div></div></div>`;
   const rainLbl=r.radarNow?String(r.radarNow.label||'Rain'):'Dry';

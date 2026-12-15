@@ -1,28 +1,50 @@
 {
   "target": "branch",
   "places": [
-    "Pensacola, FL"
+    "222 W Main St, Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather",
-    "storms"
+    "weather"
   ],
   "sizes": [
     "phone"
   ],
-  "dumpScan": true,
-  "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
-  "fetchSave": true,
-  "note": "v8.02 storms tab check",
+  "dumpScan": false,
+  "archive": false,
+  "fetchSave": false,
+  "note": "v8.23 wind chill / heat index",
   "velocity": false,
-  "sonarCard": true,
+  "sonarCard": false,
   "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
+  "logMatch": "Station",
+  "localStorage": {
+    "st_wxLayout": "station",
+    "st_stnSkin": "st"
+  },
+  "extraShots": [],
+  "evalShots": [
+    {
+      "name": "d0-real-station",
+      "js": "document.querySelector('#stn .t-out').scrollIntoView({block:'center'});setTimeout(()=>{const s=document.querySelector('#stn .t-out .stn-mini:last-child');console.log('[Station] REAL station: '+(s?s.innerText:'none'))},800)",
+      "wait": 2000
+    },
+    {
+      "name": "d1-real-classic",
+      "js": "setWxLayout('classic');setTimeout(()=>{const h=[...document.querySelectorAll('.hero-side-label')].map(e=>e.closest('.hero-stat-cell').innerText.replace(/\\s+/g,' ')).filter(t=>/Feels|Chill|Heat/.test(t));console.log('[Station] REAL classic: '+h.join(' | '));document.querySelector('.hero-stats-grid').scrollIntoView({block:'center'})},2000)",
+      "wait": 3500
+    },
+    {
+      "name": "d2-TEST-cold",
+      "js": "(()=>{const d=S._lastWeatherData,c=d.current;const C=f=>(f-32)*5/9;c.temperature_2m=C(40);c.wind_speed_10m=10*1.609344;c.relative_humidity_2m=60;c._directDewC=C(27);c.dew_point_2m=C(27);S.weather=c;renderWeather(d);if(typeof stnRender==='function')stnRender();setTimeout(()=>{const h=[...document.querySelectorAll('.hero-side-label')].map(e=>e.closest('.hero-stat-cell').innerText.replace(/\\s+/g,' ')).filter(t=>/Feels|Chill|Heat/.test(t));const s=document.querySelector('#stn .t-out .stn-mini:last-child');console.log('[Station] TEST 40F 10mph hero: '+h.join(' | ')+' \u00b7 station: '+(s?s.innerText:'none'))},1200)})();setTimeout(()=>document.querySelector('.hero-stats-grid').scrollIntoView({block:'center'}),1500)",
+      "wait": 3000
+    },
+    {
+      "name": "d3-TEST-hot-station",
+      "js": "setWxLayout('station');setTimeout(()=>{(()=>{const d=S._lastWeatherData,c=d.current;const C=f=>(f-32)*5/9;c.temperature_2m=C(96);c.wind_speed_10m=5*1.609344;c.relative_humidity_2m=40;c._directDewC=C(69);c.dew_point_2m=C(69);S.weather=c;renderWeather(d);if(typeof stnRender==='function')stnRender();setTimeout(()=>{const h=[...document.querySelectorAll('.hero-side-label')].map(e=>e.closest('.hero-stat-cell').innerText.replace(/\\s+/g,' ')).filter(t=>/Feels|Chill|Heat/.test(t));const s=document.querySelector('#stn .t-out .stn-mini:last-child');console.log('[Station] TEST 96F 40pct hero: '+h.join(' | ')+' \u00b7 station: '+(s?s.innerText:'none'))},1200)})();setTimeout(()=>document.querySelector('#stn .t-out').scrollIntoView({block:'center'}),1500)},1500)",
+      "wait": 5000
+    }
+  ]
 }

@@ -184,7 +184,9 @@ function stnRender(force){
   if(page.firstElementChild!==st)page.prepend(st);
   // the live sonar (canvas + status + readouts) becomes the storm scope
   const slot=st.querySelector('.stn-scope-slot');
-  for(const id of ['mini-sonar-wrap','mini-sonar-rc-info','mini-sonar-info']){const n=document.getElementById(id);if(n&&n.parentElement!==slot)slot.appendChild(n)}
+  // (not while the radar is open full screen: the 15 s refresh used to pull it back into the tile)
+  const _fs=document.getElementById('stn-full'),_fsOn=!!(_fs&&_fs.style.display!=='none');
+  if(!_fsOn)for(const id of ['mini-sonar-wrap','mini-sonar-rc-info','mini-sonar-info']){const n=document.getElementById(id);if(n&&n.parentElement!==slot)slot.appendChild(n)}
   // v8.20: tapping the console radar opens it full screen (cell taps and the
   // open-radar text view work there); the settings panel keeps its own taps
   const _w=document.getElementById('mini-sonar-wrap');

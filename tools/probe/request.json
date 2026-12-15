@@ -51,6 +51,11 @@
       "name": "94-closed",
       "js": "document.querySelector('#stn-full .stn-full-x').click();setTimeout(()=>{const w=document.getElementById('mini-sonar-wrap'),kt=document.getElementById('mini-sonar-key-top'),g=document.querySelector('#stn .stn-expand,#stn-full .stn-full-gear'),fs=document.getElementById('stn-full'),sp=document.getElementById('sonar-settings-panel');const r=e=>e?JSON.stringify(e.getBoundingClientRect().toJSON(),['left','top','width','height']).replace(/\"/g,''):'none';console.log('[Station] CLOSED full='+(fs&&fs.style.display!=='none')+' keys='+(kt&&getComputedStyle(kt).display)+' keyTop='+r(kt)+' gear='+r(g)+' wrap='+r(w)+' panel='+(sp&&sp.style.display!=='none')+' keyTxt='+(kt?kt.innerText.replace(/\\s+/g,' ').slice(0,60):''))},900)",
       "wait": 1800
+    },
+    {
+      "name": "95-full-after-refresh",
+      "js": "document.querySelector('#stn-full .stn-full-x').click();setTimeout(()=>{document.getElementById('mini-sonar-canvas').dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:200,clientY:200}));setTimeout(()=>{const w=document.getElementById('mini-sonar-wrap');console.log('[Station] AFTER 17s in full screen, radar still there: '+!!w.closest('#stn-full'))},17000)},800)",
+      "wait": 19000
     }
   ]
 }

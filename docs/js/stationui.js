@@ -259,12 +259,12 @@ function stnScopeFull(on){
     ov.style.display='flex';
     requestAnimationFrame(()=>{
       const land=window.innerWidth>window.innerHeight;
-      // portrait: as wide as the screen less 30 px a side, and the view scrolls
+      // portrait: as wide as the screen less 15 px a side, and the view scrolls
       // (v8.21; fitting the height made it smaller than the tile).
       // The CELLS/LINE and UPPER/SURFACE readouts sit above and below the
       // radar; landscape: in columns either side of it (station.css), 2 x 118 px
       const KW=land?2*118+20:0,infoW=land&&info?info.offsetWidth+24:0;
-      const size=Math.floor(land?Math.min(window.innerHeight-24,window.innerWidth-infoW-KW-40):window.innerWidth-60);
+      const size=Math.floor(land?Math.min(window.innerHeight-24,window.innerWidth-infoW-KW-40):window.innerWidth-30);
       wrap.style.setProperty('width',(size+KW)+'px','important');wrap._stnSize=null;wrap._stnCanvasW=land?size:0;
       if(typeof drawMiniSonar==='function')try{drawMiniSonar()}catch(e){}
     });

@@ -178,13 +178,19 @@ function stnRender(force){
   const page=document.getElementById('page-weather');if(!page||!S.weather)return;
   let st=document.getElementById('stn');
   if(!st){st=document.createElement('div');st.id='stn';st.innerHTML=
-    '<div class="stn-scope"><div class="stn-scope-slot"></div><button type="button" class="stn-expand" onclick="event.stopPropagation();stnScopeFull(true)" aria-label="Radar full screen">⤢</button></div>'+
+    '<div class="stn-scope"><div class="stn-scope-slot"></div><button type="button" class="stn-expand" onclick="event.stopPropagation();_toggleSonarSettings()" aria-label="Sonar settings" title="Sonar settings">⚙</button></div>'+
     '<div class="stn-t" data-k="out"></div><div class="stn-t" data-k="wind"></div><div class="stn-t" data-k="rain"></div><div class="stn-t" data-k="bolt"></div><div class="stn-t" data-k="baro"></div><div class="stn-t" data-k="alerts"></div>'+
     '<div class="stn-fc stn-tile" onclick="stnOpen(\'fc\')"></div><div class="stn-clock stn-tile"></div>'}
   if(page.firstElementChild!==st)page.prepend(st);
   // the live sonar (canvas + status + readouts) becomes the storm scope
   const slot=st.querySelector('.stn-scope-slot');
   for(const id of ['mini-sonar-wrap','mini-sonar-rc-info','mini-sonar-info']){const n=document.getElementById(id);if(n&&n.parentElement!==slot)slot.appendChild(n)}
+  // v8.20: tapping the console radar opens it full screen (cell taps and the
+  // open-radar text view work there); the settings panel keeps its own taps
+  const _w=document.getElementById('mini-sonar-wrap');
+  if(_w&&!_w._stnTap){_w._stnTap=true;_w.addEventListener('click',e=>{
+    if(!stationOn()||!_w.closest('#stn .stn-scope')||e.target.closest('#sonar-settings-panel'))return;
+    e.stopPropagation();e.preventDefault();stnScopeFull(true)},true)}
   // data-source credits under the console (the app footer is hidden in this layout)
   let at=document.getElementById('stn-attr');
   if(!at){at=document.createElement('div');at.id='stn-attr'}
@@ -244,7 +250,7 @@ function stnScopeFull(on){
   let ov=document.getElementById('stn-full');
   if(on){
     if(!wrap)return;
-    if(!ov){ov=document.createElement('div');ov.id='stn-full';ov.innerHTML='<button type="button" class="stn-full-x" onclick="stnScopeFull(false)" aria-label="Close">✕</button><div class="stn-full-body"></div>';document.body.appendChild(ov)}
+    if(!ov){ov=document.createElement('div');ov.id='stn-full';ov.innerHTML='<button type="button" class="stn-full-gear" onclick="_toggleSonarSettings()" aria-label="Sonar settings" title="Sonar settings">⚙</button><button type="button" class="stn-full-x" onclick="stnScopeFull(false)" aria-label="Close">✕</button><div class="stn-full-body"></div>';document.body.appendChild(ov)}
     const body=ov.querySelector('.stn-full-body');
     body.appendChild(wrap);if(info){body.appendChild(info);[...info.children].forEach(c=>c.style.display='')}
     const cap=document.getElementById('mini-sonar-info');if(cap){cap.style.display='';cap.classList.remove('stn-cap-credit');(info||body).appendChild(cap)}
@@ -252,12 +258,14 @@ function stnScopeFull(on){
     requestAnimationFrame(()=>{
       const land=window.innerWidth>window.innerHeight;
       const infoH=info&&!land?info.offsetHeight+16:0;
-      const size=Math.floor(Math.min(land?window.innerHeight-24:window.innerWidth-24,(land?window.innerWidth*0.62:window.innerHeight-infoH-70)));
+      const keysH=['mini-sonar-key-top','mini-sonar-key-bottom'].reduce((h,id)=>{const k=document.getElementById(id);return h+(k?k.offsetHeight:0)},0);
+      const size=Math.floor(Math.min(land?window.innerHeight-24-keysH:window.innerWidth-24,(land?window.innerWidth*0.62:window.innerHeight-infoH-keysH-70)));
       wrap.style.setProperty('width',size+'px','important');wrap._stnSize=null;
       if(typeof drawMiniSonar==='function')try{drawMiniSonar()}catch(e){}
     });
   }else{
     if(ov)ov.style.display='none';
+    const sp=document.getElementById('sonar-settings-panel');if(sp)sp.style.display='none';
     const slot=document.querySelector('#stn .stn-scope-slot');
     const cap=document.getElementById('mini-sonar-info');
     if(slot){if(wrap)slot.appendChild(wrap);if(info)slot.appendChild(info);if(cap)slot.appendChild(cap)}

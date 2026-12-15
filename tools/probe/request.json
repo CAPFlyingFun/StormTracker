@@ -10,12 +10,13 @@
     "weather"
   ],
   "sizes": [
-    "phone"
+    "phone",
+    "phone-land"
   ],
   "dumpScan": false,
   "archive": false,
   "fetchSave": false,
-  "note": "layout inventory",
+  "note": "v8.20 sonar settings + tap full screen",
   "velocity": false,
   "sonarCard": false,
   "dumpMet": false,
@@ -27,19 +28,29 @@
   "extraShots": [],
   "evalShots": [
     {
-      "name": "80-inv-station",
-      "js": "((tag)=>{const pg=document.getElementById('page-weather');const vis=e=>{if(!e.getClientRects().length)return false;let n=e;while(n&&n!==document.body){const cs=getComputedStyle(n);if(cs.display==='none'||cs.visibility==='hidden'||cs.opacity==='0')return false;n=n.parentElement}return true};const out=[];pg.querySelectorAll('[id],button,.card-title,.stn-lbl,details>summary').forEach(e=>{if(!vis(e))return;const t=(e.innerText||e.title||'').replace(/\\s+/g,' ').trim().slice(0,70);out.push((e.id?'#'+e.id:e.tagName.toLowerCase()+(e.className&&typeof e.className==='string'?'.'+e.className.split(' ')[0]:''))+(e.tagName==='BUTTON'||e.matches('.card-title,.stn-lbl,summary')?' ['+t+']':''))});const s=out.join(' | ');for(let i=0;i*200<s.length;i++)console.log('[Station] INV '+tag+' '+i+' :: '+s.slice(i*200,i*200+200))})('STATION')",
-      "wait": 1500
+      "name": "90-tile",
+      "js": "setTimeout(()=>{const w=document.getElementById('mini-sonar-wrap'),kt=document.getElementById('mini-sonar-key-top'),g=document.querySelector('#stn .stn-expand,#stn-full .stn-full-gear'),fs=document.getElementById('stn-full'),sp=document.getElementById('sonar-settings-panel');const r=e=>e?JSON.stringify(e.getBoundingClientRect().toJSON(),['left','top','width','height']).replace(/\"/g,''):'none';console.log('[Station] TILE full='+(fs&&fs.style.display!=='none')+' keys='+(kt&&getComputedStyle(kt).display)+' keyTop='+r(kt)+' gear='+r(g)+' wrap='+r(w)+' panel='+(sp&&sp.style.display!=='none')+' keyTxt='+(kt?kt.innerText.replace(/\\s+/g,' ').slice(0,60):''))},900)",
+      "wait": 1800
     },
     {
-      "name": "81-inv-classic",
-      "js": "setWxLayout('classic');setTimeout(()=>((tag)=>{const pg=document.getElementById('page-weather');const vis=e=>{if(!e.getClientRects().length)return false;let n=e;while(n&&n!==document.body){const cs=getComputedStyle(n);if(cs.display==='none'||cs.visibility==='hidden'||cs.opacity==='0')return false;n=n.parentElement}return true};const out=[];pg.querySelectorAll('[id],button,.card-title,.stn-lbl,details>summary').forEach(e=>{if(!vis(e))return;const t=(e.innerText||e.title||'').replace(/\\s+/g,' ').trim().slice(0,70);out.push((e.id?'#'+e.id:e.tagName.toLowerCase()+(e.className&&typeof e.className==='string'?'.'+e.className.split(' ')[0]:''))+(e.tagName==='BUTTON'||e.matches('.card-title,.stn-lbl,summary')?' ['+t+']':''))});const s=out.join(' | ');for(let i=0;i*200<s.length;i++)console.log('[Station] INV '+tag+' '+i+' :: '+s.slice(i*200,i*200+200))})('CLASSIC'),2500)",
-      "wait": 4000
+      "name": "91-tile-settings",
+      "js": "_toggleSonarSettings();setTimeout(()=>{const w=document.getElementById('mini-sonar-wrap'),kt=document.getElementById('mini-sonar-key-top'),g=document.querySelector('#stn .stn-expand,#stn-full .stn-full-gear'),fs=document.getElementById('stn-full'),sp=document.getElementById('sonar-settings-panel');const r=e=>e?JSON.stringify(e.getBoundingClientRect().toJSON(),['left','top','width','height']).replace(/\"/g,''):'none';console.log('[Station] TILESET full='+(fs&&fs.style.display!=='none')+' keys='+(kt&&getComputedStyle(kt).display)+' keyTop='+r(kt)+' gear='+r(g)+' wrap='+r(w)+' panel='+(sp&&sp.style.display!=='none')+' keyTxt='+(kt?kt.innerText.replace(/\\s+/g,' ').slice(0,60):''))},900)",
+      "wait": 1800
     },
     {
-      "name": "82-inv-cards",
-      "js": "setWxLayout('cards');setTimeout(()=>((tag)=>{const pg=document.getElementById('page-weather');const vis=e=>{if(!e.getClientRects().length)return false;let n=e;while(n&&n!==document.body){const cs=getComputedStyle(n);if(cs.display==='none'||cs.visibility==='hidden'||cs.opacity==='0')return false;n=n.parentElement}return true};const out=[];pg.querySelectorAll('[id],button,.card-title,.stn-lbl,details>summary').forEach(e=>{if(!vis(e))return;const t=(e.innerText||e.title||'').replace(/\\s+/g,' ').trim().slice(0,70);out.push((e.id?'#'+e.id:e.tagName.toLowerCase()+(e.className&&typeof e.className==='string'?'.'+e.className.split(' ')[0]:''))+(e.tagName==='BUTTON'||e.matches('.card-title,.stn-lbl,summary')?' ['+t+']':''))});const s=out.join(' | ');for(let i=0;i*200<s.length;i++)console.log('[Station] INV '+tag+' '+i+' :: '+s.slice(i*200,i*200+200))})('CARDS'),2500)",
-      "wait": 4000
+      "name": "92-tap-full",
+      "js": "_toggleSonarSettings();document.getElementById('mini-sonar-canvas').dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:200,clientY:200}));setTimeout(()=>{const w=document.getElementById('mini-sonar-wrap'),kt=document.getElementById('mini-sonar-key-top'),g=document.querySelector('#stn .stn-expand,#stn-full .stn-full-gear'),fs=document.getElementById('stn-full'),sp=document.getElementById('sonar-settings-panel');const r=e=>e?JSON.stringify(e.getBoundingClientRect().toJSON(),['left','top','width','height']).replace(/\"/g,''):'none';console.log('[Station] FULL full='+(fs&&fs.style.display!=='none')+' keys='+(kt&&getComputedStyle(kt).display)+' keyTop='+r(kt)+' gear='+r(g)+' wrap='+r(w)+' panel='+(sp&&sp.style.display!=='none')+' keyTxt='+(kt?kt.innerText.replace(/\\s+/g,' ').slice(0,60):''))},900)",
+      "wait": 2500
+    },
+    {
+      "name": "93-full-settings",
+      "js": "document.querySelector('#stn-full .stn-full-gear').click();setTimeout(()=>{const w=document.getElementById('mini-sonar-wrap'),kt=document.getElementById('mini-sonar-key-top'),g=document.querySelector('#stn .stn-expand,#stn-full .stn-full-gear'),fs=document.getElementById('stn-full'),sp=document.getElementById('sonar-settings-panel');const r=e=>e?JSON.stringify(e.getBoundingClientRect().toJSON(),['left','top','width','height']).replace(/\"/g,''):'none';console.log('[Station] FULLSET full='+(fs&&fs.style.display!=='none')+' keys='+(kt&&getComputedStyle(kt).display)+' keyTop='+r(kt)+' gear='+r(g)+' wrap='+r(w)+' panel='+(sp&&sp.style.display!=='none')+' keyTxt='+(kt?kt.innerText.replace(/\\s+/g,' ').slice(0,60):''))},900)",
+      "wait": 1800
+    },
+    {
+      "name": "94-closed",
+      "js": "document.querySelector('#stn-full .stn-full-x').click();setTimeout(()=>{const w=document.getElementById('mini-sonar-wrap'),kt=document.getElementById('mini-sonar-key-top'),g=document.querySelector('#stn .stn-expand,#stn-full .stn-full-gear'),fs=document.getElementById('stn-full'),sp=document.getElementById('sonar-settings-panel');const r=e=>e?JSON.stringify(e.getBoundingClientRect().toJSON(),['left','top','width','height']).replace(/\"/g,''):'none';console.log('[Station] CLOSED full='+(fs&&fs.style.display!=='none')+' keys='+(kt&&getComputedStyle(kt).display)+' keyTop='+r(kt)+' gear='+r(g)+' wrap='+r(w)+' panel='+(sp&&sp.style.display!=='none')+' keyTxt='+(kt?kt.innerText.replace(/\\s+/g,' ').slice(0,60):''))},900)",
+      "wait": 1800
     }
   ]
 }

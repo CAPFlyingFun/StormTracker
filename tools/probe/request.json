@@ -26,14 +26,9 @@
   "extraShots": [],
   "evalShots": [
     {
-      "name": "f0",
-      "js": "setTimeout(()=>{const c=document.getElementById('wxc-fc'),f=c&&c.querySelector('.fct');console.log('[Station] CARDS-boot fct '+!!f+' visible '+!!(f&&f.offsetParent))},2500)",
-      "wait": 3000
-    },
-    {
-      "name": "f1",
-      "js": "setWxLayout('station');setTimeout(()=>{setWxLayout('cards');setTimeout(()=>{const c=document.getElementById('wxc-fc'),f=c&&c.querySelector('.fct');console.log('[Station] CARDS-after-station fct '+!!f+' visible '+!!(f&&f.offsetParent))},2500)},2000)",
-      "wait": 5500
+      "name": "g1",
+      "js": "(()=>{const o=window.renderForecastTimeline;const t0=Date.now();window.renderForecastTimeline=function(){const c=document.getElementById('wxc-fc');let e='';try{o.apply(this,arguments)}catch(x){e=x.message}console.log('[Station] RFT +'+(Date.now()-t0)+'ms card '+!!c+' fct '+!!(c&&c.querySelector('.fct'))+' win '+fctWindow(S._hourlyData).length+(e?' ERR '+e:''))};const mo=new MutationObserver(ms=>{for(const m of ms)for(const n of m.removedNodes)if(n.nodeType===1&&(n.classList.contains('fct')||n.querySelector&&n.querySelector('.fct')))console.log('[Station] REMOVED fct +'+(Date.now()-t0)+'ms via '+(m.target.id||m.target.className))});mo.observe(document.body,{childList:true,subtree:true});renderWeather(S._lastWeatherData);setTimeout(()=>{const c=document.getElementById('wxc-fc');console.log('[Station] END fct '+!!(c&&c.querySelector('.fct')))},2500)})()",
+      "wait": 3500
     }
   ]
 }

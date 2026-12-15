@@ -252,11 +252,12 @@ function stnScopeFull(on){
   let ov=document.getElementById('stn-full');
   if(on){
     if(!wrap)return;
-    if(!ov){ov=document.createElement('div');ov.id='stn-full';ov.innerHTML='<button type="button" class="stn-full-gear" onclick="_toggleSonarSettings()" aria-label="Sonar settings" title="Sonar settings">⚙</button><button type="button" class="stn-full-x" onclick="stnScopeFull(false)" aria-label="Close">✕</button><div class="stn-full-body"></div>';document.body.appendChild(ov)}
+    if(!ov){ov=document.createElement('div');ov.id='stn-full';ov.innerHTML='<button type="button" id="stn-full-zin" class="stn-full-zoom" onclick="sonarZoomIn()" aria-label="Zoom in" title="Zoom in">＋</button><button type="button" id="stn-full-zout" class="stn-full-zoom" onclick="sonarZoomOut()" aria-label="Zoom out" title="Zoom out" style="left:58px">ー</button><button type="button" class="stn-full-gear" onclick="_toggleSonarSettings()" aria-label="Sonar settings" title="Sonar settings">⚙</button><button type="button" class="stn-full-x" onclick="stnScopeFull(false)" aria-label="Close">✕</button><div class="stn-full-body"></div>';document.body.appendChild(ov)}
     const body=ov.querySelector('.stn-full-body');
     body.appendChild(wrap);if(info){body.appendChild(info);[...info.children].forEach(c=>c.style.display='')}
     const cap=document.getElementById('mini-sonar-info');if(cap){cap.style.display='';cap.classList.remove('stn-cap-credit');(info||body).appendChild(cap)}
     ov.style.display='flex';
+    if(typeof _syncSonarZoomBtns==='function')_syncSonarZoomBtns();
     requestAnimationFrame(()=>{
       const land=window.innerWidth>window.innerHeight;
       // portrait: as wide as the screen less 15 px a side, and the view scrolls

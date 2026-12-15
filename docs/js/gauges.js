@@ -146,7 +146,9 @@ function _clusterSonarPoints(){
   S._sonarClusteredPts=out;
   if(typeof refreshRainClock==='function')try{refreshRainClock(true)}catch(e){}
 }
-function _syncSonarZoomBtns(){const L=_sonZoomLevels();const zi=document.getElementById('sonar-zoom-in');const zo=document.getElementById('sonar-zoom-out');if(zi)zi.style.opacity=_sonarZoomMi<=L[0]?'0.3':'0.8';if(zo)zo.style.opacity=_sonarZoomMi>=L[L.length-1]?'0.3':'0.8'}
+function _syncSonarZoomBtns(){const L=_sonZoomLevels(),minI=_sonarZoomMi<=L[0],maxO=_sonarZoomMi>=L[L.length-1];
+  for(const id of ['sonar-zoom-in','stn-full-zin']){const b=document.getElementById(id);if(b)b.style.opacity=minI?'0.3':(id==='stn-full-zin'?'1':'0.8')}
+  for(const id of ['sonar-zoom-out','stn-full-zout']){const b=document.getElementById(id);if(b)b.style.opacity=maxO?'0.3':(id==='stn-full-zout'?'1':'0.8')}}
 let _gyroHeading=null,_gyroEnabled=false,_gyroRaw=null,_gyroSmooth=null;
 function initGyroCompass(){
   if(_gyroEnabled)return;

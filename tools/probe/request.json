@@ -1,28 +1,46 @@
 {
   "target": "branch",
   "places": [
-    "Pensacola, FL"
+    "222 W Main St, Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather",
-    "storms"
+    "weather"
   ],
   "sizes": [
-    "phone"
+    "phone",
+    "phone-land"
   ],
-  "dumpScan": true,
-  "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
-  "fetchSave": true,
-  "note": "v8.02 storms tab check",
+  "dumpScan": false,
+  "archive": false,
+  "fetchSave": false,
+  "note": "v8.22 full-screen zoom",
   "velocity": false,
-  "sonarCard": true,
+  "sonarCard": false,
   "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
+  "logMatch": "Station",
+  "localStorage": {
+    "st_wxLayout": "station",
+    "st_stnSkin": "st"
+  },
+  "extraShots": [],
+  "evalShots": [
+    {
+      "name": "b0-full-zoom",
+      "js": "document.getElementById('mini-sonar-canvas').dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:200,clientY:200}));setTimeout(()=>{const a=_sonarZoomMi;document.getElementById('stn-full-zin').click();setTimeout(()=>{const b=_sonarZoomMi;document.getElementById('stn-full-zout').click();setTimeout(()=>{console.log('[Station] ZOOM '+a+' \u2192 \uff0b '+b+' \u2192 \u2212 '+_sonarZoomMi+' \u00b7 full still open '+(document.getElementById('stn-full').style.display!=='none'))},300)},300)},1500)",
+      "wait": 3000
+    },
+    {
+      "name": "b1-zoomed-in",
+      "js": "document.getElementById('stn-full-zin').click();",
+      "wait": 2500
+    },
+    {
+      "name": "b2-reset",
+      "js": "document.getElementById('stn-full-zout').click();document.querySelector('#stn-full .stn-full-x').click()",
+      "wait": 1000
+    }
+  ]
 }

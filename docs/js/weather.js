@@ -1418,7 +1418,7 @@ function renderWeather(data){
       ${renderTrendCharts(hourly)}</div>`,
     hourly:`<div class="weather-section" data-sec="hourly"><div class="sec-header"><span class="card-title m-0"><span class="icon">🕐</span> 72h Hourly Forecast</span>${secBtns('hourly')}</div>
       ${renderHourlyForecast(hourly,daily)}</div>`,
-    forecast:`<div class="weather-section" data-sec="forecast"><div class="sec-header"><span></span>${secBtns('forecast')}</div>${data._nwsForecast?renderNWSForecast(data._nwsForecast):renderDailyForecast(daily,data.timezone)}</div>`
+    forecast:`<div class="weather-section" data-sec="forecast"><div class="sec-header"><span></span>${secBtns('forecast')}</div><div class="fc16-mount"></div>${data._nwsForecast?'<details class="fc16-nws"><summary style="cursor:pointer;font-size:0.78em;color:var(--text-muted);padding:6px 2px">📄 NWS forecast text · 7 days</summary>'+renderNWSForecast(data._nwsForecast)+'</details>':renderDailyForecast(daily,data.timezone)}</div>`
   };
   const order=getSecOrder();
 
@@ -1512,6 +1512,8 @@ function renderWeather(data){
     <div id="wx-tropical-section"></div>`;
   setTimeout(initPrecipTaps,0);
   setTimeout(()=>{startSonarSweep();_syncSonarZoomBtns()},50);
+  // v8.24: 16-day strip (fc16.js): paint from what we have, then fetch the 16 days (hourly cache)
+  setTimeout(()=>{if(typeof fc16RenderAll==='function')try{fc16RenderAll();fc16Fetch()}catch(e){}},0);
   if(!S._skipWindRestart) startWindSim();
   _updateTropicalUI();
   if(typeof renderRainClock==='function')renderRainClock();

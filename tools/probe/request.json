@@ -1,28 +1,65 @@
 {
   "target": "branch",
   "places": [
-    "Pensacola, FL"
+    "222 W Main St, Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather",
-    "storms"
+    "weather"
   ],
   "sizes": [
     "phone"
   ],
-  "dumpScan": true,
-  "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
-  "fetchSave": true,
-  "note": "v8.02 storms tab check",
+  "dumpScan": false,
+  "archive": false,
+  "fetchSave": false,
+  "note": "v8.24 16-day strip",
   "velocity": false,
-  "sonarCard": true,
+  "sonarCard": false,
   "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
+  "logMatch": "Station|Forecast16",
+  "localStorage": {
+    "st_wxLayout": "station",
+    "st_stnSkin": "st"
+  },
+  "extraShots": [],
+  "evalShots": [
+    {
+      "name": "e0-station",
+      "js": "(()=>{const m=[...document.querySelectorAll('.fc16-mount')].find(e=>e.offsetParent);if(m)m.scrollIntoView({block:'center'})})();setTimeout(()=>{const m=[...document.querySelectorAll('.fc16-mount')].filter(e=>e.offsetParent);const r=m[0]&&m[0].querySelector('.fc16-row');console.log('[Station] STATION mounts '+m.length+' \u00b7 days '+(r?r.querySelectorAll('.fc16-d').length:0)+' \u00b7 first '+(r?r.querySelector('.fc16-d').innerText.replace(/\\s+/g,' '):'none')+' \u00b7 '+((window.S&&S._fc16)?'16-day loaded':'7-day fallback'))},1200)",
+      "wait": 2500
+    },
+    {
+      "name": "e1-station-tap",
+      "js": "fc16Tap(2);(()=>{const m=[...document.querySelectorAll('.fc16-mount')].find(e=>e.offsetParent);if(m)m.scrollIntoView({block:'center'})})();",
+      "wait": 1500
+    },
+    {
+      "name": "e2-station-swiped",
+      "js": "fc16Tap(2);(()=>{const r=[...document.querySelectorAll('.fc16-row')].find(e=>e.offsetParent);r.scrollLeft=r.scrollWidth})()",
+      "wait": 1200
+    },
+    {
+      "name": "e3-cards",
+      "js": "setWxLayout('cards');setTimeout(()=>{(()=>{const m=[...document.querySelectorAll('.fc16-mount')].find(e=>e.offsetParent);if(m)m.scrollIntoView({block:'center'})})();setTimeout(()=>{const m=[...document.querySelectorAll('.fc16-mount')].filter(e=>e.offsetParent);const r=m[0]&&m[0].querySelector('.fc16-row');console.log('[Station] CARDS mounts '+m.length+' \u00b7 days '+(r?r.querySelectorAll('.fc16-d').length:0)+' \u00b7 first '+(r?r.querySelector('.fc16-d').innerText.replace(/\\s+/g,' '):'none')+' \u00b7 '+((window.S&&S._fc16)?'16-day loaded':'7-day fallback'))},1200)},2500)",
+      "wait": 5000
+    },
+    {
+      "name": "e4-classic",
+      "js": "setWxLayout('classic');setTimeout(()=>{(()=>{const m=[...document.querySelectorAll('.fc16-mount')].find(e=>e.offsetParent);if(m)m.scrollIntoView({block:'center'})})();setTimeout(()=>{const m=[...document.querySelectorAll('.fc16-mount')].filter(e=>e.offsetParent);const r=m[0]&&m[0].querySelector('.fc16-row');console.log('[Station] CLASSIC mounts '+m.length+' \u00b7 days '+(r?r.querySelectorAll('.fc16-d').length:0)+' \u00b7 first '+(r?r.querySelector('.fc16-d').innerText.replace(/\\s+/g,' '):'none')+' \u00b7 '+((window.S&&S._fc16)?'16-day loaded':'7-day fallback'))},1200)},2500)",
+      "wait": 5000
+    },
+    {
+      "name": "e5-classic-far",
+      "js": "fc16Tap(9);(()=>{const r=[...document.querySelectorAll('.fc16-row')].find(e=>e.offsetParent);r.scrollLeft=r.scrollWidth*0.45})();(()=>{const m=[...document.querySelectorAll('.fc16-mount')].find(e=>e.offsetParent);if(m)m.scrollIntoView({block:'center'})})();",
+      "wait": 1500
+    },
+    {
+      "name": "e6-reset",
+      "js": "fc16Tap(9);setWxLayout('station')",
+      "wait": 800
+    }
+  ]
 }

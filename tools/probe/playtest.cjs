@@ -45,7 +45,7 @@ function serveDocs(){
   // Every form of the address that can show up is collected: the typed secret,
   // the search suggestion that was tapped and the app's own location name, each
   // with and without the house number and with street-type abbreviations
-  // (Lane/Ln …). Exact home coordinates are rounded wherever they appear.
+  // (Lane/Ln …). Home coordinates are rounded to 1 decimal (~7 mi) wherever they appear.
   const homeSecrets=[],homeNames=new Set(),homeCoords=[];
   const _esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
   const _SUF=[['lane','ln'],['street','st'],['road','rd'],['drive','dr'],['avenue','ave'],['court','ct'],['boulevard','blvd'],['circle','cir'],['place','pl'],['terrace','ter'],['parkway','pkwy'],['highway','hwy'],['trail','trl'],['way','wy']];
@@ -63,7 +63,8 @@ function serveDocs(){
       t=/^\d+$/.test(v)?t.replace(new RegExp('(^|[^0-9.])'+v+'(?![0-9])','g'),'$1[home]'):t.replace(new RegExp(_esc(v),'gi'),'[home]');
     }
     for(const [la,lo] of homeCoords){
-      t=t.replace(/-?\d{1,3}\.\d{3,}/g,m=>{const v=+m;return (Math.abs(v-la)<0.05||Math.abs(v-lo)<0.05)?v.toFixed(2):m});
+      // 1 decimal (~7 mi, city level); 2 decimals (~1/2 mi) was too close to the house
+      t=t.replace(/-?\d{1,3}\.\d{2,}/g,m=>{const v=+m;return (Math.abs(v-la)<0.05||Math.abs(v-lo)<0.05)?v.toFixed(1):m});
     }
     return t;
   }
@@ -132,7 +133,7 @@ function serveDocs(){
         maxDbz:g(()=>S._rawScanPts&&S._rawScanPts.reduce((m,p)=>Math.max(m,p.dbz),0)),
         radarSource:g(()=>S.radarSource||S.radarSrc||null),wxSource:g(()=>S.weather&&S.weather._source),pill:g(()=>(document.getElementById('header-storm-count')||{}).textContent),inboundMax:g(()=>Array.isArray(S._inboundShown)&&S._inboundShown.length?Math.max(...S._inboundShown.map(x=>x.dbz)):null),directMax:g(()=>S._stormTiers&&S._stormTiers.direct&&S._stormTiers.direct.length?Math.max(...S._stormTiers.direct.map(x=>x.dbz)):null),sfcObs:g(()=>S._sfcObs),wind:g(()=>S.weather&&[S.weather.wind_speed_10m,S.weather.wind_direction_10m]),cur:g(()=>{const c=S.weather;return c&&{t:c.temperature_2m,feels:c.apparent_temperature,rh:c.relative_humidity_2m,p:c.pressure_msl,cloud:c.cloud_cover,gust:c.wind_gusts_10m,obs:c._obsInfo}}),hero:g(()=>[...document.querySelectorAll('.hero-desc-line,.hero-source-line')].map(e=>e.innerText.trim()).join(' | ')),stormCount:g(()=>S.storms&&S.storms.length),
         version:g(()=>document.title)}});
-      if(isHome&&run.state){run.state.name=null;for(const k of ['lat','lon'])if(typeof run.state[k]==='number')run.state[k]=+run.state[k].toFixed(2)}
+      if(isHome&&run.state){run.state.name=null;for(const k of ['lat','lon'])if(typeof run.state[k]==='number')run.state[k]=+run.state[k].toFixed(1)}
       step('state '+JSON.stringify(run.state));
       run.secondsToData=Math.round((Date.now()-t0)/1000);
       // Optional: save the raw scan (and again after N minutes, from a fresh

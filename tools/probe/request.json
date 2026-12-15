@@ -1,28 +1,45 @@
 {
   "target": "branch",
   "places": [
-    "Pensacola, FL"
+    "222 W Main St, Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather",
-    "storms"
+    "weather"
   ],
   "sizes": [
     "phone"
   ],
-  "dumpScan": true,
-  "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
-  "fetchSave": true,
-  "note": "v8.02 storms tab check",
+  "dumpScan": false,
+  "archive": false,
+  "fetchSave": false,
+  "note": "forecast hybrid mockup",
   "velocity": false,
-  "sonarCard": true,
+  "sonarCard": false,
   "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
+  "logMatch": "Station",
+  "localStorage": {
+    "st_wxLayout": "station",
+    "st_stnSkin": "st"
+  },
+  "extraShots": [],
+  "evalShots": [
+    {
+      "name": "h10",
+      "js": "window.__fcHyb=async function(nDays){\n  const F=c=>Math.round(c*9/5+32);\n  const ic=(code,day)=>typeof wmoIcon==='function'?wmoIcon(code,day):'';\n  const dn=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],full={Sun:'Sunday',Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday'};\n  let d;try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+S.lat+'&longitude='+S.lon+'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=celsius&timezone=auto&forecast_days=16');d=(await r.json()).daily}catch(e){d=S._lastWeatherData.daily}\n  const n=new Date(),k=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');\n  let t0=d.time.indexOf(k);if(t0<0)t0=0;\n  const P=S._nwsPeriods||[];\n  // NWS wording -> icon so days 1-7 match the official forecast text\n  const nwsCode=s=>{s=(s||'').toLowerCase();if(/thunder/.test(s))return 95;if(/snow/.test(s))return 71;if(/rain|shower|drizzle/.test(s))return /chance|slight|isolated|scattered/.test(s)?80:61;if(/fog/.test(s))return 45;if(/mostly cloudy|cloudy|overcast/.test(s))return 3;if(/partly/.test(s))return 2;if(/mostly sunny|mostly clear/.test(s))return 1;if(/sunny|clear/.test(s))return 0;return null};\n  const days=[];\n  for(let i=t0;i<d.time.length&&days.length<nDays;i++){const dt=new Date(d.time[i]+'T12:00'),lab=i===t0?'Today':dn[dt.getDay()];\n    const p=i===t0?P.find(x=>x.isDaytime)||P[0]:P.find(x=>x.isDaytime&&x.name.startsWith(full[dn[dt.getDay()]]));\n    const nc=p?nwsCode(p.short):null,far=i-t0>=7;\n    days.push({lab,date:(dt.getMonth()+1)+'/'+dt.getDate(),hi:F(d.temperature_2m_max[i]),lo:F(d.temperature_2m_min[i]),pp:p&&!far?p.precip:(d.precipitation_probability_max?d.precipitation_probability_max[i]:0),code:!far&&nc!=null?nc:d.weather_code[i],far,src:!far&&p?'NWS':'model'})}\n  const allHi=Math.max(...days.map(x=>x.hi)),allLo=Math.min(...days.map(x=>x.lo)),rng=allHi-allLo||1,H=110;\n  let ov=document.getElementById('fcmock');if(!ov){ov=document.createElement('div');ov.id='fcmock';document.body.appendChild(ov)}\n  ov.style.cssText='position:fixed;inset:0;z-index:99999;background:#050a14;color:#e6edf3;font-family:inherit;padding:14px 0;overflow:hidden';\n  const lbl='color:#00e5ff;font-weight:800;letter-spacing:.12em;font-size:13px';\n  const col=(x,j)=>{const top=(allHi-x.hi)/rng*H,h=Math.max(12,(x.hi-x.lo)/rng*H);\n    return `${j===7?'<div style=\"flex:0 0 2px;margin:8px 2px;background:repeating-linear-gradient(#fbbf24 0 6px,transparent 6px 12px);opacity:.6\"></div>':''}<div style=\"flex:0 0 25%;text-align:center;padding:8px 2px;${x.far?'opacity:.5':''}\">\n      <div style=\"font-weight:800;font-size:15px\">${x.lab}</div><div style=\"color:#8ea2bb;font-size:11px\">${x.date}</div>\n      <div style=\"font-size:30px;line-height:1.25\">${ic(x.code,true)}</div>\n      <div style=\"color:#38bdf8;font-size:12px;height:16px\">\ud83d\udca7${x.pp??0}%</div>\n      <div style=\"position:relative;height:${H+64}px;margin:2px auto 0;width:48px\">\n        <div style=\"position:absolute;top:${top}px;left:0;right:0;font-weight:800;font-size:16px\">${x.hi}\u00b0</div>\n        <div style=\"position:absolute;top:${top+22}px;left:19px;width:10px;height:${h}px;border-radius:6px;background:linear-gradient(#f97316,#facc15,#38bdf8)\"></div>\n        <div style=\"position:absolute;top:${top+26+h}px;left:0;right:0;color:#8ea2bb;font-size:14px\">${x.lo}\u00b0</div></div>\n      ${x.far?'<div style=\"color:#fbbf24;font-size:10px\">trend</div>':'<div style=\"color:#5eead4;font-size:10px;opacity:.8\">'+x.src+'</div>'}</div>`};\n  ov.innerHTML=`<div style=\"color:#8ea2bb;font-size:12px;padding:0 16px 10px\">MOCKUP \u00b7 B + C hybrid \u00b7 real forecast for your location</div>\n  <div style=\"${lbl};padding:0 16px 8px\">FORECAST \u00b7 ${days.length} DAYS <span style=\"color:#8ea2bb;font-weight:600;letter-spacing:0\">swipe \u2190\u2192</span></div>\n  <div style=\"background:linear-gradient(135deg,#0a1020,#101a2e);border:1px solid #1b2a40;border-radius:14px;margin:0 12px;overflow:hidden\">\n    <div id=\"fch\" style=\"display:flex;overflow-x:auto;padding:4px 4px\">${days.map(col).join('')}</div></div>\n  <div style=\"color:#8ea2bb;font-size:11px;padding:8px 16px;line-height:1.5\">Bars: each day's high \u2192 low on one shared scale \u00b7 days 1\u20137 icon and rain chance from the NWS forecast \u00b7 past the dashed line: model trend, low confidence</div>`;\n  return days.length;\n};\n;__fcHyb(10).then(n=>console.log('[Station] HYB '+n))",
+      "wait": 3500
+    },
+    {
+      "name": "h10-swiped",
+      "js": "const s=document.getElementById('fch');s.scrollLeft=s.scrollWidth",
+      "wait": 1000
+    },
+    {
+      "name": "h16-swiped",
+      "js": "__fcHyb(16).then(()=>{const s=document.getElementById('fch');s.scrollLeft=s.scrollWidth})",
+      "wait": 3500
+    }
+  ]
 }

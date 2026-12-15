@@ -1,28 +1,40 @@
 {
   "target": "branch",
   "places": [
-    "Pensacola, FL"
+    "222 W Main St, Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather",
-    "storms"
+    "weather"
   ],
   "sizes": [
     "phone"
   ],
-  "dumpScan": true,
-  "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
-  "fetchSave": true,
-  "note": "v8.02 storms tab check",
+  "dumpScan": false,
+  "archive": false,
+  "fetchSave": false,
+  "note": "v8.21 full screen width",
   "velocity": false,
-  "sonarCard": true,
+  "sonarCard": false,
   "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
+  "logMatch": "Station",
+  "localStorage": {
+    "st_wxLayout": "station",
+    "st_stnSkin": "st"
+  },
+  "extraShots": [],
+  "evalShots": [
+    {
+      "name": "a0-full",
+      "js": "document.getElementById('mini-sonar-canvas').dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:200,clientY:200}));setTimeout(()=>{const ov=document.getElementById('stn-full'),c=document.getElementById('mini-sonar-canvas').getBoundingClientRect();console.log('[Station] FULL radar '+Math.round(c.width)+'px of '+innerWidth+' \u00b7 scrolls '+(ov.scrollHeight>ov.clientHeight))},1500)",
+      "wait": 2500
+    },
+    {
+      "name": "a1-full-scrolled",
+      "js": "document.getElementById('stn-full').scrollTop=99999;setTimeout(()=>{const x=document.querySelector('#stn-full .stn-full-x').getBoundingClientRect();console.log('[Station] SCROLLED \u2715 top: '+Math.round(x.top))},600)",
+      "wait": 1500
+    }
+  ]
 }

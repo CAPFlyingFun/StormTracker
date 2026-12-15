@@ -1967,7 +1967,9 @@ function drawMiniSonar(){
   const wrap=document.getElementById('mini-sonar-wrap');
   if(!wrap)return;
   const dpr=window.devicePixelRatio||1;
-  const size=wrap.clientWidth;
+  // v8.20: Station full screen (landscape) sets the radar's own width when the
+  // motion readouts sit in columns beside it inside the same wrap
+  const size=wrap._stnCanvasW||wrap.clientWidth;
   if(size<10)return;
   canvas.width=size*dpr;canvas.height=size*dpr;
   canvas.style.width=size+'px';canvas.style.height=size+'px';

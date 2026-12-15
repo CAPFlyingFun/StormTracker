@@ -21,7 +21,15 @@ html.wx-station body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))
 #stn-full #mini-sonar-rc-info>*{margin-left:auto!important;margin-right:auto!important;text-align:center;justify-content:center}
 #stn-full #mini-sonar-rc-info>*:first-child>*{text-align:center}
 #stn-full #mini-sonar-rc-info>*:last-child{margin-top:10px!important}
-@media (orientation:landscape){#stn-full #mini-sonar-rc-info{width:min(38vw,440px)}}
+@media (orientation:landscape){#stn-full #mini-sonar-rc-info{width:min(30vw,380px)}
+  /* readouts in columns beside the radar: CELLS over UPPER on the left, LINE over SURFACE on the right */
+  #stn-full #mini-sonar-wrap{display:grid!important;grid-template-columns:118px minmax(0,1fr) 118px;grid-template-rows:1fr 1fr;column-gap:10px;row-gap:18px;align-items:center}
+  #stn-full #mini-sonar-key-top,#stn-full #mini-sonar-key-bottom{display:contents!important}
+  #stn-full #mini-sonar-canvas{grid-column:2;grid-row:1/3}
+  #stn-full #mini-sonar-key-top>:first-child{grid-column:1!important;grid-row:1;align-self:end}
+  #stn-full #mini-sonar-key-top>:last-child{grid-column:3!important;grid-row:1;align-self:end}
+  #stn-full #mini-sonar-key-bottom>:first-child{grid-column:1!important;grid-row:2;align-self:start}
+  #stn-full #mini-sonar-key-bottom>:last-child{grid-column:3!important;grid-row:2;align-self:start}}
 #stn-full .stn-full-x{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;width:38px;height:38px;border-radius:50%;border:1px solid #334155;background:#0f172a;color:#e6edf3;font-size:18px;z-index:2;cursor:pointer}
 /* the Weather page uses CSS columns on wide screens; the console spans them all */
 html.wx-station #page-weather>#stn{column-span:all;-webkit-column-span:all;break-inside:avoid}

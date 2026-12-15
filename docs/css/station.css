@@ -1,8 +1,12 @@
 /* v8.16: Station layout (stationui.js). Everything is scoped to html.wx-station. */
 html.wx-station .bottom-nav{display:none!important}
-/* console look in both orientations: no app header (its buttons live in the clock tile) and no footer line */
-html.wx-station .app-header,html.wx-station .powered-by{display:none!important}
-html.wx-station .container{padding-top:6px!important}
+/* v8.22: portrait keeps the app header (Settings, share, location, alerts);
+   landscape hides it and the clock tile carries its buttons. The footer line
+   moves under the console as #stn-attr. */
+html.wx-station .powered-by{display:none!important}
+@media (orientation:landscape) and (min-width:600px){
+  html.wx-station .app-header{display:none!important}
+  html.wx-station .container{padding-top:6px!important}}
 html.wx-station body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px));padding-left:0!important}
 #stn{--r:14px;--bg:#05080f;--tile:linear-gradient(135deg,#0a1020,#101a2e);--bd:1px solid #1b2a40;--sh:0 4px 14px rgba(0,0,0,.45);
   --fg:#e6edf3;--muted:#8ea2bb;--lbl:#00e5ff;--num:#f1f5f9;--numfont:inherit;--glow:none;

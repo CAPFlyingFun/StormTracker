@@ -63,6 +63,8 @@ function serveDocs(){
       t=/^\d+$/.test(v)?t.replace(new RegExp('(^|[^0-9.])'+v+'(?![0-9])','g'),'$1[home]'):t.replace(new RegExp(_esc(v),'gi'),'[home]');
     }
     for(const [la,lo] of homeCoords){
+      // logged request URLs carry lat/lon and bounding boxes centred on the house
+      t=t.replace(/(https?:\/\/[^\s"'`?]+)\?[^\s"'`)\]]*/g,'$1?[query hidden]');
       // 1 decimal (~7 mi, city level); 2 decimals (~1/2 mi) was too close to the house
       t=t.replace(/-?\d{1,3}\.\d{2,}/g,m=>{const v=+m;return (Math.abs(v-la)<0.05||Math.abs(v-lo)<0.05)?v.toFixed(1):m});
     }

@@ -26,14 +26,9 @@
   "extraShots": [],
   "evalShots": [
     {
-      "name": "f0",
-      "js": "setTimeout(()=>{const c=document.getElementById('wxc-fc'),f=c&&c.querySelector('.fct');console.log('[Station] CARDS-boot fct '+!!f+' visible '+!!(f&&f.offsetParent))},2500)",
-      "wait": 3000
-    },
-    {
-      "name": "f1",
-      "js": "setWxLayout('station');setTimeout(()=>{setWxLayout('cards');setTimeout(()=>{const c=document.getElementById('wxc-fc'),f=c&&c.querySelector('.fct');console.log('[Station] CARDS-after-station fct '+!!f+' visible '+!!(f&&f.offsetParent))},2500)},2000)",
-      "wait": 5500
+      "name": "f2",
+      "js": "document.getElementById('wxc-fc').scrollIntoView({block:'start'})",
+      "wait": 1500
     }
   ]
 }

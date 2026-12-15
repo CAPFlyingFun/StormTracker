@@ -1,36 +1,28 @@
 {
   "target": "branch",
   "places": [
-    "222 W Main St, Pensacola, FL"
+    "Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather"
+    "weather",
+    "storms"
   ],
   "sizes": [
-    "phone",
-    "phone-land"
+    "phone"
   ],
-  "dumpScan": false,
-  "archive": false,
-  "fetchSave": false,
-  "note": "v8.22 portrait header+tabs",
+  "dumpScan": true,
+  "archive": true,
+  "fetch": [
+    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+    "https://api.weather.gov/stations/KPNS/observations/latest"
+  ],
+  "fetchSave": true,
+  "note": "v8.02 storms tab check",
   "velocity": false,
-  "sonarCard": false,
+  "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "Station",
-  "localStorage": {
-    "st_wxLayout": "station",
-    "st_stnSkin": "st"
-  },
-  "extraShots": [],
-  "evalShots": [
-    {
-      "name": "c1-nav",
-      "js": "setTimeout(()=>{const n=document.querySelector('.bottom-nav'),k=document.getElementById('stn-keys'),h=document.querySelector('.app-header');const v=e=>!!e&&getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().height>0;console.log('[Station] header '+v(h)+' \u00b7 original tabs '+v(n)+' \u00b7 station keys '+v(k))},1200)",
-      "wait": 2000
-    }
-  ]
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
 }

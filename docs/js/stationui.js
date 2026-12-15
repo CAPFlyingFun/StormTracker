@@ -259,12 +259,12 @@ function stnScopeFull(on){
     ov.style.display='flex';
     requestAnimationFrame(()=>{
       const land=window.innerWidth>window.innerHeight;
-      const infoH=info&&!land?info.offsetHeight+16:0;
-      // portrait: the CELLS/LINE and UPPER/SURFACE readouts sit above and below the
+      // portrait: as wide as the screen less 30 px a side, and the view scrolls
+      // (v8.21; fitting the height made it smaller than the tile).
+      // The CELLS/LINE and UPPER/SURFACE readouts sit above and below the
       // radar; landscape: in columns either side of it (station.css), 2 x 118 px
-      const keysH=land?0:['mini-sonar-key-top','mini-sonar-key-bottom'].reduce((h,id)=>{const k=document.getElementById(id);return h+(k?k.offsetHeight:0)},0);
       const KW=land?2*118+20:0,infoW=land&&info?info.offsetWidth+24:0;
-      const size=Math.floor(land?Math.min(window.innerHeight-24,window.innerWidth-infoW-KW-40):Math.min(window.innerWidth-24,window.innerHeight-infoH-keysH-120));
+      const size=Math.floor(land?Math.min(window.innerHeight-24,window.innerWidth-infoW-KW-40):window.innerWidth-60);
       wrap.style.setProperty('width',(size+KW)+'px','important');wrap._stnSize=null;wrap._stnCanvasW=land?size:0;
       if(typeof drawMiniSonar==='function')try{drawMiniSonar()}catch(e){}
     });

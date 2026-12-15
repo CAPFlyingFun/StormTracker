@@ -1,41 +1,28 @@
 {
   "target": "branch",
   "places": [
-    "222 W Main St, Pensacola, FL"
+    "Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather"
+    "weather",
+    "storms"
   ],
   "sizes": [
-    "phone",
-    "phone-land"
+    "phone"
   ],
-  "dumpScan": false,
-  "archive": false,
-  "fetchSave": false,
-  "note": "v8.18 credit under radar",
+  "dumpScan": true,
+  "archive": true,
+  "fetch": [
+    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+    "https://api.weather.gov/stations/KPNS/observations/latest"
+  ],
+  "fetchSave": true,
+  "note": "v8.02 storms tab check",
   "velocity": false,
-  "sonarCard": false,
+  "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "Station",
-  "localStorage": {
-    "st_wxLayout": "station",
-    "st_stnSkin": "st"
-  },
-  "extraShots": [],
-  "evalShots": [
-    {
-      "name": "60-real",
-      "js": "console.log('[Station] REAL credit present: '+!!document.querySelector('#mini-sonar-info .sonar-ltg-credit'))",
-      "wait": 1500
-    },
-    {
-      "name": "61-teststrike",
-      "js": "S._ltgStrikes={ts:Date.now(),src:'warpulse',sat:null,flashes:[{lat:S.lat+0.45,lon:S.lon+0.2,t:Date.now()-120000,distMi:33,bear:20}]};if(typeof stnRender==='function')stnRender();setTimeout(()=>{const c=document.querySelector('#mini-sonar-info .sonar-ltg-credit'),w=document.getElementById('mini-sonar-wrap');const cb=c&&c.getBoundingClientRect(),wb=w.getBoundingClientRect();console.log('[Station] TEST STRIKE credit under radar: '+(!!c&&cb.height>0&&cb.top>=wb.bottom-2)+' \u00b7 color '+(c&&getComputedStyle(c.querySelector('a')||c).color)+' \u00b7 '+(c?c.innerText:'none')+' \u00b7 radar '+Math.round(wb.width)+'px')},1500)",
-      "wait": 3000
-    }
-  ]
+  "logMatch": "LineMotion|Stations|Pirate|LINE"
 }

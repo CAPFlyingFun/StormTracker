@@ -33,13 +33,22 @@ function fctWindow(h,now){
   return out;
 }
 
+// v8.24: at startup the call can land before the Forecast card exists or
+// before the hourly forecast has arrived, and nothing asked again until the
+// 10-minute refresh (the Cards view showed no timeline). Retry briefly instead.
+let _fctRetry=0,_fctRetryT=null;
+function _fctRetryLater(){
+  if(_fctRetryT||_fctRetry>=20||typeof wxCardsOn!=='function'||!wxCardsOn())return;
+  _fctRetry++;_fctRetryT=setTimeout(()=>{_fctRetryT=null;renderForecastTimeline()},1500);
+}
 function renderForecastTimeline(){
-  const card=document.getElementById('wxc-fc');if(!card)return;
-  const body=card.querySelector('.wx-card-body');if(!body)return;
+  const card=document.getElementById('wxc-fc');if(!card){_fctRetryLater();return}
+  const body=card.querySelector('.wx-card-body');if(!body){_fctRetryLater();return}
   const h=typeof S!=='undefined'?S._hourlyData:null;
   const idx=fctWindow(h);
   let box=body.querySelector('.fct');
-  if(!idx.length){if(box)box.remove();return}
+  if(!idx.length){if(box)box.remove();_fctRetryLater();return}
+  _fctRetry=0;
   if(!box){box=document.createElement('div');box.className='fct';body.prepend(box)}
   const line=_fctLine(),L=FCT_LINES.find(l=>l[0]===line);
   const n=idx.length,W=n*FCT_COL;

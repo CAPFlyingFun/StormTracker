@@ -26,14 +26,9 @@
   "extraShots": [],
   "evalShots": [
     {
-      "name": "f0",
-      "js": "setTimeout(()=>{const c=document.getElementById('wxc-fc'),f=c&&c.querySelector('.fct');console.log('[Station] CARDS-boot fct '+!!f+' visible '+!!(f&&f.offsetParent)+' disp '+(f?getComputedStyle(f).display:'-')+' win '+(typeof fctWindow==='function'?fctWindow(S._hourlyData).length:'nofn')+' hourly '+!!S._hourlyData+' first '+(c?c.querySelector('.wx-card-body').firstElementChild.className:'nocard'))},2500)",
-      "wait": 3000
-    },
-    {
-      "name": "f1",
-      "js": "setWxLayout('station');setTimeout(()=>{setWxLayout('cards');setTimeout(()=>{const c=document.getElementById('wxc-fc'),f=c&&c.querySelector('.fct');console.log('[Station] CARDS-after-station fct '+!!f+' visible '+!!(f&&f.offsetParent)+' disp '+(f?getComputedStyle(f).display:'-')+' win '+(typeof fctWindow==='function'?fctWindow(S._hourlyData).length:'nofn')+' hourly '+!!S._hourlyData+' first '+(c?c.querySelector('.wx-card-body').firstElementChild.className:'nocard'))},2500)},2000)",
-      "wait": 5500
+      "name": "g0",
+      "js": "(()=>{let err='';try{renderForecastTimeline()}catch(e){err=e.message}const c=document.getElementById('wxc-fc');const b=c&&c.querySelector('.wx-card-body');console.log('[Station] DIRECT err='+err+' card '+!!c+' body '+!!b+' fct-now '+!!(b&&b.querySelector('.fct'))+' kids '+(b?[...b.children].map(x=>x.tagName+'.'+x.className+'#'+x.id).join(',').slice(0,180):''));setTimeout(()=>{const b2=document.querySelector('#wxc-fc .wx-card-body');console.log('[Station] LATER fct '+!!(b2&&b2.querySelector('.fct'))+' same body '+(b===b2))},1500)})()",
+      "wait": 2500
     }
   ]
 }

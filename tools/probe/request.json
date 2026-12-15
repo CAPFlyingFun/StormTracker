@@ -1,28 +1,39 @@
 {
   "target": "branch",
   "places": [
-    "Pensacola, FL"
+    "222 W Main St, Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather",
-    "storms"
+    "weather"
   ],
   "sizes": [
     "phone"
   ],
-  "dumpScan": true,
-  "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
-  "fetchSave": true,
-  "note": "v8.02 storms tab check",
+  "dumpScan": false,
+  "archive": false,
+  "fetchSave": false,
+  "note": "debug fct",
   "velocity": false,
-  "sonarCard": true,
+  "sonarCard": false,
   "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
+  "logMatch": "Station",
+  "localStorage": {
+    "st_wxLayout": "cards"
+  },
+  "extraShots": [],
+  "evalShots": [
+    {
+      "name": "f0",
+      "js": "setTimeout(()=>{const c=document.getElementById('wxc-fc'),f=c&&c.querySelector('.fct');console.log('[Station] CARDS-boot fct '+!!f+' visible '+!!(f&&f.offsetParent)+' disp '+(f?getComputedStyle(f).display:'-')+' win '+(typeof fctWindow==='function'?fctWindow(S._hourlyData).length:'nofn')+' hourly '+!!S._hourlyData+' first '+(c?c.querySelector('.wx-card-body').firstElementChild.className:'nocard'))},2500)",
+      "wait": 3000
+    },
+    {
+      "name": "f1",
+      "js": "setWxLayout('station');setTimeout(()=>{setWxLayout('cards');setTimeout(()=>{const c=document.getElementById('wxc-fc'),f=c&&c.querySelector('.fct');console.log('[Station] CARDS-after-station fct '+!!f+' visible '+!!(f&&f.offsetParent)+' disp '+(f?getComputedStyle(f).display:'-')+' win '+(typeof fctWindow==='function'?fctWindow(S._hourlyData).length:'nofn')+' hourly '+!!S._hourlyData+' first '+(c?c.querySelector('.wx-card-body').firstElementChild.className:'nocard'))},2500)},2000)",
+      "wait": 5500
+    }
+  ]
 }

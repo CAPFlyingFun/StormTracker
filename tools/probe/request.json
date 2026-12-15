@@ -1,28 +1,41 @@
 {
   "target": "branch",
   "places": [
-    "Pensacola, FL"
+    "222 W Main St, Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather",
-    "storms"
+    "weather"
   ],
   "sizes": [
-    "phone"
+    "phone",
+    "phone-land"
   ],
-  "dumpScan": true,
-  "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
-  "fetchSave": true,
-  "note": "v8.02 storms tab check",
+  "dumpScan": false,
+  "archive": false,
+  "fetchSave": false,
+  "note": "v8.19 estimate line",
   "velocity": false,
-  "sonarCard": true,
+  "sonarCard": false,
   "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
+  "logMatch": "Station|\\[ltg\\]",
+  "localStorage": {
+    "st_wxLayout": "station",
+    "st_stnSkin": "st"
+  },
+  "extraShots": [],
+  "evalShots": [
+    {
+      "name": "70-station",
+      "js": "setTimeout(()=>{const c=document.querySelector('#mini-sonar-info .sonar-ltg-credit'),w=document.getElementById('mini-sonar-wrap');const cb=c&&c.getBoundingClientRect(),wb=w.getBoundingClientRect();console.log('[Station] LAYOUT '+(document.documentElement.classList.contains('wx-station')?'station':'classic')+' line under radar: '+(!!c&&cb.height>0&&cb.top>=wb.bottom-2)+' \u00b7 '+(c?c.innerText+' \u00b7 '+getComputedStyle(c).color:'none')+' \u00b7 ltg src '+(S._ltgStrikes&&S._ltgStrikes.src)+' n='+(S._ltgStrikes&&S._ltgStrikes.flashes.length))},1200)",
+      "wait": 2500
+    },
+    {
+      "name": "71-classic",
+      "js": "setWxLayout('classic');setTimeout(()=>{document.getElementById('mini-sonar-card').scrollIntoView({block:'start'});const c=document.querySelector('#mini-sonar-info .sonar-ltg-credit'),w=document.getElementById('mini-sonar-wrap');const cb=c&&c.getBoundingClientRect(),wb=w.getBoundingClientRect();console.log('[Station] LAYOUT '+(document.documentElement.classList.contains('wx-station')?'station':'classic')+' line under radar: '+(!!c&&cb.height>0&&cb.top>=wb.bottom-2)+' \u00b7 '+(c?c.innerText+' \u00b7 '+getComputedStyle(c).color:'none')+' \u00b7 ltg src '+(S._ltgStrikes&&S._ltgStrikes.src)+' n='+(S._ltgStrikes&&S._ltgStrikes.flashes.length))},1500)",
+      "wait": 4000
+    }
+  ]
 }

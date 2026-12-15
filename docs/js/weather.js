@@ -2516,6 +2516,12 @@ function drawMiniSonar(){
       attrib=S._ltgStrikes.src==='glm'
         ?'<br><span class="sonar-ltg-credit">⚡ Lightning data: NOAA GOES GLM satellite</span>'
         :'<br><span class="sonar-ltg-credit">⚡ Lightning data: <a href="https://lightningapi.dev/" target="_blank" rel="noopener" style="color:#facc15;text-decoration:none">WarPulse Lightning API</a></span>';
+    }else if(_sonarCfg.showLightning&&(typeof _ltgShown!=='function'||_ltgShown())&&allLightningDots.length){
+      // v8.19: the bolts on the sonar are the radar estimate (cells >=48 dBZ),
+      // not observed strikes, so say so where the credit would be
+      const _why=(typeof getLightningSource==='function'&&getLightningSource()==='radar')?'source set to radar estimate'
+        :(S._ltgStrikes&&Date.now()-S._ltgStrikes.ts<15*60000)?'no observed strikes in 15 min':'no live strike feed';
+      attrib='<br><span class="sonar-ltg-credit sonar-ltg-est" style="color:#9ca3af">⚡ Radar-estimated lightning — '+_why+'</span>';
     }
     // v6.82: THE primary frozen-buttons regression. drawMiniSonar runs every
     // animation frame (60 Hz), and v6.66 turned this line into an innerHTML

@@ -216,13 +216,14 @@ function stnFit(){
     const land=window.matchMedia&&window.matchMedia(_STN_LAND).matches;
     // landscape: nothing under the radar (its status line moves to the Rain tile); portrait keeps the readouts, not the colour legend
     if(info&&scope.contains(info))[...info.children].forEach((c,i,all)=>{c.style.display=land||(i===all.length-1&&all.length>2)?'none':''});
-    const cap=document.getElementById('mini-sonar-info');if(cap&&scope.contains(cap))cap.style.display=land?'none':'';
+    // landscape hides the caption text but keeps the lightning credit line under the radar (WarPulse EULA s.6)
+    const cap=document.getElementById('mini-sonar-info');if(cap&&scope.contains(cap)){cap.style.display='';cap.classList.toggle('stn-cap-credit',!!land)}
     const rs=st.querySelector('.stn-rstatus');
     if(rs){const first=info&&info.firstElementChild;const txt=land&&first?((first.innerText||'').split('\n').map(x=>x.trim()).filter(Boolean)[0]||'').replace(/([A-Z])([A-Z][a-z])/g,'$1 · $2'):'';
       rs.textContent=txt;rs.style.display=txt?'':'none';const n=rs.nextElementSibling;if(n)n.style.display=txt?'none':''}
     let size;
     if(land){
-      const statusH=info&&scope.contains(info)?info.offsetHeight+6:0;
+      const statusH=(info&&scope.contains(info)?info.offsetHeight+6:0)+(cap&&scope.contains(cap)?cap.offsetHeight:0);
       size=Math.floor(Math.min(scope.clientWidth-12,scope.clientHeight-statusH-10));
     }else{
       size=Math.floor(Math.min(scope.clientWidth-12,Math.max(200,window.innerHeight*0.30)));
@@ -246,7 +247,7 @@ function stnScopeFull(on){
     if(!ov){ov=document.createElement('div');ov.id='stn-full';ov.innerHTML='<button type="button" class="stn-full-x" onclick="stnScopeFull(false)" aria-label="Close">✕</button><div class="stn-full-body"></div>';document.body.appendChild(ov)}
     const body=ov.querySelector('.stn-full-body');
     body.appendChild(wrap);if(info){body.appendChild(info);[...info.children].forEach(c=>c.style.display='')}
-    const cap=document.getElementById('mini-sonar-info');if(cap){cap.style.display='';(info||body).appendChild(cap)}
+    const cap=document.getElementById('mini-sonar-info');if(cap){cap.style.display='';cap.classList.remove('stn-cap-credit');(info||body).appendChild(cap)}
     ov.style.display='flex';
     requestAnimationFrame(()=>{
       const land=window.innerWidth>window.innerHeight;
@@ -271,7 +272,7 @@ function _stnTeardown(){
     // give the sonar back to its card before removing the console
     const ms=document.getElementById('mini-sonar-card'),lay=ms&&ms.querySelector('.sonar-reading-layout');
     const wrap=document.getElementById('mini-sonar-wrap'),info=document.getElementById('mini-sonar-rc-info'),cap=document.getElementById('mini-sonar-info');
-    if(cap&&ms){cap.style.display='';ms.appendChild(cap)}
+    if(cap&&ms){cap.style.display='';cap.classList.remove('stn-cap-credit');ms.appendChild(cap)}
     const att=document.getElementById('stn-attr');if(att)att.remove();
     if(lay){if(wrap){lay.appendChild(wrap);wrap.style.removeProperty('width');wrap.style.width='100%';wrap.style.removeProperty('margin');wrap._stnSize=null}if(info)lay.appendChild(info)}
     st.remove();_stnLastHtml={};

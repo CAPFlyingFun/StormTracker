@@ -2514,8 +2514,8 @@ function drawMiniSonar(){
     let attrib='';
     if(_sonarCfg.showLightning&&(typeof _ltgShown!=='function'||_ltgShown())&&typeof ltgLive==='function'&&ltgLive()&&S._ltgStrikes){
       attrib=S._ltgStrikes.src==='glm'
-        ?'<br>⚡ Lightning data: NOAA GOES GLM satellite'
-        :'<br>⚡ Lightning data: <a href="https://lightningapi.dev/" target="_blank" rel="noopener" style="color:#facc15;text-decoration:none">WarPulse Lightning API</a>';
+        ?'<br><span class="sonar-ltg-credit">⚡ Lightning data: NOAA GOES GLM satellite</span>'
+        :'<br><span class="sonar-ltg-credit">⚡ Lightning data: <a href="https://lightningapi.dev/" target="_blank" rel="noopener" style="color:#facc15;text-decoration:none">WarPulse Lightning API</a></span>';
     }
     // v6.82: THE primary frozen-buttons regression. drawMiniSonar runs every
     // animation frame (60 Hz), and v6.66 turned this line into an innerHTML

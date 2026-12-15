@@ -61,6 +61,10 @@ html.wx-station #page-weather>#stn{column-span:all;-webkit-column-span:all;break
 #stn .stn-scope #mini-sonar-info{margin:0 6px 6px}
 #stn-attr{text-align:center;font-size:0.62em;color:var(--text-muted);padding:4px 8px 12px;line-height:1.6}
 #stn-attr a{color:var(--accent-cyan);text-decoration:none}
+/* landscape: only the lightning credit stays under the radar */
+#stn .stn-scope #mini-sonar-info.stn-cap-credit{font-size:0!important;line-height:0;margin:0 6px 2px;text-align:center}
+#stn .stn-scope #mini-sonar-info.stn-cap-credit br{display:none}
+#stn .stn-scope #mini-sonar-info.stn-cap-credit .sonar-ltg-credit{font-size:11px;line-height:1.4;display:inline-block}
 #stn-full #mini-sonar-info{font-size:0.75em;margin-top:6px}
 #stn .stn-tools{display:flex;flex-wrap:wrap;gap:4px}
 #stn .stn-tools button{border:var(--bd);background:rgba(255,255,255,.04);color:var(--fg);border-radius:8px;padding:3px 6px;font-size:0.8em;cursor:pointer}

@@ -1,28 +1,45 @@
 {
   "target": "branch",
   "places": [
-    "Pensacola, FL"
+    "222 W Main St, Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather",
-    "storms"
+    "weather"
   ],
   "sizes": [
     "phone"
   ],
-  "dumpScan": true,
-  "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
-  "fetchSave": true,
-  "note": "v8.02 storms tab check",
+  "dumpScan": false,
+  "archive": false,
+  "fetchSave": false,
+  "note": "layout inventory",
   "velocity": false,
-  "sonarCard": true,
+  "sonarCard": false,
   "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
+  "logMatch": "Station",
+  "localStorage": {
+    "st_wxLayout": "station",
+    "st_stnSkin": "st"
+  },
+  "extraShots": [],
+  "evalShots": [
+    {
+      "name": "80-inv-station",
+      "js": "((tag)=>{const pg=document.getElementById('page-weather');const vis=e=>{if(!e.getClientRects().length)return false;let n=e;while(n&&n!==document.body){const cs=getComputedStyle(n);if(cs.display==='none'||cs.visibility==='hidden'||cs.opacity==='0')return false;n=n.parentElement}return true};const out=[];pg.querySelectorAll('[id],button,.card-title,.stn-lbl,details>summary').forEach(e=>{if(!vis(e))return;const t=(e.innerText||e.title||'').replace(/\\s+/g,' ').trim().slice(0,70);out.push((e.id?'#'+e.id:e.tagName.toLowerCase()+(e.className&&typeof e.className==='string'?'.'+e.className.split(' ')[0]:''))+(e.tagName==='BUTTON'||e.matches('.card-title,.stn-lbl,summary')?' ['+t+']':''))});console.log('[Station] INV '+tag+' '+out.length+' :: '+out.join(' | '))})('STATION')",
+      "wait": 1500
+    },
+    {
+      "name": "81-inv-classic",
+      "js": "setWxLayout('classic');setTimeout(()=>((tag)=>{const pg=document.getElementById('page-weather');const vis=e=>{if(!e.getClientRects().length)return false;let n=e;while(n&&n!==document.body){const cs=getComputedStyle(n);if(cs.display==='none'||cs.visibility==='hidden'||cs.opacity==='0')return false;n=n.parentElement}return true};const out=[];pg.querySelectorAll('[id],button,.card-title,.stn-lbl,details>summary').forEach(e=>{if(!vis(e))return;const t=(e.innerText||e.title||'').replace(/\\s+/g,' ').trim().slice(0,70);out.push((e.id?'#'+e.id:e.tagName.toLowerCase()+(e.className&&typeof e.className==='string'?'.'+e.className.split(' ')[0]:''))+(e.tagName==='BUTTON'||e.matches('.card-title,.stn-lbl,summary')?' ['+t+']':''))});console.log('[Station] INV '+tag+' '+out.length+' :: '+out.join(' | '))})('CLASSIC'),2500)",
+      "wait": 4000
+    },
+    {
+      "name": "82-inv-cards",
+      "js": "setWxLayout('cards');setTimeout(()=>((tag)=>{const pg=document.getElementById('page-weather');const vis=e=>{if(!e.getClientRects().length)return false;let n=e;while(n&&n!==document.body){const cs=getComputedStyle(n);if(cs.display==='none'||cs.visibility==='hidden'||cs.opacity==='0')return false;n=n.parentElement}return true};const out=[];pg.querySelectorAll('[id],button,.card-title,.stn-lbl,details>summary').forEach(e=>{if(!vis(e))return;const t=(e.innerText||e.title||'').replace(/\\s+/g,' ').trim().slice(0,70);out.push((e.id?'#'+e.id:e.tagName.toLowerCase()+(e.className&&typeof e.className==='string'?'.'+e.className.split(' ')[0]:''))+(e.tagName==='BUTTON'||e.matches('.card-title,.stn-lbl,summary')?' ['+t+']':''))});console.log('[Station] INV '+tag+' '+out.length+' :: '+out.join(' | '))})('CARDS'),2500)",
+      "wait": 4000
+    }
+  ]
 }

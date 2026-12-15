@@ -1,13 +1,15 @@
 /* v8.16: Station layout (stationui.js). Everything is scoped to html.wx-station. */
-html.wx-station .bottom-nav{display:none!important}
-/* v8.22: portrait keeps the app header (Settings, share, location, alerts);
-   landscape hides it and the clock tile carries its buttons. The footer line
-   moves under the console as #stn-attr. */
+/* v8.22: portrait keeps the app's own header and bottom tab bar (only the
+   middle changes); landscape hides both, the clock tile carries the header
+   buttons and #stn-keys replaces the tab bar. The footer line moves under the
+   console as #stn-attr in both. */
 html.wx-station .powered-by{display:none!important}
 @media (orientation:landscape) and (min-width:600px){
+  html.wx-station .bottom-nav{display:none!important}
   html.wx-station .app-header{display:none!important}
-  html.wx-station .container{padding-top:6px!important}}
-html.wx-station body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px));padding-left:0!important}
+  html.wx-station .container{padding-top:6px!important}
+  html.wx-station body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px));padding-left:0!important}}
+@media (orientation:portrait),(max-width:599px){#stn-keys{display:none!important}}
 #stn{--r:14px;--bg:#05080f;--tile:linear-gradient(135deg,#0a1020,#101a2e);--bd:1px solid #1b2a40;--sh:0 4px 14px rgba(0,0,0,.45);
   --fg:#e6edf3;--muted:#8ea2bb;--lbl:#00e5ff;--num:#f1f5f9;--numfont:inherit;--glow:none;
   --c-wind:#5eead4;--c-rain:#38bdf8;--c-bolt:#facc15;--c-baro:#f1f5f9;--needle:#5eead4;--dialbg:radial-gradient(circle,#0d1626,#070c16);--dialbd:2px solid rgba(0,229,255,.35);

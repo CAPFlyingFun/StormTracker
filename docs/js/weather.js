@@ -1514,6 +1514,10 @@ function renderWeather(data){
   setTimeout(()=>{startSonarSweep();_syncSonarZoomBtns()},50);
   // v8.24: 16-day strip (fc16.js): paint from what we have, then fetch the 16 days (hourly cache)
   setTimeout(()=>{if(typeof fc16RenderAll==='function')try{fc16RenderAll();fc16Fetch()}catch(e){}},0);
+  // v8.24: the Cards 48 h timeline was drawn only while the cards were being
+  // assembled; a re-render (e.g. the Open-Meteo back-fill) left it missing
+  // until its 10-minute refresh. Draw it after every render.
+  setTimeout(()=>{if(typeof renderForecastTimeline==='function')try{renderForecastTimeline()}catch(e){}},60);
   if(!S._skipWindRestart) startWindSim();
   _updateTropicalUI();
   if(typeof renderRainClock==='function')renderRainClock();

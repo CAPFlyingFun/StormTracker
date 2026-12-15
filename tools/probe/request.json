@@ -10,8 +10,7 @@
     "weather"
   ],
   "sizes": [
-    "phone",
-    "phone-land"
+    "phone"
   ],
   "dumpScan": false,
   "archive": false,
@@ -29,7 +28,7 @@
   "evalShots": [
     {
       "name": "92-tap-full",
-      "js": "document.getElementById('mini-sonar-canvas').dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:200,clientY:200}));setTimeout(()=>{const w=document.getElementById('mini-sonar-wrap'),kt=document.getElementById('mini-sonar-key-top'),g=document.querySelector('#stn .stn-expand,#stn-full .stn-full-gear'),fs=document.getElementById('stn-full'),sp=document.getElementById('sonar-settings-panel');const r=e=>e?JSON.stringify(e.getBoundingClientRect().toJSON(),['left','top','width','height']).replace(/\"/g,''):'none';console.log('[Station] FULL full='+(fs&&fs.style.display!=='none')+' keys='+(kt&&getComputedStyle(kt).display)+' keyTop='+r(kt)+' gear='+r(g)+' wrap='+r(w)+' panel='+(sp&&sp.style.display!=='none')+' keyTxt='+(kt?kt.innerText.replace(/\\s+/g,' ').slice(0,60):''))},900);setTimeout(()=>{const h=document.querySelector('#mini-sonar-rc-info>*:first-child');console.log('[Station] HEAD fits: '+(h.scrollWidth<=h.clientWidth+1)+' '+h.scrollWidth+'/'+h.clientWidth)},1200)",
+      "js": "document.getElementById('mini-sonar-canvas').dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:200,clientY:200}));setTimeout(()=>{const w=document.getElementById('mini-sonar-wrap'),kt=document.getElementById('mini-sonar-key-top'),g=document.querySelector('#stn .stn-expand,#stn-full .stn-full-gear'),fs=document.getElementById('stn-full'),sp=document.getElementById('sonar-settings-panel');const r=e=>e?JSON.stringify(e.getBoundingClientRect().toJSON(),['left','top','width','height']).replace(/\"/g,''):'none';console.log('[Station] FULL full='+(fs&&fs.style.display!=='none')+' keys='+(kt&&getComputedStyle(kt).display)+' keyTop='+r(kt)+' gear='+r(g)+' wrap='+r(w)+' panel='+(sp&&sp.style.display!=='none')+' keyTxt='+(kt?kt.innerText.replace(/\\s+/g,' ').slice(0,60):''))},900);setTimeout(()=>{const h=document.querySelector('#mini-sonar-rc-info>*:first-child');console.log('[Station] HEAD fits: '+(h.scrollWidth<=h.clientWidth+1)+' '+h.scrollWidth+'/'+h.clientWidth)},1200);setTimeout(()=>{const g=document.querySelector('#stn-full .stn-full-gear').getBoundingClientRect(),k=document.getElementById('mini-sonar-key-top').getBoundingClientRect();console.log('[Station] GAP gear bottom '+Math.round(g.bottom)+' keys top '+Math.round(k.top))},1300)",
       "wait": 2500
     }
   ]

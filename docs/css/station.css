@@ -21,6 +21,7 @@ html.wx-station body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))
 #stn-full #mini-sonar-rc-info>*{margin-left:auto!important;margin-right:auto!important;text-align:center;justify-content:center}
 #stn-full #mini-sonar-rc-info>*:first-child>*{text-align:center}
 #stn-full #mini-sonar-rc-info>*:last-child{margin-top:10px!important}
+@media (orientation:portrait){#stn-full{padding-top:calc(58px + env(safe-area-inset-top,0px))}}
 @media (orientation:landscape){#stn-full #mini-sonar-rc-info{width:min(30vw,380px)}
   #stn-full #mini-sonar-rc-info>*:first-child{font-size:0.8em}
   /* readouts in columns beside the radar: CELLS over UPPER on the left, LINE over SURFACE on the right */

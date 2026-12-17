@@ -1,0 +1,109 @@
+📡
+RADAR SONAR
+＋
+ー
+⚙
+Open Radar →
+CELLS
+52 mph
+To: ENE (66°)
+From: WSW (246°)
+LINE
+48 mph
+To: E (92°)
+From: W (272°)
+Radar
+UPPER
+67 mph
+To: E (79°)
+From: W (259°)
+SURFACE
+Calm
+Measured · KAJR · 8 mi
+🌤
+NO SNOW CURRENTLY TRACKED TOWARD YOU
+Snow echoes are projected to pass 6 mi N (2°) of you.
+NEAREST SNOW
+12 mi
+SE (133°) · Moving away (estimated)
+FORECAST SNOW
+1:59 PM
+1h20 · inner ring
+WATCH
+WSW (246°)
+231°–261°
+dBZ
+LIGHT
+HEAVY
+FORECAST
+☔ NEXT HOUR · MINUTE BY MINUTE
+Model peak light · 0.02 in/h
+Model: Possible flurries ending in 6 min, returning 16 min later.
+⚠ The model expects snow that radar does not see yet. It may form nearby, or the model may be early.
+RADAR
+MODEL
+Now
+10m
+20m
+30m
+40m
+50m
+60m
+Radar: measured, moved along tracked storm motion · Model: Pirate Weather minute forecast, just now
+Next
+Nothing is tracked toward you on radar. The forecast model suggests snow around 1:59 PM (in 1h20).
+Trend
+Little change in radar intensity and coverage over the last 60 min.
+Technical Analysis & Data Sources
+👀 Watch directions
+
+Primary · WSW (246°). No snow detected within 200 mi. History: mixed radar changes over 60 min within 200 mi. Watch this direction for possible new storm development. Radar-measured echo field motion is E (92°) at 48 mph.
+
+Extended watch area
+
+Snow detected 17 mi WNW (296°). History: increasing radar intensity and coverage over 60 min within 200 mi.
+
+Regional radar trend
+
+Little change in radar intensity and coverage over 60 min (RainViewer). Not an individual storm trend.
+
+Watch sector analysis
+
+Primary ±15°; extended ±70° excluding the primary sector. Same bearing across all compared frames. Sampled radius 200 mi, limited by mosaic coverage. Monitoring sectors are not impact probabilities.
+
+Historical regional radar
+
+7 complete RainViewer mosaics over 60 minutes. Fixed map area; echoes moving into or out of coverage may affect the trend.
+
+11:30 AM · peak 59 dBZ · ≥30 dBZ 2505 pixels | 11:40 AM · peak 61 dBZ · ≥30 dBZ 2335 pixels | 11:50 AM · peak 59 dBZ · ≥30 dBZ 2307 pixels | 12:00 PM · peak 59 dBZ · ≥30 dBZ 2312 pixels | 12:10 PM · peak 57 dBZ · ≥30 dBZ 2258 pixels | 12:20 PM · peak 59 dBZ · ≥30 dBZ 2298 pixels | 12:30 PM · peak 57 dBZ · ≥30 dBZ 2449 pixels
+
+Storm trend diagnostics
+
+1 comparable radar observation over 0 min. Radar: nexrad. Confidence: not rated. Diagnostic reason: Need three comparable radar scans. Safeguards: at least 3 comparable radar scans across 15 min, a recent radar frame, and fresh observed lightning with agreeing trends.
+
+Storm-relative airflow sampling
+
+Open-Meteo 10 m surface winds, grid ~77 mi; model data 69 min old, downloaded 0 min ago, valid 12:00 PM; relative to radar storm motion. 25 mi: insufficient resolution (grid ~77 mi spacing). 50 mi: insufficient resolution (grid ~77 mi spacing). Regional context near 77 mi: partly inward; ahead 51 mi inward 48.9 mph, behind 106 mi outward 51.2 mph, left 79 mi inward 22.0 mph, right 92 mi outward 6.0 mph.
+
+Movement sources and confidence
+
+Gradient wind 29 mph · CELLS: winds-aloft steering · Open-Meteo · under 1m old · radar motion unavailable: matched tracks need at least three scans before motion confidence is assigned · LINE: RainViewer cores ≥30 dBZ · median of 4 frame pairs 20 min apart · UPPER: 500 hPa wind · same Open-Meteo · under 1m old · SURFACE: measured at KAJR · fetched under 1m ago · Input overlap: these estimates share the winds-aloft profile; agreement is not independent confirmation.
+
+Radar timing method
+
+Tracked-cell window threshold: ≥15 dBZ. Echo-path, connected-band and tracked-cell timing use different geometry; they may differ.
+
+Radar sampling
+
+NEXRAD · data age 5 min · snow threshold ≥15 dBZ · sampling step 2 px · scan radius 200 mi.
+
+Forecast source and validity
+
+Open-Meteo hourly forecast · data under 1 minute old · downloaded under 1 minute ago · valid Dec 17 12:00 PM – Dec 23 10:00 PM · model run time not supplied
+
+Snow-band motion and geometry
+
+The nearest echo (12 mi): wind-profile steering suggests moving away. On its current track, the radar echo field will pass about 6 mi to your N (2°).
+
+375 zones · Peak 42 dBZ · 200mi radius
+Tap open radar for arrival details

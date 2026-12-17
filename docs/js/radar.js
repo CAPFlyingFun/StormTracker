@@ -2613,6 +2613,7 @@ function updateThreatTicker(){
   if(!bar||!inner)return;
   function showTicker(html,color,borderColor,bg,dur){
     inner.innerHTML=html;
+    try{if(typeof precipKindNow==='function')ptypeApply(inner,precipKindNow().kind)}catch(e){}   // v8.25: snow / mix wording
     const textLen=inner.textContent?inner.textContent.length:60;
     const autoDur=Math.max(18,Math.round(textLen*0.322));
     const tickerSpeed=parseInt(localStorage.getItem('st_tickerSpeed'))||100;

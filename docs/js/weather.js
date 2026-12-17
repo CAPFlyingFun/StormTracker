@@ -1538,6 +1538,9 @@ function renderWeather(data){
   // assembled; a re-render (e.g. the Open-Meteo back-fill) left it missing
   // until its 10-minute refresh. Draw it after every render.
   setTimeout(()=>{if(typeof renderForecastTimeline==='function')try{renderForecastTimeline()}catch(e){}},60);
+  // v8.25: when falling snow lowers the radar floor (ptype.js), redraw what reads it now
+  setTimeout(()=>{try{const sf=typeof snowFloorDbz==='function'?snowFloorDbz():null;
+    if(S._lastSnowFloor!==sf){S._lastSnowFloor=sf;if(typeof refreshRainClock==='function')refreshRainClock(true);if(typeof refreshHeroFromZone==='function')refreshHeroFromZone()}}catch(e){}},120);
   if(!S._skipWindRestart) startWindSim();
   _updateTropicalUI();
   if(typeof renderRainClock==='function')renderRainClock();

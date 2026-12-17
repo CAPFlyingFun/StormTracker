@@ -48,9 +48,12 @@ test('precipKindNow: station report first, then wet-bulb, then model code', () =
   // Pensacola summer: rain
   k = withS({ _ptypeObs: [], _lastWeatherData: { current: { temperature_2m: 27, _directDewC: 23 } } }, P.precipKindNow);
   assert.equal(k.kind, 'rain');
-  // observed rain at 1 °C wins over the wet-bulb (the station sees it)
-  k = withS({ _ptypeObs: [{ src: 'KGVL', wx: '-RA', ageMin: 10 }], _lastWeatherData: { current: { temperature_2m: 1.0, _directDewC: -3 } } }, P.precipKindNow);
+  // observed rain with the wet-bulb above freezing stays rain (KGVL 1.7/-1.1 °C)
+  k = withS({ _ptypeObs: [{ src: 'KGVL', wx: '-RA', ageMin: 10 }], _lastWeatherData: { current: { temperature_2m: 1.7, _directDewC: -1.1 } } }, P.precipKindNow);
   assert.equal(k.kind, 'rain');
+  // KAJR 11:35 AM: AUTO sensor says drizzle at 1.1/-1.8 °C (wet-bulb -0.4) -> a mix, not rain
+  k = withS({ _ptypeObs: [{ src: 'KAJR', wx: 'Light Drizzle', ageMin: 10 }], _lastWeatherData: { current: { temperature_2m: 1.1, _directDewC: -1.8 } } }, P.precipKindNow);
+  assert.equal(k.kind, 'mix');
 });
 
 test('wording: rain -> snow / rain-snow / freezing rain, "Rain Clock" untouched', () => {

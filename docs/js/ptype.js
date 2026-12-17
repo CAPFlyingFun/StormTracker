@@ -63,8 +63,18 @@
     const obs=Array.isArray(S_._ptypeObs)?S_._ptypeObs:[];
     const fresh=obs.filter(o=>o&&o.wx&&!(o.ageMin>PT_OBS_MAX_AGE_MIN)).map(o=>({...o,kind:kindFromWx(o.wx)})).filter(o=>o.kind)
       .sort((a,b)=>(a.ageMin??99)-(b.ageMin??99));
-    if(fresh.length)return{kind:fresh[0].kind,why:fresh[0].src+' reports '+fresh[0].wx,source:'station'};
     const c=(S_._lastWeatherData&&S_._lastWeatherData.current)||{};
+    const _t=Number(c.temperature_2m),_d=c._directDewC!=null?Number(c._directDewC):(c.dew_point_2m!=null?Number(c.dew_point_2m):null);
+    const _wb=Number.isFinite(_t)?wetBulbC(_t,_d!=null&&Number.isFinite(_d)?rhFromDew(_t,_d):Number(c.relative_humidity_2m)):null;
+    if(fresh.length){
+      const f=fresh[0];
+      // Automated sensors (ASOS "AUTO") often call light snow drizzle or rain
+      // near freezing: on Dec 17 KAJR went -SN -> -DZ at a -0.4 °C wet-bulb and
+      // KTOC -RA -> -SN in 20 min. Plain rain/drizzle with the wet-bulb at or
+      // below freezing is reported as a mix, not trusted as rain.
+      if(f.kind==='rain'&&_wb!=null&&_wb<=PT_WB_SNOW_C)return{kind:'mix',why:f.src+' reports '+f.wx+' but the wet-bulb is '+_wb.toFixed(1)+' °C',source:'station'};
+      return{kind:f.kind,why:f.src+' reports '+f.wx,source:'station'};
+    }
     // 2. wet-bulb from the measured air
     const t=Number(c.temperature_2m);
     const dew=c._directDewC!=null?Number(c._directDewC):(c.dew_point_2m!=null?Number(c.dew_point_2m):null);

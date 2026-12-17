@@ -1,35 +1,28 @@
 {
   "target": "branch",
   "places": [
-    "6725 Highway 17, Clarkesville, GA 30523"
+    "Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather"
+    "weather",
+    "storms"
   ],
   "sizes": [
     "phone"
   ],
-  "dumpScan": false,
-  "archive": false,
-  "fetchSave": true,
-  "note": "v8.25 precip type",
-  "velocity": false,
-  "sonarCard": false,
-  "dumpMet": false,
+  "dumpScan": true,
+  "archive": true,
   "fetch": [
-    "https://aviationweather.gov/api/data/metar?ids=KAJR,KTOC&format=raw&hours=1"
+    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+    "https://api.weather.gov/stations/KPNS/observations/latest"
   ],
-  "logMatch": "Station",
-  "localStorage": {},
-  "extraShots": [],
-  "evalShots": [
-    {
-      "name": "pt2",
-      "js": "(()=>{const i=document.getElementById('mini-sonar-rc-info');if(i)i.scrollIntoView({block:'start'})})()",
-      "wait": 2000
-    }
-  ]
+  "fetchSave": true,
+  "note": "v8.02 storms tab check",
+  "velocity": false,
+  "sonarCard": true,
+  "dumpMet": false,
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
 }

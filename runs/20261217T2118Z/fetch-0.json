@@ -1,0 +1,505 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.aa0b95b26f2d004f5c499c3fdf7c1236b73bb003.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.aa0b95b26f2d004f5c499c3fdf7c1236b73bb003.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.aa0b95b26f2d004f5c499c3fdf7c1236b73bb003.001.1",
+                "areaDesc": "Midland; Bay; Huron; Saginaw; Tuscola; Sanilac; Shiawassee; Genesee; Lapeer",
+                "geocode": {
+                    "SAME": [
+                        "026111",
+                        "026017",
+                        "026063",
+                        "026145",
+                        "026157",
+                        "026151",
+                        "026155",
+                        "026049",
+                        "026087"
+                    ],
+                    "UGC": [
+                        "MIZ047",
+                        "MIZ048",
+                        "MIZ049",
+                        "MIZ053",
+                        "MIZ054",
+                        "MIZ055",
+                        "MIZ060",
+                        "MIZ061",
+                        "MIZ062"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MIZ047",
+                    "https://api.weather.gov/zones/forecast/MIZ048",
+                    "https://api.weather.gov/zones/forecast/MIZ049",
+                    "https://api.weather.gov/zones/forecast/MIZ053",
+                    "https://api.weather.gov/zones/forecast/MIZ054",
+                    "https://api.weather.gov/zones/forecast/MIZ055",
+                    "https://api.weather.gov/zones/forecast/MIZ060",
+                    "https://api.weather.gov/zones/forecast/MIZ061",
+                    "https://api.weather.gov/zones/forecast/MIZ062"
+                ],
+                "references": [],
+                "sent": "2026-12-17T15:25:00-05:00",
+                "effective": "2026-12-17T15:25:00-05:00",
+                "onset": "2026-12-17T15:25:00-05:00",
+                "expires": "2026-12-17T19:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Detroit/Pontiac MI",
+                "headline": "Special Weather Statement issued December 17 at 3:25PM EST by NWS Detroit/Pontiac MI",
+                "description": "WEATHER...\n\n* Widespread light snow continues through the afternoon and early\nevening with periods of higher intensity, especially toward the\nTri Cities and northern Thumb.\n\n* Up to 1 inch of accumulation all areas with totals near 3\ninches north of M-46 before snow diminishes after 8 PM.\n\nIMPACTS...\n\n* Accumulating snow on untreated roads, particularly on bridges,\nexit ramps and overpasses.\n\n* Reduced driving visibility. There may be rapid fluctuations of\nvisibility.",
+                "instruction": "* Motorists are urged to use caution and account for the variable\ndriving conditions by reducing speed and allowing extra time.\n\n* Prepare, plan and stay informed. Visit http://go.usa.gov/c7kkP",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSDTX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KDTX 172025"
+                    ],
+                    "NWSheadline": [
+                        "PERIODS OF HIGHER INTENSITY SNOW FOR THE EVENING COMMUTE NORTH OF I-69 ACROSS THE TRI CITIES AND NORTHERN THUMB"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.52231cf9807122f6b30779d549f0fff675dc9f84.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.52231cf9807122f6b30779d549f0fff675dc9f84.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.52231cf9807122f6b30779d549f0fff675dc9f84.001.1",
+                "areaDesc": "Southeast Webster; Northwest Pocahontas; Southeast Randolph",
+                "geocode": {
+                    "SAME": [
+                        "054101",
+                        "054075",
+                        "054083"
+                    ],
+                    "UGC": [
+                        "WVZ522",
+                        "WVZ523",
+                        "WVZ526"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WVZ522",
+                    "https://api.weather.gov/zones/forecast/WVZ523",
+                    "https://api.weather.gov/zones/forecast/WVZ526"
+                ],
+                "references": [],
+                "sent": "2026-12-17T12:45:00-05:00",
+                "effective": "2026-12-17T12:45:00-05:00",
+                "onset": "2026-12-17T12:45:00-05:00",
+                "expires": "2026-12-18T01:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Charleston WV",
+                "headline": "Special Weather Statement issued December 17 at 12:45PM EST by NWS Charleston WV",
+                "description": "Light snow showers will take hold across the northern mountains\nlater this evening, with the potential for brief periods of\nfreezing drizzle to develop late tonight into early Friday\nmorning. Reduced visibility, and the potential for slick travel\nwill exist tonight across the higher elevations. Use caution if\ntraveling tonight and Friday morning.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSRLX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KRLX 171745"
+                    ],
+                    "NWSheadline": [
+                        "Light wintry mix tonight"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.12129c05919425d3014a4370ea8efe4ae1210d37.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.12129c05919425d3014a4370ea8efe4ae1210d37.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.12129c05919425d3014a4370ea8efe4ae1210d37.001.1",
+                "areaDesc": "Dalton Highway Summits; White Mountains and High Terrain South of the Yukon River; Tanana Flats; Goldstream Valley and Nenana Hills; Chatanika River Valley; Fairbanks Metro Area; Nenana; Central Interior",
+                "geocode": {
+                    "SAME": [
+                        "002290",
+                        "002090"
+                    ],
+                    "UGC": [
+                        "AKZ832",
+                        "AKZ834",
+                        "AKZ839",
+                        "AKZ841",
+                        "AKZ842",
+                        "AKZ844",
+                        "AKZ845",
+                        "AKZ846"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ832",
+                    "https://api.weather.gov/zones/forecast/AKZ834",
+                    "https://api.weather.gov/zones/forecast/AKZ839",
+                    "https://api.weather.gov/zones/forecast/AKZ841",
+                    "https://api.weather.gov/zones/forecast/AKZ842",
+                    "https://api.weather.gov/zones/forecast/AKZ844",
+                    "https://api.weather.gov/zones/forecast/AKZ845",
+                    "https://api.weather.gov/zones/forecast/AKZ846"
+                ],
+                "references": [],
+                "sent": "2026-12-17T05:31:00-09:00",
+                "effective": "2026-12-17T05:31:00-09:00",
+                "onset": "2026-12-17T05:31:00-09:00",
+                "expires": "2026-12-17T16:00:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Fairbanks AK",
+                "headline": "Special Weather Statement issued December 17 at 5:31AM AKST by NWS Fairbanks AK",
+                "description": "A band of snow will develop across the Interior today and last\nthrough Friday. 2 to 4 inches are expected for most of the\nCentral Interior from the Nenana Hills to Tanana, but some areas\nmay get up to 6 inches. The heaviest snow is expected as the band\ninitially forms this evening and lasts through Friday night.\nThere remains some uncertainty about exactly where the band will\nset up, and areas along the edges of the band may end up with\nless snow or even none.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAFG"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK83 PAFG 171431"
+                    ],
+                    "NWSheadline": [
+                        "MODERATE SNOW THROUGH FRIDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f141a06394172c83b4d5f63e9a1e388d22279f6b.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f141a06394172c83b4d5f63e9a1e388d22279f6b.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.f141a06394172c83b4d5f63e9a1e388d22279f6b.001.1",
+                "areaDesc": "Rabun; Habersham; Avery; Madison; Yancey; Mitchell; Swain; Haywood; Buncombe; Graham; Northern Jackson; Macon; Southern Jackson; Transylvania; Henderson; Caldwell Mountains; Burke Mountains; McDowell Mountains; Rutherford Mountains; Polk Mountains; Oconee Mountains; Pickens Mountains; Greenville Mountains",
+                "geocode": {
+                    "SAME": [
+                        "013241",
+                        "013137",
+                        "037011",
+                        "037115",
+                        "037199",
+                        "037121",
+                        "037173",
+                        "037087",
+                        "037021",
+                        "037075",
+                        "037099",
+                        "037113",
+                        "037175",
+                        "037089",
+                        "037027",
+                        "037023",
+                        "037111",
+                        "037161",
+                        "037149",
+                        "045073",
+                        "045077",
+                        "045045"
+                    ],
+                    "UGC": [
+                        "GAZ010",
+                        "GAZ017",
+                        "NCZ033",
+                        "NCZ048",
+                        "NCZ049",
+                        "NCZ050",
+                        "NCZ051",
+                        "NCZ052",
+                        "NCZ053",
+                        "NCZ058",
+                        "NCZ059",
+                        "NCZ062",
+                        "NCZ063",
+                        "NCZ064",
+                        "NCZ065",
+                        "NCZ501",
+                        "NCZ503",
+                        "NCZ505",
+                        "NCZ507",
+                        "NCZ509",
+                        "SCZ101",
+                        "SCZ102",
+                        "SCZ103"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/GAZ010",
+                    "https://api.weather.gov/zones/forecast/GAZ017",
+                    "https://api.weather.gov/zones/forecast/NCZ033",
+                    "https://api.weather.gov/zones/forecast/NCZ048",
+                    "https://api.weather.gov/zones/forecast/NCZ049",
+                    "https://api.weather.gov/zones/forecast/NCZ050",
+                    "https://api.weather.gov/zones/forecast/NCZ051",
+                    "https://api.weather.gov/zones/forecast/NCZ052",
+                    "https://api.weather.gov/zones/forecast/NCZ053",
+                    "https://api.weather.gov/zones/forecast/NCZ058",
+                    "https://api.weather.gov/zones/forecast/NCZ059",
+                    "https://api.weather.gov/zones/forecast/NCZ062",
+                    "https://api.weather.gov/zones/forecast/NCZ063",
+                    "https://api.weather.gov/zones/forecast/NCZ064",
+                    "https://api.weather.gov/zones/forecast/NCZ065",
+                    "https://api.weather.gov/zones/forecast/NCZ501",
+                    "https://api.weather.gov/zones/forecast/NCZ503",
+                    "https://api.weather.gov/zones/forecast/NCZ505",
+                    "https://api.weather.gov/zones/forecast/NCZ507",
+                    "https://api.weather.gov/zones/forecast/NCZ509",
+                    "https://api.weather.gov/zones/forecast/SCZ101",
+                    "https://api.weather.gov/zones/forecast/SCZ102",
+                    "https://api.weather.gov/zones/forecast/SCZ103"
+                ],
+                "references": [],
+                "sent": "2026-12-17T07:15:00-05:00",
+                "effective": "2026-12-17T07:15:00-05:00",
+                "onset": "2026-12-17T07:15:00-05:00",
+                "expires": "2026-12-17T18:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Greenville-Spartanburg SC",
+                "headline": "Special Weather Statement issued December 17 at 7:15AM EST by NWS Greenville-Spartanburg SC",
+                "description": "Scattered precipitation is expected to move across the area from\nwest to east beginning late this morning. With cold temperatures\nin place and lingering thru much of the day, the North Carolina\nmountains, and possibly the South Carolina and Georgia mountains\nwill likely see some light snow showers today and tonight. Rain\nmay also mix in at times with the snow. Light accumulations of a\ndusting up to one half of an inch are possible across most of\nthese areas. Favored areas along the NC/TN border and higher\nelevations could see up to roughly 2 inches of accumulation thru\ntonight.\n\nTravel impacts will be possible in these areas. If you plan to\ndrive, allow extra time to reach your destination and watch for\nslick spots.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSGSP"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS82 KGSP 171215"
+                    ],
+                    "NWSheadline": [
+                        "LIGHT ACCUMULATING SNOWFALL IS POSSIBLE TODAY AND TONIGHT"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.dc24843b9f66321493158480040fd89e9652f729.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.dc24843b9f66321493158480040fd89e9652f729.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.dc24843b9f66321493158480040fd89e9652f729.001.1",
+                "areaDesc": "Warren; McKean; Elk; Cameron; Clearfield; Cambria",
+                "geocode": {
+                    "SAME": [
+                        "042123",
+                        "042083",
+                        "042047",
+                        "042023",
+                        "042033",
+                        "042021"
+                    ],
+                    "UGC": [
+                        "PAZ004",
+                        "PAZ005",
+                        "PAZ010",
+                        "PAZ011",
+                        "PAZ017",
+                        "PAZ024"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/PAZ004",
+                    "https://api.weather.gov/zones/forecast/PAZ005",
+                    "https://api.weather.gov/zones/forecast/PAZ010",
+                    "https://api.weather.gov/zones/forecast/PAZ011",
+                    "https://api.weather.gov/zones/forecast/PAZ017",
+                    "https://api.weather.gov/zones/forecast/PAZ024"
+                ],
+                "references": [],
+                "sent": "2026-12-16T12:40:00-05:00",
+                "effective": "2026-12-16T12:40:00-05:00",
+                "onset": "2026-12-16T12:40:00-05:00",
+                "expires": "2026-12-17T17:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS State College PA",
+                "headline": "Special Weather Statement issued December 16 at 12:40PM EST by NWS State College PA",
+                "description": "Lake effect snow bands and snow showers will continue to develop\nacross northwest Pennsylvania this afternoon and move into the\nNorthern Mountains down to the Northern Laurel Highlands.\n\nHeavy snow showers can reduce visibility, cause slick roads, and lead\nto a quick accumulation of snow. Be alert for rapidly changing road\nconditions. Wind gusts may peak in the 25-35mph range the remainder\nof today.\n\nUse extra caution if traveling today, slow down and consider exiting\nthe highway. Rapid changes in visibility and potentially slick roads\nmay lead to accidents.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSCTP"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KCTP 161740"
+                    ],
+                    "NWSheadline": [
+                        "HEAVY LAKE EFFECT SNOW SHOWERS POSSIBLE THIS AFTERNOON"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-17T21:13:39+00:00"
+}

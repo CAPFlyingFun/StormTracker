@@ -1540,7 +1540,11 @@ function renderWeather(data){
   setTimeout(()=>{if(typeof renderForecastTimeline==='function')try{renderForecastTimeline()}catch(e){}},60);
   // v8.25: when falling snow lowers the radar floor (ptype.js), redraw what reads it now
   setTimeout(()=>{try{const sf=typeof snowFloorDbz==='function'?snowFloorDbz():null;
-    if(S._lastSnowFloor!==sf){S._lastSnowFloor=sf;if(typeof refreshRainClock==='function')refreshRainClock(true);if(typeof refreshHeroFromZone==='function')refreshHeroFromZone()}}catch(e){}},120);
+    if(S._lastSnowFloor!==sf){S._lastSnowFloor=sf;if(typeof refreshRainClock==='function')refreshRainClock(true);if(typeof refreshHeroFromZone==='function')refreshHeroFromZone()}
+    // the last radar scan read only >=25 dBZ: scan again now so falling snow shows up
+    if(sf!=null&&S._lastScanMinDbz!=null&&S._lastScanMinDbz>sf&&!S._snowRescanAt&&typeof scanRadarForStorms==='function'&&!S._fullScanActive){
+      S._snowRescanAt=Date.now();console.log('[Snow] radar floor '+sf+' dBZ — rescanning');scanRadarForStorms()}
+    if(sf==null)S._snowRescanAt=0}catch(e){}},120);
   if(!S._skipWindRestart) startWindSim();
   _updateTropicalUI();
   if(typeof renderRainClock==='function')renderRainClock();

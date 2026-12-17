@@ -1,13 +1,14 @@
 {
-  "target": "live",
+  "target": "branch",
   "places": [
     "6725 Highway 17, Clarkesville, GA 30523"
   ],
   "zooms": [
-    100
+    50
   ],
   "tabs": [
-    "weather"
+    "weather",
+    "radar"
   ],
   "sizes": [
     "phone"
@@ -25,9 +26,9 @@
   "extraShots": [],
   "evalShots": [
     {
-      "name": "cmp",
-      "js": "(async()=>{try{\nfor(const src of ['nexrad','rainviewer']){\n const r=await runRadarScan({lat:S.lat,lon:S.lon,radiusMi:40,minDbz:5,source:src});\n const pts=(r&&r.points)||[];const h={};for(const p of pts){const b=Math.floor(p.dbz/5)*5;h[b]=(h[b]||0)+1}\n const near=pts.filter(p=>haversine(S.lat,S.lon,p.lat,p.lng)<=5);\n console.log('[Station] CMP '+src+' zoom '+(r&&r.zoom)+' age '+(r&&Math.round((r.radarAgeMs||0)/60000))+'min pts '+pts.length+' hist '+JSON.stringify(h)+' within5mi '+near.length+' max '+(near.length?Math.max(...near.map(p=>p.dbz)):0));\n}}catch(e){console.log('[Station] CMP error '+e.message)}})()",
-      "wait": 25000
+      "name": "sn",
+      "js": "setTimeout(()=>{const k=precipKindNow();const pts=S._rawScanPts||[];const near=pts.filter(p=>haversine(S.lat,S.lon,p.lat,p.lng)<=5);const h={};for(const p of pts.filter(p=>haversine(S.lat,S.lon,p.lat,p.lng)<=30)){const b=Math.floor(p.dbz/5)*5;h[b]=(h[b]||0)+1}\nconst ov=typeof rainOverUserNow==='function'?rainOverUserNow():null;const d=S._rainClockData||{};\nconsole.log('[Station] SN kind='+k.kind+' ('+k.why+') floor='+getRainFloorDbz()+' scanMin='+S._lastScanMinDbz+' rescan='+!!S._snowRescanAt+' within5mi='+near.length+' hist30='+JSON.stringify(h)+' overhead='+JSON.stringify(ov&&{label:ov.label,dbz:ov.dbz})+' nearest='+(d.nearest?d.nearest.mi.toFixed(1):'none')+' raining='+!!d.rainingNow);\nconst i=document.getElementById('mini-sonar-rc-info');console.log('[Station] SN status: '+(i?i.innerText.replace(/\\s+/g,' ').slice(0,200):''));if(i)i.scrollIntoView({block:'start'})},20000)",
+      "wait": 22000
     }
   ]
 }

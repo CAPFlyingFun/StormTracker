@@ -2400,6 +2400,11 @@ function computeTopStorms(){
   S._topStormAnalysis.nearby=nearby.concat(overflow);
 }
 
+function _scanMinDbz(){
+  const base=(typeof STORM_MIN_DBZ!=='undefined')?STORM_MIN_DBZ:15;
+  try{const sf=typeof snowFloorDbz==='function'?snowFloorDbz():null;if(sf!=null&&sf<base)return sf}catch(e){}
+  return base;
+}
 async function scanRadarForStorms(){
   if(S._radarAnimPlaying)stopRadarAnim(S.map);
   if(!S.lat)return;
@@ -2435,9 +2440,13 @@ async function scanRadarForStorms(){
     const result=await runRadarScan({
       lat:S.lat,lon:S.lon,
       radiusMi:S.scanRadius,
-      minDbz:(typeof STORM_MIN_DBZ!=='undefined')?STORM_MIN_DBZ:15,
+      // v8.25: falling snow is 13-19 dBZ (NWS Z = 75 S^2) — below the 25 dBZ
+      // storm floor the scan read from, so snow never entered the app. While
+      // snow or a mix is falling or due (ptype.js), read from the snow floor.
+      minDbz:_scanMinDbz(),
       source:useNexrad?S.radarSource:'rainviewer'
     });
+    S._lastScanMinDbz=_scanMinDbz();
     if(reqId!==S._locReqId){hideScanOverlay('cancelled',reqId);return}
     const _waOk=await _waitWindsBounded(_waGateP,_waFirstPaintGrace());
     if(reqId!==S._locReqId){hideScanOverlay('cancelled',reqId);return}

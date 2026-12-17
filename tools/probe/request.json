@@ -1,28 +1,33 @@
 {
-  "target": "branch",
+  "target": "live",
   "places": [
-    "Pensacola, FL"
+    "6725 Highway 17, Clarkesville, GA 30523"
   ],
   "zooms": [
-    200
+    100
   ],
   "tabs": [
-    "weather",
-    "storms"
+    "weather"
   ],
   "sizes": [
     "phone"
   ],
-  "dumpScan": true,
-  "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
-  "fetchSave": true,
-  "note": "v8.02 storms tab check",
+  "dumpScan": false,
+  "archive": false,
+  "fetch": [],
+  "fetchSave": false,
+  "note": "RainViewer snow colors",
   "velocity": false,
-  "sonarCard": true,
+  "sonarCard": false,
   "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
+  "logMatch": "Station",
+  "localStorage": {},
+  "extraShots": [],
+  "evalShots": [
+    {
+      "name": "rv",
+      "js": "(async()=>{try{\nconst j=await (await fetch('https://api.rainviewer.com/public/weather-maps.json')).json();\nconst fr=j.radar.past.slice(-12).filter((f,i,a)=>i%3===0||i===a.length-1);\nconst z=8,n=2**z,lat=34.62,lon=-83.52;\nconst x=Math.floor((lon+180)/360*n),y=Math.floor((1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n);\nfor(const f of fr){\n const img=new Image();img.crossOrigin='anonymous';\n await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=j.host+f.path+'/256/'+z+'/'+x+'/'+y+'/2/1_1.png'});\n const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.drawImage(img,0,0);\n const d=g.getImageData(0,0,256,256).data;const col={};let tot=0,dec=0,ge15=0,ge25=0;\n for(let i=0;i<d.length;i+=4){if(d[i+3]<20)continue;tot++;const k=d[i]+','+d[i+1]+','+d[i+2]+','+d[i+3];const v=rvToDbz(d[i],d[i+1],d[i+2],d[i+3]);if(v>0)dec++;if(v>=15)ge15++;if(v>=25)ge25++;\n   const e=col[k]||(col[k]={n:0,v});e.n++}\n const top=Object.entries(col).sort((a,b)=>b[1].n-a[1].n).slice(0,12).map(([k,e])=>k+'='+e.v+'dBZ x'+e.n).join(' | ');\n console.log('[Station] RV '+new Date(f.time*1000).toISOString().slice(11,16)+'Z px '+tot+' decoded '+dec+' >=15:'+ge15+' >=25:'+ge25+' :: '+top);\n}}catch(e){console.log('[Station] RV error '+e.message)}})()",
+      "wait": 15000
+    }
+  ]
 }

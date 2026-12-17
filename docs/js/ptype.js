@@ -1,0 +1,105 @@
+// StormTracker — precipitation type: rain, snow, a mix, or freezing rain (v8.25)
+//
+// Until v8.25 every radar echo was "rain". At a lodge in north Georgia on
+// Dec 17 2026 it was snowing while the app said "Rain nearby": the airport
+// 11 mi away (KAJR) was reporting -SN, the measured air was 34°F with a 29°F
+// dew point (wet-bulb about 32°F), yet Pirate Weather's precipType said "rain".
+//
+// Order of evidence, most direct first:
+//   1. a nearby station's present-weather report (METAR codes or the NWS text):
+//      SN / snow / flurries -> snow, RASN / "rain and snow" / PL / sleet -> mix,
+//      FZRA / FZDZ / freezing rain -> freezing rain, RA / DZ / showers -> rain.
+//      Only reports up to 75 minutes old.
+//   2. the wet-bulb temperature of the measured air (Stull 2011 formula):
+//      <= 0 °C -> snow, <= 1 °C -> mix, otherwise rain.
+//      Surface studies put the 50/50 rain-snow point near a 1 °C wet-bulb
+//      (e.g. Ding et al. 2014, J. Hydrology; Sims & Liu 2015, J.
+//      Hydrometeorology). The 0 / 1 °C band edges are APP TUNING from the Dec 17
+//      reports: snow at KAJR (wet-bulb -0.4 °C), rain at KGVL (+0.1 °C) — and
+//      KTOC reported both rain (-1.5) and snow (-1.1) within 20 minutes, which
+//      is why a station's own report always comes first.
+//   3. the weather model's code for now / the next hour (snow 71-77, 85-86;
+//      freezing 56, 57, 66, 67).
+// Pirate Weather's precipType is NOT used: it is a model guess, and it was
+// the one source that got Dec 17 wrong.
+(function(){
+  const PT_OBS_MAX_AGE_MIN=75;
+  const PT_WB_SNOW_C=0.0, PT_WB_MIX_C=1.0, PT_WARM_C=6;
+
+  // Stull (2011, J. Appl. Meteor. Climatol.) wet-bulb from T (°C) and RH (%)
+  function wetBulbC(tC,rh){
+    if(!Number.isFinite(tC)||!Number.isFinite(rh))return null;
+    rh=Math.max(1,Math.min(100,rh));
+    return tC*Math.atan(0.151977*Math.sqrt(rh+8.313659))+Math.atan(tC+rh)-Math.atan(rh-1.676331)
+      +0.00391838*Math.pow(rh,1.5)*Math.atan(0.023101*rh)-4.686035;
+  }
+  function rhFromDew(tC,dC){
+    if(!Number.isFinite(tC)||!Number.isFinite(dC))return null;
+    return 100*Math.exp(17.625*dC/(243.04+dC))/Math.exp(17.625*tC/(243.04+tC));
+  }
+  // a station's present weather -> kind (null when it reports no precipitation)
+  function kindFromWx(wx){
+    const s=String(wx||'');if(!s.trim())return null;
+    const up=s.toUpperCase(),lo=s.toLowerCase();
+    const code=t=>new RegExp('(^|[\\s,])[-+]?(VC)?(SH|TS|BL|DR)?[A-Z]*'+t,'').test(up);
+    if(/FZRA|FZDZ/.test(up)||/freezing (rain|drizzle)/.test(lo))return 'ice';
+    if(/RASN|SNRA|DZSN|SNDZ/.test(up)||/rain and snow|snow and rain|rain\/snow|wintry mix|mixed/.test(lo))return 'mix';
+    if(code('PL')||code('GS')||/sleet|ice pellets/.test(lo))return 'mix';
+    if(code('SN')||code('SG')||/snow|flurr/.test(lo))return 'snow';
+    if(code('RA')||code('DZ')||/rain|drizzle|shower/.test(lo))return 'rain';
+    return null;
+  }
+  function kindFromCode(c){
+    c=Number(c);if(!Number.isFinite(c))return null;
+    if((c>=71&&c<=77)||c===85||c===86)return 'snow';
+    if(c===56||c===57||c===66||c===67)return 'ice';
+    if((c>=51&&c<=55)||(c>=61&&c<=65)||(c>=80&&c<=82)||c>=95)return 'rain';
+    return null;
+  }
+  // The type of precipitation falling now near the user.
+  function precipKindNow(){
+    const S_=typeof S!=='undefined'?S:{};
+    // 1. station present weather
+    const obs=Array.isArray(S_._ptypeObs)?S_._ptypeObs:[];
+    const fresh=obs.filter(o=>o&&o.wx&&!(o.ageMin>PT_OBS_MAX_AGE_MIN)).map(o=>({...o,kind:kindFromWx(o.wx)})).filter(o=>o.kind)
+      .sort((a,b)=>(a.ageMin??99)-(b.ageMin??99));
+    if(fresh.length)return{kind:fresh[0].kind,why:fresh[0].src+' reports '+fresh[0].wx,source:'station'};
+    const c=(S_._lastWeatherData&&S_._lastWeatherData.current)||{};
+    // 2. wet-bulb from the measured air
+    const t=Number(c.temperature_2m);
+    const dew=c._directDewC!=null?Number(c._directDewC):(c.dew_point_2m!=null?Number(c.dew_point_2m):null);
+    const rh=dew!=null&&Number.isFinite(dew)?rhFromDew(t,dew):Number(c.relative_humidity_2m);
+    if(Number.isFinite(t)){
+      if(t>=PT_WARM_C)return{kind:'rain',why:'air above '+PT_WARM_C+' °C',source:'temperature'};
+      const wb=wetBulbC(t,rh);
+      if(wb!=null){
+        const k=wb<=PT_WB_SNOW_C?'snow':wb<=PT_WB_MIX_C?'mix':'rain';
+        return{kind:k,why:'wet-bulb '+wb.toFixed(1)+' °C',source:'wet-bulb',wetBulbC:wb};
+      }
+    }
+    // 3. model weather code
+    const k=kindFromCode(c.weather_code);
+    if(k)return{kind:k,why:'model weather code '+c.weather_code,source:'model'};
+    return{kind:'rain',why:'default',source:'default'};
+  }
+  // Wording for each kind. "Rain Clock" is a feature name and is left alone.
+  const PT_WORDS={
+    snow:{rain:'snow',Rain:'Snow',RAIN:'SNOW',raining:'snowing',Raining:'Snowing',RAINING:'SNOWING',icon:'🌨'},
+    mix:{rain:'rain/snow',Rain:'Rain/snow',RAIN:'RAIN/SNOW',raining:'mixed rain and snow falling',Raining:'Rain and snow falling',RAINING:'RAIN & SNOW',icon:'🌨'},
+    ice:{rain:'freezing rain',Rain:'Freezing rain',RAIN:'FREEZING RAIN',raining:'freezing rain falling',Raining:'Freezing rain falling',RAINING:'FREEZING RAIN',icon:'🧊'}
+  };
+  function ptypeText(str,kind){
+    const W=PT_WORDS[kind];if(!W||!str)return str;
+    return String(str).replace(/\b(RAINING|Raining|raining|RAIN|Rain|rain)\b(?!\s*Clock|\s*clock|\s*CLOCK)/g,m=>W[m]||m).replace(/🌧️?/g,W.icon);
+  }
+  // Rewrite the visible TEXT under a container (never attributes, ids or classes).
+  function ptypeApply(root,kind){
+    if(!root||!PT_WORDS[kind])return;
+    const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    const nodes=[];while(tw.nextNode())nodes.push(tw.currentNode);
+    for(const n of nodes){const v=n.nodeValue;if(v&&/rain|🌧/i.test(v)){const r=ptypeText(v,kind);if(r!==v)n.nodeValue=r}}
+  }
+  const api={wetBulbC,rhFromDew,kindFromWx,kindFromCode,precipKindNow,ptypeText,ptypeApply};
+  if(typeof window!=='undefined')Object.assign(window,api);
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+})();

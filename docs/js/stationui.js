@@ -123,7 +123,8 @@ function stnTiles(r){
     <div class="stn-mini">${r.feelsLbl||'Feels'} <b>${_tTxt(r.feels)}°</b> · Dew <b>${_tTxt(r.dew)}°</b></div></div>`;
   const wind=`<div class="stn-tile t-wind" onclick="stnOpen('now')"><div class="stn-row"><span class="stn-lbl">Wind</span><span class="stn-mini">${_esc(r.windSrc)}</span></div>
     <div class="stn-wind">${_stnDial(r,92)}<div class="stn-wind-side"><div class="stn-lbl s">Gust</div><b class="seg stn-l">${r.gust!=null&&Number.isFinite(Number(r.gust))&&r.gust>r.kmh?_wTxt(r.gust):'--'}</b><div class="stn-lbl s">Sustained</div><b class="seg stn-m">${_wTxt(r.kmh)}</b></div></div></div>`;
-  const rainLbl=r.radarNow?String(r.radarNow.label||'Rain'):'Dry';
+  const _pk=typeof precipKindNow==='function'?precipKindNow().kind:'rain';
+  const rainLbl=r.radarNow?(typeof ptypeText==='function'?ptypeText(String(r.radarNow.label||'Rain'),_pk):String(r.radarNow.label||'Rain')):'Dry';
   const rain=`<div class="stn-tile t-rain" onclick="stnOpen('rain')"><div class="stn-row"><span class="stn-lbl">Rain</span><span class="stn-rstatus"></span><span class="stn-mini">${r.rainEnd?'until <b>'+_clk(r.rainEnd)+'</b>':_esc(rainLbl)}</span></div>
     <div class="stn-row"><div><b class="seg stn-l">${r.rainToday!=null?r.rainToday.toFixed(2):'--'}</b><span class="stn-mini"> in today</span></div><span class="stn-mini"><b>${r.rateNow!=null?r.rateNow.toFixed(2):'--'}</b> in/h</span></div>
     <div><div class="stn-mini">Next hour · radar</div>${_stnStrip(r.minutes)}</div></div>`;

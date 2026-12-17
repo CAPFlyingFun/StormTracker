@@ -152,6 +152,8 @@ function renderNextHour(){
     <div style="display:flex;gap:6px"><span style="width:38px"></span><div style="flex:1;position:relative;height:14px;margin-top:3px;font-size:0.6em;color:var(--text-muted)">${ticks}</div></div>
     <div style="font-size:0.56em;color:var(--text-muted);opacity:0.8;margin-top:2px">Radar: measured, moved along tracked storm motion · Model: Pirate Weather minute forecast, ${age<1?'just now':age+' min ago'}</div>
 `;
+  // v8.25: Pirate's summary says "rain" for whatever falls; name it by the observed type
+  try{if(typeof precipKindNow==='function')ptypeApply(block,precipKindNow().kind)}catch(e){}
 }
 
 if(typeof window!=='undefined'){

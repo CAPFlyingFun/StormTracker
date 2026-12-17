@@ -894,6 +894,8 @@ function _applyStationBlend(omData,nwsCur,awcCur,isPartial,_usedMet){
       cloudPct:awcCur.cloudPct,
       humidity:null,visMeter:awcCur.visMeter,wxString:awcCur.wxString||'',station:awcCur.icao});
   }
+  // v8.25: every nearby station's present weather, for precipKindNow() (ptype.js)
+  S._ptypeObs=sources.filter(x=>x.station&&x.wxString&&!(x.dist>OBS_MAX_MI)).map(x=>({src:x.station,wx:_wxWords(x.wxString),ageMin:x.ageMin}));
   if(sources.length){
     const blend=blendSources(sources);
     if(blend.temp!=null)omData.current.temperature_2m=blend.temp;
@@ -1011,6 +1013,24 @@ function _feelsLikeC(tC,dewC,windKmh,rhIn){
   }
   return (fF-32)*5/9;
 }
+// v8.25: present weather. METAR codes (AWC: "-SN") are decoded to words
+// ("Light Snow"), and a report of precipitation beats a plain sky report: on
+// Dec 17 the NWS feed's older "Overcast" hid the airport's newer "-SN".
+function _wxWords(wx){
+  const s=String(wx||'').trim();if(!s)return '';
+  if(/^[-+A-Z\s]+$/.test(s)&&/(^|\s)[-+]?(VC)?(MI|PR|BC|DR|BL|SH|TS|FZ)?(RA|SN|DZ|GR|GS|PL|IC|SG|UP|FG|BR|HZ)/.test(s)&&typeof _extractMetarWx==='function'){
+    const d=_extractMetarWx(s);if(d)return d;
+  }
+  return s;
+}
+function _blendWxString(obs,models,rest){
+  const withWx=obs.filter(s=>s.wxString).map(s=>({s,wx:_wxWords(s.wxString)}));
+  const precip=withWx.filter(x=>typeof kindFromWx==='function'&&kindFromWx(x.wx)).sort((a,b)=>(a.s.ageMin??99)-(b.s.ageMin??99));
+  if(precip.length)return precip[0].wx;
+  if(withWx.length)return withWx[0].wx;
+  const r=models.length?null:rest.find(s=>s.wxString);
+  return r?_wxWords(r.wxString):'';
+}
 function blendSources(sources){
   const _isModel=s=>/^(Open-Meteo|MET Norway)/.test(s.src||'');
   const _live=s=>!_isModel(s)&&(s.dist==null||s.dist<=OBS_MAX_MI)&&!(s.ageMin>OBS_MAX_AGE_MIN);
@@ -1071,7 +1091,7 @@ function blendSources(sources){
     humidity:first('humidity'),
     visMeter:first('visMeter'),
     cloudPct:first('cloudPct'),
-    wxString:(obs.find(s=>s.wxString)||(models.length?null:rest.find(s=>s.wxString))||{}).wxString||'',
+    wxString:_blendWxString(obs,models,rest),
     station,sourceLabel,
     obsSrc:obs.length?names(obs):null,
     obsAgeMin:obs.length&&obs.every(s=>s.ageMin!=null)?Math.max(...obs.map(s=>s.ageMin)):null,
@@ -5335,13 +5355,17 @@ function _syncStormScope(){
       // last line on the card now that the caption sits under this block
       const html=head+(_cards?'':detail);
       _wxSyncBrief(ms,info,_cards?details+detail:'');
-      if(info._last!==html){
+      // v8.25: say snow / rain-snow / freezing rain when that is what is falling
+      const _pk=typeof precipKindNow==='function'?precipKindNow().kind:'rain';
+      if(info._last!==html+_pk){
         const disclosure=info.querySelector('.sonar-technical');
         const expanded=!!(disclosure&&disclosure.open);
-        info._last=html;info.innerHTML=html;
+        info._last=html+_pk;info.innerHTML=html;
+        if(typeof ptypeApply==='function')ptypeApply(info,_pk);
         const updated=info.querySelector('.sonar-technical');
         if(updated)updated.open=expanded;
       }
+      {const _br=document.getElementById('mini-sonar-brief');if(_br&&_br._pk!==_br._last+_pk&&typeof ptypeApply==='function'){ptypeApply(_br,_pk);_br._pk=_br._last+_pk}}
       info.style.display='';
     }
   }else if(info){info.style.display='none';if(info._last!==''){info._last='';info.innerHTML=''}}

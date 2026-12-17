@@ -1,46 +1,28 @@
 {
   "target": "branch",
   "places": [
-    "6725 Highway 17, Clarkesville, GA 30523"
+    "Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather"
+    "weather",
+    "storms"
   ],
   "sizes": [
     "phone"
   ],
-  "dumpScan": false,
-  "archive": false,
-  "fetch": [],
-  "fetchSave": false,
-  "note": "fc16 scroll keep",
+  "dumpScan": true,
+  "archive": true,
+  "fetch": [
+    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+    "https://api.weather.gov/stations/KPNS/observations/latest"
+  ],
+  "fetchSave": true,
+  "note": "v8.02 storms tab check",
   "velocity": false,
-  "sonarCard": false,
+  "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "Station",
-  "localStorage": {
-    "st_wxLayout": "station",
-    "st_stnSkin": "st"
-  },
-  "extraShots": [],
-  "evalShots": [
-    {
-      "name": "scroll-stn",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const row=()=>[...document.querySelectorAll('.fc16-row')].find(e=>e.offsetParent);\nlet r=row();r.scrollIntoView({block:'center'});r.scrollLeft=r.scrollWidth*0.42;await W(400);const before=r.scrollLeft;\nconst d=[...r.querySelectorAll('.fc16-d')][5];d.click();await W(500);r=row();const afterTap=r.scrollLeft;const sel=r.querySelector('.fc16-d.sel');\nrenderWeather(S._lastWeatherData);if(typeof stnRender==='function')stnRender();await W(1500);r=row();\nconsole.log('[Station] SCROLL before '+Math.round(before)+' afterTap '+Math.round(afterTap)+' afterRefresh '+Math.round(r.scrollLeft)+' selected '+(sel?sel.querySelector('.fc16-l').innerText:'none'));r.scrollIntoView({block:'center'})})()",
-      "wait": 4500
-    },
-    {
-      "name": "scroll-classic",
-      "js": "setWxLayout('classic');setTimeout(()=>{(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const row=()=>[...document.querySelectorAll('.fc16-row')].find(e=>e.offsetParent);\nlet r=row();r.scrollIntoView({block:'center'});r.scrollLeft=r.scrollWidth*0.42;await W(400);const before=r.scrollLeft;\nconst d=[...r.querySelectorAll('.fc16-d')][5];d.click();await W(500);r=row();const afterTap=r.scrollLeft;const sel=r.querySelector('.fc16-d.sel');\nrenderWeather(S._lastWeatherData);if(typeof stnRender==='function')stnRender();await W(1500);r=row();\nconsole.log('[Station] SCROLL before '+Math.round(before)+' afterTap '+Math.round(afterTap)+' afterRefresh '+Math.round(r.scrollLeft)+' selected '+(sel?sel.querySelector('.fc16-l').innerText:'none'));r.scrollIntoView({block:'center'})})()},2500)",
-      "wait": 7500
-    },
-    {
-      "name": "reset",
-      "js": "fc16Tap(5);setWxLayout('station')",
-      "wait": 800
-    }
-  ]
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
 }

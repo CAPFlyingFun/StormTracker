@@ -19,6 +19,7 @@
   const _DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   const _FULL={Sun:'Sunday',Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday'};
   let _busy=false;
+  const _scrollLeft={};   // per layout, survives the strip being rebuilt
 
   function _todayKey(){const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')}
   function _tNum(c){return c==null||!Number.isFinite(Number(c))?null:(S.tempUnit===0?Math.round(Number(c)*9/5+32):Math.round(Number(c)))}
@@ -122,7 +123,16 @@ ${days.length>FC16_NWS_DAYS?'<div class="fc16-note">Days 1–7: NWS forecast · 
   function fc16RenderAll(){
     _css();
     const html=fc16Html();
-    document.querySelectorAll('.fc16-mount').forEach(m=>{if(m._fc16!==html){m._fc16=html;m.innerHTML=html}});
+    document.querySelectorAll('.fc16-mount').forEach(m=>{if(m._fc16!==html){
+      // v8.25: keep the sideways scroll — a redraw (tapping a day past the
+      // first four, a data refresh) used to snap the strip back to Today
+      const key=m.closest('#stn')?'stn':'page';
+      const old=m.querySelector('.fc16-row'),left=old?old.scrollLeft:(_scrollLeft[key]||0);
+      m._fc16=html;m.innerHTML=html;
+      const row=m.querySelector('.fc16-row');
+      if(row&&left){row.style.scrollBehavior='auto';row.scrollLeft=left;row.style.scrollBehavior=''}
+      if(row)row.addEventListener('scroll',()=>{_scrollLeft[key]=row.scrollLeft},{passive:true});
+    }});
   }
   function fc16Tap(j){S._fc16Sel=S._fc16Sel===j?-1:j;fc16RenderAll()}
   async function fc16Fetch(force){

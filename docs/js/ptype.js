@@ -90,14 +90,14 @@
   };
   function ptypeText(str,kind){
     const W=PT_WORDS[kind];if(!W||!str)return str;
-    return String(str).replace(/\b(RAINING|Raining|raining|RAIN|Rain|rain)\b(?!\s*Clock|\s*clock|\s*CLOCK)/g,m=>W[m]||m).replace(/🌧️?/g,W.icon);
+    return String(str).replace(/\b(RAINING|Raining|raining|RAIN|Rain|rain)\b(?!\s*Clock|\s*clock|\s*CLOCK)/g,m=>W[m]||m).replace(/🌧️?|🌦️?/g,W.icon);
   }
   // Rewrite the visible TEXT under a container (never attributes, ids or classes).
   function ptypeApply(root,kind){
     if(!root||!PT_WORDS[kind])return;
     const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
     const nodes=[];while(tw.nextNode())nodes.push(tw.currentNode);
-    for(const n of nodes){const v=n.nodeValue;if(v&&/rain|🌧/i.test(v)){const r=ptypeText(v,kind);if(r!==v)n.nodeValue=r}}
+    for(const n of nodes){const v=n.nodeValue;if(v&&/rain|🌧|🌦/i.test(v)){const r=ptypeText(v,kind);if(r!==v)n.nodeValue=r}}
   }
   const api={wetBulbC,rhFromDew,kindFromWx,kindFromCode,precipKindNow,ptypeText,ptypeApply};
   if(typeof window!=='undefined')Object.assign(window,api);

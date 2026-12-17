@@ -17,7 +17,7 @@
   "fetchSave": true,
   "note": "v8.25 precip type",
   "velocity": false,
-  "sonarCard": true,
+  "sonarCard": false,
   "dumpMet": false,
   "fetch": [
     "https://aviationweather.gov/api/data/metar?ids=KAJR,KTOC&format=raw&hours=1"
@@ -27,9 +27,9 @@
   "extraShots": [],
   "evalShots": [
     {
-      "name": "pt",
-      "js": "setTimeout(()=>{const k=precipKindNow();const c=S._lastWeatherData.current;const info=document.getElementById('mini-sonar-rc-info');console.log('[Station] PT kind='+k.kind+' ('+k.why+') hero='+c._nwsDesc+' obs='+JSON.stringify(S._ptypeObs));console.log('[Station] PT status: '+(info?info.innerText.replace(/\\s+/g,' ').slice(0,200):'none'))},2500)",
-      "wait": 3500
+      "name": "pt2",
+      "js": "(()=>{const i=document.getElementById('mini-sonar-rc-info');if(i)i.scrollIntoView({block:'start'})})()",
+      "wait": 2000
     }
   ]
 }

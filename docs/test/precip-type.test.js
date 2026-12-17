@@ -61,6 +61,7 @@ test('wording: rain -> snow / rain-snow / freezing rain, "Rain Clock" untouched'
   assert.equal(P.ptypeText('Open the Rain Clock for rain timing', 'snow'), 'Open the Rain Clock for snow timing');
   assert.equal(P.ptypeText('Radar rain window', 'ice'), 'Radar freezing rain window');
   assert.equal(P.ptypeText('Rain nearby', 'rain'), 'Rain nearby');
+  assert.equal(P.ptypeText('🌦 RAIN MAY ARRIVE 3:40 PM', 'snow'), '🌨 SNOW MAY ARRIVE 3:40 PM');
   assert.equal(P.ptypeText('Training data', 'snow'), 'Training data', 'whole words only');
 });
 

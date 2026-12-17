@@ -2479,6 +2479,7 @@ async function scanRadarForStorms(){
     // ONE place; only the storms-scan extras (polygons, boot step, tiered
     // hi-res, etc.) remain below.
     const committed=await commitScanResults(rawPoints,{
+      stormMinDbz:(typeof STORM_MIN_DBZ!=='undefined')?STORM_MIN_DBZ:25,
       useNexrad,
       radarAgeMs:result.radarAgeMs,
       actualSource:result.fellBackTo||S.radarSource,

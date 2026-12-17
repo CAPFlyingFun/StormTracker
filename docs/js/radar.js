@@ -1473,7 +1473,10 @@ async function commitScanResults(rawPoints,opts){
   // the PRIOR storm list; the explicit refresh after the 300ms pause below
   // converges it — same transient storms/view scans always had in v5.45.
   _clusterSonarPoints();
-  S.storms=spacingFilter(rawPoints,!!opts.hiRes).sort((a,b)=>a.distance-b.distance);
+  // v8.25: a snow scan reads from 15 dBZ; storm cells (cards, ETAs, inbound
+  // count, cones) still form only from echoes at the storm floor and up
+  const _cellPts=opts.stormMinDbz!=null?rawPoints.filter(p=>p.dbz>=opts.stormMinDbz):rawPoints;
+  S.storms=spacingFilter(_cellPts,!!opts.hiRes).sort((a,b)=>a.distance-b.distance);
   if(typeof bumpStormScanId==='function')bumpStormScanId();
   if(opts.fullDetect){
     console.log('[SCAN] after spacingFilter: '+S.storms.length+' storms');

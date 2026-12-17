@@ -1,28 +1,36 @@
 {
-  "target": "branch",
+  "target": "live",
   "places": [
-    "Pensacola, FL"
+    "6725 Highway 17, Clarkesville, GA 30523"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather",
-    "storms"
+    "weather"
   ],
   "sizes": [
     "phone"
   ],
-  "dumpScan": true,
-  "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
+  "dumpScan": false,
+  "archive": false,
   "fetchSave": true,
-  "note": "v8.02 storms tab check",
+  "note": "lodge snow check",
   "velocity": false,
   "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
+  "fetch": [
+    "https://api.weather.gov/stations/KTOC/observations/latest",
+    "https://aviationweather.gov/api/data/metar?ids=KTOC,KAJR,KGVL,KAND,KCEU&format=raw&hours=1"
+  ],
+  "logMatch": "Station|Stations|Pirate",
+  "localStorage": {},
+  "extraShots": [],
+  "evalShots": [
+    {
+      "name": "px",
+      "js": "setTimeout(()=>{const c=(S._lastWeatherData||{}).current||{};const pw=S._pirate&&S._pirate.data||{};const pc=pw.currently||{};const mm=(pw.minutely&&pw.minutely.data)||[];const m0=mm.slice(0,10).map(x=>(x.precipType||'-')+':'+(x.precipIntensity||0).toFixed(3)).join(' ');console.log('[Station] PX now T='+c.temperature_2m+'C dew='+c._directDewC+' rh='+c.relative_humidity_2m+' code='+c.weather_code+' nwsDesc='+c._nwsDesc+' stn='+c._nwsStation);console.log('[Station] PX pirate cur summary='+pc.summary+' icon='+pc.icon+' type='+pc.precipType+' int='+pc.precipIntensity+' prob='+pc.precipProbability);console.log('[Station] PX pirate min '+(pw.minutely&&pw.minutely.summary)+' :: '+m0);const h=S._hourlyData||{};const i=h.time?h.time.findIndex(t=>new Date(t).getTime()>Date.now()-3600000):-1;console.log('[Station] PX hourly codes '+(i>=0?h.weather_code.slice(i,i+6).join(',')+' temps '+h.temperature_2m.slice(i,i+6).join(','):'none'));const ov=typeof rainOverUserNow==='function'?rainOverUserNow():null;console.log('[Station] PX overhead '+JSON.stringify(ov)+' nearest '+JSON.stringify(S._rainClockData&&S._rainClockData.nearest))},2500)",
+      "wait": 3500
+    }
+  ]
 }

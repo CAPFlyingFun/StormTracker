@@ -1,0 +1,82 @@
+📡
+RADAR SONAR
+＋
+ー
+⚙
+Open Radar →
+CELLS
+62 mph
+To: E (89°)
+From: W (269°)
+LINE
+48 mph
+To: ENE (72°)
+From: WSW (252°)
+Radar
+UPPER
+91 mph
+To: ESE (102°)
+From: WNW (282°)
+SURFACE
+2 mph
+To: S (185°)
+From: N (5°)
+Measured · KTOC+KAJR · 12 mi
+🌤
+NO RAIN CURRENTLY TRACKED TOWARD YOU
+NEAREST RAIN
+None in range
+within 200 mi
+FORECAST RAIN
+This hour
+model forecast · inner ring
+WATCH
+W (269°)
+254°–284°
+dBZ
+LIGHT
+HEAVY
+FORECAST
+☔ NEXT HOUR · MINUTE BY MINUTE
+Model peak trace drizzle · 0.003 in/h
+Model: Drizzle starting in 44 min.
+⚠ The model expects rain that radar does not see yet. It may form nearby, or the model may be early.
+RADAR
+MODEL
+Now
+10m
+20m
+30m
+40m
+50m
+60m
+Radar: measured, moved along tracked storm motion · Model: Pirate Weather minute forecast, just now
+Next
+Nothing is tracked toward you on radar. The forecast model suggests rain this hour.
+Technical Analysis & Data Sources
+👀 Watch directions
+
+Primary · W (269°). Watch this direction for possible new storm development. Radar-measured echo field motion is ENE (72°) at 48 mph.
+
+Storm-relative airflow sampling
+
+Unavailable: regional wind-grid context or storm motion is not currently usable.
+
+Movement sources and confidence
+
+Gradient wind 9 mph · building · CELLS: winds-aloft steering · Open-Meteo · under 1m old · radar motion unavailable: no cells matched between scans · LINE: RainViewer rain ≥20 dBZ (few heavy cores) · median of 6 frame pairs 20 min apart · UPPER: 500 hPa wind · same Open-Meteo · under 1m old · SURFACE: measured at KTOC+KAJR · fetched under 1m ago · Input overlap: these estimates share the winds-aloft profile; agreement is not independent confirmation.
+
+Radar timing method
+
+Tracked-cell window threshold: ≥25 dBZ. Echo-path, connected-band and tracked-cell timing use different geometry; they may differ.
+
+Radar sampling
+
+NEXRAD · data age unavailable · rain threshold ≥25 dBZ · sampling step 4 px · scan radius 200 mi.
+
+Forecast source and validity
+
+Open-Meteo hourly forecast · data under 1 minute old · downloaded under 1 minute ago · valid Dec 17 2:00 PM – Dec 23 10:00 PM · model run time not supplied
+
+1 zone · Peak 10 dBZ · 200mi radius
+Tap open radar for arrival details

@@ -1,28 +1,36 @@
 {
   "target": "branch",
   "places": [
-    "Pensacola, FL"
+    "6725 Highway 17, Clarkesville, GA 30523"
   ],
   "zooms": [
-    200
+    100
   ],
   "tabs": [
     "weather",
-    "storms"
+    "radar"
   ],
   "sizes": [
     "phone"
   ],
-  "dumpScan": true,
-  "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
+  "dumpScan": false,
+  "archive": false,
   "fetchSave": true,
-  "note": "v8.02 storms tab check",
+  "note": "v8.25 snow floor",
   "velocity": false,
-  "sonarCard": true,
+  "sonarCard": false,
   "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
+  "fetch": [
+    "https://aviationweather.gov/api/data/metar?ids=KAJR,KTOC&format=raw&hours=1"
+  ],
+  "logMatch": "Station",
+  "localStorage": {},
+  "extraShots": [],
+  "evalShots": [
+    {
+      "name": "sf",
+      "js": "setTimeout(()=>{const k=precipKindNow();const ov=typeof rainOverUserNow==='function'?rainOverUserNow():null;const d=S._rainClockData||{};console.log('[Station] SF kind='+k.kind+' ('+k.why+') floor='+getRainFloorDbz()+' snowFloor='+snowFloorDbz()+' overhead='+JSON.stringify(ov&&{label:ov.label,dbz:ov.dbz})+' nearest='+(d.nearest?d.nearest.mi.toFixed(1):'none'));const info=document.getElementById('mini-sonar-rc-info');console.log('[Station] SF status: '+(info?info.innerText.replace(/\\s+/g,' ').slice(0,160):''));(()=>{const i=document.getElementById('mini-sonar-rc-info');if(i)i.scrollIntoView({block:'start'})})()},2500)",
+      "wait": 4000
+    }
+  ]
 }

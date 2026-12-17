@@ -76,3 +76,17 @@ test('blend: the newer precipitation report beats an older sky report, codes dec
   assert.equal(c._blendWxString(obs, [], []), 'Light Snow');
   assert.equal(c._blendWxString([{ wxString: 'Overcast', ageMin: 5 }], [], []), 'Overcast');
 });
+
+test('snow counts from 15 dBZ only when precipitation is actually falling or due', () => {
+  const cur = { temperature_2m: 1.2, _directDewC: -1.5, weather_code: 3 };
+  // station reports snow -> lower floor
+  assert.equal(withS({ _ptypeObs: [{ src: 'KAJR', wx: 'Light Snow', ageMin: 5 }], _lastWeatherData: { current: cur } }, P.snowFloorDbz), 15);
+  // cold, but nothing falling or due -> keep the rain floor (no clutter on clear nights)
+  assert.equal(withS({ _ptypeObs: [], _lastWeatherData: { current: cur } }, P.snowFloorDbz), null);
+  // cold and Pirate Weather has precipitation now -> lower floor
+  assert.equal(withS({ _ptypeObs: [], _lastWeatherData: { current: cur }, _pirate: { data: { currently: { precipIntensity: 0.003 } } } }, P.snowFloorDbz), 15);
+  // rain -> never lowered
+  assert.equal(withS({ _ptypeObs: [{ src: 'KPNS', wx: 'Light Rain', ageMin: 5 }], _lastWeatherData: { current: { temperature_2m: 20 } } }, P.snowFloorDbz), null);
+  // Z = 75 S^2 at 15 dBZ -> about 0.6 mm/h melted snow
+  assert.ok(Math.abs(Math.sqrt(Math.pow(10, 1.5) / 75) - 0.65) < 0.05);
+});

@@ -99,7 +99,29 @@
     const nodes=[];while(tw.nextNode())nodes.push(tw.currentNode);
     for(const n of nodes){const v=n.nodeValue;if(v&&/rain|🌧|🌦/i.test(v)){const r=ptypeText(v,kind);if(r!==v)n.nodeValue=r}}
   }
-  const api={wetBulbC,rhFromDew,kindFromWx,kindFromCode,precipKindNow,ptypeText,ptypeApply};
+  // Snow is far weaker on radar than rain: with the NWS snow Z-S relation
+  // Z = 75·S^2 (S = melted snowfall, mm/h), light snow of ~0.5 mm/h is ~13 dBZ
+  // and 1 mm/h ~19 dBZ — under the 25 dBZ rain floor, so falling snow was
+  // ignored (Dec 17: RainViewer painted snow over the lodge, the scan had no
+  // zones there). When snow or a mix is falling or due, precipitation counts
+  // from 15 dBZ. To keep cold clear nights' ground clutter out, it needs
+  // evidence of precipitation: a station reporting it, or the model / Pirate
+  // Weather expecting precipitation now. 15 dBZ is APP TUNING (~0.6 mm/h).
+  const PT_SNOW_FLOOR_DBZ=15;
+  function snowFloorDbz(){
+    const k=precipKindNow();
+    if(k.kind!=='snow'&&k.kind!=='mix')return null;
+    if(k.source==='station')return PT_SNOW_FLOOR_DBZ;
+    const S_=typeof S!=='undefined'?S:{};
+    const c=(S_._lastWeatherData&&S_._lastWeatherData.current)||{};
+    const pw=S_._pirate&&S_._pirate.data&&S_._pirate.data.currently;
+    const modelPrecip=kindFromCode(c.weather_code)!=null||(pw&&Number(pw.precipIntensity)>=0.001);
+    let soon=false;
+    try{const h=S_._hourlyData;if(h&&Array.isArray(h.time)){const i=h.time.findIndex(t=>new Date(t).getTime()>Date.now()-3600000);
+      for(let j=i;j>=0&&j<i+2&&j<h.time.length;j++)if(kindFromCode(h.weather_code&&h.weather_code[j])!=null)soon=true}}catch(e){}
+    return modelPrecip||soon?PT_SNOW_FLOOR_DBZ:null;
+  }
+  const api={wetBulbC,rhFromDew,kindFromWx,kindFromCode,precipKindNow,ptypeText,ptypeApply,snowFloorDbz,PT_SNOW_FLOOR_DBZ};
   if(typeof window!=='undefined')Object.assign(window,api);
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })();

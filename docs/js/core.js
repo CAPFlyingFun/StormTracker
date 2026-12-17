@@ -814,8 +814,11 @@ if(typeof window!=='undefined'){window.STORM_MIN_DBZ=STORM_MIN_DBZ}
 // push-alert 'Min strength' (getConeMinDbz, 40 dBZ) — that governs what triggers
 // alerts, this governs what shows as rain. Clamped 5–40 dBZ.
 function getRainFloorDbz(){
-  try{const v=parseInt(localStorage.getItem('st_rainFloorDbz'),10);if(isFinite(v)&&v>=5&&v<=40)return v;}catch(e){}
-  return STORM_MIN_DBZ;
+  let f=STORM_MIN_DBZ;
+  try{const v=parseInt(localStorage.getItem('st_rainFloorDbz'),10);if(isFinite(v)&&v>=5&&v<=40)f=v;}catch(e){}
+  // v8.25: falling snow is weak on radar — count it from 15 dBZ (ptype.js)
+  try{if(typeof snowFloorDbz==='function'){const sf=snowFloorDbz();if(sf!=null&&sf<f)f=sf}}catch(e){}
+  return f;
 }
 if(typeof window!=='undefined'){window.getRainFloorDbz=getRainFloorDbz}
 // v5.33: the storm-track cone floor, the in-app Storm Cell Alerts "Intensity"

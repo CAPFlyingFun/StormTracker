@@ -1,0 +1,192 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.62e5def52473ecad84f268911012dbd6511d88f5.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.62e5def52473ecad84f268911012dbd6511d88f5.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.62e5def52473ecad84f268911012dbd6511d88f5.001.1",
+                "areaDesc": "Northwest Plateau; Chuska Mountains; Far Northwest Highlands; Northwest Highlands; West Central Plateau; West Central Mountains; West Central Highlands; Southwest Mountains; San Francisco River Valley; Tusas Mountains Including Chama; Jemez Mountains; Glorieta Mesa Including Glorieta Pass; Northern Sangre de Cristo Mountains; Southern Sangre de Cristo Mountains; East Slopes Sangre de Cristo Mountains; Upper Rio Grande Valley; Espanola Valley; Santa Fe Metro Area; Middle Rio Grande Valley/Albuquerque Metro Area; Lower Rio Grande Valley; Sandia/Manzano Mountains Including Edgewood; Estancia Valley; Central Highlands; South Central Highlands; Upper Tularosa Valley; South Central Mountains; Johnson and Bartlett Mesas Including Raton Pass; Far Northeast Highlands; Northeast Highlands; Union County; Harding County; Eastern San Miguel County; Guadalupe County; Quay County; Curry County; Roosevelt County; De Baca County; Chaves County Plains; Eastern Lincoln County; Southwest Chaves County; San Agustin Plains and Adjacent Lowlands",
+                "geocode": {
+                    "SAME": [
+                        "035031",
+                        "035045",
+                        "035039",
+                        "035043",
+                        "035003",
+                        "035006",
+                        "035053",
+                        "035001",
+                        "035061",
+                        "035055",
+                        "035028",
+                        "035047",
+                        "035049",
+                        "035007",
+                        "035033",
+                        "035057",
+                        "035027",
+                        "035059",
+                        "035021",
+                        "035019",
+                        "035037",
+                        "035009",
+                        "035041",
+                        "035011",
+                        "035005"
+                    ],
+                    "UGC": [
+                        "NMZ201",
+                        "NMZ202",
+                        "NMZ203",
+                        "NMZ204",
+                        "NMZ205",
+                        "NMZ206",
+                        "NMZ207",
+                        "NMZ208",
+                        "NMZ209",
+                        "NMZ210",
+                        "NMZ211",
+                        "NMZ212",
+                        "NMZ213",
+                        "NMZ214",
+                        "NMZ215",
+                        "NMZ216",
+                        "NMZ217",
+                        "NMZ218",
+                        "NMZ219",
+                        "NMZ220",
+                        "NMZ221",
+                        "NMZ222",
+                        "NMZ223",
+                        "NMZ224",
+                        "NMZ225",
+                        "NMZ226",
+                        "NMZ227",
+                        "NMZ228",
+                        "NMZ229",
+                        "NMZ230",
+                        "NMZ231",
+                        "NMZ232",
+                        "NMZ233",
+                        "NMZ234",
+                        "NMZ235",
+                        "NMZ236",
+                        "NMZ237",
+                        "NMZ238",
+                        "NMZ239",
+                        "NMZ240",
+                        "NMZ241"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/NMZ201",
+                    "https://api.weather.gov/zones/forecast/NMZ202",
+                    "https://api.weather.gov/zones/forecast/NMZ203",
+                    "https://api.weather.gov/zones/forecast/NMZ204",
+                    "https://api.weather.gov/zones/forecast/NMZ205",
+                    "https://api.weather.gov/zones/forecast/NMZ206",
+                    "https://api.weather.gov/zones/forecast/NMZ207",
+                    "https://api.weather.gov/zones/forecast/NMZ208",
+                    "https://api.weather.gov/zones/forecast/NMZ209",
+                    "https://api.weather.gov/zones/forecast/NMZ210",
+                    "https://api.weather.gov/zones/forecast/NMZ211",
+                    "https://api.weather.gov/zones/forecast/NMZ212",
+                    "https://api.weather.gov/zones/forecast/NMZ213",
+                    "https://api.weather.gov/zones/forecast/NMZ214",
+                    "https://api.weather.gov/zones/forecast/NMZ215",
+                    "https://api.weather.gov/zones/forecast/NMZ216",
+                    "https://api.weather.gov/zones/forecast/NMZ217",
+                    "https://api.weather.gov/zones/forecast/NMZ218",
+                    "https://api.weather.gov/zones/forecast/NMZ219",
+                    "https://api.weather.gov/zones/forecast/NMZ220",
+                    "https://api.weather.gov/zones/forecast/NMZ221",
+                    "https://api.weather.gov/zones/forecast/NMZ222",
+                    "https://api.weather.gov/zones/forecast/NMZ223",
+                    "https://api.weather.gov/zones/forecast/NMZ224",
+                    "https://api.weather.gov/zones/forecast/NMZ225",
+                    "https://api.weather.gov/zones/forecast/NMZ226",
+                    "https://api.weather.gov/zones/forecast/NMZ227",
+                    "https://api.weather.gov/zones/forecast/NMZ228",
+                    "https://api.weather.gov/zones/forecast/NMZ229",
+                    "https://api.weather.gov/zones/forecast/NMZ230",
+                    "https://api.weather.gov/zones/forecast/NMZ231",
+                    "https://api.weather.gov/zones/forecast/NMZ232",
+                    "https://api.weather.gov/zones/forecast/NMZ233",
+                    "https://api.weather.gov/zones/forecast/NMZ234",
+                    "https://api.weather.gov/zones/forecast/NMZ235",
+                    "https://api.weather.gov/zones/forecast/NMZ236",
+                    "https://api.weather.gov/zones/forecast/NMZ237",
+                    "https://api.weather.gov/zones/forecast/NMZ238",
+                    "https://api.weather.gov/zones/forecast/NMZ239",
+                    "https://api.weather.gov/zones/forecast/NMZ240",
+                    "https://api.weather.gov/zones/forecast/NMZ241"
+                ],
+                "references": [],
+                "sent": "2026-12-18T03:19:00-07:00",
+                "effective": "2026-12-18T03:19:00-07:00",
+                "onset": "2026-12-18T03:19:00-07:00",
+                "expires": "2026-12-18T16:00:00-07:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Albuquerque NM",
+                "headline": "Special Weather Statement issued December 18 at 3:19AM MST by NWS Albuquerque NM",
+                "description": "A vigorous Pacific storm system will cross New Mexico during the\nfirst half of the coming work week with strong winds, the coldest\ntemperatures so far this season, and snow with winter travel\nconditions.\n\nStrong southwest winds will precede the storm system on Monday.\nWidespread gusts from 35 to 50 mph will be common, except for\ngusts from 50 to 60 mph in the mountains. These strong winds will\nthen continue in the mountains Monday night and Tuesday, and\nprobably spread to some lower elevation locations as well on\nTuesday.\n\nRain and snow that breaks out over western areas Monday evening\nwill change over to all snow as it spreads eastward across\nnorthern and central New Mexico with a Pacific cold front late\nMonday night and Tuesday. Tuesday night, a backdoor cold front\nwith easterly upslope flow will shift the focus for snow to\nlocations along and east of the central mountain chain. Light snow\nis then forecast to linger into Wednesday along and just east of\nthe central mountain chain. With plummeting temperatures on\nTuesday, lows mostly varying from near 0 to around 20 degrees\nTuesday night, and readings struggling to reach the 20s and mid\n30s on Wednesday, it will be cold enough for the snow to stick and\nimpact travel. Gusty winds will blow the snow and produce frigid\nwind chills. Wind chill temperatures will drop mostly into the\nsingle digits above and below zero Tuesday night and Wednesday\nmorning, then some even colder readings are forecast Wednesday\nnight. Confidence is high in this frigid temperature forecast.\n\nAt this time, model differences in handling the storm system\nare creating uncertainty in the snowfall forecast. However,\nconfidence is growing that mountain snow amounts should reach a\nfew to several inches, with a few inches in some lower elevation\nlocations, including along I-25 northeast of Santa Fe to the\nColorado border, along I-40 east of Albuquerque to the Texas\nborder, along I-40 west of Grants to the Arizona border, and on\nall roads through the mountains, over the continental divide, and\nthrough the upper Rio Grande Valley. As an upper-end scenario for\nplanning purposes, there is a 10 percent chance that snow amounts\nwill approach a half foot across east central and northeast New\nMexico, across the west-central plateau, along the continental\ndivide, and in the upper Rio Grande Valley, with close to a foot\nand a half in the northern mountains.\n\nStay tuned to weather.gov/abq and trustworthy media sources for\nupdates, advisories, and warnings on this evolving winter storm.\nBegin considering alternate travel plans, winterize your home and\nvehicles, and build an adequate preparedness kit with food and\nsupplies.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSABQ"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS85 KABQ 181019"
+                    ],
+                    "NWSheadline": [
+                        "STRONG WINDS, MUCH COLDER TEMPERATURES, AND WINTER TRAVEL CONDITIONS DUE TO SNOW NEXT WEEK"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-18T21:13:41+00:00"
+}

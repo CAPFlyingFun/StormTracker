@@ -1,30 +1,28 @@
 {
   "target": "branch",
   "places": [
-    "222 W Main St, Pensacola, FL"
+    "Pensacola, FL"
   ],
-  "zooms": [],
+  "zooms": [
+    200
+  ],
   "tabs": [
-    "weather"
+    "weather",
+    "storms"
   ],
   "sizes": [
     "phone"
   ],
-  "dumpScan": false,
-  "archive": false,
-  "fetch": [],
-  "fetchSave": false,
-  "note": "v8.26 guard",
+  "dumpScan": true,
+  "archive": true,
+  "fetch": [
+    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+    "https://api.weather.gov/stations/KPNS/observations/latest"
+  ],
+  "fetchSave": true,
+  "note": "v8.02 storms tab check",
   "velocity": false,
-  "sonarCard": false,
+  "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "Guard",
-  "extraShots": [],
-  "evalShots": [
-    {
-      "name": "guard",
-      "js": "(()=>{document.querySelector('.nav-item[data-page=\"storms\"]').click();setTimeout(()=>{window.isCurrentlyDay=undefined;let ok='';try{renderStorms();ok='rendered'}catch(e){ok='THROW '+e.message}const el=document.getElementById('page-storms');console.log('[Guard] '+ok+' allClear='+(/All Clear/.test(el.innerText))+' icon='+(!!el.querySelector('.empty-icon svg,.empty-icon img,.empty-icon *')))},800)})()",
-      "wait": 2500
-    }
-  ]
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
 }

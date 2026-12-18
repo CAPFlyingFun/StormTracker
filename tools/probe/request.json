@@ -3,11 +3,9 @@
   "places": [
     "222 W Main St, Pensacola, FL"
   ],
-  "zooms": [
-    200
-  ],
+  "zooms": [],
   "tabs": [
-    "storms"
+    "weather"
   ],
   "sizes": [
     "phone"
@@ -25,8 +23,8 @@
   "evalShots": [
     {
       "name": "guard",
-      "js": "(()=>{window.isCurrentlyDay=undefined;let ok='';try{renderStorms();ok='rendered'}catch(e){ok='THROW '+e.message}const el=document.getElementById('page-storms');console.log('[Guard] '+ok+' allClear='+(/All Clear/.test(el.innerText))+' icon='+(!!el.querySelector('.empty-icon')))})()",
-      "wait": 1500
+      "js": "(()=>{document.querySelector('.nav-item[data-page=\"storms\"]').click();setTimeout(()=>{window.isCurrentlyDay=undefined;let ok='';try{renderStorms();ok='rendered'}catch(e){ok='THROW '+e.message}const el=document.getElementById('page-storms');console.log('[Guard] '+ok+' allClear='+(/All Clear/.test(el.innerText))+' icon='+(!!el.querySelector('.empty-icon svg,.empty-icon img,.empty-icon *')))},800)})()",
+      "wait": 2500
     }
   ]
 }

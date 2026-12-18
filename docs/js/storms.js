@@ -5807,7 +5807,7 @@ function _renderStormsCore(){
     el.innerHTML=`${zoneAlert}
       <div class="alert-banner safe"><span class="alert-icon">✅</span><div class="alert-text"><span class="alert-title">All Clear</span><br>No storm cells detected within ${S.radarMetric?(S.scanRadius*1.60934).toFixed(0)+' km':S.scanRadius+' mi'}.</div></div>
       <div class="card"><div class="card-title"><span class="icon">🛰️</span> Radar Storm Scanner</div>
-        <div class="empty-state"><div class="empty-icon">${neonWx(1,isCurrentlyDay(),48)}</div>
+        <div class="empty-state"><div class="empty-icon">${neonWx(1,typeof isCurrentlyDay==='function'?isCurrentlyDay():(h=>h>=6&&h<20)(new Date().getHours()),48)}</div>
           <p>Scans ${radarSrcLabel()} radar tiles for precipitation.<br>
           Tap 📍 on the radar map to scan around your location.<br><br>
           <strong>Scan radius: ${S.scanRadius} mi</strong></p></div></div>`;

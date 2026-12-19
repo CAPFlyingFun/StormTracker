@@ -1,0 +1,135 @@
+{
+  "target": "live",
+  "url": "https://capflyingfun.github.io/StormTracker/",
+  "startedUtc": "2026-12-19T02:17:33.175Z",
+  "note": "v8.02 storms tab check",
+  "runs": [
+    {
+      "place": "6725 Highway 17, Clarkesville, GA 30523",
+      "size": "phone",
+      "shots": [
+        "6725-highway-17-clarkesville-ga-30523-phone-00-landing.png",
+        "6725-highway-17-clarkesville-ga-30523-phone-01-suggestions.png",
+        "6725-highway-17-clarkesville-ga-30523-phone-10-weather.png",
+        "6725-highway-17-clarkesville-ga-30523-phone-20-sonar-200mi.png",
+        "6725-highway-17-clarkesville-ga-30523-phone-21-sonar-card.png",
+        "6725-highway-17-clarkesville-ga-30523-phone-10-storms.png"
+      ],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Access to fetch at 'https://www.nhc.noaa.gov/index-at.xml' from origin 'https://capflyingfun.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+        "Failed to load resource: net::ERR_FAILED",
+        "Access to fetch at 'https://www.nhc.noaa.gov/CurrentSurges.json' from origin 'https://capflyingfun.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+        "Failed to load resource: net::ERR_FAILED",
+        "Access to fetch at 'https://www.nhc.noaa.gov/index-ep.xml' from origin 'https://capflyingfun.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+        "Failed to load resource: net::ERR_FAILED",
+        "Failed to load resource: the server responded with a status of 404 ()",
+        "Access to fetch at 'https://www.nhc.noaa.gov/index-at.xml' from origin 'https://capflyingfun.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+        "Failed to load resource: net::ERR_FAILED",
+        "Access to fetch at 'https://www.nhc.noaa.gov/CurrentSurges.json' from origin 'https://capflyingfun.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+        "Failed to load resource: net::ERR_FAILED",
+        "Access to fetch at 'https://www.nhc.noaa.gov/index-ep.xml' from origin 'https://capflyingfun.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+        "Failed to load resource: net::ERR_FAILED"
+      ],
+      "failedRequests": [
+        "FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-at.xml",
+        "FAIL net::ERR_FAILED https://www.nhc.noaa.gov/CurrentSurges.json",
+        "FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-ep.xml",
+        "404 https://www.spc.noaa.gov/products/watch/ActiveWW.json → <!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\"> <html> <head> <title>Storm Prediction Center: Page Not Found </title> <meta http-equiv=Content-Type content=\"text/html; charset=windows-1252\"> <meta content=\"NCEP/SPC Web Team\"",
+        "FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-at.xml",
+        "FAIL net::ERR_FAILED https://www.nhc.noaa.gov/CurrentSurges.json",
+        "FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-ep.xml",
+        "FAIL net::ERR_ABORTED https://waterservices.usgs.gov/nwis/iv/?format=json&bBox=-84.0064,34.1073,-83.0064,35.1073&parameterCd=00065&siteStatus=active&siteType=ST",
+        "FAIL net::ERR_ABORTED https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.metoc.navy.mil%2Fjtwc%2Frss%2Fjtwc.rss",
+        "FAIL net::ERR_ABORTED https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.metoc.navy.mil%2Fjtwc%2Frss%2Fjtwc.rss"
+      ],
+      "steps": [
+        "tapped suggestion: Toccoa Highway Clarkesville, Habersham County",
+        "radar scan finished",
+        "log: [Corfidi] mean 65°/55mph · LLJ 59°/18 · downwind(LINE) 66°/91 · upwind 68°/37",
+        "startup screen gone",
+        "log: [LineMotion] frames: too little rain to measure (0/0 bins)",
+        "log: [LineMotion] frames: too little rain to measure (0/0 bins)",
+        "log: [LineMotion] frames: too little rain to measure (0/0 bins)",
+        "log: [LineMotion] frames: too little rain to measure (0/0 bins)",
+        "log: [LineMotion] frames: too little rain to measure (0/0 bins)",
+        "log: [LineMotion] frames: too little rain to measure (0/0 bins)",
+        "log: [LineMotion] frames: too little rain to measure (0/0 bins)",
+        "log: [LineMotion] frames: too little rain to measure (0/0 bins)",
+        "log: [LineMotion] frames: too little rain to measure (0/0 bins)",
+        "log: [LineMotion] frames: too little rain to measure (0/0 bins)",
+        "log: [LineMotion] frames: too little rain to measure (0/0 bins)",
+        "log: [LineMotion] frames: too little rain to measure (0/0 bins)",
+        "log: [LineMotion] frames: 0/6 pairs usable",
+        "log: [Pirate] next hour: Mostly cloudy for the hour. · cache miss",
+        "log: [Pirate] minutes in/h: 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 ",
+        "log: [ltg] WarPulse (shared): 0 live strikes (quota cost ?)",
+        "state {\"lat\":34.607286,\"lon\":-83.506403,\"scanRadius\":200,\"rawScanPts\":8,\"maxDbz\":30,\"radarSource\":\"nexrad\",\"wxSource\":\"NWS·KAJR+AWC·KAJR [GFS+HRRR]\",\"pill\":\"🌪️ 0\",\"inboundMax\":null,\"directMax\":null,\"sfcObs\":{\"kmh\":0,\"dir\":0,\"gustKmh\":0,\"src\":\"KAJR\",\"distMi\":7.959496767899916,\"at\":1797646670894,\"lat\":34.607286,\"lon\":-83.506403},\"wind\":[0,0],\"cur\":{\"t\":3.95,\"feels\":3.9499999999999997,\"rh\":75,\"p\":1016.7,\"cloud\":0,\"gust\":0,\"obs\":{\"src\":\"KAJR\",\"distMi\":7.959496767899916,\"ageMin\":62.84806666666667,\"modelFields\":[],\"at\":1797646670894}},\"hero\":\"Clear | Measured · KAJR · 8 mi · 63 min ago | Open-Meteo · downloaded under 1m · valid from 2026-12-18 21:00 · model run time not provided\",\"stormCount\":4,\"version\":\"StormTracker v8.26\"}",
+        "scan dump a: 8 pts",
+        "sonar card text saved (2927 chars)",
+        "tab storms: {\"active\":\"storms\",\"vis\":\"page-storms\",\"w\":393,\"desk\":false}",
+        "stations after retry window: {\"src\":\"NWS·KAJR+AWC·KAJR [GFS+HRRR]\",\"obs\":true,\"sfc\":\"KAJR\"}",
+        "storms tab: {\"pill\":\"🌪️ 0\",\"inboundMax\":null,\"inboundN\":0,\"directN\":0,\"directMax\":null,\"windows\":\"\"}"
+      ],
+      "home": false,
+      "state": {
+        "lat": 34.607286,
+        "lon": -83.506403,
+        "scanRadius": 200,
+        "rawScanPts": 8,
+        "maxDbz": 30,
+        "radarSource": "nexrad",
+        "wxSource": "NWS·KAJR+AWC·KAJR [GFS+HRRR]",
+        "pill": "🌪️ 0",
+        "inboundMax": null,
+        "directMax": null,
+        "sfcObs": {
+          "kmh": 0,
+          "dir": 0,
+          "gustKmh": 0,
+          "src": "KAJR",
+          "distMi": 7.959496767899916,
+          "at": 1797646670894,
+          "lat": 34.607286,
+          "lon": -83.506403
+        },
+        "wind": [
+          0,
+          0
+        ],
+        "cur": {
+          "t": 3.95,
+          "feels": 3.9499999999999997,
+          "rh": 75,
+          "p": 1016.7,
+          "cloud": 0,
+          "gust": 0,
+          "obs": {
+            "src": "KAJR",
+            "distMi": 7.959496767899916,
+            "ageMin": 62.84806666666667,
+            "modelFields": [],
+            "at": 1797646670894
+          }
+        },
+        "hero": "Clear | Measured · KAJR · 8 mi · 63 min ago | Open-Meteo · downloaded under 1m · valid from 2026-12-18 21:00 · model run time not provided",
+        "stormCount": 4,
+        "version": "StormTracker v8.26"
+      },
+      "secondsToData": 19
+    }
+  ],
+  "fetch": [
+    {
+      "url": "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+      "status": 200,
+      "body": "{ \"@context\": [ \"https://geojson.org/geojson-ld/geojson-context.jsonld\", { \"@version\": \"1.1\", \"wx\": \"https://api.weather.gov/ontology#\", \"@vocab\": \"https://api.weather.gov/ontology#\" } ], \"type\": \"FeatureCollection\", \"features\": [ { \"id\": \"https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.80f42d"
+    },
+    {
+      "url": "https://api.weather.gov/stations/KPNS/observations/latest",
+      "status": 200,
+      "body": "{ \"@context\": [ \"https://geojson.org/geojson-ld/geojson-context.jsonld\", { \"@version\": \"1.1\", \"wx\": \"https://api.weather.gov/ontology#\", \"s\": \"https://schema.org/\", \"geo\": \"http://www.opengis.net/ont/geosparql#\", \"unit\": \"http://codes.wmo.int/common/unit/\", \"@vocab\": \"https://api.weather.gov/ontolog"
+    }
+  ],
+  "finishedUtc": "2026-12-19T02:18:09.321Z"
+}

@@ -98,6 +98,9 @@ function _lmMeasure(P,snap,source,cfg){
   const inMi=Math.min(cfg&&cfg.R||_LM_R,(typeof S!=='undefined'&&S.scanRadius>0)?S.scanRadius:_LM_DEFAULT_IN_MI);
   const A=_lmGrid(P,P.refLat,P.refLon,inMi,cfg),B=_lmGrid(snap,P.refLat,P.refLon,inMi,cfg);
   if(A.n<_LM_MIN_BINS||B.n<_LM_MIN_BINS){console.log('[LineMotion] '+source+': too little rain to measure ('+A.n+'/'+B.n+' bins)');return null}
+  // v8.28: a frame whose rain jumps or collapses against its partner is a bad
+  // frame (RainViewer, Dec 20: 173 bins in one frame, 0 in the next), not motion
+  if(cfg&&cfg.maxRatio&&Math.max(A.n,B.n)>cfg.maxRatio*Math.min(A.n,B.n)){console.log('[LineMotion] '+source+': rain jumped '+A.n+'→'+B.n+' bins, pair skipped');return null}
   if(A.nIn<_LM_MIN_BINS||B.nIn<_LM_MIN_BINS){console.log('[LineMotion] '+source+': too little rain within '+inMi+' mi ('+A.nIn+'/'+B.nIn+' bins)');return null}
   const m=Math.ceil(_LM_MAX_MPH*dtMin/60/BIN);
   const c=_lmCorrelate(A,B,m);
@@ -229,10 +232,33 @@ function _lmMedianVector(rs){
   const u=med(rs.map(r=>Math.sin(r.direction*Math.PI/180)*r.speedRaw)),v=med(rs.map(r=>Math.cos(r.direction*Math.PI/180)*r.speedRaw));
   return{direction:Math.round((Math.atan2(u,v)*180/Math.PI+360)%360),speed:Math.round(Math.hypot(u,v)),r:+med(rs.map(r=>r.r)).toFixed(2)};
 }
+// v8.28: in the US the frames come from the IEM NEXRAD composite (N0Q, every
+// 5 min), thinned to 10-min steps so a run reads about as many tiles as the
+// RainViewer one. RainViewer stays the source elsewhere and the fallback.
+const _LMF_IEM_LIST='https://mesonet.agron.iastate.edu/json/radar.py?operation=list&radar=USCOMP&product=N0Q';
+async function _lmIemFrames(){
+  const pad=n=>String(n).padStart(2,'0'),iso=d=>d.toISOString().slice(0,19)+'Z';
+  const end=new Date(),start=new Date(end.getTime()-(_LMF_SPAN_MIN+15)*60000);
+  const r=await fetch(_LMF_IEM_LIST+'&start='+iso(start)+'&end='+iso(end),{signal:AbortSignal.timeout(9000)});
+  if(!r.ok)return null;
+  const j=await r.json();
+  const all=(j&&j.scans||[]).map(sc=>{const d=new Date(sc.ts);if(isNaN(d))return null;
+    return{time:Math.floor(d.getTime()/1000),path:'iem:'+d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+pad(d.getUTCHours())+pad(d.getUTCMinutes())}}).filter(Boolean).sort((a,b)=>a.time-b.time);
+  if(all.length<2)return null;
+  const newest=all[all.length-1].time;
+  return all.filter(f=>Math.round((newest-f.time)/60)%10===0);
+}
 async function lineMotionFromFrames(lat,lon){
-  if(typeof _fetchRvScanFrames!=='function'||typeof _fmFetchGrid!=='function')return null;
-  const rv=await _fetchRvScanFrames(false);
-  let past=(rv&&rv.frames||[]).filter(f=>f&&f.path&&!/nowcast/.test(f.path));
+  if(typeof _fmFetchGrid!=='function')return null;
+  let past=null,srcName='RainViewer';
+  if(typeof isUSLocation==='function'&&isUSLocation(lat,lon)){
+    try{past=await _lmIemFrames();if(past)srcName='NEXRAD mosaic'}catch(e){console.log('[LineMotion] frames: NEXRAD list failed ('+(e&&e.message)+'), using RainViewer')}
+  }
+  if(!past){
+    if(typeof _fetchRvScanFrames!=='function')return null;
+    const rv=await _fetchRvScanFrames(false);
+    past=(rv&&rv.frames||[]).filter(f=>f&&f.path&&!/nowcast/.test(f.path));
+  }
   if(past.length<2){console.log('[LineMotion] frames: need 2 past frames');return null}
   const newest=past[past.length-1].time;
   past=past.filter(f=>newest-f.time<=_LMF_SPAN_MIN*60);
@@ -271,7 +297,7 @@ async function lineMotionFromFrames(lat,lon){
     const [sa,sb]=await Promise.all([snapOf(A),snapOf(B)]);
     if(typeof S!=='undefined'&&!_lmNearby(lat,lon,S.lat,S.lon))return null;
     if(!sa||!sb)continue;
-    const r=_lmMeasure(sa,sb,'frames',Object.assign({noStore:true},cfg));
+    const r=_lmMeasure(sa,sb,'frames',Object.assign({noStore:true,maxRatio:3},cfg));
     if(r&&r.ok){r.speedRaw=r.speed;rs.push(r)}
     await new Promise(ok=>setTimeout(ok,0));          // keep the page responsive between pairs
   }
@@ -280,10 +306,10 @@ async function lineMotionFromFrames(lat,lon){
   if(rs.length<Math.min(_LMF_MIN_PAIRS,pairs.length)){console.log('[LineMotion] frames: '+rs.length+'/'+pairs.length+' pairs usable');return null}
   const mv=_lmMedianVector(rs),last=rs[0];
   const out={direction:mv.direction,speed:mv.speed,r:mv.r,dtMin:_LMF_PAIR_MIN,vt:newest*1000,pairs:rs.length,
-    bins:last.bins,binsIn:last.binsIn,capMph:last.capMph,source:'frames',method:used===_LM_CORE?'RainViewer cores ≥'+used.minDbz+' dBZ':'RainViewer rain ≥'+used.minDbz+' dBZ (few heavy cores)',
+    bins:last.bins,binsIn:last.binsIn,capMph:last.capMph,source:'frames',method:used===_LM_CORE?srcName+' cores ≥'+used.minDbz+' dBZ':srcName+' rain ≥'+used.minDbz+' dBZ (few heavy cores)',
     refLat:lat,refLon:lon,ok:true};
   _LM.result=out;
-  console.log('[LineMotion] frames: '+out.direction+'°/'+out.speed+'mph median of '+rs.length+' x '+_LMF_PAIR_MIN+'-min pairs ('+rs.map(r=>r.direction+'°/'+r.speed).join(', ')+')');
+  console.log('[LineMotion] frames ('+srcName+'): '+out.direction+'°/'+out.speed+'mph median of '+rs.length+' x '+_LMF_PAIR_MIN+'-min pairs ('+rs.map(r=>r.direction+'°/'+r.speed).join(', ')+')');
   return out;
 }
 function _lmNearby(lat,lon,otherLat,otherLon){
@@ -310,4 +336,4 @@ function lineMotionReset(lat,lon){
   if(r&&(!_lmNearby(lat,lon,r.refLat,r.refLon)||Date.now()-r.vt>_LM_STALE_MS))_LM.result=null;
   if(!_lmNearby(lat,lon,_LM.fLat,_LM.fLon))_LM.fLastAt=0;
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={lineMotionOnScan,lineMotionNow,lineMotionReset,_LM,_lmMeasure,_lmSpeedCap,_lmMedianVector,_LM_CORE,_lmStationaryLines};
+if(typeof module!=='undefined'&&module.exports)module.exports={_lmIemFrames,lineMotionOnScan,lineMotionNow,lineMotionReset,_LM,_lmMeasure,_lmSpeedCap,_lmMedianVector,_LM_CORE,_lmStationaryLines};

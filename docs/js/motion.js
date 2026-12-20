@@ -39,7 +39,13 @@ var _FM_STALE_MS = 25 * 60000;
 function _fmMetresPerPx(lat, z) {
   return 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, z);
 }
+// v8.28: a path of 'iem:YYYYMMDDHHMM' is a past frame of the IEM NEXRAD
+// composite (N0Q) instead of a RainViewer frame. RainViewer's past frames over
+// the Gulf coast (Dec 20) drew the same light rain at <15 dBZ in most frames
+// and 20-35 dBZ in one, while the NWS mosaic stayed steady.
+function _fmIsIem(path) { return typeof path === 'string' && path.indexOf('iem:') === 0; }
 function _fmTileUrl(path, z, x, y) {
+  if (_fmIsIem(path)) return 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-' + path.slice(4) + '/' + z + '/' + x + '/' + y + '.png';
   return 'https://tilecache.rainviewer.com' + path + '/256/' + z + '/' + x + '/' + y + '/2/1_1.png';
 }
 // Stitch an n x n tile mosaic into one dBZ raster. Returns null if nothing
@@ -73,7 +79,7 @@ async function _fmFetchGridUncached(path, z, tx0, ty0, n) {
     })(i, j);
   }
   var res = await Promise.all(jobs);
-  var W = 256 * n, H = 256 * n, g = new Uint8Array(W * H), filled = 0;
+  var W = 256 * n, H = 256 * n, g = new Uint8Array(W * H), filled = 0, toDbz = _fmIsIem(path) ? nexradToDbz : rvToDbz;
   for (var k = 0; k < res.length; k++) {
     var r = res[k]; if (!r.t) continue; filled++;
     var w = r.t.w, h = r.t.h, d = r.t.data;
@@ -82,7 +88,7 @@ async function _fmFetchGridUncached(path, z, tx0, ty0, n) {
       for (var x = 0; x < w && x < 256; x++) {
         var p = (y * w + x) * 4;
         if (d[p + 3] < 20) continue;
-        var dbz = rvToDbz(d[p], d[p + 1], d[p + 2], d[p + 3]);
+        var dbz = toDbz(d[p], d[p + 1], d[p + 2], d[p + 3]);
         if (dbz > 0) g[gy * W + r.i * 256 + x] = Math.min(255, Math.round(dbz));
       }
     }

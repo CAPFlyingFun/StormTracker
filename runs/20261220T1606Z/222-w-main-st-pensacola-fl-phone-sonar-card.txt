@@ -1,0 +1,49 @@
+
+      
+        📡 Radar Sonar
+        
+          ＋
+          ー
+          ⚙
+          Open Radar →
+        
+      
+      
+        
+          
+      CELLS
+      16 mph
+      To: E (83°)
+      From: W (263°)
+    
+      LINE
+      50 mph
+      To: ENE (76°)
+      From: WSW (256°)Radar
+    
+          
+          
+      UPPER
+      26 mph
+      To: E (80°)
+      From: W (260°)
+    
+      SURFACE
+      6 mph
+      To: WSW (250°)
+      From: ENE (70°)Measured · KPNS · 6 mi
+    
+        
+        ☀️NO RAIN CURRENTLY TRACKED TOWARD YOURain echoes are projected to pass 8 mi NNW (346°) of you.Nearest rain142 miSW (229°) · Moving closer (estimated)Radar rain windowNoneNo rain projectedWatchW (263°)248°–278°dBZLIGHTHEAVYFORECAST · NO RAIN IN AVAILABLE HOURS
+    ☔ Next hour · minute by minute
+      Model: dry
+    Model: Mostly clear for the hour.
+    ✓ Radar and model agree: dry for the next hour.
+    Radar
+    Model
+    Now10m20m30m40m50m60m
+    Radar: measured, moved along tracked storm motion · Model: Pirate Weather minute forecast, 3 min ago
+NextNothing is tracked toward you.Technical Analysis & Data Sources👀 Watch directionsPrimary · W (263°). Rain detected 166 mi WSW (249°). History: mixed radar changes over 60 min within 200 mi. Watch this direction for possible new storm development. Radar-measured echo field motion is ENE (76°) at 50 mph.Extended watch areaRain detected 142 mi SW (229°). History: little change in radar intensity and coverage over 60 min within 200 mi.Regional radar trendMixed radar changes over 60 min (NEXRAD mosaic). Not an individual storm trend.Watch sector analysisPrimary ±15°; extended ±70° excluding the primary sector. Same bearing across all compared frames. Sampled radius 200 mi, limited by mosaic coverage. Monitoring sectors are not impact probabilities.Historical regional radar7 complete NEXRAD mosaic frames over 60 minutes. Fixed map area; echoes moving into or out of coverage may affect the trend.9:00 AM · peak 55 dBZ · ≥30 dBZ 558 pixels | 9:10 AM · peak 55 dBZ · ≥30 dBZ 494 pixels | 9:20 AM · peak 55 dBZ · ≥30 dBZ 464 pixels | 9:30 AM · peak 60 dBZ · ≥30 dBZ 469 pixels | 9:40 AM · peak 55 dBZ · ≥30 dBZ 471 pixels | 9:50 AM · peak 60 dBZ · ≥30 dBZ 535 pixels | 10:00 AM · peak 60 dBZ · ≥30 dBZ 586 pixelsStorm-relative airflow samplingUnavailable: regional wind-grid context or storm motion is not currently usable.Movement sources and confidenceGradient wind 7 mph · building · CELLS: winds-aloft steering · Open-Meteo · 2m old · radar motion unavailable: matched tracks need at least three scans before motion confidence is assigned · LINE: NEXRAD mosaic rain ≥20 dBZ (few heavy cores) · median of 5 frame pairs 20 min apart · UPPER: 500 hPa wind · same Open-Meteo · 2m old · SURFACE: measured at KPNS · fetched under 1m ago · Input overlap: these estimates share the winds-aloft profile; agreement is not independent confirmation.Radar timing methodTracked-cell window threshold: ≥25 dBZ. Echo-path, connected-band and tracked-cell timing use different geometry; they may differ.Radar samplingNEXRAD · data age 5 min · rain threshold ≥25 dBZ · sampling step 4 px · scan radius 200 mi.Forecast source and validityOpen-Meteo point forecast · data 2 minutes old · downloaded 2 minutes ago · valid Dec 19 10:00 PM – Dec 23 9:00 AM · model run time not suppliedRain-band motion and geometryThe nearest echo (142 mi): wind-profile steering suggests moving closer. On its current track, the radar echo field will pass about 8 mi to your NNW (346°).
+      
+      5 zones · Peak 25 dBZ · 200mi radiusTap open radar for arrival details
+    

@@ -1,0 +1,315 @@
+# StormTracker play-test
+
+- target: **branch** (http://127.0.0.1:40719/StormTracker/)
+- started: 2026-12-20T16:02:10.831Z
+- note: v8.29 cells/trend/anim
+
+## API checks
+
+- **200** `https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement`
+  → `{ "@context": [ "https://geojson.org/geojson-ld/geojson-context.jsonld", { "@version": "1.1", "wx": "https://api.weather.gov/ontology#", "@vocab": "https://api.weather.gov/ontology#" } ], "type": "FeatureCollection", "features": [ { "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0a146b`
+- **200** `https://api.weather.gov/stations/KPNS/observations/latest`
+  → `{ "@context": [ "https://geojson.org/geojson-ld/geojson-context.jsonld", { "@version": "1.1", "wx": "https://api.weather.gov/ontology#", "s": "https://schema.org/", "geo": "http://www.opengis.net/ont/geosparql#", "unit": "http://codes.wmo.int/common/unit/", "@vocab": "https://api.weather.gov/ontolog`
+
+## 222 W Main St, Pensacola, FL · phone
+
+- state: `{"lat":30.4056538,"lon":-87.2327284,"scanRadius":200,"rawScanPts":5,"maxDbz":25,"radarSource":"nexrad","wxSource":"NWS·KPNS+AWC·KPNS [GFS+HRRR]","pill":"🌪️ 0","inboundMax":null,"directMax":null,"sfcObs":{"kmh":9.264,"dir":70,"gustKmh":9.264,"src":"KPNS","distMi":5.698362849591524,"at":1797782568499,"lat":30.4056538,"lon":-87.2327284},"wind":[9.264,70],"cur":{"t":7.35,"feels":5.62849220938728,"rh":64,"p":1023.1,"cloud":0,"gust":9.264,"obs":{"src":"KPNS","distMi":5.698362849591524,"ageMin":69.70545,"modelFields":[],"at":1797782568499}},"hero":"Clear | Measured · KPNS · 6 mi · 70 min ago | Open-Meteo · downloaded under 1m · valid from 2026-12-20 11:00 · model run time not provided","stormCount":2,"version":"StormTracker v8.29"}`
+- seconds to data: 24
+- tapped suggestion: West Main Street Sanders Beach, Pensacola
+- radar scan finished
+- startup screen gone
+- state {"lat":30.4056538,"lon":-87.2327284,"scanRadius":200,"rawScanPts":5,"maxDbz":25,"radarSource":"nexrad","wxSource":"NWS·KPNS+AWC·KPNS [GFS+HRRR]","pill":"🌪️ 0","inboundMax":null,"directMax":null,"sfcObs":{"kmh":9.264,"dir":70,"gustKmh":9.264,"src":"KPNS","distMi":5.698362849591524,"at":1797782568499,"lat":30.4056538,"lon":-87.2327284},"wind":[9.264,70],"cur":{"t":7.35,"feels":5.62849220938728,"rh":64,"p":1023.1,"cloud":0,"gust":9.264,"obs":{"src":"KPNS","distMi":5.698362849591524,"ageMin":69.70545,"modelFields":[],"at":1797782568499}},"hero":"Clear | Measured · KPNS · 6 mi · 70 min ago | Open-Meteo · downloaded under 1m · valid from 2026-12-20 11:00 · model run time not provided","stormCount":2,"version":"StormTracker v8.29"}
+- scan dump a: 5 pts
+- log: [FrameMotion] no usable motion from 3 pair(s), 0 block vectors (4 ms)
+- log: [FrameMotion] no usable motion from 3 pair(s), 0 block vectors (1217 ms)
+- log: [Cells] PNS NEW none || OLD none
+- log: [FrameMotion] no usable motion from 3 pair(s), 0 block vectors (399 ms)
+- log: [FrameMotion] no usable motion from 3 pair(s), 0 block vectors (680 ms)
+- log: [Cells] LODGE NEW none || OLD none
+- log: [Trend] src=NEXRAD mosaic frames=7 result={"label":"Mixed radar changes","source":"NEXRAD mosaic","span":60}
+- log: [Anim] frames=12 src=nexrad label=NWS 8:10 AM url0=https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-202612201410/{z}/{x}/{y}.png
+- shot 21-sonar-card failed: elementHandle.scrollIntoViewIfNeeded: Timeout 30000ms exceeded.
+Call log:
+  - attempting scroll into view action
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #1
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #2
+  -   waiting 20ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #3
+  -   waiting 100ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #4
+  -   waiting 100ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #5
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #6
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #7
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #8
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #9
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #10
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #11
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #12
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #13
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #14
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #15
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #16
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #17
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #18
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #19
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #20
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #21
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #22
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #23
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #24
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #25
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #26
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #27
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #28
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #29
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #30
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #31
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #32
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #33
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #34
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #35
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #36
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #37
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #38
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #39
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #40
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #41
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #42
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #43
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #44
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #45
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #46
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #47
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #48
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #49
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #50
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #51
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #52
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #53
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #54
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #55
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #56
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #57
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #58
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #59
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #60
+  -   waiting 500ms
+
+- sonar card text saved (3595 chars)
+
+**Console errors (15)**
+- `Access to fetch at 'https://www.nhc.noaa.gov/index-at.xml' from origin 'http://127.0.0.1:40719' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+- `Failed to load resource: net::ERR_FAILED`
+- `Failed to load resource: the server responded with a status of 404 ()`
+- `Access to fetch at 'https://www.nhc.noaa.gov/index-ep.xml' from origin 'http://127.0.0.1:40719' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+- `Failed to load resource: net::ERR_FAILED`
+- `Access to fetch at 'https://www.nhc.noaa.gov/CurrentSurges.json' from origin 'http://127.0.0.1:40719' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+- `Failed to load resource: net::ERR_FAILED`
+- `Access to fetch at 'https://www.nhc.noaa.gov/CurrentSurges.json' from origin 'http://127.0.0.1:40719' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+- `Failed to load resource: net::ERR_FAILED`
+- `Access to fetch at 'https://www.nhc.noaa.gov/index-at.xml' from origin 'http://127.0.0.1:40719' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+- `Failed to load resource: net::ERR_FAILED`
+- `Access to fetch at 'https://www.nhc.noaa.gov/index-ep.xml' from origin 'http://127.0.0.1:40719' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+- `Failed to load resource: net::ERR_FAILED`
+- `Failed to load resource: the server responded with a status of 408 ()`
+- `Failed to load resource: the server responded with a status of 408 ()`
+
+**Failed requests (12)**
+- `FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-at.xml`
+- `FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-ep.xml`
+- `404 https://www.spc.noaa.gov/products/watch/ActiveWW.json → <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"> <html> <head> <title>Storm Prediction Center: Page Not Found </title> <meta http-equiv=Content-Type content="text/html; charset=windows-1252"> <meta content="NCEP/SPC Web Team"`
+- `FAIL net::ERR_FAILED https://www.nhc.noaa.gov/CurrentSurges.json`
+- `FAIL net::ERR_ABORTED https://api.weather.gov/stations/KNPA/observations/latest`
+- `FAIL net::ERR_FAILED https://www.nhc.noaa.gov/CurrentSurges.json`
+- `FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-at.xml`
+- `FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-ep.xml`
+- `408 https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.metoc.navy.mil%2Fjtwc%2Frss%2Fjtwc.rss → Oops... Request Timeout.`
+- `408 https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.metoc.navy.mil%2Fjtwc%2Frss%2Fjtwc.rss → Oops... Request Timeout.`
+- `FAIL net::ERR_ABORTED https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtypes=TC&eventtype=TC`
+- `FAIL net::ERR_ABORTED https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtypes=TC&eventtype=TC`
+
+![222-w-main-st-pensacola-fl-phone-00-landing.png](222-w-main-st-pensacola-fl-phone-00-landing.png)
+![222-w-main-st-pensacola-fl-phone-01-suggestions.png](222-w-main-st-pensacola-fl-phone-01-suggestions.png)
+![222-w-main-st-pensacola-fl-phone-10-weather.png](222-w-main-st-pensacola-fl-phone-10-weather.png)
+![222-w-main-st-pensacola-fl-phone-20-sonar-200mi.png](222-w-main-st-pensacola-fl-phone-20-sonar-200mi.png)
+![222-w-main-st-pensacola-fl-phone-cells.png](222-w-main-st-pensacola-fl-phone-cells.png)
+![222-w-main-st-pensacola-fl-phone-anim.png](222-w-main-st-pensacola-fl-phone-anim.png)
+
+---
+run: https://github.com/CAPFlyingFun/StormTracker/actions/runs/50647511688 · ref claude/storm-tracker-lightning-api-ogdk1k @ 4bdc3e5e4914ca8bec591a28b5582b72d0bd0a9b

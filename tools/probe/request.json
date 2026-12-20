@@ -3,12 +3,9 @@
   "places": [
     "Pensacola, FL"
   ],
-  "zooms": [
-    200
-  ],
+  "zooms": [],
   "tabs": [
-    "weather",
-    "storms"
+    "weather"
   ],
   "sizes": [
     "phone"
@@ -20,9 +17,21 @@
     "https://api.weather.gov/stations/KPNS/observations/latest"
   ],
   "fetchSave": true,
-  "note": "v8.02 storms tab check",
+  "note": "v8.29 cells/trend/anim",
   "velocity": false,
   "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
+  "logMatch": "Cells|Trend|Anim|FrameMotion",
+  "evalShots": [
+    {
+      "name": "cells",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(3000);\nconst f=e=>e?e.direction+'\u00b0@'+e.speed+'mph pairs='+e.pairs+' blocks='+e.blocks+' conf='+e.confidence+' src='+e.frameSrc:'none';\nfor(const [nm,lat,lon] of [['PNS',S.lat,S.lon],['LODGE',34.607,-83.506]]){\n const n=await estimateMotionFromFrames(lat,lon);\n const save=window.isUSLocation;window.isUSLocation=()=>false;let o=null;try{o=await estimateMotionFromFrames(lat,lon)}finally{window.isUSLocation=save}\n console.log('[Cells] '+nm+' NEW '+f(n)+' || OLD '+f(o))}\nS._regionalRadarHistory=null;await maybeRegionalRadarHistory();const h=S._regionalRadarHistory;\nconsole.log('[Trend] src='+(h&&h.src)+' frames='+(h&&h.mosaics&&h.mosaics.length)+' result='+JSON.stringify(h&&h.result&&{label:h.result.label,source:h.result.source,span:h.result.spanMin}))})()",
+      "wait": 120000
+    },
+    {
+      "name": "anim",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));document.querySelector('.nav-item[data-page=\"radar\"]').click();await W(5000);\ndocument.getElementById('radar-anim-btn').click();await W(9000);\nconsole.log('[Anim] frames='+(S._radarAnimFrames||[]).length+' src='+S._radarAnimSrc+' label='+document.getElementById('radar-time').textContent+' url0='+((S._radarAnimFrames||[])[0]||{}).url)})()",
+      "wait": 16000
+    }
+  ]
 }

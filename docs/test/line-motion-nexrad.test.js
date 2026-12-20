@@ -99,10 +99,27 @@ test('regional trend reports which frames it came from', () => {
 test('pairs that disagree on direction are not a measurement; agreeing pairs are', () => {
   const c = ctx();
   const r = (direction, speedRaw) => ({ direction, speedRaw, r: 0.8 });
-  const clutter = c._lmMedianVector([r(342, 6), r(119, 1), r(303, 2)]);
-  assert.ok(clutter.agree < vm.runInContext('_LMF_MIN_AGREE', c), JSON.stringify(clutter));
+  // (the lodge clutter 342/6, 119/1, 303/2 is now stopped by the v8.31
+  // minimum-movement rule, tested below, not by direction agreement)
   const pns = c._lmMedianVector([r(82, 37), r(82, 43), r(81, 36)]);
   assert.ok(pns.agree > 0.95, JSON.stringify(pns));
   const oneOdd = c._lmMedianVector([r(63, 27), r(59, 35), r(68, 32), r(225, 6), r(63, 40)]);
   assert.ok(oneOdd.agree >= vm.runInContext('_LMF_MIN_AGREE', c), JSON.stringify(oneOdd));
+});
+
+test('v8.31: slow pairs do not vote; the rest vote by speed', () => {
+  const c = ctx();
+  const r = (direction, speed) => ({ direction, speed, speedRaw: speed, r: 0.8 });
+  const MIN = vm.runInContext('_LMF_MIN_AGREE', c), MOVE = vm.runInContext('_LMF_MIN_MOVE_MPH', c);
+  const moving = a => a.filter(x => x.speed >= MOVE);
+  // Pensacola 19:17Z: three agree, one slower odd pair — kept
+  const pns = c._lmMedianVector(moving([r(232, 13), r(72, 37), r(67, 26), r(47, 32)]));
+  assert.ok(pns.agree >= MIN, JSON.stringify(pns));
+  assert.ok(pns.direction > 40 && pns.direction < 90, JSON.stringify(pns));
+  // lodge 17:18Z and 18:18Z: under two moving pairs — no measurement
+  assert.ok(moving([r(342, 6), r(119, 1), r(303, 2)]).length < 2);
+  assert.equal(moving([r(329, 0), r(246, 3), r(297, 2)]).length, 0);
+  // lodge 19:18Z: two moving pairs pointing opposite ways — rejected
+  const lodge = c._lmMedianVector(moving([r(261, 1), r(102, 0), r(70, 7), r(271, 18)]));
+  assert.ok(lodge.agree < MIN, JSON.stringify(lodge));
 });

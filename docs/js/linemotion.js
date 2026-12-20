@@ -233,11 +233,17 @@ function _lmMedianVector(rs){
   // v8.30: how well the pairs agree on direction, 0 (random) to 1 (identical) —
   // the length of the mean unit vector. Stationary clutter in the NEXRAD mosaic
   // (lodge, Dec 20: 342°/6, 119°/1, 303°/2 mph) scores ~0.35; real motion ~0.98.
-  let su=0,sv=0;for(const r of rs){su+=Math.sin(r.direction*Math.PI/180);sv+=Math.cos(r.direction*Math.PI/180)}
-  const agree=rs.length?Math.hypot(su,sv)/rs.length:0;
+  // v8.31: each pair votes in proportion to its speed, so one slow odd pair
+  // cannot sink three fast agreeing ones (Pensacola, Dec 20: 0.49 unweighted).
+  let su=0,sv=0,sw=0;for(const r of rs){const w=Math.max(0,r.speedRaw!=null?r.speedRaw:r.speed);su+=w*Math.sin(r.direction*Math.PI/180);sv+=w*Math.cos(r.direction*Math.PI/180);sw+=w}
+  const agree=sw>0?Math.hypot(su,sv)/sw:0;
   return{direction:Math.round((Math.atan2(u,v)*180/Math.PI+360)%360),speed:Math.round(Math.hypot(u,v)),r:+med(rs.map(r=>r.r)).toFixed(2),agree:+agree.toFixed(2)};
 }
 const _LMF_MIN_AGREE=0.5;   // app tuning from the Dec 20 lodge/Pensacola runs
+// v8.31: a pair slower than this shows no clear movement — its direction is
+// noise (stationary clutter at the lodge read 0-6 mph in random directions).
+// App tuning; a truly stalled heavy line is caught by _lmStationaryLines.
+const _LMF_MIN_MOVE_MPH=5;
 // v8.28: in the US the frames come from the IEM NEXRAD composite (N0Q, every
 // 5 min), thinned to 10-min steps so a run reads about as many tiles as the
 // RainViewer one. RainViewer stays the source elsewhere and the fallback.
@@ -300,6 +306,9 @@ async function lineMotionFromFrames(lat,lon){
   if(rs.length>=Math.min(_LMF_MIN_PAIRS,pairs.length))break;
   }
   if(rs.length<Math.min(_LMF_MIN_PAIRS,pairs.length)){console.log('[LineMotion] frames: '+rs.length+'/'+pairs.length+' pairs usable');return null}
+  const moving=rs.filter(r=>r.speed>=_LMF_MIN_MOVE_MPH);
+  if(moving.length<Math.min(_LMF_MIN_PAIRS,rs.length)){console.log('[LineMotion] frames ('+srcName+'): no clear movement ('+rs.map(r=>r.direction+'°/'+r.speed).join(', ')+'), not measured');return null}
+  rs=moving;
   const mv=_lmMedianVector(rs),last=rs[0];
   if(rs.length>=2&&mv.agree<_LMF_MIN_AGREE){console.log('[LineMotion] frames ('+srcName+'): pairs disagree on direction (agreement '+mv.agree+': '+rs.map(r=>r.direction+'°/'+r.speed).join(', ')+'), not measured');return null}
   const out={direction:mv.direction,speed:mv.speed,r:mv.r,dtMin:_LMF_PAIR_MIN,vt:newest*1000,pairs:rs.length,

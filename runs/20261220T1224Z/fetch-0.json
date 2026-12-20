@@ -1,0 +1,239 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.ba1308e6a037dc676881f1068832ce6d133708e0.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.ba1308e6a037dc676881f1068832ce6d133708e0.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.ba1308e6a037dc676881f1068832ce6d133708e0.001.1",
+                "areaDesc": "Lincoln; McDuffie; Columbia; Richmond; Burke; Chesterfield; McCormick; Newberry; Fairfield; Kershaw; Edgefield; Saluda; Lexington; Richland; Lee; Aiken; Sumter; Barnwell; Calhoun; Clarendon; Bamberg; Northern Lancaster; Southern Lancaster; Northwestern Orangeburg; Central Orangeburg; Southeastern Orangeburg",
+                "geocode": {
+                    "SAME": [
+                        "013181",
+                        "013189",
+                        "013073",
+                        "013245",
+                        "013033",
+                        "045025",
+                        "045065",
+                        "045071",
+                        "045039",
+                        "045055",
+                        "045037",
+                        "045081",
+                        "045063",
+                        "045079",
+                        "045061",
+                        "045003",
+                        "045085",
+                        "045011",
+                        "045017",
+                        "045027",
+                        "045009",
+                        "045057",
+                        "045075"
+                    ],
+                    "UGC": [
+                        "GAZ040",
+                        "GAZ063",
+                        "GAZ064",
+                        "GAZ065",
+                        "GAZ077",
+                        "SCZ016",
+                        "SCZ018",
+                        "SCZ020",
+                        "SCZ021",
+                        "SCZ022",
+                        "SCZ025",
+                        "SCZ026",
+                        "SCZ027",
+                        "SCZ028",
+                        "SCZ029",
+                        "SCZ030",
+                        "SCZ031",
+                        "SCZ035",
+                        "SCZ037",
+                        "SCZ038",
+                        "SCZ041",
+                        "SCZ115",
+                        "SCZ116",
+                        "SCZ135",
+                        "SCZ136",
+                        "SCZ137"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/GAZ040",
+                    "https://api.weather.gov/zones/forecast/GAZ063",
+                    "https://api.weather.gov/zones/forecast/GAZ064",
+                    "https://api.weather.gov/zones/forecast/GAZ065",
+                    "https://api.weather.gov/zones/forecast/GAZ077",
+                    "https://api.weather.gov/zones/forecast/SCZ016",
+                    "https://api.weather.gov/zones/forecast/SCZ018",
+                    "https://api.weather.gov/zones/forecast/SCZ020",
+                    "https://api.weather.gov/zones/forecast/SCZ021",
+                    "https://api.weather.gov/zones/forecast/SCZ022",
+                    "https://api.weather.gov/zones/forecast/SCZ025",
+                    "https://api.weather.gov/zones/forecast/SCZ026",
+                    "https://api.weather.gov/zones/forecast/SCZ027",
+                    "https://api.weather.gov/zones/forecast/SCZ028",
+                    "https://api.weather.gov/zones/forecast/SCZ029",
+                    "https://api.weather.gov/zones/forecast/SCZ030",
+                    "https://api.weather.gov/zones/forecast/SCZ031",
+                    "https://api.weather.gov/zones/forecast/SCZ035",
+                    "https://api.weather.gov/zones/forecast/SCZ037",
+                    "https://api.weather.gov/zones/forecast/SCZ038",
+                    "https://api.weather.gov/zones/forecast/SCZ041",
+                    "https://api.weather.gov/zones/forecast/SCZ115",
+                    "https://api.weather.gov/zones/forecast/SCZ116",
+                    "https://api.weather.gov/zones/forecast/SCZ135",
+                    "https://api.weather.gov/zones/forecast/SCZ136",
+                    "https://api.weather.gov/zones/forecast/SCZ137"
+                ],
+                "references": [],
+                "sent": "2026-12-20T07:10:00-05:00",
+                "effective": "2026-12-20T07:10:00-05:00",
+                "onset": "2026-12-20T07:10:00-05:00",
+                "expires": "2026-12-20T09:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Columbia SC",
+                "headline": "Special Weather Statement issued December 20 at 7:10AM EST by NWS Columbia SC",
+                "description": "Patchy fog with visibilities dropping quickly to less than 1 mile\nmainly near bodies of water and river valleys, with temperatures\nbelow freezing may cause some slippery spots this morning. At\nsub- freezing temperatures, fog can freeze quickly on untreated\nwalkways, roadways, bridges and overpasses, creating black ice and\nhazardous travel conditions in addition to the reduced\nvisibilities. Motorists should be alert for sudden visibility\nreductions, use low-beam headlights, and use extra caution\nparticularly on bridges and overpasses.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSCAE"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS82 KCAE 201210"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6d4f3c0893cc3ebee5849fd139afb40b0a788a8e.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6d4f3c0893cc3ebee5849fd139afb40b0a788a8e.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.6d4f3c0893cc3ebee5849fd139afb40b0a788a8e.001.1",
+                "areaDesc": "Lower Columbia Basin of Oregon; Foothills of the Northern Blue Mountains of Oregon; Lower Columbia Basin of Washington; Foothills of the Blue Mountains of Washington",
+                "geocode": {
+                    "SAME": [
+                        "041049",
+                        "041059",
+                        "053005",
+                        "053021",
+                        "053039",
+                        "053071",
+                        "053013"
+                    ],
+                    "UGC": [
+                        "ORZ044",
+                        "ORZ507",
+                        "WAZ028",
+                        "WAZ029"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ORZ044",
+                    "https://api.weather.gov/zones/forecast/ORZ507",
+                    "https://api.weather.gov/zones/forecast/WAZ028",
+                    "https://api.weather.gov/zones/forecast/WAZ029"
+                ],
+                "references": [],
+                "sent": "2026-12-20T04:04:00-08:00",
+                "effective": "2026-12-20T04:04:00-08:00",
+                "onset": "2026-12-20T04:04:00-08:00",
+                "expires": "2026-12-20T08:00:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Pendleton OR",
+                "headline": "Special Weather Statement issued December 20 at 4:04AM PST by NWS Pendleton OR",
+                "description": "Snowfall in excess of one inch hasfallen in the Pendleton area\novernight. There is a chance rain could change to snow or into a\nrain and snow mix through 10 am this morning into the Columbia\nBasin. Prepare for slick roads and reduced visibility\n- especially on interstates, routes, and untreated roads. Slow\ndown and allow extra travel time.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSPDT"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KPDT 201204"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-20T12:23:52+00:00"
+}

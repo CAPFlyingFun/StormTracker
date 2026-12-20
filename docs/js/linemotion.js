@@ -307,15 +307,15 @@ async function lineMotionFromFrames(lat,lon){
   }
   if(rs.length<Math.min(_LMF_MIN_PAIRS,pairs.length)){console.log('[LineMotion] frames: '+rs.length+'/'+pairs.length+' pairs usable');return null}
   const moving=rs.filter(r=>r.speed>=_LMF_MIN_MOVE_MPH);
-  if(moving.length<Math.min(_LMF_MIN_PAIRS,rs.length)){console.log('[LineMotion] frames ('+srcName+'): no clear movement ('+rs.map(r=>r.direction+'°/'+r.speed).join(', ')+'), not measured');return null}
+  if(moving.length<Math.min(_LMF_MIN_PAIRS,rs.length)){console.log('[LineMotion] frames ('+srcName+'): no clear movement ('+rs.map(r=>r.direction+'°/'+r.speed+'@'+r.bins+'b').join(', ')+'), not measured');return null}
   rs=moving;
   const mv=_lmMedianVector(rs),last=rs[0];
-  if(rs.length>=2&&mv.agree<_LMF_MIN_AGREE){console.log('[LineMotion] frames ('+srcName+'): pairs disagree on direction (agreement '+mv.agree+': '+rs.map(r=>r.direction+'°/'+r.speed).join(', ')+'), not measured');return null}
+  if(rs.length>=2&&mv.agree<_LMF_MIN_AGREE){console.log('[LineMotion] frames ('+srcName+'): pairs disagree on direction (agreement '+mv.agree+': '+rs.map(r=>r.direction+'°/'+r.speed+'@'+r.bins+'b').join(', ')+'), not measured');return null}
   const out={direction:mv.direction,speed:mv.speed,r:mv.r,dtMin:_LMF_PAIR_MIN,vt:newest*1000,pairs:rs.length,
     bins:last.bins,binsIn:last.binsIn,capMph:last.capMph,source:'frames',method:used===_LM_CORE?srcName+' cores ≥'+used.minDbz+' dBZ':srcName+' rain ≥'+used.minDbz+' dBZ (few heavy cores)',
     refLat:lat,refLon:lon,ok:true};
   _LM.result=out;
-  console.log('[LineMotion] frames ('+srcName+'): '+out.direction+'°/'+out.speed+'mph median of '+rs.length+' x '+_LMF_PAIR_MIN+'-min pairs ('+rs.map(r=>r.direction+'°/'+r.speed).join(', ')+')');
+  console.log('[LineMotion] frames ('+srcName+'): '+out.direction+'°/'+out.speed+'mph median of '+rs.length+' x '+_LMF_PAIR_MIN+'-min pairs ('+rs.map(r=>r.direction+'°/'+r.speed+'@'+r.bins+'b').join(', ')+')');
   return out;
 }
 function _lmNearby(lat,lon,otherLat,otherLon){

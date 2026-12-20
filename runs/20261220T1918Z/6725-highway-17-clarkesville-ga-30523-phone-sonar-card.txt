@@ -1,0 +1,79 @@
+📡
+RADAR SONAR
+＋
+ー
+⚙
+Open Radar →
+CELLS
+Winds unavailable
+LINE
+Too little rain to measure
+UPPER
+Winds unavailable
+SURFACE
+Calm
+Measured · KAJR · 8 mi
+📡
+DETERMINING STORM MOTION
+NEAREST RAIN
+Scanning…
+resolving storm motion
+RADAR RAIN WINDOW
+Scanning…
+resolving storm motion
+WATCH
+Winds unavailable
+no steering wind yet
+dBZ
+LIGHT
+HEAVY
+FORECAST · NO RAIN IN AVAILABLE HOURS
+☔ NEXT HOUR · MINUTE BY MINUTE
+Model: dry
+Model: Clear for the hour.
+MODEL
+Now
+10m
+20m
+30m
+40m
+50m
+60m
+Radar: measured, moved along tracked storm motion · Model: Pirate Weather minute forecast, just now
+Trend
+Little change in radar intensity and coverage over the last 60 min.
+Data limitations
+Storm motion is unknown; radar arrival projections are limited.
+Technical Analysis & Data Sources
+Regional radar trend
+
+Little change in radar intensity and coverage over 60 min (NEXRAD mosaic). Not an individual storm trend.
+
+Historical regional radar
+
+7 complete NEXRAD mosaic frames over 60 minutes. Fixed map area; echoes moving into or out of coverage may affect the trend.
+
+12:15 PM · peak 30 dBZ · ≥30 dBZ 1 pixels | 12:25 PM · peak 25 dBZ · ≥30 dBZ 0 pixels | 12:35 PM · peak 35 dBZ · ≥30 dBZ 1 pixels | 12:45 PM · peak 35 dBZ · ≥30 dBZ 1 pixels | 12:55 PM · peak 25 dBZ · ≥30 dBZ 0 pixels | 1:05 PM · peak 30 dBZ · ≥30 dBZ 1 pixels | 1:15 PM · peak 30 dBZ · ≥30 dBZ 1 pixels
+
+Storm-relative airflow sampling
+
+Unavailable: regional wind-grid context or storm motion is not currently usable.
+
+Movement sources and confidence
+
+CELLS: winds-aloft steering · winds-aloft profile · radar motion unavailable: no matched cell-track evidence · LINE: motion source unavailable · UPPER: upper-level wind · same winds-aloft profile · SURFACE: measured at KAJR · fetched under 1m ago
+
+Radar timing method
+
+Tracked-cell window threshold: ≥25 dBZ. Echo-path, connected-band and tracked-cell timing use different geometry; they may differ.
+
+Radar sampling
+
+NEXRAD · data age 5 min · rain threshold ≥25 dBZ · sampling step 2 px · scan radius 200 mi.
+
+Forecast source and validity
+
+Open-Meteo hourly forecast · data under 1 minute old · downloaded under 1 minute ago · valid Dec 20 1:00 PM – Dec 26 10:00 PM · model run time not supplied
+
+4 zones · Peak 25 dBZ · 200mi radius
+Tap open radar for arrival details

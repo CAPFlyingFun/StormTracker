@@ -235,18 +235,8 @@ function _lmMedianVector(rs){
 // v8.28: in the US the frames come from the IEM NEXRAD composite (N0Q, every
 // 5 min), thinned to 10-min steps so a run reads about as many tiles as the
 // RainViewer one. RainViewer stays the source elsewhere and the fallback.
-const _LMF_IEM_LIST='https://mesonet.agron.iastate.edu/json/radar.py?operation=list&radar=USCOMP&product=N0Q';
 async function _lmIemFrames(){
-  const pad=n=>String(n).padStart(2,'0'),iso=d=>d.toISOString().slice(0,19)+'Z';
-  const end=new Date(),start=new Date(end.getTime()-(_LMF_SPAN_MIN+15)*60000);
-  const r=await fetch(_LMF_IEM_LIST+'&start='+iso(start)+'&end='+iso(end),{signal:AbortSignal.timeout(9000)});
-  if(!r.ok)return null;
-  const j=await r.json();
-  const all=(j&&j.scans||[]).map(sc=>{const d=new Date(sc.ts);if(isNaN(d))return null;
-    return{time:Math.floor(d.getTime()/1000),path:'iem:'+d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+pad(d.getUTCHours())+pad(d.getUTCMinutes())}}).filter(Boolean).sort((a,b)=>a.time-b.time);
-  if(all.length<2)return null;
-  const newest=all[all.length-1].time;
-  return all.filter(f=>Math.round((newest-f.time)/60)%10===0);
+  return typeof _fmNexradFrames==='function'?_fmNexradFrames(_LMF_SPAN_MIN+15,10):null;
 }
 async function lineMotionFromFrames(lat,lon){
   if(typeof _fmFetchGrid!=='function')return null;

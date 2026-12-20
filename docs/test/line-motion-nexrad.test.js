@@ -9,9 +9,10 @@ const lm = fs.readFileSync(new URL('../js/linemotion.js', import.meta.url), 'utf
 const mo = fs.readFileSync(new URL('../js/motion.js', import.meta.url), 'utf8');
 function ctx(extra) {
   const logs = [];
-  const c = vm.createContext(Object.assign({ Math, Date, Float32Array, Number, String, isNaN, AbortSignal,
+  const c = vm.createContext(Object.assign({ Math, Date, Float32Array, Uint8Array, Number, String, isNaN, AbortSignal, Map,
     console: { log: m => logs.push(m) }, S: { scanRadius: 200, lat: 30.4, lon: -87.2 },
     corfidiVectors: () => ({ mean: { speed: 45 } }), steeringNow: () => ({ speed: 40 }) }, extra || {}));
+  vm.runInContext(mo, c);
   vm.runInContext(lm.replace(/\(function _lmRestore\(\)\{[\s\S]*?\}\)\(\);/, ''), c);
   c.logs = logs;
   return c;
@@ -67,4 +68,30 @@ test('tile URL and decoder switch on the iem: prefix', () => {
   assert.equal(c._fmTileUrl('iem:202612201350', 7, 32, 52),
     'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-202612201350/7/32/52.png');
   assert.match(c._fmTileUrl('/v2/radar/abc', 7, 32, 52), /^https:\/\/tilecache\.rainviewer\.com\/v2\/radar\/abc\/256\/7\/32\/52\/2\/1_1\.png$/);
+});
+
+test('US frames come from NEXRAD; abroad or on a failed list, RainViewer', async () => {
+  const scans = [];
+  const t0 = Math.floor(Date.now() / 300000) * 300000;
+  for (let m = 60; m >= 0; m -= 5) scans.push({ ts: new Date(t0 - m * 60000).toISOString() });
+  const rv = { frames: [{ time: 1, path: '/v2/radar/a' }, { time: 601, path: '/v2/radar/b' }] };
+  let listOk = true;
+  const c = ctx({ fetch: async () => listOk ? { ok: true, json: async () => ({ scans }) } : { ok: false },
+    _fetchRvScanFrames: async () => rv, isUSLocation: (lat) => lat > 24 && lat < 50 });
+  const us = await c._fmObservedFrames(30.4, -87.2, 60);
+  assert.equal(us.src, 'NEXRAD mosaic');
+  assert.ok(us.frames.every(f => /^iem:/.test(f.path)));
+  const abroad = await c._fmObservedFrames(51.5, -0.1, 60);
+  assert.equal(abroad.src, 'RainViewer');
+  listOk = false;
+  vm.runInContext('_fmIemListCache = {}', c);
+  const fallback = await c._fmObservedFrames(30.4, -87.2, 60);
+  assert.equal(fallback.src, 'RainViewer');
+});
+
+test('regional trend reports which frames it came from', () => {
+  const c = ctx();
+  const now = Date.now(), rows = [0, 10, 20].map(m => ({ time: Math.floor((now - (20 - m) * 60000) / 1000), peak: 40, area30: 100, area40: 10 }));
+  assert.equal(c._fmRegionalTrend(rows, now, 'NEXRAD mosaic').source, 'NEXRAD mosaic');
+  assert.equal(c._fmRegionalTrend(rows, now).source, 'RainViewer');
 });

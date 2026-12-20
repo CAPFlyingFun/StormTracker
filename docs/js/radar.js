@@ -343,13 +343,24 @@ async function toggleRadarAnim(map){
     return;
   }
   if(S.radarSource==='nexrad'){
-    const center=map.getCenter();
-    const aLat=center.lat,aLon=center.lng;
-    const nearSite=findNearestRadar(aLat,aLon);
-    toast(`📡 Nearest radar: K${nearSite} — fetching scans...`);
-    animFrames=await buildNexradFrames(aLat,aLon);
-    S._radarAnimSrc='nexrad';
-    S._radarAnimSite=nearSite;
+    // v8.29: loop the same national NEXRAD mosaic the still layer shows (2 h,
+    // 10-min steps), so the whole map animates, not one site's ~140-mi circle.
+    // The nearest single site stays the fallback if IEM's frame list fails.
+    let mosaic=null;
+    try{mosaic=typeof _fmNexradFrames==='function'?await _fmNexradFrames(120,10):null}catch(e){console.warn('[NEXRAD-ANIM] mosaic list failed:',e&&e.message)}
+    if(mosaic&&mosaic.length>=2){
+      animFrames=mosaic.map(f=>({time:f.time,type:'past',site:'',url:`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-${f.path.slice(4)}/{z}/{x}/{y}.png`}));
+      S._radarAnimSrc='nexrad';S._radarAnimSite='';
+      toast(`📡 NWS radar mosaic — ${animFrames.length} frames`);
+    }else{
+      const center=map.getCenter();
+      const aLat=center.lat,aLon=center.lng;
+      const nearSite=findNearestRadar(aLat,aLon);
+      toast(`📡 Nearest radar: K${nearSite} — fetching scans...`);
+      animFrames=await buildNexradFrames(aLat,aLon);
+      S._radarAnimSrc='nexrad';
+      S._radarAnimSite=nearSite;
+    }
   }else{
     if(!S.radarFrames.length){toast('No radar frames available');_ris('radar-anim-btn','play');return}
     const pastCount=(S.radarFrames||[]).filter(f=>!f.path||!f.path.includes('/nowcast/')).length;
@@ -540,7 +551,7 @@ function showRadarAnimFrame(map,idx){
   const timeStr=fmtClock(t);
   const isFuture=frame.type==='forecast';
   const siteTag=frame.site||S._radarAnimSite||'';
-  const srcTag=S._radarAnimSrc==='nexrad'?(siteTag?'K'+siteTag:'NEX'):'RV';
+  const srcTag=S._radarAnimSrc==='nexrad'?(siteTag?'K'+siteTag:'NWS'):'RV';
   const label=isFuture?'▸ '+timeStr+' (forecast)':'◂ '+timeStr;
   document.getElementById('radar-time').textContent=srcTag+' '+timeStr;
   document.getElementById('radar-anim-time').textContent=label;

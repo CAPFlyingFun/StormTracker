@@ -44,6 +44,39 @@ function _fmMetresPerPx(lat, z) {
 // the Gulf coast (Dec 20) drew the same light rain at <15 dBZ in most frames
 // and 20-35 dBZ in one, while the NWS mosaic stayed steady.
 function _fmIsIem(path) { return typeof path === 'string' && path.indexOf('iem:') === 0; }
+// v8.29: past frames of the IEM NEXRAD composite as {time (epoch s), path:
+// 'iem:YYYYMMDDHHMM', type:'past'}, oldest first, every stepMin minutes back
+// from the newest scan (IEM makes one every 5 min). One 60-s cache per span/step
+// so line motion, cell motion, the regional trend and the map loop share it.
+var _fmIemListCache = {};
+async function _fmNexradFrames(spanMin, stepMin) {
+  var key = spanMin + '|' + stepMin, c = _fmIemListCache[key];
+  if (c && Date.now() - c.at < 60000) return c.frames;
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+  var iso = function (d) { return d.toISOString().slice(0, 19) + 'Z'; };
+  var end = new Date(), start = new Date(end.getTime() - spanMin * 60000);
+  var r = await fetch('https://mesonet.agron.iastate.edu/json/radar.py?operation=list&radar=USCOMP&product=N0Q&start=' + iso(start) + '&end=' + iso(end), { signal: AbortSignal.timeout(9000) });
+  if (!r.ok) return null;
+  var j = await r.json();
+  var all = (j && j.scans || []).map(function (sc) {
+    var d = new Date(sc.ts); if (isNaN(d)) return null;
+    return { time: Math.floor(d.getTime() / 1000), type: 'past', path: 'iem:' + d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) };
+  }).filter(Boolean).sort(function (a, b) { return a.time - b.time; });
+  if (all.length < 2) return null;
+  var newest = all[all.length - 1].time;
+  var frames = all.filter(function (f) { return Math.round((newest - f.time) / 60) % (stepMin || 5) === 0; });
+  _fmIemListCache[key] = { at: Date.now(), frames: frames };
+  return frames;
+}
+// US locations read NEXRAD frames; elsewhere, or if IEM's list fails, RainViewer.
+async function _fmObservedFrames(lat, lon, spanMin, rvForce) {
+  if (typeof isUSLocation === 'function' && isUSLocation(lat, lon)) {
+    try { var nx = await _fmNexradFrames(spanMin, 10); if (nx && nx.length >= 2) return { frames: nx, src: 'NEXRAD mosaic' }; }
+    catch (e) { console.log('[FrameMotion] NEXRAD list failed (' + (e && e.message) + '), using RainViewer'); }
+  }
+  var rv = (typeof _fetchRvScanFrames === 'function') ? await _fetchRvScanFrames(!!rvForce) : null;
+  return { frames: rv && rv.frames ? rv.frames : null, src: 'RainViewer' };
+}
 function _fmTileUrl(path, z, x, y) {
   if (_fmIsIem(path)) return 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-' + path.slice(4) + '/' + z + '/' + x + '/' + y + '.png';
   return 'https://tilecache.rainviewer.com' + path + '/256/' + z + '/' + x + '/' + y + '/2/1_1.png';
@@ -216,9 +249,10 @@ async function estimateMotionFromFrames(lat, lon, opts) {
   opts = opts || {};
   var z = opts.zoom || _FM_ZOOM_DEFAULT;
   var frames = opts.frames;
+  var frameSrc = 'given';
   if (!frames) {
-    var rv = (typeof _fetchRvScanFrames === 'function') ? await _fetchRvScanFrames(true) : null;
-    frames = rv && rv.frames ? rv.frames : null;
+    var of = await _fmObservedFrames(lat, lon, 60, true);
+    frames = of.frames; frameSrc = of.src;
   }
   if (!frames || frames.length < 2) { console.log('[FrameMotion] no radar frames available'); return null; }
   // PAST frames only — a nowcast frame is a model's guess, and correlating
@@ -272,8 +306,8 @@ async function estimateMotionFromFrames(lat, lon, opts) {
   }
   est.field = field;
   est.pairs = pairs; est.frames = use.length; est.ms = ms; est.zoom = z; est.ts = Date.now();
-  est.lat = lat; est.lon = lon;
-  console.log('[FrameMotion] ' + est.direction + '° @ ' + est.speed + ' mph from ' + est.blocks +
+  est.lat = lat; est.lon = lon; est.frameSrc = frameSrc;
+  console.log('[FrameMotion] (' + frameSrc + ') ' + est.direction + '° @ ' + est.speed + ' mph from ' + est.blocks +
               ' block vectors across ' + pairs + ' frame pair(s) — agreement ' + est.agreement +
               ', confidence ' + est.confidence + ', ' + est.field.length + ' field points (' + ms + ' ms)');
   return est;
@@ -376,7 +410,7 @@ function _fmRegionalMetrics(grid){
   for(const v of grid.g){if(v>peak)peak=v;if(v>=30)area30++;if(v>=40)area40++}
   return {peak,area30,area40};
 }
-function _fmRegionalTrend(rows,now){
+function _fmRegionalTrend(rows,now,src){
   if(rows.length<3)return null;
   const a=rows[0],b=rows[rows.length-1];
   if(now-b.time*1000>25*60000||b.time-a.time<900)return null;
@@ -387,7 +421,7 @@ function _fmRegionalTrend(rows,now){
   const label=delta>=6&&fraction>=0.25?'Increasing radar intensity and coverage':
     delta<=-6&&fraction<=-0.25?'Decreasing radar intensity and coverage':
     Math.abs(delta)<=3&&Math.abs(fraction)<=0.2?'Little change in radar intensity and coverage':'Mixed radar changes';
-  return {label,rows,source:'RainViewer',validAt:b.time*1000,spanMin:Math.round((b.time-a.time)/60)};
+  return {label,rows,source:src||'RainViewer',validAt:b.time*1000,spanMin:Math.round((b.time-a.time)/60)};
 }
 // All history frames use identical geometry, even when the steering changes.
 // Choose the highest supported detail that covers the configured radius
@@ -458,7 +492,7 @@ function _fmRefreshWatchHistory(state){
     const m=_fmWatchMetrics(f.grid,geometry.mask);
     if(m){primary.push({time:f.time,...m.primary});extended.push({time:f.time,...m.extended})}
   }
-  state.watch={dir,radius:geometry.radius,primary:_fmRegionalTrend(primary,Date.now()),extended:_fmRegionalTrend(extended,Date.now())};
+  state.watch={dir,radius:geometry.radius,primary:_fmRegionalTrend(primary,Date.now(),state.src),extended:_fmRegionalTrend(extended,Date.now(),state.src)};
 }
 function maybeRefreshWatchHistory(){
   if(typeof S==='undefined')return;
@@ -487,23 +521,23 @@ async function maybeRegionalRadarHistory(){
   S._regionalRadarHistory=state;
   const current=()=>S._regionalRadarHistory===state&&S._locReqId===req&&S.lat===lat&&S.lon===lon;
   try{
-    const rv=await _fetchRvScanFrames(false);
-    const frames=_fmObservedHistory(rv&&rv.frames,Date.now());
+    const of=await _fmObservedFrames(lat,lon,80,false);
+    const frames=_fmObservedHistory(of.frames,Date.now());
     const {z,tx0,ty0,T}=_fmHistoryGeometry(lat,lon,requestedRadius);
     const rows=[];
-    Object.assign(state,{mosaics:[],lat,lon,z,tx0,ty0});
+    Object.assign(state,{mosaics:[],lat,lon,z,tx0,ty0,src:of.src});
     for(const frame of frames.slice().reverse()){
       if(!current())return;
       const g=await _fmFetchGrid(frame.path,z,tx0,ty0,T);
       if(!current())return;
       const m=_fmRegionalMetrics(g);
       if(m){rows.unshift({time:frame.time,...m});state.mosaics.unshift({time:frame.time,grid:g});}
-      const trend=_fmRegionalTrend(rows,Date.now());
+      const trend=_fmRegionalTrend(rows,Date.now(),state.src);
       if(trend){state.result=trend;maybeRefreshWatchHistory();if(typeof refreshRainClock==='function')try{refreshRainClock(true)}catch(e){}}
       // Yield between mosaics; never hold the live scan pipeline.
       await new Promise(resolve=>setTimeout(resolve,0));
     }
-    state.result=_fmRegionalTrend(rows,Date.now());
+    state.result=_fmRegionalTrend(rows,Date.now(),state.src);
     maybeRefreshWatchHistory();
   }catch(e){console.warn('[Regional radar history]',e.message)}
   finally{

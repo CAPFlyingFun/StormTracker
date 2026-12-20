@@ -1,0 +1,169 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0d2a5ca47c205110a8025d428293aec6294f4182.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0d2a5ca47c205110a8025d428293aec6294f4182.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.0d2a5ca47c205110a8025d428293aec6294f4182.001.1",
+                "areaDesc": "Central Oregon",
+                "geocode": {
+                    "SAME": [
+                        "041013",
+                        "041017",
+                        "041031"
+                    ],
+                    "UGC": [
+                        "ORZ511"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ORZ511"
+                ],
+                "references": [],
+                "sent": "2026-12-19T19:46:00-08:00",
+                "effective": "2026-12-19T19:46:00-08:00",
+                "onset": "2026-12-19T19:46:00-08:00",
+                "expires": "2026-12-20T04:00:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Pendleton OR",
+                "headline": "Special Weather Statement issued December 19 at 7:46PM PST by NWS Pendleton OR",
+                "description": "There is a chance rain could change to snow or into a rain and\nsnow mix overnight, bringing up to 1.5 inches of accumulation in\nsome areas, with isolated higher totals possible. Prepare for\nslick roads, low visibility, and difficulty driving conditions -\nespecially on interstates, routes, and untreated roads. Slow down\nand allow extra travel time.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSPDT"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KPDT 200346"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0d2a5ca47c205110a8025d428293aec6294f4182.002.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0d2a5ca47c205110a8025d428293aec6294f4182.002.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.0d2a5ca47c205110a8025d428293aec6294f4182.002.1",
+                "areaDesc": "Lower Columbia Basin of Oregon; Foothills of the Northern Blue Mountains of Oregon; Lower Columbia Basin of Washington; Foothills of the Blue Mountains of Washington",
+                "geocode": {
+                    "SAME": [
+                        "041049",
+                        "041059",
+                        "053005",
+                        "053021",
+                        "053039",
+                        "053071",
+                        "053013"
+                    ],
+                    "UGC": [
+                        "ORZ044",
+                        "ORZ507",
+                        "WAZ028",
+                        "WAZ029"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ORZ044",
+                    "https://api.weather.gov/zones/forecast/ORZ507",
+                    "https://api.weather.gov/zones/forecast/WAZ028",
+                    "https://api.weather.gov/zones/forecast/WAZ029"
+                ],
+                "references": [],
+                "sent": "2026-12-19T19:46:00-08:00",
+                "effective": "2026-12-19T19:46:00-08:00",
+                "onset": "2026-12-19T19:46:00-08:00",
+                "expires": "2026-12-20T04:00:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Pendleton OR",
+                "headline": "Special Weather Statement issued December 19 at 7:46PM PST by NWS Pendleton OR",
+                "description": "There is a chance rain could change to snow or into a rain and\nsnow mix overnight, bringing up to 1.5 inches of accumulation in\nsome areas, with isolated higher totals possible. Prepare for\nslick roads, low visibility, and difficulty driving conditions -\nespecially on interstates, routes, and untreated roads. Slow down\nand allow extra travel time.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSPDT"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KPDT 200346"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-20T11:17:16+00:00"
+}

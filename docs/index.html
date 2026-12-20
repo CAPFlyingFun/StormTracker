@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
-<title>StormTracker v8.26</title>
+<title>StormTracker v8.27</title>
 <meta name="description" content="Real-time storm detection with live radar, weather alerts, and storm tracking. No account required.">
 <meta name="theme-color" content="#0a1020">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -27,9 +27,46 @@
 try {
   document.documentElement.dataset.layout = localStorage.getItem('st_interfaceLayout') === 'ts' ? 'ts' : 'html';
 } catch (_) { document.documentElement.dataset.layout = 'html'; }
+// Script-load guard (v8.27). The app is ~33 ordered scripts; if GitHub Pages
+// briefly fails one (a 503 was seen twice in Dec 2026), the page half-works and
+// crashes later on whatever that file defined. A failed file can't simply be
+// re-added on its own: the files after it have already run without it. So the
+// page reloads itself once; if a file fails again within a minute, a bar offers
+// a manual reload instead of looping. The service worker only caches good
+// responses, so a failed download is never stored.
+(function(){
+  var KEY='st_scriptRetryAt', failed=false;
+  function get(){try{return +sessionStorage.getItem(KEY)||0}catch(_){return 0}}
+  function set(v){try{v?sessionStorage.setItem(KEY,v):sessionStorage.removeItem(KEY)}catch(_){}}
+  function bar(name){
+    var show=function(){
+      if(document.getElementById('script-fail-bar'))return;
+      var b=document.createElement('div');b.id='script-fail-bar';
+      b.textContent='⚠️ Part of StormTracker didn\u2019t load ('+name+'). Tap to reload.';
+      b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;padding:12px 16px;background:#7a1f1f;color:#fff;font:600 15px system-ui,sans-serif;text-align:center;cursor:pointer';
+      b.onclick=function(){set(0);location.reload()};
+      document.body.appendChild(b);
+    };
+    document.body?show():document.addEventListener('DOMContentLoaded',show);
+  }
+  window.addEventListener('error',function(e){
+    var el=e.target;
+    if(!el||el.tagName!=='SCRIPT'||!/\/js\/[^/]+\.js/.test(el.src||''))return;
+    if(failed)return;failed=true;
+    var name=(el.src.match(/\/js\/([^/?]+)/)||[])[1]||'a file';
+    if(Date.now()-get()>60000){
+      console.warn('[Boot] '+name+' failed to load, reloading once');
+      set(Date.now());location.reload();
+    }else{
+      console.warn('[Boot] '+name+' failed to load again, showing reload bar');
+      bar(name);
+    }
+  },true);
+  window.addEventListener('load',function(){if(!failed)set(0)});
+})();
 </script>
-<link rel="stylesheet" href="css/style.css?v=924">
-<link rel="stylesheet" href="css/station.css?v=924">
+<link rel="stylesheet" href="css/style.css?v=925">
+<link rel="stylesheet" href="css/station.css?v=925">
 </head>
 <body>
 <div class="toast-container" id="toast-container"></div>
@@ -41,7 +78,7 @@ try {
     <span class="storm-count-badge" id="header-storm-count" onclick="switchPage('storms')"></span>
   </div>
   <div class="header-center">
-    <h1><span id="header-lightning">⚡</span> StormTracker <span style="font-size:0.45em;font-weight:500;color:var(--text-muted);vertical-align:middle">v8.26</span></h1>
+    <h1><span id="header-lightning">⚡</span> StormTracker <span style="font-size:0.45em;font-weight:500;color:var(--text-muted);vertical-align:middle">v8.27</span></h1>
     <div class="header-status">
       <span class="status-dot" id="status-dot"></span>
       <span id="status-text">Initializing...</span>
@@ -879,39 +916,39 @@ try {
   </div>
 </div>
 
-<script src="js/radar-shared.js?v=924" defer></script>
-<script src="js/core.js?v=924" defer></script>
-<script src="js/gauges.js?v=924" defer></script>
-<script src="js/icons.js?v=924" defer></script>
-<script src="js/open-meteo-client.js?v=924" defer></script>
-<script src="js/geo.js?v=924" defer></script>
-<script src="js/share.js?v=924" defer></script>
-<script src="js/pirate.js?v=924" defer></script>
-<script src="js/fctimeline.js?v=924" defer></script>
-<script src="js/fc16.js?v=924" defer></script>
-<script src="js/ptype.js?v=924" defer></script>
-<script src="js/stationui.js?v=924" defer></script>
-<script src="js/layout.js?v=924" defer></script>
-<script src="js/settings.js?v=924" defer></script>
-<script src="js/thresholds.js?v=924" defer></script>
-<script src="js/borders.js?v=924" defer></script>
-<script src="js/weather.js?v=924" defer></script>
-<script src="js/radar.js?v=924" defer></script>
-<script src="js/tropical-model.js?v=924" defer></script>
-<script src="js/motion.js?v=924" defer></script>
-<script src="js/linemotion.js?v=924" defer></script>
-<script src="js/fronts.js?v=924" defer></script>
-<script src="js/velocity.js?v=924" defer></script>
-<script src="js/storm-lifecycle.js?v=924" defer></script>
-<script src="js/storms.js?v=924" defer></script>
-<script src="js/station.js?v=924" defer></script>
-<script src="js/alerts.js?v=924" defer></script>
-<script src="js/briefingEngine.js?v=924" defer></script>
-<script src="js/ai.js?v=924" defer></script>
-<script src="js/push.js?v=924" defer></script>
-<script src="js/qrcode.js?v=924" defer></script>
-<script src="js/devicelink.js?v=924" defer></script>
-<script src="js/init.js?v=924" defer></script>
+<script src="js/radar-shared.js?v=925" defer></script>
+<script src="js/core.js?v=925" defer></script>
+<script src="js/gauges.js?v=925" defer></script>
+<script src="js/icons.js?v=925" defer></script>
+<script src="js/open-meteo-client.js?v=925" defer></script>
+<script src="js/geo.js?v=925" defer></script>
+<script src="js/share.js?v=925" defer></script>
+<script src="js/pirate.js?v=925" defer></script>
+<script src="js/fctimeline.js?v=925" defer></script>
+<script src="js/fc16.js?v=925" defer></script>
+<script src="js/ptype.js?v=925" defer></script>
+<script src="js/stationui.js?v=925" defer></script>
+<script src="js/layout.js?v=925" defer></script>
+<script src="js/settings.js?v=925" defer></script>
+<script src="js/thresholds.js?v=925" defer></script>
+<script src="js/borders.js?v=925" defer></script>
+<script src="js/weather.js?v=925" defer></script>
+<script src="js/radar.js?v=925" defer></script>
+<script src="js/tropical-model.js?v=925" defer></script>
+<script src="js/motion.js?v=925" defer></script>
+<script src="js/linemotion.js?v=925" defer></script>
+<script src="js/fronts.js?v=925" defer></script>
+<script src="js/velocity.js?v=925" defer></script>
+<script src="js/storm-lifecycle.js?v=925" defer></script>
+<script src="js/storms.js?v=925" defer></script>
+<script src="js/station.js?v=925" defer></script>
+<script src="js/alerts.js?v=925" defer></script>
+<script src="js/briefingEngine.js?v=925" defer></script>
+<script src="js/ai.js?v=925" defer></script>
+<script src="js/push.js?v=925" defer></script>
+<script src="js/qrcode.js?v=925" defer></script>
+<script src="js/devicelink.js?v=925" defer></script>
+<script src="js/init.js?v=925" defer></script>
 <script>
 // Clean service-worker registration. sw.js calls skipWaiting() on install and
 // clients.claim() on activate (and its activate handler prunes old caches), so a
@@ -921,7 +958,7 @@ try {
 // background-notification connection on each app open and forced a fragile rebuild.
 if('serviceWorker' in navigator){
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('sw.js?v=924')
+    navigator.serviceWorker.register('sw.js?v=925')
       .then(function(reg){try{reg.update();}catch(e){}})
       .catch(function(e){console.log('SW register failed:',e);});
   });

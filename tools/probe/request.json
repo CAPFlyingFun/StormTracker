@@ -3,9 +3,12 @@
   "places": [
     "Pensacola, FL"
   ],
-  "zooms": [],
+  "zooms": [
+    200
+  ],
   "tabs": [
-    "weather"
+    "weather",
+    "storms"
   ],
   "sizes": [
     "phone"
@@ -17,16 +20,9 @@
     "https://api.weather.gov/stations/KPNS/observations/latest"
   ],
   "fetchSave": true,
-  "note": "v8.28 side by side",
+  "note": "v8.02 storms tab check",
   "velocity": false,
   "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "SideBySide|LineMotion",
-  "evalShots": [
-    {
-      "name": "sbs",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(3000);\nfor(const [nm,lat,lon] of [['PNS',S.lat,S.lon],['LODGE',34.607,-83.506]]){\n const n=await lineMotionFromFrames(lat,lon);\n const save=window.isUSLocation;window.isUSLocation=()=>false;\n let o=null;try{o=await lineMotionFromFrames(lat,lon)}finally{window.isUSLocation=save}\n const f=r=>r?r.direction+'\u00b0/'+r.speed+'mph pairs='+r.pairs+' '+r.method:'none';\n console.log('[SideBySide] '+nm+' NEW '+f(n)+' || OLD '+f(o));\n}})()",
-      "wait": 90000
-    }
-  ]
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
 }

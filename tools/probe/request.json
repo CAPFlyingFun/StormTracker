@@ -3,9 +3,12 @@
   "places": [
     "Pensacola, FL"
   ],
-  "zooms": [],
+  "zooms": [
+    200
+  ],
   "tabs": [
-    "weather"
+    "weather",
+    "storms"
   ],
   "sizes": [
     "phone"
@@ -17,16 +20,9 @@
     "https://api.weather.gov/stations/KPNS/observations/latest"
   ],
   "fetchSave": true,
-  "note": "v8.31 + lodge clutter map",
+  "note": "v8.02 storms tab check",
   "velocity": false,
   "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "Clutter|LineMotion",
-  "evalShots": [
-    {
-      "name": "clutter",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(2000);\nconst lat=34.607,lon=-83.506,z=7,T=2,n=128;\nconst fx=(lon+180)/360*n,fy=(1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n;\nconst tx0=Math.round(fx-1),ty0=Math.round(fy-1);\nconst fr=await _fmNexradFrames(85,10);const grids=[];\nfor(const f of fr){grids.push(await _fmFetchGrid(f.path,z,tx0,ty0,T))}\nconst ok=grids.filter(Boolean),Wd=ok[0].W,H=ok[0].H;\nconst per=ok.map(g=>{let c=0;for(const v of g.g)if(v>=20)c++;return c});\nconst cl=new Map();let persist=0;\nfor(let i=0;i<Wd*H;i++){let all=true;for(const g of ok)if(g.g[i]<20){all=false;break}if(!all)continue;persist++;\n const x=i%Wd,y=(i/Wd)|0,ll=_fmPxToLatLon(tx0*256+x,ty0*256+y,z),k=(Math.round(ll[0]*5)/5).toFixed(1)+','+(Math.round(ll[1]*5)/5).toFixed(1);cl.set(k,(cl.get(k)||0)+1)}\nconst top=[...cl.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v])=>k+':'+v).join(' ');\nconsole.log('[Clutter] frames='+ok.length+' px>=20 per frame='+per.join(',')+' persistent(all frames)='+persist+' top 0.2deg cells '+top);\nconst lm=await lineMotionFromFrames(lat,lon);console.log('[Clutter] lodge LINE v8.31 => '+(lm?lm.direction+'\u00b0/'+lm.speed:'not measured'));\nconst pm=await lineMotionFromFrames(S.lat,S.lon);console.log('[Clutter] PNS LINE v8.31 => '+(pm?pm.direction+'\u00b0/'+pm.speed+' pairs='+pm.pairs:'not measured'))})()",
-      "wait": 120000
-    }
-  ]
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
 }

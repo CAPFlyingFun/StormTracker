@@ -1,14 +1,11 @@
 {
-  "target": "branch",
+  "target": "live",
   "places": [
     "Pensacola, FL"
   ],
-  "zooms": [
-    200
-  ],
+  "zooms": [],
   "tabs": [
-    "weather",
-    "storms"
+    "weather"
   ],
   "sizes": [
     "phone"
@@ -20,9 +17,16 @@
     "https://api.weather.gov/stations/KPNS/observations/latest"
   ],
   "fetchSave": true,
-  "note": "v8.02 storms tab check",
+  "note": "line motion bins survey",
   "velocity": false,
   "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
+  "logMatch": "Bins",
+  "evalShots": [
+    {
+      "name": "bins",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(2000);\nconst places=[['PNS',S.lat,S.lon],['LODGE',34.607,-83.506],['SEA',47.61,-122.33],['PDX',45.52,-122.68],['SFO',37.77,-122.42],['CHI',41.88,-87.63],['BOS',42.36,-71.06],['MIA',25.76,-80.19],['DFW',32.78,-96.80],['DEN',39.74,-104.99],['MSP',44.98,-93.27],['ATL',33.75,-84.39],['NYC',40.71,-74.01],['DTW',42.33,-83.05]];\nconst orig=console.log;\nfor(const [nm,lat,lon] of places){const lines=[];console.log=(...a)=>{const s=a.join(' ');if(/\\[LineMotion\\]/.test(s))lines.push(s);orig.apply(console,a)};\n let r=null;try{r=await lineMotionFromFrames(lat,lon)}catch(e){lines.push('ERR '+e.message)}finally{console.log=orig}\n const pairs=lines.filter(l=>/bins\\)/.test(l)&&!/too little/.test(l)).map(l=>{const m=l.match(/(rejected )?(\\d+)\u00b0\\/(\\d+)mph r=([\\d.]+) over [\\d.]+min \\((\\d+) bins\\)/);return m?(m[1]?'x':'')+m[2]+'/'+m[3]+'@'+m[5]+'b r'+m[4]:'?'});\n const tl=lines.filter(l=>/too little/.test(l)).map(l=>(l.match(/\\((\\d+\\/\\d+) bins/)||[])[1]).join(' ');\n const fin=lines.filter(l=>/frames \\(|disagree|no clear|pairs usable/.test(l)).pop()||'';\n orig('[Bins] '+nm+' RESULT '+(r?r.direction+'\u00b0/'+r.speed+' agree='+(r.agree||'')+' '+r.method:'none')+' | pairs '+pairs.join(' ')+' | tooLittle '+tl+' | '+fin.slice(0,160));\n await W(200)}})()",
+      "wait": 240000
+    }
+  ]
 }

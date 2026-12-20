@@ -230,8 +230,14 @@ function _lmStationaryLines(snaps,refLat,refLon){
 function _lmMedianVector(rs){
   const med=a=>{const b=a.slice().sort((x,y)=>x-y),k=b.length>>1;return b.length%2?b[k]:(b[k-1]+b[k])/2};
   const u=med(rs.map(r=>Math.sin(r.direction*Math.PI/180)*r.speedRaw)),v=med(rs.map(r=>Math.cos(r.direction*Math.PI/180)*r.speedRaw));
-  return{direction:Math.round((Math.atan2(u,v)*180/Math.PI+360)%360),speed:Math.round(Math.hypot(u,v)),r:+med(rs.map(r=>r.r)).toFixed(2)};
+  // v8.30: how well the pairs agree on direction, 0 (random) to 1 (identical) —
+  // the length of the mean unit vector. Stationary clutter in the NEXRAD mosaic
+  // (lodge, Dec 20: 342°/6, 119°/1, 303°/2 mph) scores ~0.35; real motion ~0.98.
+  let su=0,sv=0;for(const r of rs){su+=Math.sin(r.direction*Math.PI/180);sv+=Math.cos(r.direction*Math.PI/180)}
+  const agree=rs.length?Math.hypot(su,sv)/rs.length:0;
+  return{direction:Math.round((Math.atan2(u,v)*180/Math.PI+360)%360),speed:Math.round(Math.hypot(u,v)),r:+med(rs.map(r=>r.r)).toFixed(2),agree:+agree.toFixed(2)};
 }
+const _LMF_MIN_AGREE=0.5;   // app tuning from the Dec 20 lodge/Pensacola runs
 // v8.28: in the US the frames come from the IEM NEXRAD composite (N0Q, every
 // 5 min), thinned to 10-min steps so a run reads about as many tiles as the
 // RainViewer one. RainViewer stays the source elsewhere and the fallback.
@@ -295,6 +301,7 @@ async function lineMotionFromFrames(lat,lon){
   }
   if(rs.length<Math.min(_LMF_MIN_PAIRS,pairs.length)){console.log('[LineMotion] frames: '+rs.length+'/'+pairs.length+' pairs usable');return null}
   const mv=_lmMedianVector(rs),last=rs[0];
+  if(rs.length>=2&&mv.agree<_LMF_MIN_AGREE){console.log('[LineMotion] frames ('+srcName+'): pairs disagree on direction (agreement '+mv.agree+': '+rs.map(r=>r.direction+'°/'+r.speed).join(', ')+'), not measured');return null}
   const out={direction:mv.direction,speed:mv.speed,r:mv.r,dtMin:_LMF_PAIR_MIN,vt:newest*1000,pairs:rs.length,
     bins:last.bins,binsIn:last.binsIn,capMph:last.capMph,source:'frames',method:used===_LM_CORE?srcName+' cores ≥'+used.minDbz+' dBZ':srcName+' rain ≥'+used.minDbz+' dBZ (few heavy cores)',
     refLat:lat,refLon:lon,ok:true};

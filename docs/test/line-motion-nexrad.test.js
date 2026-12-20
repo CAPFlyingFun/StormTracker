@@ -95,3 +95,14 @@ test('regional trend reports which frames it came from', () => {
   assert.equal(c._fmRegionalTrend(rows, now, 'NEXRAD mosaic').source, 'NEXRAD mosaic');
   assert.equal(c._fmRegionalTrend(rows, now).source, 'RainViewer');
 });
+
+test('pairs that disagree on direction are not a measurement; agreeing pairs are', () => {
+  const c = ctx();
+  const r = (direction, speedRaw) => ({ direction, speedRaw, r: 0.8 });
+  const clutter = c._lmMedianVector([r(342, 6), r(119, 1), r(303, 2)]);
+  assert.ok(clutter.agree < vm.runInContext('_LMF_MIN_AGREE', c), JSON.stringify(clutter));
+  const pns = c._lmMedianVector([r(82, 37), r(82, 43), r(81, 36)]);
+  assert.ok(pns.agree > 0.95, JSON.stringify(pns));
+  const oneOdd = c._lmMedianVector([r(63, 27), r(59, 35), r(68, 32), r(225, 6), r(63, 40)]);
+  assert.ok(oneOdd.agree >= vm.runInContext('_LMF_MIN_AGREE', c), JSON.stringify(oneOdd));
+});

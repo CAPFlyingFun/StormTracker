@@ -277,6 +277,16 @@ async function fetchSuggestions(q){
       const simple=q.replace(/^\d+\s*/,'').replace(/\./g,'').trim();
       if(simple!==canon)data=await geoSearch(simple,5);
     }
+    // v8.33: the suggestion list gets the same wrong-area check as the full
+    // search — when Nominatim failed, Photon's first hit for a US street
+    // address was a same-named street in France (Dec 21), and the first
+    // suggestion is the one people tap
+    const raw=data;
+    data=data.filter(r=>_addrLocMatch(p,r.address||{},r.display_name));
+    if(!data.length&&raw.length&&p.isUS&&p.houseNum){
+      try{data=await censusSearch(canon)}catch(e){data=[]}
+    }
+    if(raw.length!==data.length)console.log('[Search] suggestions: kept '+data.length+' of '+raw.length+' (wrong-area matches dropped)');
     _sugResults=data;_sugIdx=-1;
     const box=document.getElementById('loc-suggestions');
     if(!data.length){hideSuggestions();return}

@@ -1,0 +1,318 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b12d274a3462b93b45afdd7531c2dfdd1eea0441.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -112.11,
+                            48.1
+                        ],
+                        [
+                            -111.88,
+                            49
+                        ],
+                        [
+                            -109.87,
+                            49
+                        ],
+                        [
+                            -110.14,
+                            48.48
+                        ],
+                        [
+                            -110.46,
+                            48.31
+                        ],
+                        [
+                            -110.63,
+                            48.31
+                        ],
+                        [
+                            -110.63,
+                            48.22
+                        ],
+                        [
+                            -110.83,
+                            48.22
+                        ],
+                        [
+                            -110.83,
+                            48.13
+                        ],
+                        [
+                            -111.41,
+                            48.13
+                        ],
+                        [
+                            -111.41,
+                            48.11
+                        ],
+                        [
+                            -112.11,
+                            48.1
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b12d274a3462b93b45afdd7531c2dfdd1eea0441.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.b12d274a3462b93b45afdd7531c2dfdd1eea0441.001.1",
+                "areaDesc": "Eastern Glacier, Western Toole, and Central Pondera; Eastern Toole and Liberty; Hill County; Eastern Pondera and Eastern Teton",
+                "geocode": {
+                    "SAME": [
+                        "030035",
+                        "030073",
+                        "030101",
+                        "030051",
+                        "030041",
+                        "030099"
+                    ],
+                    "UGC": [
+                        "MTZ303",
+                        "MTZ304",
+                        "MTZ305",
+                        "MTZ309"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MTZ303",
+                    "https://api.weather.gov/zones/forecast/MTZ304",
+                    "https://api.weather.gov/zones/forecast/MTZ305",
+                    "https://api.weather.gov/zones/forecast/MTZ309"
+                ],
+                "references": [],
+                "sent": "2026-12-21T09:01:00-07:00",
+                "effective": "2026-12-21T09:01:00-07:00",
+                "onset": "2026-12-21T09:01:00-07:00",
+                "expires": "2026-12-21T09:45:00-07:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Great Falls MT",
+                "headline": "Special Weather Statement issued December 21 at 9:01AM MST by NWS Great Falls MT",
+                "description": "At 901 AM MST, Doppler radar was tracking snow showers along a line\nfrom 25 miles north of Inverness to 15 miles northwest of The Knees,\nor along a line from 34 miles northeast of Chester to 21 miles east\nof Conrad, moving east at 30 mph.\n\nLocations impacted include...\nShelby, Conrad, Chester, Sunburst, Lothair, Joplin, Inverness,\nGildford, Hingham, Tiber Dam, Galata, Whitlash, Devon, Rudyard,\nDunkirk, Ferdig, Oilmont, Ledger, Simpson and Kremlin.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.\n\nUse extra caution if you must travel into or through this snow\nsquall. Rapid changes in visibility and potentially slick roads are\nlikely to lead to accidents. Consider delaying travel until the\nsquall passes your location.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSTFX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS85 KTFX 211601"
+                    ],
+                    "NWSheadline": [
+                        "SNOW SHOWERS WILL IMPACT TOOLE...WESTERN HILL...LIBERTY AND NORTHEASTERN PONDERA COUNTIES UNTIL 945 AM MST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-21T16:01:00-00:00...storm...261DEG...25KT...48.9,-110.52 48.49,-110.91 48.18,-111.49"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b42bf091e07da20a9f5a10e126ca2e7bf8eaa899.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b42bf091e07da20a9f5a10e126ca2e7bf8eaa899.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.b42bf091e07da20a9f5a10e126ca2e7bf8eaa899.001.1",
+                "areaDesc": "Fairbanks Metro Area",
+                "geocode": {
+                    "SAME": [
+                        "002090"
+                    ],
+                    "UGC": [
+                        "AKZ844"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ844"
+                ],
+                "references": [],
+                "sent": "2026-12-21T06:33:00-09:00",
+                "effective": "2026-12-21T06:33:00-09:00",
+                "onset": "2026-12-21T06:33:00-09:00",
+                "expires": "2026-12-21T16:00:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Fairbanks AK",
+                "headline": "Special Weather Statement issued December 21 at 6:33AM AKST by NWS Fairbanks AK",
+                "description": "Easterly winds strengthen overnight Monday into Tuesday across the\nFairbanks Metro Area. Wind gusts of 15 to 25 mph are expected\nacross the city. These winds will be capable of knocking loose\nsnow off of trees and may lead to brief periods of reduced\nvisibility due to blowing snow. Above the valley floor, especially\nin the hills along Farmers Loop and near Fox and Ester, stronger\nwind gusts are possible.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAFG"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK83 PAFG 211533"
+                    ],
+                    "NWSheadline": [
+                        "GUSTY WINDS TUESDAY AND WEDNESDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fffc470feb624ace2632eda49dd36053179527cd.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fffc470feb624ace2632eda49dd36053179527cd.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.fffc470feb624ace2632eda49dd36053179527cd.001.1",
+                "areaDesc": "City and Borough of Yakutat; City and Borough of Sitka; Western Kupreanof and Kuiu Island; Prince of Wales Island; City and Borough of Wrangell; Ketchikan Gateway Borough; Annette Island",
+                "geocode": {
+                    "SAME": [
+                        "002282",
+                        "002220",
+                        "002198",
+                        "002275",
+                        "002130"
+                    ],
+                    "UGC": [
+                        "AKZ317",
+                        "AKZ323",
+                        "AKZ327",
+                        "AKZ328",
+                        "AKZ329",
+                        "AKZ330",
+                        "AKZ332"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ317",
+                    "https://api.weather.gov/zones/forecast/AKZ323",
+                    "https://api.weather.gov/zones/forecast/AKZ327",
+                    "https://api.weather.gov/zones/forecast/AKZ328",
+                    "https://api.weather.gov/zones/forecast/AKZ329",
+                    "https://api.weather.gov/zones/forecast/AKZ330",
+                    "https://api.weather.gov/zones/forecast/AKZ332"
+                ],
+                "references": [],
+                "sent": "2026-12-20T13:02:00-09:00",
+                "effective": "2026-12-20T13:02:00-09:00",
+                "onset": "2026-12-20T13:02:00-09:00",
+                "expires": "2026-12-21T13:15:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Juneau AK",
+                "headline": "Special Weather Statement issued December 20 at 1:02PM AKST by NWS Juneau AK",
+                "description": "The highest tides of the year are expected near Wednesday across\nthe panhandle. These high tides combined with an approaching front\nfrom a storm force low could exacerbate tidal water levels across\nportions of the panhandle and potentially lead to some coastal\nflooding impacts. Areas that are more susceptible to southeasterly\nwinds may have the best chance of seeing impacts potentially.\nThis is still an evolving situation and will continue to be\nmonitored going into the week both for confidence as well as any\npotential changes to the forecast.\n\nStay tuned to weather.gov/Juneau for the latest forecast and any\npotential updates.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAJK"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK87 PAJK 202202"
+                    ],
+                    "NWSheadline": [
+                        "STRONG WINDS EXPECTED ALONG WITH KING TIDES THIS WEEK"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-21T16:30:00+00:00"
+}

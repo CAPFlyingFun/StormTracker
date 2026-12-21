@@ -1,14 +1,11 @@
 {
-  "target": "branch",
+  "target": "live",
   "places": [
     "Pensacola, FL"
   ],
-  "zooms": [
-    200
-  ],
+  "zooms": [],
   "tabs": [
-    "weather",
-    "storms"
+    "weather"
   ],
   "sizes": [
     "phone"
@@ -20,9 +17,16 @@
     "https://api.weather.gov/stations/KPNS/observations/latest"
   ],
   "fetchSave": true,
-  "note": "v8.02 storms tab check",
+  "note": "coverage diag",
   "velocity": false,
   "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
+  "logMatch": "CovDiag|SCAN\\]|OverheadPoll",
+  "evalShots": [
+    {
+      "name": "cov",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const snap=tag=>{const c=S._lastRadarCoverage,d=S._rainClockData||{};console.log('[CovDiag] '+tag+' src='+S.radarSource+' cov='+JSON.stringify(c&&{failed:c.failed,total:c.total,ageS:Math.round((Date.now()-c.at)/1000),same:Math.abs(c.lat-S.lat)<1e-5})+' raw='+(S._rawScanPts||[]).length+' scanAgeS='+(S.scanTime?Math.round((Date.now()-S.scanTime)/1000):'none')+' unavail='+!!S._radarUnavailable+' radarReady='+d.radarReady+' partial='+d.radarPartial+' full='+!!S._fullScanActive)};\nsnap('t0');await W(20000);snap('t20');await W(25000);snap('t45')})()",
+      "wait": 50000
+    }
+  ]
 }

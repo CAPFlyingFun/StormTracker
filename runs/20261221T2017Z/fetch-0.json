@@ -1,0 +1,670 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.ffffda2363a0cc74a0438a285102074e6c32dc60.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -119.69,
+                            36.3
+                        ],
+                        [
+                            -119.55,
+                            36.44
+                        ],
+                        [
+                            -119.2,
+                            36.29
+                        ],
+                        [
+                            -119.34,
+                            36.1
+                        ],
+                        [
+                            -119.69,
+                            36.3
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.ffffda2363a0cc74a0438a285102074e6c32dc60.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.ffffda2363a0cc74a0438a285102074e6c32dc60.001.1",
+                "areaDesc": "Hanford - Corcoran - Lemoore; Visalia - Porterville - Reedley",
+                "geocode": {
+                    "SAME": [
+                        "006019",
+                        "006031",
+                        "006107"
+                    ],
+                    "UGC": [
+                        "CAZ311",
+                        "CAZ312"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/CAZ311",
+                    "https://api.weather.gov/zones/forecast/CAZ312"
+                ],
+                "references": [],
+                "sent": "2026-12-21T12:16:00-08:00",
+                "effective": "2026-12-21T12:16:00-08:00",
+                "onset": "2026-12-21T12:16:00-08:00",
+                "expires": "2026-12-21T12:45:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Hanford CA",
+                "headline": "Special Weather Statement issued December 21 at 12:16PM PST by NWS Hanford CA",
+                "description": "At 1216 PM PST, Doppler radar was tracking a shower near Home Garden,\nor near Hanford, moving southeast at 15 mph.\n\nHAZARD...Pea size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Minor damage to outdoor objects is possible.\n\nLocations impacted include...\nVisalia, Tulare, Hanford, Farmersville, Home Garden and Goshen.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSHNX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KHNX 212016"
+                    ],
+                    "NWSheadline": [
+                        "A SHOWER WILL IMPACT WEST CENTRAL TULARE AND NORTHEASTERN KINGS COUNTIES UNTIL 1245 PM PST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-21T20:16:00-00:00...storm...316DEG...14KT...36.32,-119.58"
+                    ],
+                    "maxWindGust": [
+                        "Up to 30 MPH"
+                    ],
+                    "maxHailSize": [
+                        "0.25"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f17d64a325ca9adda89540fcce782fc138963276.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -113.84,
+                            38
+                        ],
+                        [
+                            -113.43,
+                            38.3
+                        ],
+                        [
+                            -112.13,
+                            39.42
+                        ],
+                        [
+                            -111.8,
+                            39.08
+                        ],
+                        [
+                            -113.09,
+                            37.97
+                        ],
+                        [
+                            -113.5,
+                            37.68
+                        ],
+                        [
+                            -113.84,
+                            38
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f17d64a325ca9adda89540fcce782fc138963276.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.f17d64a325ca9adda89540fcce782fc138963276.001.1",
+                "areaDesc": "Western Millard and Juab Counties; Eastern Juab/Millard Counties; Central Mountains; Sanpete Valley; Sevier Valley; Southwest Utah; Southern Mountains",
+                "geocode": {
+                    "SAME": [
+                        "049023",
+                        "049027",
+                        "049015",
+                        "049039",
+                        "049041",
+                        "049001",
+                        "049021",
+                        "049053",
+                        "049017",
+                        "049025",
+                        "049031",
+                        "049055"
+                    ],
+                    "UGC": [
+                        "UTZ115",
+                        "UTZ116",
+                        "UTZ117",
+                        "UTZ118",
+                        "UTZ119",
+                        "UTZ122",
+                        "UTZ125"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/UTZ115",
+                    "https://api.weather.gov/zones/forecast/UTZ116",
+                    "https://api.weather.gov/zones/forecast/UTZ117",
+                    "https://api.weather.gov/zones/forecast/UTZ118",
+                    "https://api.weather.gov/zones/forecast/UTZ119",
+                    "https://api.weather.gov/zones/forecast/UTZ122",
+                    "https://api.weather.gov/zones/forecast/UTZ125"
+                ],
+                "references": [],
+                "sent": "2026-12-21T12:58:00-07:00",
+                "effective": "2026-12-21T12:58:00-07:00",
+                "onset": "2026-12-21T12:58:00-07:00",
+                "expires": "2026-12-21T14:00:00-07:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Salt Lake City UT",
+                "headline": "Special Weather Statement issued December 21 at 12:58PM MST by NWS Salt Lake City UT",
+                "description": "At 1258 PM MST, Doppler radar and Utah Department of Transportation\nsensors were tracking snow squalls along a line from 9 miles\nsoutheast of Scipio to 35 miles northwest of New Harmony, moving\nsoutheast at 25 mph. Look for rapid reductions in visibility and\nwinter driving conditions along this line.\n\nLocations impacted include...\nFillmore, Milford, Scipio, Kanosh, Meadow, Cove Fort, Minersville,\nHolden, Adamsville, Hatton, Flowell, Greenwood and Lund.\n\nThis includes the following highways...\nInterstate 70 between mile markers 0 and 12. US Route 89 between mile\nmarkers 235 and 237. Utah Route 21 between mile markers 64 and 100.\nInterstate 15 between mile markers 116 and 196. US Route 50 between\nmile markers 107 and 119...and between mile markers 130 and 154.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.\n\nUse extra caution if you must travel into or through this snow\nsquall. Rapid changes in visibility and potentially slick roads are\nlikely to lead to accidents. Consider delaying travel until the\nsquall passes your location.\n\nConditions can deteriorate rapidly in winter weather situations. Be\nprepared for snow or ice covered roads. Slow down and allow extra\ntime when traveling.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSSLC"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS85 KSLC 211958"
+                    ],
+                    "NWSheadline": [
+                        "A SNOW SQUALL WILL IMPACT SOUTHERN JUAB...NORTHWESTERN PIUTE... SOUTHEASTERN MILLARD...NORTHWESTERN IRON...CENTRAL BEAVER...WESTERN SEVIER AND SOUTHWESTERN SANPETE COUNTIES UNTIL 2 PM MST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-21T19:56:00-00:00...storm...315DEG...16KT...39.13,-112.02 38.18,-113.24 37.93,-113.6"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.1fcf8a297c837efd4a4d90548cec17974d3bbd3d.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -112.95,
+                            40.72
+                        ],
+                        [
+                            -112.3,
+                            41.02
+                        ],
+                        [
+                            -111.75,
+                            41.5
+                        ],
+                        [
+                            -111.24,
+                            41.16
+                        ],
+                        [
+                            -111.84,
+                            40.74
+                        ],
+                        [
+                            -112.48,
+                            40.39
+                        ],
+                        [
+                            -112.95,
+                            40.72
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.1fcf8a297c837efd4a4d90548cec17974d3bbd3d.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.1fcf8a297c837efd4a4d90548cec17974d3bbd3d.001.1",
+                "areaDesc": "Great Salt Lake Desert and Mountains; Tooele and Rush Valleys; Northern Wasatch Front; Salt Lake Valley; Wasatch Back; Wasatch Mountains I-80 North",
+                "geocode": {
+                    "SAME": [
+                        "049003",
+                        "049035",
+                        "049045",
+                        "049049",
+                        "049011",
+                        "049057",
+                        "049029",
+                        "049043",
+                        "049051",
+                        "049005",
+                        "049033"
+                    ],
+                    "UGC": [
+                        "UTZ101",
+                        "UTZ102",
+                        "UTZ104",
+                        "UTZ105",
+                        "UTZ108",
+                        "UTZ110"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/UTZ101",
+                    "https://api.weather.gov/zones/forecast/UTZ102",
+                    "https://api.weather.gov/zones/forecast/UTZ104",
+                    "https://api.weather.gov/zones/forecast/UTZ105",
+                    "https://api.weather.gov/zones/forecast/UTZ108",
+                    "https://api.weather.gov/zones/forecast/UTZ110"
+                ],
+                "references": [],
+                "sent": "2026-12-21T12:27:00-07:00",
+                "effective": "2026-12-21T12:27:00-07:00",
+                "onset": "2026-12-21T12:27:00-07:00",
+                "expires": "2026-12-21T13:30:00-07:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Salt Lake City UT",
+                "headline": "Special Weather Statement issued December 21 at 12:27PM MST by NWS Salt Lake City UT",
+                "description": "At 1227 PM MST, Doppler Radar, surface observations, and Department\nof Transportation sensors reported an area of heavy snow with\nvisibility down to one quarter of a mile along a line from over Weber\nState University to 5 miles south of Delle, moving southeast at 30\nmph. Expect winter driving conditions and a rapid reduction in\nvisibility within this band of heavy snow.\n\nLocations impacted include...\nSalt Lake City, West Valley City, Ogden, Layton, Bountiful, Tooele,\nFarmington, Grantsville, Morgan, Hill Air Force Base, Roy,\nClearfield, Kaysville, Syracuse, South Salt Lake, Clinton, North\nOgden and South Ogden.\n\nThis includes the following highways...\nInterstate 84 between mile markers 82 and 116. Interstate 80 in Utah\nbetween mile markers 68 and 119...and near mile marker 123.\nInterstate 15 between mile markers 304 and 346.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.\n\nConditions can deteriorate rapidly in winter weather situations. Be\nprepared for snow or ice covered roads. Slow down and allow extra\ntime when traveling.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSSLC"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS85 KSLC 211927"
+                    ],
+                    "NWSheadline": [
+                        "AN AREA OF HEAVY SNOW WILL IMPACT SOUTH CENTRAL CACHE... SOUTHWESTERN RICH...EASTERN WEBER...NORTHWESTERN SALT LAKE... NORTHWESTERN SUMMIT...MORGAN...NORTHEASTERN TOOELE AND DAVIS COUNTIES UNTIL 130 PM MST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-21T19:25:00-00:00...storm...308DEG...28KT...41.19,-111.93 40.94,-112.22 40.7,-112.74"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.39e69a8e5d813d11fc2df82b523b797d5437bcd1.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.39e69a8e5d813d11fc2df82b523b797d5437bcd1.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.39e69a8e5d813d11fc2df82b523b797d5437bcd1.001.1",
+                "areaDesc": "Dawes; Box Butte; Scotts Bluff; Banner; Morrill; Kimball; Cheyenne; North Sioux; South Sioux; Converse County Lower Elevations; Niobrara County; Central Laramie Range and Southwest Platte County; East Platte County; Goshen County; South Laramie Range Foothills; Central Laramie County; East Laramie County",
+                "geocode": {
+                    "SAME": [
+                        "031045",
+                        "031013",
+                        "031157",
+                        "031007",
+                        "031123",
+                        "031105",
+                        "031033",
+                        "031165",
+                        "056009",
+                        "056027",
+                        "056001",
+                        "056021",
+                        "056031",
+                        "056015"
+                    ],
+                    "UGC": [
+                        "NEZ002",
+                        "NEZ003",
+                        "NEZ019",
+                        "NEZ020",
+                        "NEZ021",
+                        "NEZ054",
+                        "NEZ055",
+                        "NEZ095",
+                        "NEZ096",
+                        "WYZ101",
+                        "WYZ102",
+                        "WYZ106",
+                        "WYZ107",
+                        "WYZ108",
+                        "WYZ117",
+                        "WYZ118",
+                        "WYZ119"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/NEZ002",
+                    "https://api.weather.gov/zones/forecast/NEZ003",
+                    "https://api.weather.gov/zones/forecast/NEZ019",
+                    "https://api.weather.gov/zones/forecast/NEZ020",
+                    "https://api.weather.gov/zones/forecast/NEZ021",
+                    "https://api.weather.gov/zones/forecast/NEZ054",
+                    "https://api.weather.gov/zones/forecast/NEZ055",
+                    "https://api.weather.gov/zones/forecast/NEZ095",
+                    "https://api.weather.gov/zones/forecast/NEZ096",
+                    "https://api.weather.gov/zones/forecast/WYZ101",
+                    "https://api.weather.gov/zones/forecast/WYZ102",
+                    "https://api.weather.gov/zones/forecast/WYZ106",
+                    "https://api.weather.gov/zones/forecast/WYZ107",
+                    "https://api.weather.gov/zones/forecast/WYZ108",
+                    "https://api.weather.gov/zones/forecast/WYZ117",
+                    "https://api.weather.gov/zones/forecast/WYZ118",
+                    "https://api.weather.gov/zones/forecast/WYZ119"
+                ],
+                "references": [],
+                "sent": "2026-12-21T11:54:00-07:00",
+                "effective": "2026-12-21T11:54:00-07:00",
+                "onset": "2026-12-21T11:54:00-07:00",
+                "expires": "2026-12-21T14:45:00-07:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Cheyenne WY",
+                "headline": "Special Weather Statement issued December 21 at 11:54AM MST by NWS Cheyenne WY",
+                "description": "Strong west to southwest winds, mild temperatures, and low humidity\nare producing elevated to near critical fire weather conditions over\nthe High Plains.\n\nExpect widespread wind gusts of 35 to 50 mph, with localized gusts of\n50 to 70 mph in Converse, western Platte, and western Laramie\ncounties. Relative humidity will drop to between 14 and 22 percent.\nAreas without snow cover may see control issues for new wildfire\nstarts this afternoon due to the conditions.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSCYS"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS85 KCYS 211854"
+                    ],
+                    "NWSheadline": [
+                        "ELEVATED TO NEAR CRITICAL FIRE WEATHER CONDITIONS MONDAY AFTERNOON"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b42bf091e07da20a9f5a10e126ca2e7bf8eaa899.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b42bf091e07da20a9f5a10e126ca2e7bf8eaa899.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.b42bf091e07da20a9f5a10e126ca2e7bf8eaa899.001.1",
+                "areaDesc": "Fairbanks Metro Area",
+                "geocode": {
+                    "SAME": [
+                        "002090"
+                    ],
+                    "UGC": [
+                        "AKZ844"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ844"
+                ],
+                "references": [],
+                "sent": "2026-12-21T06:33:00-09:00",
+                "effective": "2026-12-21T06:33:00-09:00",
+                "onset": "2026-12-21T06:33:00-09:00",
+                "expires": "2026-12-21T16:00:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Fairbanks AK",
+                "headline": "Special Weather Statement issued December 21 at 6:33AM AKST by NWS Fairbanks AK",
+                "description": "Easterly winds strengthen overnight Monday into Tuesday across the\nFairbanks Metro Area. Wind gusts of 15 to 25 mph are expected\nacross the city. These winds will be capable of knocking loose\nsnow off of trees and may lead to brief periods of reduced\nvisibility due to blowing snow. Above the valley floor, especially\nin the hills along Farmers Loop and near Fox and Ester, stronger\nwind gusts are possible.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAFG"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK83 PAFG 211533"
+                    ],
+                    "NWSheadline": [
+                        "GUSTY WINDS TUESDAY AND WEDNESDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fffc470feb624ace2632eda49dd36053179527cd.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fffc470feb624ace2632eda49dd36053179527cd.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.fffc470feb624ace2632eda49dd36053179527cd.001.1",
+                "areaDesc": "City and Borough of Yakutat; City and Borough of Sitka; Western Kupreanof and Kuiu Island; Prince of Wales Island; City and Borough of Wrangell; Ketchikan Gateway Borough; Annette Island",
+                "geocode": {
+                    "SAME": [
+                        "002282",
+                        "002220",
+                        "002198",
+                        "002275",
+                        "002130"
+                    ],
+                    "UGC": [
+                        "AKZ317",
+                        "AKZ323",
+                        "AKZ327",
+                        "AKZ328",
+                        "AKZ329",
+                        "AKZ330",
+                        "AKZ332"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ317",
+                    "https://api.weather.gov/zones/forecast/AKZ323",
+                    "https://api.weather.gov/zones/forecast/AKZ327",
+                    "https://api.weather.gov/zones/forecast/AKZ328",
+                    "https://api.weather.gov/zones/forecast/AKZ329",
+                    "https://api.weather.gov/zones/forecast/AKZ330",
+                    "https://api.weather.gov/zones/forecast/AKZ332"
+                ],
+                "references": [],
+                "sent": "2026-12-20T13:02:00-09:00",
+                "effective": "2026-12-20T13:02:00-09:00",
+                "onset": "2026-12-20T13:02:00-09:00",
+                "expires": "2026-12-21T13:15:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Juneau AK",
+                "headline": "Special Weather Statement issued December 20 at 1:02PM AKST by NWS Juneau AK",
+                "description": "The highest tides of the year are expected near Wednesday across\nthe panhandle. These high tides combined with an approaching front\nfrom a storm force low could exacerbate tidal water levels across\nportions of the panhandle and potentially lead to some coastal\nflooding impacts. Areas that are more susceptible to southeasterly\nwinds may have the best chance of seeing impacts potentially.\nThis is still an evolving situation and will continue to be\nmonitored going into the week both for confidence as well as any\npotential changes to the forecast.\n\nStay tuned to weather.gov/Juneau for the latest forecast and any\npotential updates.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAJK"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK87 PAJK 202202"
+                    ],
+                    "NWSheadline": [
+                        "STRONG WINDS EXPECTED ALONG WITH KING TIDES THIS WEEK"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-21T20:16:51+00:00"
+}

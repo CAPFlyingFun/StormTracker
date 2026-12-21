@@ -969,10 +969,14 @@ function showViewScanCircle(map,lat,lng,radiusMi,count){
 // dead NEXRAD benches itself for 10 minutes and everything falls through to
 // RainViewer, which is global and independent. The bench expires on its own so
 // NEXRAD comes straight back; picking a source by hand clears it immediately.
-let _nexradBadUntil=0;
-function _markNexradBad(){_nexradBadUntil=Date.now()+10*60000}
+// v8.34: the 10-minute NEXRAD bench survives a reload. During the Dec 21 IEM
+// outage every fresh load waited ~20 s on dead NEXRAD tiles (showing "radar
+// data unavailable") before falling back to RainViewer.
+const _NEXRAD_BAD_KEY='st_nexradBadUntil';
+let _nexradBadUntil=(()=>{try{const v=+localStorage.getItem(_NEXRAD_BAD_KEY)||0;return v>Date.now()&&v<Date.now()+10*60000+5000?v:0}catch(e){return 0}})();
+function _markNexradBad(){_nexradBadUntil=Date.now()+10*60000;try{localStorage.setItem(_NEXRAD_BAD_KEY,String(_nexradBadUntil))}catch(e){}}
 function nexradBenched(){return Date.now()<_nexradBadUntil}
-function clearRadarSourceBench(){_nexradBadUntil=0;S._nexradProvenAt=0}
+function clearRadarSourceBench(){_nexradBadUntil=0;S._nexradProvenAt=0;try{localStorage.removeItem(_NEXRAD_BAD_KEY)}catch(e){}}
 
 // ==========================================================================
 // Give NEXRAD 30 seconds from the FIRST actual radar request, not the location
@@ -1303,6 +1307,11 @@ async function runRadarScan(opts){
   // matches storms/view exactly while hi-res/overhead keep their fixed zoom.
   const autoZoom=(opts.zoom==null);
   let zoom=autoZoom?(useHiPal?(radiusMi<=15?11:radiusMi<=30?10:radiusMi<=50?9:8):(radiusMi<=30?8:7)):opts.zoom;
+  // v8.34: RainViewer serves no tiles past its native depth (RADAR_MAX_NATIVE,
+  // z7) — the 3-mi overhead check and every <=30-mi scan asked z8 and every
+  // tile failed (Dec 21 logs: "2/2 tiles failed"), so "raining here" never
+  // worked on RainViewer. Never ask deeper than the map itself does.
+  if(!useHiPal){const rvMax=(typeof radarMaxNative==='function')?radarMaxNative('rainviewer'):7;if(zoom>rvMax)zoom=rvMax}
   const radiusDeg=radiusMi/69.0;
   const northLat=lat+radiusDeg,southLat=lat-radiusDeg;
   const eastLon=lon+radiusDeg/Math.cos(lat*Math.PI/180);

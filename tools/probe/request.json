@@ -1,11 +1,14 @@
 {
-  "target": "live",
+  "target": "branch",
   "places": [
     "Pensacola, FL"
   ],
-  "zooms": [],
+  "zooms": [
+    200
+  ],
   "tabs": [
-    "weather"
+    "weather",
+    "storms"
   ],
   "sizes": [
     "phone"
@@ -17,16 +20,9 @@
     "https://api.weather.gov/stations/KPNS/observations/latest"
   ],
   "fetchSave": true,
-  "note": "outlook products at lodge",
+  "note": "v8.02 storms tab check",
   "velocity": false,
   "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "Outlook2",
-  "evalShots": [
-    {
-      "name": "ol2",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(2000);const lat=34.607,lon=-83.506;\nfor(const u of ['https://api.weather.gov/products?type=HWO&location=GSP&limit=1','https://api.weather.gov/products/types/HWO/locations/GSP']){\n try{const j=await (await fetch(u)).json();const it=(j['@graph']||[])[0];console.log('[Outlook2] list '+u.split('gov')[1]+' n='+((j['@graph']||[]).length)+(it?' latest '+it.issuanceTime:''));\n if(it){const p=await (await fetch(it['@id'])).json();const t=p.productText.replace(/\\s+/g,' ');console.log('[Outlook2] HWO: '+t.slice(0,1800));break}}catch(e){console.log('[Outlook2] err '+e.message)}}\nconst base='https://mapservices.weather.noaa.gov/vector/rest/services/hazards/wpc_precip_hazards/MapServer';\ntry{const j=await (await fetch(base+'?f=json')).json();console.log('[Outlook2] WPC layers: '+(j.layers||[]).map(l=>l.id+':'+l.name).join(' | '))\n for(const l of (j.layers||[])){if(!/excessive|ero|rainfall/i.test(l.name))continue;\n  const q=base+'/'+l.id+'/query?geometry='+lon+','+lat+'&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&returnGeometry=false&f=json';\n  const r=await (await fetch(q)).json();console.log('[Outlook2] '+l.name+': '+JSON.stringify((r.features||[]).map(f=>f.attributes)).slice(0,300))}}catch(e){console.log('[Outlook2] WPC err '+e.message)}\n})()",
-      "wait": 45000
-    }
-  ]
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
 }

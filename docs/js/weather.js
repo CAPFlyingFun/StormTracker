@@ -1206,6 +1206,9 @@ async function _nwsQpfOnce(ptTimeout,fcTimeout){
   const gRes=await fetch(gridUrl,{...NWS_HDR,signal:AbortSignal.timeout(fcTimeout)});
   if(!gRes.ok)return null;
   const g=await gRes.json();
+  // v8.32: keep the whole grid — fronts.js reads its hourly temperature, dew
+  // point and wind (the official forecast) to time frontal passages
+  if(g&&g.properties&&typeof S!=='undefined')S._nwsGrid={fetchedAt:Date.now(),lat:S.lat,lon:S.lon,props:g.properties};
   const qpf=g.properties?.quantitativePrecipitation;
   if(!qpf||!Array.isArray(qpf.values)||!qpf.values.length)return null;
   // NWS QPF unit is typically wmoUnit:mm. If it's in/inches, convert.

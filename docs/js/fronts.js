@@ -569,7 +569,49 @@ function frontMeteogramForLocation(){
     add(fallback,'grid',0.2);
   }
   candidates.sort((a,b)=>a._ageMs-b._ageMs);
-  return candidates[0]||null;
+  const nws=_frontNwsMeteogram(candidates[0]);
+  return nws||candidates[0]||null;
+}
+// v8.32: in the US, time fronts from the NWS forecast grid (the official
+// forecast) — the Open-Meteo series at the Georgia lodge (Dec 20) ran 4-8°F
+// cooler and ended before Wednesday's real warm front. NWS gives no hourly
+// pressure, so it is borrowed from the Open-Meteo series (nearest hour), or
+// held at 1016 hPa; θe barely depends on it. Open-Meteo stays the fallback.
+const _FRONT_NWS_MAX_AGE_MS=3*3600000;
+function _nwsLayerHourly(layer,toUnit,t0,t1){
+  const out=new Map();
+  if(!layer||!Array.isArray(layer.values)||typeof _parseNwsValidTime!=='function')return out;
+  for(const v of layer.values){
+    const p=_parseNwsValidTime(v.validTime);if(!p||v.value==null||!Number.isFinite(+v.value))continue;
+    for(let i=0;i<Math.max(1,Math.round(p.hours));i++){
+      const h=Math.floor((p.startMs+i*3600000)/3600000)*3600000;
+      if(h>=t0&&h<=t1)out.set(h,toUnit(+v.value));
+    }
+  }
+  return out;
+}
+function _frontNwsMeteogram(om){
+  if(typeof S==='undefined'||S.lat==null)return null;
+  const g=S._nwsGrid,now=Date.now();
+  if(!g||!g.props||now-g.fetchedAt>_FRONT_NWS_MAX_AGE_MS||Math.abs(g.lat-S.lat)>=0.05||Math.abs(g.lon-S.lon)>=0.05)return null;
+  const P=g.props,t0=Math.floor((now-24*3600000)/3600000)*3600000,t1=now+7*86400000;
+  const km=v=>v*0.621371,c=v=>v;
+  const T=_nwsLayerHourly(P.temperature,c,t0,t1),Td=_nwsLayerHourly(P.dewpoint,c,t0,t1),
+        WD=_nwsLayerHourly(P.windDirection,c,t0,t1),WS=_nwsLayerHourly(P.windSpeed,km,t0,t1);
+  const times=[...T.keys()].filter(h=>Td.has(h)&&WD.has(h)&&WS.has(h)).sort((a,b)=>a-b);
+  if(times.length<24)return null;
+  const press=h=>{
+    if(om&&Array.isArray(om.times)&&Array.isArray(om.pressure_msl)){
+      let bi=-1,bd=Infinity;for(let i=0;i<om.times.length;i++){const d=Math.abs(om.times[i]-h);if(d<bd&&Number.isFinite(om.pressure_msl[i])){bd=d;bi=i}}
+      if(bi>=0&&bd<=3*3600000)return om.pressure_msl[bi];
+    }
+    return 1016;
+  };
+  const m={lat:g.lat,lon:g.lon,fetchedAt:g.fetchedAt,downloadedAt:g.fetchedAt,provider:'NWS',sourceLabel:'NWS forecast grid',_sourceLabel:'NWS forecast grid',
+    _ageMs:now-g.fetchedAt,_downloadAgeMs:now-g.fetchedAt,validFrom:times[0],validTo:times[times.length-1],modelInitializationAvailable:false,_fromNws:true,
+    times,temperature_2m:times.map(h=>T.get(h)),dew_point_2m:times.map(h=>Td.get(h)),pressure_msl:times.map(press),
+    wind_direction_10m:times.map(h=>WD.get(h)),wind_speed_10m:times.map(h=>WS.get(h))};
+  return _frontMeteogramValid(m)?m:null;
 }
 function maybeFetchMeteogram(){
   if(typeof S==='undefined'||S.lat==null||S._pmRunning)return;
@@ -607,6 +649,8 @@ if(typeof window!=='undefined'){window.maybeFetchMeteogram=maybeFetchMeteogram;w
 //          it is only a wind shift); WARM needs a rise of >= 2°F (else none).
 //          With under 12 h on a side the check is skipped.
 // Times are when θe changes fastest. Only the future part of the series counts.
+const _FRONT_MIN_TURN=45;   // app tuning, Dec 20 lodge series
+function _windTurn(a,b){const d=Math.abs((((b-a)%360)+360)%360);return Math.min(d,360-d)}
 function _wfrom(d,a,b){d=(d+360)%360;return a<=b?d>=a&&d<=b:d>=a||d<=b}
 function _frontTempChangeF(m,st){
   const T=m.temperature_2m,n=T.length;
@@ -630,8 +674,11 @@ function frontPassages(m){
     const pre=m.wind_direction_10m[i];
     let veer=null,back=null;
     for(let j=i+1;j<=Math.min(n-1,i+6);j++){const d=m.wind_direction_10m[j];
-      if(veer==null&&_wfrom(pre,90,250)&&_wfrom(d,250,30))veer=j;
-      if(back==null&&_wfrom(pre,330,120)&&_wfrom(d,120,250))back=j;}
+      // v8.32: a real shift turns >= 45° — a wind grazing a sector edge
+      // (232°->251°, 86°->125° at the lodge, Dec 20) is not a front
+      const turn=_windTurn(pre,d);
+      if(veer==null&&turn>=_FRONT_MIN_TURN&&_wfrom(pre,90,250)&&_wfrom(d,250,30))veer=j;
+      if(back==null&&turn>=_FRONT_MIN_TURN&&_wfrom(pre,330,120)&&_wfrom(d,120,250))back=j;}
     let kind=null;
     if(best<=-3&&veer!=null){
       let pmin=i;for(let j=Math.max(0,i-3);j<=Math.min(n-1,bj+3);j++)if(m.pressure_msl[j]<m.pressure_msl[pmin])pmin=j;
@@ -658,4 +705,4 @@ function frontPassages(m){
   return{events:out,horizonH:Math.round((m.times[n-1]-now)/3.6e6)};
 }
 if(typeof window!=='undefined')window.frontPassages=frontPassages;
-if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{frontPassages,_frontTempChangeF});
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{frontPassages,_frontTempChangeF,_windTurn,_frontNwsMeteogram});

@@ -1,0 +1,105 @@
+📡
+RADAR SONAR
+＋
+ー
+⚙
+Open Radar →
+CELLS
+30 mph
+To: E (101°)
+From: W (281°)
+LINE
+Too little rain to measure
+UPPER
+47 mph
+To: ESE (103°)
+From: WNW (283°)
+SURFACE
+2 mph
+To: SE (135°)
+From: NW (315°)
+Measured · KGVL+KAJR · 30 mi
+☀️
+NO RAIN/SNOW CURRENTLY TRACKED TOWARD YOU
+NEAREST RAIN/SNOW
+59 mi
+WNW (287°) · Moving closer (estimated)
+RADAR RAIN/SNOW WINDOW
+None
+No rain/snow projected
+WATCH
+W (281°)
+266°–296°
+dBZ
+LIGHT
+HEAVY
+FORECAST · NO RAIN/SNOW IN AVAILABLE HOURS
+☔ NEXT HOUR · MINUTE BY MINUTE
+Model: dry
+Model: Clear for the hour.
+✓ Radar and model agree: dry for the next hour.
+RADAR
+MODEL
+Now
+10m
+20m
+30m
+40m
+50m
+60m
+Radar: measured, moved along tracked storm motion · Model: Pirate Weather minute forecast, just now
+Next
+Nothing is tracked toward you.
+Technical Analysis & Data Sources
+👀 Watch directions
+
+Primary · W (281°). Rain/snow detected 59 mi WNW (287°). History: little change in radar intensity and coverage over 60 min within 200 mi. Watch this direction for possible new storm development.
+
+Extended watch area
+
+Rain/snow detected 72 mi SW (225°). History: little change in radar intensity and coverage over 60 min within 200 mi.
+
+Regional radar trend
+
+Mixed radar changes over 60 min (NEXRAD mosaic). Not an individual storm trend.
+
+Watch sector analysis
+
+Primary ±15°; extended ±70° excluding the primary sector. Same bearing across all compared frames. Sampled radius 200 mi, limited by mosaic coverage. Monitoring sectors are not impact probabilities.
+
+Historical regional radar
+
+7 complete NEXRAD mosaic frames over 60 minutes. Fixed map area; echoes moving into or out of coverage may affect the trend.
+
+2:15 AM · peak 45 dBZ · ≥30 dBZ 58 pixels | 2:25 AM · peak 55 dBZ · ≥30 dBZ 44 pixels | 2:35 AM · peak 45 dBZ · ≥30 dBZ 41 pixels | 2:45 AM · peak 45 dBZ · ≥30 dBZ 51 pixels | 2:55 AM · peak 42 dBZ · ≥30 dBZ 21 pixels | 3:05 AM · peak 45 dBZ · ≥30 dBZ 24 pixels | 3:15 AM · peak 55 dBZ · ≥30 dBZ 40 pixels
+
+Storm trend diagnostics
+
+0 comparable radar observations over 0 min. Confidence: not rated. Diagnostic reason: Need three comparable radar scans. Safeguards: at least 3 comparable radar scans across 15 min, a recent radar frame, and fresh observed lightning with agreeing trends.
+
+Storm-relative airflow sampling
+
+Unavailable: storm location unavailable.
+
+Movement sources and confidence
+
+Gradient wind 25 mph · CELLS: winds-aloft steering · Open-Meteo · under 1m old · radar motion unavailable: matched tracks need at least three scans before motion confidence is assigned · LINE: motion source unavailable · UPPER: 500 hPa wind · same Open-Meteo · under 1m old · SURFACE: measured at KGVL+KAJR · fetched under 1m ago · Input overlap: these estimates share the winds-aloft profile; agreement is not independent confirmation.
+
+Radar timing method
+
+Tracked-cell window threshold: ≥25 dBZ. Echo-path, connected-band and tracked-cell timing use different geometry; they may differ.
+
+Radar sampling
+
+NEXRAD · data age 5 min · rain/snow threshold ≥25 dBZ · sampling step 2 px · scan radius 200 mi.
+
+Nearest-echo motion
+
+wind-profile steering suggests moving closer.
+
+Forecast source and validity
+
+NWS forecast grid · data under 1 minute old · downloaded under 1 minute ago · valid Dec 20 6:00 PM – Dec 28 3:00 AM · model run time not supplied
+
+59 zones · Peak 35 dBZ · 200mi radius
+Tap open radar for arrival details

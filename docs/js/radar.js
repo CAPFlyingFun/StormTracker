@@ -2643,13 +2643,15 @@ function updateThreatTicker(){
     bar.style.borderColor=borderColor;
     bar.style.background=bg;
   }
-  if(S.alerts&&S.alerts.length){
+  // v8.35: SPC / WPC outlook risks ride the alert phase of the ticker
+  const _olMsgs=(typeof outlookTickerMsgs==='function')?(()=>{try{return outlookTickerMsgs()}catch(e){return[]}})():[];
+  if((S.alerts&&S.alerts.length)||_olMsgs.length){
     const cycleMin=Math.floor(Date.now()/60000);
     const alertPhase=S._alertsShownOnce===false||(cycleMin%3)!==2;
     if(alertPhase){
       const nwsMsgs=[];
       const now=Date.now();
-      const _tickerAlerts=(typeof _sortAlertsByDate==='function')?_sortAlertsByDate(S.alerts):S.alerts;
+      const _tickerAlerts=(typeof _sortAlertsByDate==='function')?_sortAlertsByDate(S.alerts||[]):(S.alerts||[]);
       for(const a of _tickerAlerts){
         const p=a.properties||a;
         const ev=p.event||p.headline||'Weather Alert';
@@ -2679,6 +2681,7 @@ function updateThreatTicker(){
         const icon=typeof getAlertIcon==='function'?getAlertIcon(ev,sev):(sev==='extreme'?'🔴':sev==='severe'?'🟠':sev==='moderate'?'🟡':'🔵');
         nwsMsgs.push(`${icon} NWS: ${escHtml(ev)}${timeLabel}`);
       }
+      nwsMsgs.push(..._olMsgs);
       if(nwsMsgs.length){
         const sep='<span style="color:#664400;margin:0 40px">│</span>';
         const html=nwsMsgs.map(m=>`<span style="color:#fbbf24">${m}</span>`).join(sep);

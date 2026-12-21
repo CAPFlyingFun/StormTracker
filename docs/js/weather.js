@@ -1441,7 +1441,7 @@ function renderWeather(data){
       ${renderTrendCharts(hourly)}</div>`,
     hourly:`<div class="weather-section" data-sec="hourly"><div class="sec-header"><span class="card-title m-0"><span class="icon">🕐</span> 72h Hourly Forecast</span>${secBtns('hourly')}</div>
       ${renderHourlyForecast(hourly,daily)}</div>`,
-    forecast:`<div class="weather-section" data-sec="forecast"><div class="sec-header"><span></span>${secBtns('forecast')}</div><div class="fc16-mount"></div>${data._nwsForecast?'<details class="fc16-nws"><summary style="cursor:pointer;font-size:0.78em;color:var(--text-muted);padding:6px 2px">📄 NWS forecast text · 7 days</summary>'+renderNWSForecast(data._nwsForecast)+'</details>':renderDailyForecast(daily,data.timezone)}</div>`
+    forecast:`<div class="weather-section" data-sec="forecast"><div class="sec-header"><span></span>${secBtns('forecast')}</div><div class="outlook-mount" style="display:none"></div><div class="fc16-mount"></div>${data._nwsForecast?'<details class="fc16-nws"><summary style="cursor:pointer;font-size:0.78em;color:var(--text-muted);padding:6px 2px">📄 NWS forecast text · 7 days</summary>'+renderNWSForecast(data._nwsForecast)+'</details>':renderDailyForecast(daily,data.timezone)}</div>`
   };
   const order=getSecOrder();
 
@@ -1537,6 +1537,7 @@ function renderWeather(data){
   setTimeout(()=>{startSonarSweep();_syncSonarZoomBtns()},50);
   // v8.24: 16-day strip (fc16.js): paint from what we have, then fetch the 16 days (hourly cache)
   setTimeout(()=>{if(typeof fc16RenderAll==='function')try{fc16RenderAll();fc16Fetch()}catch(e){}},0);
+  setTimeout(()=>{if(typeof maybeFetchOutlooks==='function')try{maybeFetchOutlooks()}catch(e){}},0);   // v8.35: SPC / WPC / HWO outlooks
   // v8.24: the Cards 48 h timeline was drawn only while the cards were being
   // assembled; a re-render (e.g. the Open-Meteo back-fill) left it missing
   // until its 10-minute refresh. Draw it after every render.

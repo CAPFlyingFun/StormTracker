@@ -207,7 +207,7 @@ function stnRender(force){
   const f=stnForecast(false),fl=stnForecast(true),c=stnClock();
   _stnSetHtml(st.querySelector('.stn-fc'),'fc',`<div class="stn-row"><span class="stn-lbl">Forecast</span><span class="stn-front l-only">${_esc(f.front)}</span><span class="stn-mini">tap for 48 h ›</span></div>
     <div class="stn-hours p-only">${f.hrs}</div><div class="stn-hours l-only">${fl.hrs}</div>
-    <div class="stn-row p-only"><span class="stn-front">${_esc(f.front)}</span></div><div class="fc16-mount p-only"></div>`);
+    <div class="stn-row p-only"><span class="stn-front">${_esc(f.front)}</span></div><div class="outlook-mount p-only" style="display:none"></div><div class="fc16-mount p-only"></div>`);
   if(typeof fc16RenderAll==='function')try{fc16RenderAll()}catch(e){}
   // landscape hides the app header, so the clock tile carries its buttons and the alert count
   const nAl=(S.alerts||[]).length;

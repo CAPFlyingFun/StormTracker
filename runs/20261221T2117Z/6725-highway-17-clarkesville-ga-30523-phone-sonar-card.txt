@@ -1,0 +1,81 @@
+📡
+RADAR SONAR
+＋
+ー
+⚙
+Open Radar →
+CELLS
+22 mph
+To: ESE (120°)
+From: WNW (300°)
+LINE
+No rain in range
+UPPER
+34 mph
+To: ESE (120°)
+From: WNW (300°)
+SURFACE
+5 mph
+To: ESE (115°)
+From: WNW (295°)
+Measured · KAJR · 8 mi
+📡
+RADAR DATA UNAVAILABLE
+NEAREST RAIN
+No coverage
+radar unavailable or incomplete
+RADAR RAIN WINDOW
+No coverage
+radar unavailable or incomplete
+WATCH
+WNW (300°)
+285°–315°
+dBZ
+LIGHT
+HEAVY
+FORECAST · NO RAIN IN AVAILABLE HOURS
+☔ NEXT HOUR · MINUTE BY MINUTE
+Model: dry
+Model: No precipitation for the hour.
+✓ Radar and model agree: dry for the next hour.
+RADAR
+MODEL
+Now
+10m
+20m
+30m
+40m
+50m
+60m
+Radar: measured, moved along tracked storm motion · Model: Pirate Weather minute forecast, just now
+Next
+Nothing is tracked toward you.
+Data limitations
+Radar data is unavailable; current rain cannot be confirmed.
+Technical Analysis & Data Sources
+👀 Watch directions
+
+Primary · WNW (300°). Watch this direction for possible new storm development.
+
+Storm-relative airflow sampling
+
+Unavailable: regional wind-grid context or storm motion is not currently usable.
+
+Movement sources and confidence
+
+Gradient wind 19 mph · building · CELLS: winds-aloft steering · Open-Meteo · under 1m old · radar motion unavailable: no cells matched between scans · LINE: motion source unavailable · UPPER: 500 hPa wind · same Open-Meteo · under 1m old · SURFACE: measured at KAJR · fetched under 1m ago · Input overlap: these estimates share the winds-aloft profile; agreement is not independent confirmation.
+
+Radar timing method
+
+Tracked-cell window threshold: ≥25 dBZ. Echo-path, connected-band and tracked-cell timing use different geometry; they may differ.
+
+Radar sampling
+
+NEXRAD · data age unavailable · rain threshold ≥25 dBZ · sampling step 2 px · scan radius 200 mi.
+
+Forecast source and validity
+
+NWS forecast grid · data under 1 minute old · downloaded under 1 minute ago · valid Dec 21 6:00 AM – Dec 28 3:00 PM · model run time not supplied
+
+Waiting for radar scan...
+Tap open radar for arrival details

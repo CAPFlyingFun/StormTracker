@@ -17,16 +17,16 @@
     "https://api.weather.gov/stations/KPNS/observations/latest"
   ],
   "fetchSave": true,
-  "note": "scan fallback check",
+  "note": "scan diag",
   "velocity": false,
   "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "SCAN|NEXRAD|nexrad|unreachable|Radar|radar|fallback|tiles|ScanState",
+  "logMatch": "ScanDiag|SCAN",
   "evalShots": [
     {
-      "name": "st",
-      "js": "(async()=>{await new Promise(r=>setTimeout(r,3000));console.log('[ScanState] src='+S.radarSource+' raw='+(S._rawScanPts||[]).length+' benched='+(typeof nexradBenched==='function'&&nexradBenched())+' noaaReady='+(typeof noaaReady==='function'&&noaaReady()))})()",
-      "wait": 5000
+      "name": "sd",
+      "js": "(async()=>{await new Promise(r=>setTimeout(r,2000));const t0=Date.now();\nconst orig=window.scanTileForPoints;let ok=0,nul=0,empty=0,pts=0;\nwindow.scanTileForPoints=async(...a)=>{const r=await orig(...a);if(r===null)nul++;else if(!r.length)empty++;else{ok++;pts+=r.length}return r};\nlet res=null;try{res=await runRadarScan({source:'nexrad'})}catch(e){console.log('[ScanDiag] threw '+e.message)}\nwindow.scanTileForPoints=orig;\nconsole.log('[ScanDiag] '+(Date.now()-t0)+'ms tiles ok='+ok+' empty='+empty+' failed='+nul+' pts='+pts+' result='+(res?('points '+(res.points||[]).length+' fellBackTo '+res.fellBackTo+' failedTiles '+res.failedTiles):'null')+' src now '+S.radarSource+' watchdogMs '+(typeof RADAR_WATCHDOG_MS!=='undefined'?RADAR_WATCHDOG_MS:'?'))})()",
+      "wait": 120000
     }
   ]
 }

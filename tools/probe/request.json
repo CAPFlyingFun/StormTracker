@@ -1,11 +1,14 @@
 {
-  "target": "live",
+  "target": "branch",
   "places": [
     "Pensacola, FL"
   ],
-  "zooms": [],
+  "zooms": [
+    200
+  ],
   "tabs": [
-    "weather"
+    "weather",
+    "storms"
   ],
   "sizes": [
     "phone"
@@ -17,16 +20,9 @@
     "https://api.weather.gov/stations/KPNS/observations/latest"
   ],
   "fetchSave": true,
-  "note": "lodge NWS vs Open-Meteo",
+  "note": "v8.02 storms tab check",
   "velocity": false,
   "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "Cmp",
-  "evalShots": [
-    {
-      "name": "cmp",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(6000);\nconst tz='America/New_York',fmt=t=>new Date(t).toLocaleString('en-US',{timeZone:tz,weekday:'short',hour:'numeric'});\nconst p=await (await fetch('https://api.weather.gov/points/'+S.lat.toFixed(3)+','+S.lon.toFixed(3))).json();\nconst h=await (await fetch(p.properties.forecastHourly)).json();\nconst nws=new Map();for(const x of h.properties.periods){const t=Date.parse(x.startTime);nws.set(Math.round(t/3.6e6),x)}\nconst pm=S._pmet,grid=_frontModelData();\nconst om=new Map();if(pm)for(let i=0;i<pm.times.length;i++)om.set(Math.round(pm.times[i]/3.6e6),i);\nconst dir={N:0,NNE:22,NE:45,ENE:67,E:90,ESE:112,SE:135,SSE:157,S:180,SSW:202,SW:225,WSW:247,W:270,WNW:292,NW:315,NNW:337};\nconst rows=[];const now=Math.round(Date.now()/3.6e6);\nfor(let k=now;k<now+80;k+=3){const a=nws.get(k),i=om.get(k);\n const n=a?('N '+a.temperature+'/'+(a.dewpoint?Math.round(a.dewpoint.value*1.8+32):'?')+' '+a.windDirection+a.windSpeed.replace(' mph','')):'N -';\n const o=(i!=null)?('O '+Math.round(pm.temperature_2m[i]*1.8+32)+'/'+Math.round(pm.dew_point_2m[i]*1.8+32)+' '+Math.round(pm.wind_direction_10m[i])+'\u00b0'+Math.round(pm.wind_speed_10m[i]*0.621)):'O -';\n rows.push(fmt(k*3.6e6)+' '+n+' | '+o)}\nfor(let j=0;j<rows.length;j+=6)console.log('[Cmp] '+rows.slice(j,j+6).join(' ;; '));\nconst ev=s=>{const f=s?frontPassages(s):null;return JSON.stringify((f&&f.events||[]).map(e=>e.type+' '+fmt(e.t)+' dTh'+e.dTheta+' dTd'+e.dTdF+' dT24 '+e.dT24F+' wind '+e.windFrom+'->'+e.windTo))};\nconsole.log('[CmpFront] grid('+(grid&&grid.times.length)+'h '+(grid&&grid.sourceLabel)+'): '+ev(grid));\nconsole.log('[CmpFront] meteogram('+(pm&&pm.times.length)+'h): '+ev(pm));\n// NWS hourly as a series (pressure not given: held at 1016 hPa)\nconst ts=[],T=[],Td=[],P=[],WD=[],WS=[];for(const x of h.properties.periods){ts.push(Date.parse(x.startTime));T.push((x.temperature-32)/1.8);Td.push(x.dewpoint?x.dewpoint.value:NaN);P.push(1016);WD.push(dir[x.windDirection]??NaN);WS.push(parseFloat(x.windSpeed))}\nconsole.log('[CmpFront] NWS hourly: '+ev({times:ts,temperature_2m:T,dew_point_2m:Td,pressure_msl:P,wind_direction_10m:WD,wind_speed_10m:WS}));\nconst shown=(typeof _frontModelData==='function')?'':'';console.log('[CmpFront] timeline label: '+[...document.querySelectorAll('*')].map(e=>e.childNodes.length===1&&/front/i.test(e.textContent)?e.textContent.trim():null).filter(Boolean).slice(0,4).join(' | '))})()",
-      "wait": 30000
-    }
-  ]
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
 }

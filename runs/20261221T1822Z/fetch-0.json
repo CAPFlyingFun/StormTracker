@@ -1,0 +1,464 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0611d3cc0370989b1e7e8f81538864c7509507d7.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -111.35,
+                            47.79
+                        ],
+                        [
+                            -109.85,
+                            48.6
+                        ],
+                        [
+                            -109.51,
+                            48.6
+                        ],
+                        [
+                            -109.5,
+                            48.55
+                        ],
+                        [
+                            -109.38,
+                            48.56
+                        ],
+                        [
+                            -109.04,
+                            48.51
+                        ],
+                        [
+                            -108.9,
+                            48.44
+                        ],
+                        [
+                            -109.16,
+                            48.11
+                        ],
+                        [
+                            -109.98,
+                            47.61
+                        ],
+                        [
+                            -111.35,
+                            47.79
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0611d3cc0370989b1e7e8f81538864c7509507d7.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.0611d3cc0370989b1e7e8f81538864c7509507d7.001.1",
+                "areaDesc": "Hill County; Western and Central Chouteau County; Bears Paw Mountains and Southern Blaine",
+                "geocode": {
+                    "SAME": [
+                        "030041",
+                        "030015",
+                        "030005"
+                    ],
+                    "UGC": [
+                        "MTZ305",
+                        "MTZ310",
+                        "MTZ311"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MTZ305",
+                    "https://api.weather.gov/zones/forecast/MTZ310",
+                    "https://api.weather.gov/zones/forecast/MTZ311"
+                ],
+                "references": [],
+                "sent": "2026-12-21T11:14:00-07:00",
+                "effective": "2026-12-21T11:14:00-07:00",
+                "onset": "2026-12-21T11:14:00-07:00",
+                "expires": "2026-12-21T12:15:00-07:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Great Falls MT",
+                "headline": "Special Weather Statement issued December 21 at 11:14AM MST by NWS Great Falls MT",
+                "description": "At 1114 AM MST, Doppler radar was tracking snow showers along a line\nfrom near Havre to 11 miles east of Fort Benton, moving east at 25\nmph.\n\nLocations impacted include...\nHavre, Fort Benton, Big Sandy, Box Elder, St. Pierre, Boneau,\nSangrey, Azure, Agency, Parker School, Beaver Creek, Carter,\nVirgelle, Rocky Boy, Laredo, Iliad, Kenilworth, Loma, Lloyd and\nCleveland.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.\n\nConditions can deteriorate rapidly in winter weather situations. Be\nprepared for snow or ice covered roads. Slow down and allow extra\ntime when traveling.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSTFX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS85 KTFX 211814"
+                    ],
+                    "NWSheadline": [
+                        "SNOW SHOWERS WILL IMPACT CHOUTEAU...WEST CENTRAL BLAINE AND SOUTHEASTERN HILL COUNTIES UNTIL 1215 PM MST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-21T18:13:00-00:00...storm...280DEG...23KT...48.5,-109.62 48.19,-109.83 47.85,-110.43"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.915c3d65b7165e73190798a2e8097fba7ed6c57a.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -111.4,
+                            46.75
+                        ],
+                        [
+                            -111.32,
+                            46.9
+                        ],
+                        [
+                            -111.35,
+                            47.05
+                        ],
+                        [
+                            -110.58,
+                            47.11
+                        ],
+                        [
+                            -110.53,
+                            46.87
+                        ],
+                        [
+                            -110.68,
+                            46.59
+                        ],
+                        [
+                            -110.69,
+                            46.59
+                        ],
+                        [
+                            -110.7,
+                            46.61
+                        ],
+                        [
+                            -110.72,
+                            46.61
+                        ],
+                        [
+                            -110.72,
+                            46.6
+                        ],
+                        [
+                            -111.3,
+                            46.7
+                        ],
+                        [
+                            -111.29,
+                            46.71
+                        ],
+                        [
+                            -111.35,
+                            46.73
+                        ],
+                        [
+                            -111.37,
+                            46.72
+                        ],
+                        [
+                            -111.37,
+                            46.71
+                        ],
+                        [
+                            -111.38,
+                            46.71
+                        ],
+                        [
+                            -111.38,
+                            46.74
+                        ],
+                        [
+                            -111.4,
+                            46.75
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.915c3d65b7165e73190798a2e8097fba7ed6c57a.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.915c3d65b7165e73190798a2e8097fba7ed6c57a.001.1",
+                "areaDesc": "Little Belt and Highwood Mountains; Meagher County Valleys",
+                "geocode": {
+                    "SAME": [
+                        "030013",
+                        "030059",
+                        "030045",
+                        "030015"
+                    ],
+                    "UGC": [
+                        "MTZ317",
+                        "MTZ321"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MTZ317",
+                    "https://api.weather.gov/zones/forecast/MTZ321"
+                ],
+                "references": [],
+                "sent": "2026-12-21T10:45:00-07:00",
+                "effective": "2026-12-21T10:45:00-07:00",
+                "onset": "2026-12-21T10:45:00-07:00",
+                "expires": "2026-12-21T11:30:00-07:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Great Falls MT",
+                "headline": "Special Weather Statement issued December 21 at 10:45AM MST by NWS Great Falls MT",
+                "description": "At 1045 AM MST, Doppler radar was tracking snow showers along a line\nfrom 29 miles southwest of Belt to 22 miles northwest of White\nSulphur Springs, or along a line from 31 miles southeast of Cascade\nto 22 miles northwest of White Sulphur Springs, moving east at 30\nmph.\n\nLocations impacted include...\nNeihart, Newlan Creek Reservoir, Fort Logan On The Smith River and\nFort Logan.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.\n\nConditions can deteriorate rapidly in winter weather situations. Be\nprepared for snow or ice covered roads. Slow down and allow extra\ntime when traveling.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSTFX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS85 KTFX 211745"
+                    ],
+                    "NWSheadline": [
+                        "SNOW SHOWERS WILL IMPACT NORTHERN MEAGHER...SOUTHEASTERN CASCADE AND SOUTHWESTERN JUDITH BASIN COUNTIES UNTIL 1130 AM MST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-21T17:45:00-00:00...storm...278DEG...26KT...47.01,-111.18 46.9,-111.12 46.74,-111.26"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b42bf091e07da20a9f5a10e126ca2e7bf8eaa899.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b42bf091e07da20a9f5a10e126ca2e7bf8eaa899.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.b42bf091e07da20a9f5a10e126ca2e7bf8eaa899.001.1",
+                "areaDesc": "Fairbanks Metro Area",
+                "geocode": {
+                    "SAME": [
+                        "002090"
+                    ],
+                    "UGC": [
+                        "AKZ844"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ844"
+                ],
+                "references": [],
+                "sent": "2026-12-21T06:33:00-09:00",
+                "effective": "2026-12-21T06:33:00-09:00",
+                "onset": "2026-12-21T06:33:00-09:00",
+                "expires": "2026-12-21T16:00:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Fairbanks AK",
+                "headline": "Special Weather Statement issued December 21 at 6:33AM AKST by NWS Fairbanks AK",
+                "description": "Easterly winds strengthen overnight Monday into Tuesday across the\nFairbanks Metro Area. Wind gusts of 15 to 25 mph are expected\nacross the city. These winds will be capable of knocking loose\nsnow off of trees and may lead to brief periods of reduced\nvisibility due to blowing snow. Above the valley floor, especially\nin the hills along Farmers Loop and near Fox and Ester, stronger\nwind gusts are possible.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAFG"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK83 PAFG 211533"
+                    ],
+                    "NWSheadline": [
+                        "GUSTY WINDS TUESDAY AND WEDNESDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fffc470feb624ace2632eda49dd36053179527cd.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fffc470feb624ace2632eda49dd36053179527cd.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.fffc470feb624ace2632eda49dd36053179527cd.001.1",
+                "areaDesc": "City and Borough of Yakutat; City and Borough of Sitka; Western Kupreanof and Kuiu Island; Prince of Wales Island; City and Borough of Wrangell; Ketchikan Gateway Borough; Annette Island",
+                "geocode": {
+                    "SAME": [
+                        "002282",
+                        "002220",
+                        "002198",
+                        "002275",
+                        "002130"
+                    ],
+                    "UGC": [
+                        "AKZ317",
+                        "AKZ323",
+                        "AKZ327",
+                        "AKZ328",
+                        "AKZ329",
+                        "AKZ330",
+                        "AKZ332"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ317",
+                    "https://api.weather.gov/zones/forecast/AKZ323",
+                    "https://api.weather.gov/zones/forecast/AKZ327",
+                    "https://api.weather.gov/zones/forecast/AKZ328",
+                    "https://api.weather.gov/zones/forecast/AKZ329",
+                    "https://api.weather.gov/zones/forecast/AKZ330",
+                    "https://api.weather.gov/zones/forecast/AKZ332"
+                ],
+                "references": [],
+                "sent": "2026-12-20T13:02:00-09:00",
+                "effective": "2026-12-20T13:02:00-09:00",
+                "onset": "2026-12-20T13:02:00-09:00",
+                "expires": "2026-12-21T13:15:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Juneau AK",
+                "headline": "Special Weather Statement issued December 20 at 1:02PM AKST by NWS Juneau AK",
+                "description": "The highest tides of the year are expected near Wednesday across\nthe panhandle. These high tides combined with an approaching front\nfrom a storm force low could exacerbate tidal water levels across\nportions of the panhandle and potentially lead to some coastal\nflooding impacts. Areas that are more susceptible to southeasterly\nwinds may have the best chance of seeing impacts potentially.\nThis is still an evolving situation and will continue to be\nmonitored going into the week both for confidence as well as any\npotential changes to the forecast.\n\nStay tuned to weather.gov/Juneau for the latest forecast and any\npotential updates.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAJK"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK87 PAJK 202202"
+                    ],
+                    "NWSheadline": [
+                        "STRONG WINDS EXPECTED ALONG WITH KING TIDES THIS WEEK"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-21T18:18:29+00:00"
+}

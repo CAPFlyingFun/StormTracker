@@ -1,0 +1,295 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.39e69a8e5d813d11fc2df82b523b797d5437bcd1.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.39e69a8e5d813d11fc2df82b523b797d5437bcd1.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.39e69a8e5d813d11fc2df82b523b797d5437bcd1.001.1",
+                "areaDesc": "Dawes; Box Butte; Scotts Bluff; Banner; Morrill; Kimball; Cheyenne; North Sioux; South Sioux; Converse County Lower Elevations; Niobrara County; Central Laramie Range and Southwest Platte County; East Platte County; Goshen County; South Laramie Range Foothills; Central Laramie County; East Laramie County",
+                "geocode": {
+                    "SAME": [
+                        "031045",
+                        "031013",
+                        "031157",
+                        "031007",
+                        "031123",
+                        "031105",
+                        "031033",
+                        "031165",
+                        "056009",
+                        "056027",
+                        "056001",
+                        "056021",
+                        "056031",
+                        "056015"
+                    ],
+                    "UGC": [
+                        "NEZ002",
+                        "NEZ003",
+                        "NEZ019",
+                        "NEZ020",
+                        "NEZ021",
+                        "NEZ054",
+                        "NEZ055",
+                        "NEZ095",
+                        "NEZ096",
+                        "WYZ101",
+                        "WYZ102",
+                        "WYZ106",
+                        "WYZ107",
+                        "WYZ108",
+                        "WYZ117",
+                        "WYZ118",
+                        "WYZ119"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/NEZ002",
+                    "https://api.weather.gov/zones/forecast/NEZ003",
+                    "https://api.weather.gov/zones/forecast/NEZ019",
+                    "https://api.weather.gov/zones/forecast/NEZ020",
+                    "https://api.weather.gov/zones/forecast/NEZ021",
+                    "https://api.weather.gov/zones/forecast/NEZ054",
+                    "https://api.weather.gov/zones/forecast/NEZ055",
+                    "https://api.weather.gov/zones/forecast/NEZ095",
+                    "https://api.weather.gov/zones/forecast/NEZ096",
+                    "https://api.weather.gov/zones/forecast/WYZ101",
+                    "https://api.weather.gov/zones/forecast/WYZ102",
+                    "https://api.weather.gov/zones/forecast/WYZ106",
+                    "https://api.weather.gov/zones/forecast/WYZ107",
+                    "https://api.weather.gov/zones/forecast/WYZ108",
+                    "https://api.weather.gov/zones/forecast/WYZ117",
+                    "https://api.weather.gov/zones/forecast/WYZ118",
+                    "https://api.weather.gov/zones/forecast/WYZ119"
+                ],
+                "references": [],
+                "sent": "2026-12-21T11:54:00-07:00",
+                "effective": "2026-12-21T11:54:00-07:00",
+                "onset": "2026-12-21T11:54:00-07:00",
+                "expires": "2026-12-21T14:45:00-07:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Cheyenne WY",
+                "headline": "Special Weather Statement issued December 21 at 11:54AM MST by NWS Cheyenne WY",
+                "description": "Strong west to southwest winds, mild temperatures, and low humidity\nare producing elevated to near critical fire weather conditions over\nthe High Plains.\n\nExpect widespread wind gusts of 35 to 50 mph, with localized gusts of\n50 to 70 mph in Converse, western Platte, and western Laramie\ncounties. Relative humidity will drop to between 14 and 22 percent.\nAreas without snow cover may see control issues for new wildfire\nstarts this afternoon due to the conditions.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSCYS"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS85 KCYS 211854"
+                    ],
+                    "NWSheadline": [
+                        "ELEVATED TO NEAR CRITICAL FIRE WEATHER CONDITIONS MONDAY AFTERNOON"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b42bf091e07da20a9f5a10e126ca2e7bf8eaa899.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b42bf091e07da20a9f5a10e126ca2e7bf8eaa899.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.b42bf091e07da20a9f5a10e126ca2e7bf8eaa899.001.1",
+                "areaDesc": "Fairbanks Metro Area",
+                "geocode": {
+                    "SAME": [
+                        "002090"
+                    ],
+                    "UGC": [
+                        "AKZ844"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ844"
+                ],
+                "references": [],
+                "sent": "2026-12-21T06:33:00-09:00",
+                "effective": "2026-12-21T06:33:00-09:00",
+                "onset": "2026-12-21T06:33:00-09:00",
+                "expires": "2026-12-21T16:00:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Fairbanks AK",
+                "headline": "Special Weather Statement issued December 21 at 6:33AM AKST by NWS Fairbanks AK",
+                "description": "Easterly winds strengthen overnight Monday into Tuesday across the\nFairbanks Metro Area. Wind gusts of 15 to 25 mph are expected\nacross the city. These winds will be capable of knocking loose\nsnow off of trees and may lead to brief periods of reduced\nvisibility due to blowing snow. Above the valley floor, especially\nin the hills along Farmers Loop and near Fox and Ester, stronger\nwind gusts are possible.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAFG"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK83 PAFG 211533"
+                    ],
+                    "NWSheadline": [
+                        "GUSTY WINDS TUESDAY AND WEDNESDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fffc470feb624ace2632eda49dd36053179527cd.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fffc470feb624ace2632eda49dd36053179527cd.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.fffc470feb624ace2632eda49dd36053179527cd.001.1",
+                "areaDesc": "City and Borough of Yakutat; City and Borough of Sitka; Western Kupreanof and Kuiu Island; Prince of Wales Island; City and Borough of Wrangell; Ketchikan Gateway Borough; Annette Island",
+                "geocode": {
+                    "SAME": [
+                        "002282",
+                        "002220",
+                        "002198",
+                        "002275",
+                        "002130"
+                    ],
+                    "UGC": [
+                        "AKZ317",
+                        "AKZ323",
+                        "AKZ327",
+                        "AKZ328",
+                        "AKZ329",
+                        "AKZ330",
+                        "AKZ332"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ317",
+                    "https://api.weather.gov/zones/forecast/AKZ323",
+                    "https://api.weather.gov/zones/forecast/AKZ327",
+                    "https://api.weather.gov/zones/forecast/AKZ328",
+                    "https://api.weather.gov/zones/forecast/AKZ329",
+                    "https://api.weather.gov/zones/forecast/AKZ330",
+                    "https://api.weather.gov/zones/forecast/AKZ332"
+                ],
+                "references": [],
+                "sent": "2026-12-20T13:02:00-09:00",
+                "effective": "2026-12-20T13:02:00-09:00",
+                "onset": "2026-12-20T13:02:00-09:00",
+                "expires": "2026-12-21T13:15:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Juneau AK",
+                "headline": "Special Weather Statement issued December 20 at 1:02PM AKST by NWS Juneau AK",
+                "description": "The highest tides of the year are expected near Wednesday across\nthe panhandle. These high tides combined with an approaching front\nfrom a storm force low could exacerbate tidal water levels across\nportions of the panhandle and potentially lead to some coastal\nflooding impacts. Areas that are more susceptible to southeasterly\nwinds may have the best chance of seeing impacts potentially.\nThis is still an evolving situation and will continue to be\nmonitored going into the week both for confidence as well as any\npotential changes to the forecast.\n\nStay tuned to weather.gov/Juneau for the latest forecast and any\npotential updates.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAJK"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK87 PAJK 202202"
+                    ],
+                    "NWSheadline": [
+                        "STRONG WINDS EXPECTED ALONG WITH KING TIDES THIS WEEK"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-21T19:16:28+00:00"
+}

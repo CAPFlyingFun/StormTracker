@@ -58,12 +58,19 @@ function shareTitleLoc(name,mode){
 
 function _shareLoadLib(){
   if(_share.lib)return _share.lib;
+  // v8.32: one retry after a failed download (Dec 20: a single network blip
+  // on the phone showed "capture library failed to load"); the service worker
+  // now also keeps a copy for offline use.
+  const load=(src,res,rej)=>{
+    const s=document.createElement('script');s.src=src;
+    s.onload=()=>window.htmlToImage?res(window.htmlToImage):rej(new Error('capture library missing'));
+    s.onerror=()=>{s.remove();rej(new Error('capture library failed to load'))};
+    document.head.appendChild(s);
+  };
   _share.lib=new Promise((res,rej)=>{
     if(window.htmlToImage)return res(window.htmlToImage);
-    const s=document.createElement('script');s.src='js/vendor/html-to-image.js?v=929';
-    s.onload=()=>window.htmlToImage?res(window.htmlToImage):rej(new Error('capture library missing'));
-    s.onerror=()=>{_share.lib=null;rej(new Error('capture library failed to load'))};
-    document.head.appendChild(s);
+    const src='js/vendor/html-to-image.js?v=929';
+    load(src,res,()=>setTimeout(()=>load(src+'&retry=1',res,e=>{_share.lib=null;rej(e)}),1500));
   });
   return _share.lib;
 }

@@ -16,6 +16,7 @@ const STATIC_ASSETS = [
   '/StormTracker/js/open-meteo-client.js',
   '/StormTracker/js/geo.js',
   '/StormTracker/js/share.js',
+  '/StormTracker/js/vendor/html-to-image.js',
   '/StormTracker/js/pirate.js',
   '/StormTracker/js/fctimeline.js',
   '/StormTracker/js/fc16.js',

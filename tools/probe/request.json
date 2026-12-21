@@ -17,16 +17,16 @@
     "https://api.weather.gov/stations/KPNS/observations/latest"
   ],
   "fetchSave": true,
-  "note": "scan diag",
+  "note": "rv scan diag",
   "velocity": false,
   "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "ScanDiag|SCAN",
+  "logMatch": "RVDiag|SCAN\\] src",
   "evalShots": [
     {
-      "name": "sd",
-      "js": "(async()=>{await new Promise(r=>setTimeout(r,2000));const t0=Date.now();\nconst orig=window.scanTileForPoints;let ok=0,nul=0,empty=0,pts=0;\nwindow.scanTileForPoints=async(...a)=>{const r=await orig(...a);if(r===null)nul++;else if(!r.length)empty++;else{ok++;pts+=r.length}return r};\nlet res=null;try{res=await runRadarScan({source:'nexrad'})}catch(e){console.log('[ScanDiag] threw '+e.message)}\nwindow.scanTileForPoints=orig;\nconsole.log('[ScanDiag] '+(Date.now()-t0)+'ms tiles ok='+ok+' empty='+empty+' failed='+nul+' pts='+pts+' result='+(res?('points '+(res.points||[]).length+' fellBackTo '+res.fellBackTo+' failedTiles '+res.failedTiles):'null')+' src now '+S.radarSource+' watchdogMs '+(typeof RADAR_WATCHDOG_MS!=='undefined'?RADAR_WATCHDOG_MS:'?'))})()",
-      "wait": 120000
+      "name": "rvd",
+      "js": "(async()=>{await new Promise(r=>setTimeout(r,4000));\nconst lat=S.lat,lon=S.lon,rv=await _fetchRvScanFrames(true),last=(rv.frames||[]).filter(f=>!/nowcast/.test(f.path)).pop();\nlet own=0,ownAll=0;const z=7,R=200,lonX=x=>x/128*360-180,latY=y=>Math.atan(Math.sinh(Math.PI*(1-2*y/128)))*180/Math.PI;\nconst tx0=Math.floor((lon-4)/360*128+64),tx1=Math.floor((lon+4)/360*128+64);\nconst ty=l=>Math.floor((1-Math.log(Math.tan(l*Math.PI/180)+1/Math.cos(l*Math.PI/180))/Math.PI)/2*128);\nfor(let x=tx0;x<=tx1;x++)for(let y=ty(lat+3);y<=ty(lat-3);y++){try{const r=await fetch('https://tilecache.rainviewer.com'+last.path+'/256/'+z+'/'+x+'/'+y+'/2/1_1.png');const t=await decodeRvRgba(await r.arrayBuffer());\n for(let py=0;py<256;py+=2)for(let px=0;px<256;px+=2){const i=(py*256+px)*4;if(t.data[i+3]<30)continue;const d=rvToDbz(t.data[i],t.data[i+1],t.data[i+2],t.data[i+3]);if(d<25)continue;ownAll++;\n const pl=lonX(x+px/256),pa=latY(y+py/256);if(haversine(lat,lon,pa,pl)<=R)own++}}catch(e){}}\nlet res=null;S._scanRunning=false;try{res=await runRadarScan({source:'rainviewer'})}catch(e){}\nconsole.log('[RVDiag] frame '+new Date(last.time*1000).toISOString().slice(11,16)+' path '+last.path.slice(-12)+' tilePath '+(S._rvTilePath||'').slice(-12)+' own>=25 within200='+own+' all='+ownAll+' | runRadarScan(rv) '+(res?('pts '+(res.points||[]).length+' failed '+res.failedTiles):'null'))})()",
+      "wait": 150000
     }
   ]
 }

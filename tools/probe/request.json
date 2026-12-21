@@ -3,12 +3,9 @@
   "places": [
     "Pensacola, FL"
   ],
-  "zooms": [
-    200
-  ],
+  "zooms": [],
   "tabs": [
-    "weather",
-    "storms"
+    "weather"
   ],
   "sizes": [
     "phone"
@@ -20,9 +17,21 @@
     "https://api.weather.gov/stations/KPNS/observations/latest"
   ],
   "fetchSave": true,
-  "note": "v8.02 storms tab check",
+  "note": "v8.34 outage check",
   "velocity": false,
   "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
+  "logMatch": "V834|SCAN\\] .*tiles|OverheadPoll",
+  "evalShots": [
+    {
+      "name": "a",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));\nconst t0=performance.timing.navigationStart;const until=async()=>{for(let i=0;i<120;i++){const d=S._rainClockData||{};if(d.radarReady)return Math.round((Date.now()-t0)/1000);await W(500)}return 'never'};\nconsole.log('[V834] first load: radarReady after '+(await until())+'s src='+S.radarSource+' benched='+nexradBenched()+' stored='+(localStorage.getItem('st_nexradBadUntil')?'yes':'no'));\nconst r=await runRadarScan({lat:S.lat,lon:S.lon,radiusMi:3,zoom:8,step:1,minDbz:5,source:'rainviewer',forceRVRefresh:true,keepStaleTilePath:true});\nconsole.log('[V834] RV 3-mi check: zoom '+(r&&r.zoom)+' failedTiles '+(r&&r.failedTiles)+'/'+(r&&r.totalTiles)+' pts '+(r&&r.points&&r.points.length));\nsessionStorage.setItem('v834t',String(Date.now()));location.reload()})()",
+      "wait": 75000
+    },
+    {
+      "name": "b",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const t0=performance.timing.navigationStart;\nfor(let i=0;i<120;i++){const d=S._rainClockData||{};if(d.radarReady)break;await W(500)}\nconsole.log('[V834] after reload: radarReady after '+Math.round((Date.now()-t0)/1000)+'s src='+S.radarSource+' benched='+nexradBenched())})()",
+      "wait": 70000
+    }
+  ]
 }

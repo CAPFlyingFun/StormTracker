@@ -1,0 +1,768 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fbde4e534683b0dd25f56e274432d3d6258d61e2.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -74.22,
+                            44.15
+                        ],
+                        [
+                            -74.19,
+                            44.23
+                        ],
+                        [
+                            -73.57,
+                            44.14
+                        ],
+                        [
+                            -73.61,
+                            43.89
+                        ],
+                        [
+                            -74.02,
+                            44.02
+                        ],
+                        [
+                            -74.22,
+                            44.15
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fbde4e534683b0dd25f56e274432d3d6258d61e2.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.fbde4e534683b0dd25f56e274432d3d6258d61e2.001.1",
+                "areaDesc": "Southern Franklin; Western Essex",
+                "geocode": {
+                    "SAME": [
+                        "036033",
+                        "036031"
+                    ],
+                    "UGC": [
+                        "NYZ030",
+                        "NYZ034"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/NYZ030",
+                    "https://api.weather.gov/zones/forecast/NYZ034"
+                ],
+                "references": [],
+                "sent": "2026-12-21T17:16:00-05:00",
+                "effective": "2026-12-21T17:16:00-05:00",
+                "onset": "2026-12-21T17:16:00-05:00",
+                "expires": "2026-12-21T18:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Burlington VT",
+                "headline": "Special Weather Statement issued December 21 at 5:16PM EST by NWS Burlington VT",
+                "description": "At 516 PM EST, Doppler radar was tracking snow showers 7 miles south\nof North Elba, or 10 miles south of Lake Placid, moving southeast at\n25 mph.\n\nLocations impacted include...\nNorth Hudson, Keene, North Elba, Elizabethtown, Newcomb, Moriah,\nCrown Point, Harrietstown, Mount Marcy, St. Huberts, Underwood and\nTahawus.",
+                "instruction": "Icy roads are possible as the snow melts on the roads then quickly\nrefreezes.\n\nConditions, like visibility, can deteriorate rapidly in snow showers.\nBe prepared for snow or ice covered roads. Slow down and allow extra\ntime when traveling.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSBTV"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KBTV 212216"
+                    ],
+                    "NWSheadline": [
+                        "SNOW SHOWERS WILL IMPACT CENTRAL ESSEX AND SOUTH CENTRAL FRANKLIN COUNTIES UNTIL 6 PM EST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-21T22:16:00-00:00...storm...293DEG...20KT...44.14,-73.97"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.05dc661f362064a78f6ac9c907caa19608faf39a.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -75.12,
+                            43.24
+                        ],
+                        [
+                            -74.48,
+                            43.38
+                        ],
+                        [
+                            -73.83,
+                            43.16
+                        ],
+                        [
+                            -74.63,
+                            42.83
+                        ],
+                        [
+                            -74.88,
+                            42.9
+                        ],
+                        [
+                            -74.9,
+                            42.83
+                        ],
+                        [
+                            -75.1,
+                            42.91
+                        ],
+                        [
+                            -75.14,
+                            42.86
+                        ],
+                        [
+                            -75.21,
+                            42.87
+                        ],
+                        [
+                            -75.2,
+                            42.88
+                        ],
+                        [
+                            -75.22,
+                            43.05
+                        ],
+                        [
+                            -75.07,
+                            43.23
+                        ],
+                        [
+                            -75.12,
+                            43.24
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.05dc661f362064a78f6ac9c907caa19608faf39a.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.05dc661f362064a78f6ac9c907caa19608faf39a.001.1",
+                "areaDesc": "Hamilton; Southern Herkimer; Southern Fulton; Montgomery; Northern Saratoga; Southern Saratoga; Northern Fulton",
+                "geocode": {
+                    "SAME": [
+                        "036041",
+                        "036043",
+                        "036035",
+                        "036057",
+                        "036091"
+                    ],
+                    "UGC": [
+                        "NYZ033",
+                        "NYZ038",
+                        "NYZ039",
+                        "NYZ040",
+                        "NYZ041",
+                        "NYZ050",
+                        "NYZ082"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/NYZ033",
+                    "https://api.weather.gov/zones/forecast/NYZ038",
+                    "https://api.weather.gov/zones/forecast/NYZ039",
+                    "https://api.weather.gov/zones/forecast/NYZ040",
+                    "https://api.weather.gov/zones/forecast/NYZ041",
+                    "https://api.weather.gov/zones/forecast/NYZ050",
+                    "https://api.weather.gov/zones/forecast/NYZ082"
+                ],
+                "references": [],
+                "sent": "2026-12-21T17:09:00-05:00",
+                "effective": "2026-12-21T17:09:00-05:00",
+                "onset": "2026-12-21T17:09:00-05:00",
+                "expires": "2026-12-21T17:45:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Albany NY",
+                "headline": "Special Weather Statement issued December 21 at 5:09PM EST by NWS Albany NY",
+                "description": "At 509 PM EST, Doppler radar was tracking a lake effect snow band\nmoving into the Mohawk Valley.\n\nLocations impacted include...\nGloversville, Johnstown, Ilion, Herkimer, Little Falls,\nCanajoharie, Fonda, Mohawk, Frankfort, Fort Plain, Dolgeville, St.\nJohnsville, Ephratah, Broadalbin, Edinburg, Northville, Mayfield,\nWest Winfield, Newport and Stratford.\n\nVisibilities will drop quickly to less than one mile in this heavy\nsnow.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.\n\nConditions can deteriorate rapidly in winter weather situations. Be\nprepared for snow or ice covered roads. Slow down and allow extra\ntime when traveling.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSALY"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KALY 212209"
+                    ],
+                    "NWSheadline": [
+                        "A LAKE EFFECT SNOW BAND WILL IMPACT NORTHWESTERN MONTGOMERY... SOUTHWESTERN HAMILTON...FULTON...SOUTHERN HERKIMER AND WEST CENTRAL SARATOGA COUNTIES UNTIL 545 PM EST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-21T22:08:00-00:00...storm...295DEG...26KT...42.96,-75.17 43.12,-74.7 43.18,-74.18"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0f5673630b0b9388b912c5afccfa7c9812337ef4.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -114.05,
+                            37.24
+                        ],
+                        [
+                            -111.51,
+                            38.64
+                        ],
+                        [
+                            -111.06,
+                            38.25
+                        ],
+                        [
+                            -111.06,
+                            38.23
+                        ],
+                        [
+                            -113.82,
+                            37.11
+                        ],
+                        [
+                            -114.05,
+                            37.07
+                        ],
+                        [
+                            -114.05,
+                            37.1
+                        ],
+                        [
+                            -114.05,
+                            37.24
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0f5673630b0b9388b912c5afccfa7c9812337ef4.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.0f5673630b0b9388b912c5afccfa7c9812337ef4.001.1",
+                "areaDesc": "Central Mountains; Southwest Utah; Lower Washington County; Zion National Park; Southern Mountains; Upper Sevier River Valleys; Bryce Canyon Country; Capitol Reef National Park and Vicinity",
+                "geocode": {
+                    "SAME": [
+                        "049015",
+                        "049023",
+                        "049027",
+                        "049039",
+                        "049041",
+                        "049001",
+                        "049021",
+                        "049053",
+                        "049025",
+                        "049017",
+                        "049031",
+                        "049055"
+                    ],
+                    "UGC": [
+                        "UTZ117",
+                        "UTZ122",
+                        "UTZ123",
+                        "UTZ124",
+                        "UTZ125",
+                        "UTZ126",
+                        "UTZ127",
+                        "UTZ129"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/UTZ117",
+                    "https://api.weather.gov/zones/forecast/UTZ122",
+                    "https://api.weather.gov/zones/forecast/UTZ123",
+                    "https://api.weather.gov/zones/forecast/UTZ124",
+                    "https://api.weather.gov/zones/forecast/UTZ125",
+                    "https://api.weather.gov/zones/forecast/UTZ126",
+                    "https://api.weather.gov/zones/forecast/UTZ127",
+                    "https://api.weather.gov/zones/forecast/UTZ129"
+                ],
+                "references": [],
+                "sent": "2026-12-21T14:59:00-07:00",
+                "effective": "2026-12-21T14:59:00-07:00",
+                "onset": "2026-12-21T14:59:00-07:00",
+                "expires": "2026-12-21T15:30:00-07:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Salt Lake City UT",
+                "headline": "Special Weather Statement issued December 21 at 2:59PM MST by NWS Salt Lake City UT",
+                "description": "At 259 PM MST, Doppler radar was tracking a snow squall along a line\nfrom 8 miles north of Torrey to 37 miles southwest of Gunlock State\nPark, moving southeast at 30 mph.\n\nLocations impacted include...\nCedar City, Junction, Zion National Park, Capitol Reef National\nPark, Enoch, Parowan, Panguitch, Loa, Paragonah, Bicknell, New\nHarmony, Torrey, Antimony, Red Canyon, Panguitch Lake, Cedar Breaks\nNational Monument, Teasdale, Dameron Valley, Gunlock State Park and\nSummit.\n\nThis includes the following highways...\nUS Route 89 between mile markers 120 and 165. Utah Route 24 between\nmile markers 40 and 90. Utah Route 12 between mile markers 0 and 5...\nand between mile markers 109 and 122. Utah Route 56 between mile\nmarkers 43 and 61. Interstate 15 between mile markers 31 and 85. Utah\nRoute 18 between mile markers 9 and 31.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.\n\nUse extra caution if you must travel into or through this snow\nsquall. Rapid changes in visibility and potentially slick roads are\nlikely to lead to accidents. Consider delaying travel until the\nsquall passes your location.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSSLC"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS85 KSLC 212159"
+                    ],
+                    "NWSheadline": [
+                        "A SNOW SQUALL WILL IMPACT NORTHWESTERN GARFIELD...SOUTHEASTERN PIUTE...CENTRAL WASHINGTON...SOUTHEASTERN IRON...WESTERN WAYNE... SOUTHEASTERN SEVIER AND NORTHWESTERN KANE COUNTIES UNTIL 330 PM MST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-21T21:58:00-00:00...storm...323DEG...25KT...38.42,-111.39 36.83,-114.16"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.cf3f7ca93b0ecf1c495673ceb065a0d250f60e04.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -73.41,
+                            44.13
+                        ],
+                        [
+                            -73.24,
+                            44.18
+                        ],
+                        [
+                            -72.45,
+                            44.08
+                        ],
+                        [
+                            -72.63,
+                            43.79
+                        ],
+                        [
+                            -73.33,
+                            44.03
+                        ],
+                        [
+                            -73.41,
+                            44.1
+                        ],
+                        [
+                            -73.41,
+                            44.13
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.cf3f7ca93b0ecf1c495673ceb065a0d250f60e04.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.cf3f7ca93b0ecf1c495673ceb065a0d250f60e04.001.1",
+                "areaDesc": "Washington; Western Addison; Orange; Eastern Addison; Western Windsor",
+                "geocode": {
+                    "SAME": [
+                        "050023",
+                        "050001",
+                        "050017",
+                        "050027"
+                    ],
+                    "UGC": [
+                        "VTZ008",
+                        "VTZ009",
+                        "VTZ010",
+                        "VTZ018",
+                        "VTZ020"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/VTZ008",
+                    "https://api.weather.gov/zones/forecast/VTZ009",
+                    "https://api.weather.gov/zones/forecast/VTZ010",
+                    "https://api.weather.gov/zones/forecast/VTZ018",
+                    "https://api.weather.gov/zones/forecast/VTZ020"
+                ],
+                "references": [],
+                "sent": "2026-12-21T16:59:00-05:00",
+                "effective": "2026-12-21T16:59:00-05:00",
+                "onset": "2026-12-21T16:59:00-05:00",
+                "expires": "2026-12-21T17:45:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Burlington VT",
+                "headline": "Special Weather Statement issued December 21 at 4:59PM EST by NWS Burlington VT",
+                "description": "At 459 PM EST, Doppler radar was tracking snow showers over New\nHaven, or 6 miles east of Vergennes, moving east at 35 mph.\n\nLocations impacted include...\nMiddlebury, Vergennes, Granville, Ripton, Hancock, Warren, Lincoln,\nRochester, Roxbury, Braintree, Bristol, Braintree Hill, Salisbury,\nNew Haven, Bethel, Randolph, Brookfield and Cornwall.",
+                "instruction": "A couple moderate snow showers may produce briefly lower visibility.\nConditions can deteriorate rapidly in winter weather situations. Be\nprepared for snow or ice covered roads. Slow down and allow extra\ntime when traveling.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSBTV"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KBTV 212159"
+                    ],
+                    "NWSheadline": [
+                        "SNOW SHOWERS WILL IMPACT NORTHWESTERN WINDSOR...SOUTHWESTERN WASHINGTON...SOUTHWESTERN ORANGE AND CENTRAL ADDISON COUNTIES UNTIL 545 PM EST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-21T21:58:00-00:00...storm...290DEG...30KT...44.14,-73.13"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a19378b06d45966ef012b8b3cf81315a65b536f0.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a19378b06d45966ef012b8b3cf81315a65b536f0.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.a19378b06d45966ef012b8b3cf81315a65b536f0.001.1",
+                "areaDesc": "Onondaga; Madison; Southern Oneida",
+                "geocode": {
+                    "SAME": [
+                        "036067",
+                        "036053",
+                        "036065"
+                    ],
+                    "UGC": [
+                        "NYZ018",
+                        "NYZ036",
+                        "NYZ037"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/NYZ018",
+                    "https://api.weather.gov/zones/forecast/NYZ036",
+                    "https://api.weather.gov/zones/forecast/NYZ037"
+                ],
+                "references": [],
+                "sent": "2026-12-21T16:57:00-05:00",
+                "effective": "2026-12-21T16:57:00-05:00",
+                "onset": "2026-12-21T16:57:00-05:00",
+                "expires": "2026-12-21T19:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Binghamton NY",
+                "headline": "Special Weather Statement issued December 21 at 4:57PM EST by NWS Binghamton NY",
+                "description": "A band of lake effect snow is dropping south across the area\ncausing reduced visibilities and snow covered roadways. Quick\nsnowfall accumulation's of 1 to 3 inches is possible across\nSouthern Oneida, Onondaga and Madison counties through early this\nevening. This includes the New York State Thruway between Syracuse\nand Utica. Visibility down to a half mile will be possible at\ntimes within this lake effect snow band.\n\nIf traveling on area roadways this evening, use caution if\ndriving in snowy conditions and allow extra time to reach your\ndestination and allow extra room between you and the car ahead of\nyou.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSBGM"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KBGM 212157"
+                    ],
+                    "NWSheadline": [
+                        "LAKE EFFECT SNOW DURING THE EVENING COMMUTE"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.579182fb77a226f19980d58eb30ca76ebba682fb.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.579182fb77a226f19980d58eb30ca76ebba682fb.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.579182fb77a226f19980d58eb30ca76ebba682fb.001.1",
+                "areaDesc": "Baraga; Marquette; Gogebic; Iron",
+                "geocode": {
+                    "SAME": [
+                        "026013",
+                        "026103",
+                        "026053",
+                        "026071"
+                    ],
+                    "UGC": [
+                        "MIZ004",
+                        "MIZ005",
+                        "MIZ009",
+                        "MIZ010"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MIZ004",
+                    "https://api.weather.gov/zones/forecast/MIZ005",
+                    "https://api.weather.gov/zones/forecast/MIZ009",
+                    "https://api.weather.gov/zones/forecast/MIZ010"
+                ],
+                "references": [],
+                "sent": "2026-12-21T16:11:00-05:00",
+                "effective": "2026-12-21T16:11:00-05:00",
+                "onset": "2026-12-21T16:11:00-05:00",
+                "expires": "2026-12-21T22:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Marquette MI",
+                "headline": "Special Weather Statement issued December 21 at 4:11PM EST by NWS Marquette MI",
+                "description": "Freezing drizzle is possible away from the lakeshores beginning\naround midnight tonight, lasting into late Tuesday morning.\nUntreated roads and sidewalks may become slippery. Use caution\nwhile driving and leave plenty of room between you and the vehicle\nahead.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSMQT"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KMQT 212111"
+                    ],
+                    "NWSheadline": [
+                        "Freezing drizzle possible late tonight into Tuesday morning"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b42bf091e07da20a9f5a10e126ca2e7bf8eaa899.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b42bf091e07da20a9f5a10e126ca2e7bf8eaa899.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.b42bf091e07da20a9f5a10e126ca2e7bf8eaa899.001.1",
+                "areaDesc": "Fairbanks Metro Area",
+                "geocode": {
+                    "SAME": [
+                        "002090"
+                    ],
+                    "UGC": [
+                        "AKZ844"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ844"
+                ],
+                "references": [],
+                "sent": "2026-12-21T06:33:00-09:00",
+                "effective": "2026-12-21T06:33:00-09:00",
+                "onset": "2026-12-21T06:33:00-09:00",
+                "expires": "2026-12-21T16:00:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Fairbanks AK",
+                "headline": "Special Weather Statement issued December 21 at 6:33AM AKST by NWS Fairbanks AK",
+                "description": "Easterly winds strengthen overnight Monday into Tuesday across the\nFairbanks Metro Area. Wind gusts of 15 to 25 mph are expected\nacross the city. These winds will be capable of knocking loose\nsnow off of trees and may lead to brief periods of reduced\nvisibility due to blowing snow. Above the valley floor, especially\nin the hills along Farmers Loop and near Fox and Ester, stronger\nwind gusts are possible.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAFG"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK83 PAFG 211533"
+                    ],
+                    "NWSheadline": [
+                        "GUSTY WINDS TUESDAY AND WEDNESDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-21T22:16:53+00:00"
+}

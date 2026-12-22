@@ -1,38 +1,28 @@
 {
   "target": "branch",
   "places": [
-    "Pensacola, FL",
-    "6725 Highway 17, Clarkesville, GA 30523"
+    "Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather"
+    "weather",
+    "storms"
   ],
   "sizes": [
     "phone"
   ],
-  "dumpScan": false,
+  "dumpScan": true,
   "archive": true,
-  "fetch": [],
-  "fetchSave": true,
-  "note": "v8.36 outlook percentages",
-  "velocity": false,
-  "sonarCard": false,
-  "dumpMet": false,
-  "logMatch": "Outlooks|OLprobe",
-  "evalShots": [
-    {
-      "name": "ol-top",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<45&&!S._outlooks;i++)await W(1000);await W(2000);\nconst m=[...document.querySelectorAll('.outlook-mount')].filter(e=>e.offsetParent).map(e=>(e.innerText||'').replace(/\\s+/g,' ').slice(0,700));\nconsole.log('[OLprobe] card '+JSON.stringify(m));console.log('[OLprobe] ticker '+((document.getElementById('threat-ticker-inner')||{}).innerText||'').slice(0,300))})()",
-      "wait": 50000
-    }
+  "fetch": [
+    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+    "https://api.weather.gov/stations/KPNS/observations/latest"
   ],
-  "extraShots": [
-    {
-      "name": "ol-card",
-      "sel": ".outlook-mount .ol-card"
-    }
-  ]
+  "fetchSave": true,
+  "note": "v8.02 storms tab check",
+  "velocity": false,
+  "sonarCard": true,
+  "dumpMet": false,
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]"
 }

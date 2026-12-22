@@ -1393,10 +1393,12 @@ function renderWeather(data){
   // one only when it runs ~10 kt over the lulls). The blend floors the gust at
   // the wind speed, so the box used to repeat the wind (owner, Dec 22).
   const _gustNone=_gustKnown&&!!S._sfcObs&&Number(c.wind_gusts_10m)<=Number(c.wind_speed_10m)+0.5;
-  const _gustCell=_gustNone?'<span style="font-size:0.8em;color:var(--text-muted)">None reported</span>'
-    :(_gustKnown?kmhTo(c.wind_gusts_10m,S.windUnit)+' '+windUnit:'--');
   const windNum=_windKnown?kmhTo(c.wind_speed_10m,S.windUnit):'--';
   const windUnit=WIND_UNITS[S.windUnit];
+  // v8.38: after windUnit — v8.37 read it here before it was declared and the
+  // whole weather render threw whenever a station reported a real gust
+  const _gustCell=_gustNone?'<span style="font-size:0.8em;color:var(--text-muted)">None reported</span>'
+    :(_gustKnown?kmhTo(c.wind_gusts_10m,S.windUnit)+' '+windUnit:'--');
   const hasGust=_gustKnown;
   const gustNum=hasGust?kmhTo(c.wind_gusts_10m,S.windUnit):'--.-';
   const gustStr=hasGust?'G'+fmtWind(c.wind_gusts_10m):'Gust: --.- '+windUnit;

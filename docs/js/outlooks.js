@@ -30,10 +30,10 @@ const _OL_SPC_LEVELS = {
   HIGH: { n: 5, name: 'High', what: 'widespread, long-lived severe storms expected' }
 };
 const _OL_WPC_LEVELS = [
-  { re: /^high/i, n: 4, name: 'High', what: 'at least a 70% chance of flash flooding within 25 miles' },
-  { re: /^moderate/i, n: 3, name: 'Moderate', what: 'at least a 40% chance of flash flooding within 25 miles' },
-  { re: /^slight/i, n: 2, name: 'Slight', what: 'at least a 15% chance of flash flooding within 25 miles' },
-  { re: /^marginal/i, n: 1, name: 'Marginal', what: 'at least a 5% chance of flash flooding within 25 miles' }
+  { re: /^high/i, n: 4, name: 'High', what: 'widespread flash flooding expected' },
+  { re: /^moderate/i, n: 3, name: 'Moderate', what: 'numerous flash floods likely' },
+  { re: /^slight/i, n: 2, name: 'Slight', what: 'scattered flash flooding possible' },
+  { re: /^marginal/i, n: 1, name: 'Marginal', what: 'isolated flash flooding possible' }
 ];
 
 function _olInPoly(lon, lat, ring) {

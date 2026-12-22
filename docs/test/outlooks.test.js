@@ -53,7 +53,7 @@ test('the card is hidden when no risk covers the point, shown when one does', ()
   assert.equal(outlooksHtml(null), '');
   assert.equal(outlooksHtml({ spc: [], wpc: [], hwo: null }), '');
   const html = outlooksHtml({ spc: [{ day: 3, n: 1, name: 'Marginal', what: 'isolated severe storms possible', start: Date.UTC(2026, 11, 23, 12), end: Date.UTC(2026, 11, 24, 12) }],
-    wpc: [{ day: 3, n: 2, name: 'Slight', what: 'at least a 15% chance of flash flooding within 25 miles', start: Date.UTC(2026, 11, 23, 12), end: Date.UTC(2026, 11, 24, 12) }], hwo: { office: 'GSP', text: '<b>x</b>' } });
+    wpc: [{ day: 3, n: 2, name: 'Slight', what: 'scattered flash flooding possible', start: Date.UTC(2026, 11, 23, 12), end: Date.UTC(2026, 11, 24, 12) }], hwo: { office: 'GSP', text: '<b>x</b>' } });
   assert.match(html, /Severe storms: Marginal/);
   assert.match(html, /\(1 of 5\)/);
   assert.match(html, /Flash flooding: Slight/);

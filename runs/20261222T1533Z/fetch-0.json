@@ -1,0 +1,363 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6205c0b9844372654be3502e139a78d789395118.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -82.03,
+                            24.18
+                        ],
+                        [
+                            -82.15,
+                            24.17
+                        ],
+                        [
+                            -82.27,
+                            24.37
+                        ],
+                        [
+                            -82.04,
+                            24.42
+                        ],
+                        [
+                            -82.03,
+                            24.18
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6205c0b9844372654be3502e139a78d789395118.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.6205c0b9844372654be3502e139a78d789395118.001.1",
+                "areaDesc": "Straits of Florida from west end of Seven Mile Bridge to south of Halfmoon Shoal out 20 NM; Straits of Florida from west end of Seven Mile Bridge to south of Halfmoon Shoal 20 to 60 NM out",
+                "geocode": {
+                    "SAME": [
+                        "077054",
+                        "077074"
+                    ],
+                    "UGC": [
+                        "GMZ054",
+                        "GMZ074"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/GMZ054",
+                    "https://api.weather.gov/zones/forecast/GMZ074"
+                ],
+                "references": [],
+                "sent": "2026-12-22T10:29:00-05:00",
+                "effective": "2026-12-22T10:29:00-05:00",
+                "onset": "2026-12-22T10:29:00-05:00",
+                "expires": "2026-12-22T11:00:00-05:00",
+                "ends": "2026-12-22T11:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Likely",
+                "urgency": "Immediate",
+                "event": "Special Marine Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Key West FL",
+                "headline": "Special Marine Warning issued December 22 at 10:29AM EST until December 22 at 11:00AM EST by NWS Key West FL",
+                "description": "SMWKEY\n\nThe National Weather Service in Key West has issued a\n\n* Special Marine Warning for...\nStraits of Florida from west end of Seven Mile Bridge to Halfmoon\nShoal out 60 nm...\n\n* Until 1100 AM EST.\n\n* At 1029 AM EST, a strong thunderstorm with possible waterspouts was\nlocated 15 nm west of Wood's Wall West Crack, moving north at 5\nknots.\n\nHAZARD...Waterspouts and wind gusts 34 knots or greater.\n\nSOURCE...Radar.\n\nIMPACT...Waterspouts can quickly form and capsize boats, cause\nconsiderable damage to vessels and create suddenly higher\nwaves. Expect wind gusts in excess of 34 knots, suddenly\nhigher waves, frequent lightning, and heavy downpours.\n\n* The strong thunderstorm will remain over mainly open waters.",
+                "instruction": "Prepare for wind gusts in excess of 34 knots, steep and fast-building\nseas, frequent lightning, and blinding downpours. Stay low or go\nbelow, and make sure all on board are wearing life jackets.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SMWKEY"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS52 KKEY 221529"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-22T15:29:00-00:00...storm...157DEG...7KT...24.21,-82.11"
+                    ],
+                    "waterspoutDetection": [
+                        "POSSIBLE"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KKEY.MA.W.0432.261222T1529Z-261222T1600Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-22T11:00:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SMW"
+                    ],
+                    "NationalWeatherService": [
+                        "MAW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.234f1d8c87e4f7a67c3eb2d0816ef12d5869dc43.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.234f1d8c87e4f7a67c3eb2d0816ef12d5869dc43.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.234f1d8c87e4f7a67c3eb2d0816ef12d5869dc43.001.1",
+                "areaDesc": "Baraga; Marquette; Gogebic; Iron",
+                "geocode": {
+                    "SAME": [
+                        "026013",
+                        "026103",
+                        "026053",
+                        "026071"
+                    ],
+                    "UGC": [
+                        "MIZ004",
+                        "MIZ005",
+                        "MIZ009",
+                        "MIZ010"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MIZ004",
+                    "https://api.weather.gov/zones/forecast/MIZ005",
+                    "https://api.weather.gov/zones/forecast/MIZ009",
+                    "https://api.weather.gov/zones/forecast/MIZ010"
+                ],
+                "references": [],
+                "sent": "2026-12-22T08:58:00-05:00",
+                "effective": "2026-12-22T08:58:00-05:00",
+                "onset": "2026-12-22T08:58:00-05:00",
+                "expires": "2026-12-22T12:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Marquette MI",
+                "headline": "Special Weather Statement issued December 22 at 8:58AM EST by NWS Marquette MI",
+                "description": "Patchy drizzle and freezing drizzle are moving into the UP this\nmorning. Although air temperatures are rising above freezing,\nsurface temperatures holding near to below freezing in portions of\nthe interior western and central UP (especially above 1500 feet\nelevation) may result in slippery conditions on untreated roadways\nand sidewalks for the remainder of this morning. Motorists should\nuse caution, especially on secondary roadways.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSMQT"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KMQT 221358"
+                    ],
+                    "NWSheadline": [
+                        "Patchy freezing drizzle leading to slippery conditions on untreated roads this morning"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.e1761ec85be84c3c930dda8c4d1d9f62d268ff76.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.e1761ec85be84c3c930dda8c4d1d9f62d268ff76.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.e1761ec85be84c3c930dda8c4d1d9f62d268ff76.001.1",
+                "areaDesc": "Vilas; Oneida; Forest; Florence",
+                "geocode": {
+                    "SAME": [
+                        "055125",
+                        "055085",
+                        "055041",
+                        "055037"
+                    ],
+                    "UGC": [
+                        "WIZ005",
+                        "WIZ010",
+                        "WIZ011",
+                        "WIZ012"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WIZ005",
+                    "https://api.weather.gov/zones/forecast/WIZ010",
+                    "https://api.weather.gov/zones/forecast/WIZ011",
+                    "https://api.weather.gov/zones/forecast/WIZ012"
+                ],
+                "references": [],
+                "sent": "2026-12-22T07:55:00-06:00",
+                "effective": "2026-12-22T07:55:00-06:00",
+                "onset": "2026-12-22T07:55:00-06:00",
+                "expires": "2026-12-22T10:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Green Bay WI",
+                "headline": "Special Weather Statement issued December 22 at 7:55AM CST by NWS Green Bay WI",
+                "description": "Surface observations and law enforcement indicate that freezing\ndrizzle and freezing mist have developed across parts of north-\ncentral Wisconsin this morning, generally north of Merrill and\nAntigo. This light freezing precipitation is causing some roads\nto become slippery and icy. With warming temperatures, potential\nfor icy roads will diminish after about 10 AM.\n\nIf driving this morning, be sure to maintain plenty of distance\nbetween your vehicle and other vehicles. Allow extra time to reach\nyour destination and drive at a speed that will allow you to\nsafely slow down.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSGRB"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KGRB 221355"
+                    ],
+                    "NWSheadline": [
+                        "FREEZING DRIZZLE CAUSING SLIPPERY ROADS ACROSS NORTH-CENTRAL WISCONSIN THIS MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.1223182d8cd75413887fb02439b850910f3a40b1.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.1223182d8cd75413887fb02439b850910f3a40b1.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.1223182d8cd75413887fb02439b850910f3a40b1.001.1",
+                "areaDesc": "Fairbanks Metro Area",
+                "geocode": {
+                    "SAME": [
+                        "002090"
+                    ],
+                    "UGC": [
+                        "AKZ844"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ844"
+                ],
+                "references": [],
+                "sent": "2026-12-21T14:33:00-09:00",
+                "effective": "2026-12-21T14:33:00-09:00",
+                "onset": "2026-12-21T14:33:00-09:00",
+                "expires": "2026-12-22T07:00:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Fairbanks AK",
+                "headline": "Special Weather Statement issued December 21 at 2:33PM AKST by NWS Fairbanks AK",
+                "description": "Easterly winds strengthen overnight Monday into Tuesday across the\nFairbanks Metro Area. Wind gusts of 15 to 25 mph are expected\nacross the city. These winds will be capable of knocking loose\nsnow off of trees and may lead to brief periods of reduced\nvisibility due to blowing snow. Above the valley floor, especially\nin the hills along Farmers Loop and near Fox and Ester, stronger\nwind gusts are possible.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAFG"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK83 PAFG 212333"
+                    ],
+                    "NWSheadline": [
+                        "GUSTY WINDS TUESDAY AND WEDNESDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-22T15:30:57+00:00"
+}

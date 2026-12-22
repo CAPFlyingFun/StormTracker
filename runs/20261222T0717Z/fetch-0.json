@@ -1,0 +1,178 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.978e7fc32fc0fe67724897ac5f20aa1635859b55.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.978e7fc32fc0fe67724897ac5f20aa1635859b55.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.978e7fc32fc0fe67724897ac5f20aa1635859b55.001.1",
+                "areaDesc": "Southern Rocky Mountain Front; Southern High Plains; Cascade County below 5000ft; Upper Blackfoot and MacDonald Pass; Gates of the Mountains; Little Belt and Highwood Mountains; Helena Valley",
+                "geocode": {
+                    "SAME": [
+                        "030049",
+                        "030099",
+                        "030013",
+                        "030059",
+                        "030045",
+                        "030015"
+                    ],
+                    "UGC": [
+                        "MTZ307",
+                        "MTZ308",
+                        "MTZ312",
+                        "MTZ315",
+                        "MTZ316",
+                        "MTZ317",
+                        "MTZ319"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MTZ307",
+                    "https://api.weather.gov/zones/forecast/MTZ308",
+                    "https://api.weather.gov/zones/forecast/MTZ312",
+                    "https://api.weather.gov/zones/forecast/MTZ315",
+                    "https://api.weather.gov/zones/forecast/MTZ316",
+                    "https://api.weather.gov/zones/forecast/MTZ317",
+                    "https://api.weather.gov/zones/forecast/MTZ319"
+                ],
+                "references": [],
+                "sent": "2026-12-21T23:36:00-07:00",
+                "effective": "2026-12-21T23:36:00-07:00",
+                "onset": "2026-12-21T23:36:00-07:00",
+                "expires": "2026-12-22T02:00:00-07:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Great Falls MT",
+                "headline": "Special Weather Statement issued December 21 at 11:36PM MST by NWS Great Falls MT",
+                "description": "Areas of light snow will affect areas around MacDonald Pass,\nLincoln, Craig, Cascade and Monarch overnight.\n\nThe light snow will reduce visibility below one mile at times. New\nsnow accumulations of a half inch to one inch are possible.\n\nSome roadways could become snow covered and slippery overnight in\nheavier snow showers.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSTFX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS85 KTFX 220636"
+                    ],
+                    "NWSheadline": [
+                        "Areas of light snow overnight"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.1223182d8cd75413887fb02439b850910f3a40b1.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.1223182d8cd75413887fb02439b850910f3a40b1.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.1223182d8cd75413887fb02439b850910f3a40b1.001.1",
+                "areaDesc": "Fairbanks Metro Area",
+                "geocode": {
+                    "SAME": [
+                        "002090"
+                    ],
+                    "UGC": [
+                        "AKZ844"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ844"
+                ],
+                "references": [],
+                "sent": "2026-12-21T14:33:00-09:00",
+                "effective": "2026-12-21T14:33:00-09:00",
+                "onset": "2026-12-21T14:33:00-09:00",
+                "expires": "2026-12-22T07:00:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Fairbanks AK",
+                "headline": "Special Weather Statement issued December 21 at 2:33PM AKST by NWS Fairbanks AK",
+                "description": "Easterly winds strengthen overnight Monday into Tuesday across the\nFairbanks Metro Area. Wind gusts of 15 to 25 mph are expected\nacross the city. These winds will be capable of knocking loose\nsnow off of trees and may lead to brief periods of reduced\nvisibility due to blowing snow. Above the valley floor, especially\nin the hills along Farmers Loop and near Fox and Ester, stronger\nwind gusts are possible.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAFG"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK83 PAFG 212333"
+                    ],
+                    "NWSheadline": [
+                        "GUSTY WINDS TUESDAY AND WEDNESDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-22T07:16:35+00:00"
+}

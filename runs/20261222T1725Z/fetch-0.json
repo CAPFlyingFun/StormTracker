@@ -1,0 +1,130 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.38fd3f9eb6c847ae28db5602a588867cd869845e.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -81.08,
+                            23.91
+                        ],
+                        [
+                            -81.18,
+                            23.85
+                        ],
+                        [
+                            -81.32,
+                            23.97
+                        ],
+                        [
+                            -81.17,
+                            24.06
+                        ],
+                        [
+                            -81.08,
+                            23.91
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.38fd3f9eb6c847ae28db5602a588867cd869845e.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.38fd3f9eb6c847ae28db5602a588867cd869845e.001.1",
+                "areaDesc": "Straits of Florida from Craig Key to west end of Seven Mile Bridge 20 to 60 NM out; Straits of Florida from west end of Seven Mile Bridge to south of Halfmoon Shoal 20 to 60 NM out",
+                "geocode": {
+                    "SAME": [
+                        "077073",
+                        "077074"
+                    ],
+                    "UGC": [
+                        "GMZ073",
+                        "GMZ074"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/GMZ073",
+                    "https://api.weather.gov/zones/forecast/GMZ074"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b3651790963f5c864b491d586635a28623383a4d.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.b3651790963f5c864b491d586635a28623383a4d.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-22T12:01:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-22T12:20:00-05:00",
+                "effective": "2026-12-22T12:20:00-05:00",
+                "onset": "2026-12-22T12:20:00-05:00",
+                "expires": "2026-12-22T12:30:00-05:00",
+                "ends": "2026-12-22T12:30:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Likely",
+                "urgency": "Immediate",
+                "event": "Special Marine Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Key West FL",
+                "headline": "Special Marine Warning issued December 22 at 12:20PM EST until December 22 at 12:30PM EST by NWS Key West FL",
+                "description": "The affected areas were...\nStraits of Florida from Craig Key to Halfmoon Shoal 20 to 60 nm\nout...\n\nThe thunderstorm has weakened and no longer poses a significant\nthreat to boaters.",
+                "instruction": null,
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWSKEY"
+                    ],
+                    "WMOidentifier": [
+                        "FZUS72 KKEY 221720"
+                    ],
+                    "NWSheadline": [
+                        "THE SPECIAL MARINE WARNING WILL EXPIRE AT 1230 PM EST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-22T17:20:00-00:00...storm...134DEG...4KT...23.92,-81.18"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.EXP.KKEY.MA.W.0437.000000T0000Z-261222T1730Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-22T12:30:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "MAW"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-22T17:22:11+00:00"
+}

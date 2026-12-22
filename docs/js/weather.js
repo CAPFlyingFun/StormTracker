@@ -4829,7 +4829,12 @@ function _scopeStatusStrip(_la,_feLine){
     icon='🌧';main='RAINING NOW';warm=true;
     // v8.13: one line says it all — how hard, as well as until when
     try{const ov=typeof rainOverUserNow==='function'?rainOverUserNow():null;if(ov&&ov.label)main+=' · '+String(ov.label).toUpperCase()}catch(e){}
-    if(nw&&nw.endMin<(d.span||720)-1){
+    // v8.39: in a training band the end time is the last cell radar sees now,
+    // not when the rain stops — say so instead of counting down
+    let _tb=null;try{_tb=typeof trainingBandNow==='function'?trainingBandNow():null}catch(e){}
+    if(_tb&&nw){
+      rest='· TRAINING BAND · MAY KEEP REDEVELOPING'+(nw.endMin<(d.span||720)-1?' · RADAR SHOWS RAIN TO ~'+_clock(nw.endMin):'');
+    }else if(nw&&nw.endMin<(d.span||720)-1){
       const left=Math.max(1,Math.round(nw.endMin));
       rest='· UNTIL '+_clock(nw.endMin)+' · '+(left<60?left+' MIN LEFT':_fmtRingOffset(left).replace('+','').toUpperCase()+' LEFT');
     }else if(nw){

@@ -4585,6 +4585,37 @@ function lineTrainingRisk(){
   try{const v=typeof corfidiVectors==='function'?corfidiVectors():null;return !!(v&&v.training&&typeof _lineRainInRange==='function'&&_lineRainInRange())}catch(e){return false}
 }
 if(typeof window!=='undefined')window.lineTrainingRisk=lineTrainingRisk;
+// v8.39: band-parallel training (owner, Dec 22 — "until 4:38 PM, 22 min left"
+// at 4:17, then "until 7:53 PM" at 4:40). The band was moving, but the cells
+// ran along it the same way, so each core was followed by the next. When the
+// LINE and CELLS motions agree (within 30°) and there is an official sign of
+// repeated heavy rain at the point (flood watch/warning, WPC excessive-rainfall
+// Slight+ today) or the stalled-line training flag, a rain-end time is not
+// trustworthy: the radar can only see the cells that exist now.
+const _TRAIN_MAX_DIFF=30;
+function _trainAngDiff(a,b){const d=Math.abs(((Number(a)-Number(b))%360+540)%360-180);return d}
+function _trainFloodSignal(){
+  try{
+    const al=(typeof S!=='undefined'&&S.alerts)||[];
+    const ev=al.map(a=>String((a.properties||a).event||'')).join('|');
+    if(/flood watch|flash flood/i.test(ev))return 'flood alert';
+  }catch(e){}
+  try{
+    const o=typeof S!=='undefined'?S._outlooks:null;
+    if(o&&Math.abs(o.lat-S.lat)<0.01&&Math.abs(o.lon-S.lon)<0.01&&(o.wpc||[]).some(r=>r.day===1&&r.n>=2))return 'WPC flash-flood risk';
+  }catch(e){}
+  return null;
+}
+function trainingBandNow(cv,st,signal){
+  cv=cv!==undefined?cv:(typeof lineMotionBest==='function'?lineMotionBest():null);
+  st=st!==undefined?st:(typeof steeringNow==='function'?steeringNow():null);
+  if(!cv||!st||!(cv.speed>=5)||!(st.speed>=5)||cv.direction==null||st.direction==null)return null;
+  const diff=_trainAngDiff(cv.direction,st.direction);
+  if(diff>_TRAIN_MAX_DIFF)return null;
+  const why=signal!==undefined?signal:(_trainFloodSignal()||(lineTrainingRisk()?'stalled line':null));
+  return why?{diff:Math.round(diff),why}:null;
+}
+if(typeof window!=='undefined')window.trainingBandNow=trainingBandNow;
 // v7.97: how each LINE source is named on screen
 function lineSourceText(cv,style){
   if(!cv)return '';

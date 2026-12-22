@@ -1389,6 +1389,12 @@ function renderWeather(data){
   const _windKnown=c.wind_speed_10m!=null&&Number.isFinite(Number(c.wind_speed_10m));
   const _windDirKnown=c.wind_direction_10m!=null&&Number.isFinite(Number(c.wind_direction_10m));
   const _gustKnown=c.wind_gusts_10m!=null&&Number.isFinite(Number(c.wind_gusts_10m));
+  // v8.37: a station that reports wind but no gust means no gusts (airports log
+  // one only when it runs ~10 kt over the lulls). The blend floors the gust at
+  // the wind speed, so the box used to repeat the wind (owner, Dec 22).
+  const _gustNone=_gustKnown&&!!S._sfcObs&&Number(c.wind_gusts_10m)<=Number(c.wind_speed_10m)+0.5;
+  const _gustCell=_gustNone?'<span style="font-size:0.8em;color:var(--text-muted)">None reported</span>'
+    :(_gustKnown?kmhTo(c.wind_gusts_10m,S.windUnit)+' '+windUnit:'--');
   const windNum=_windKnown?kmhTo(c.wind_speed_10m,S.windUnit):'--';
   const windUnit=WIND_UNITS[S.windUnit];
   const hasGust=_gustKnown;
@@ -1434,7 +1440,7 @@ function renderWeather(data){
       <div class="wind-stats-2x2">
         <div class="wind-stat-cell"><div class="wind-stat-label">Speed</div><div class="wind-stat-val">${windNum} ${windUnit}</div></div>
         <div class="wind-stat-cell"><div class="wind-stat-label">Direction</div><div class="wind-stat-val">${_dirWithDegrees(wd,'--')}</div></div>
-        <div class="wind-stat-cell"><div class="wind-stat-label">Gusts</div><div class="wind-stat-val">${_gustKnown?kmhTo(c.wind_gusts_10m,S.windUnit)+' '+windUnit:'--'}</div></div>
+        <div class="wind-stat-cell"><div class="wind-stat-label">Gusts</div><div class="wind-stat-val">${_gustCell}</div></div>
         <div class="wind-stat-cell"><div class="wind-stat-label">Beaufort</div><div class="wind-stat-val" style="color:${bf==null?'var(--text-muted)':_BFT_CLR[bf]}">${bf==null?'--':`F${bf} ${_BFT_NAME[bf]}`}</div></div>
       </div></div>`,
     trends:`<div class="weather-section" data-sec="trends"><div class="sec-header"><span class="card-title m-0"><span class="icon">📈</span> 48h Trends</span><div style="display:flex;gap:4px;align-items:center"><button onclick="openTrendZoom()" title="Enlarge chart" style="background:none;border:1px solid var(--accent-cyan);color:var(--accent-cyan);font-size:0.7em;width:24px;height:24px;border-radius:4px;cursor:pointer;line-height:1">⛶</button>${secBtns('trends')}</div></div>

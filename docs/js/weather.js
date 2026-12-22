@@ -4970,6 +4970,8 @@ function _scopeSummaryCells(){
       const left=Math.max(1,Math.round(nw.endMin));
       arrVal=_clock(nw.endMin);
       arrSub=(left<60?left+' min':_fmtRingOffset(left).replace('+',''))+' left';
+      // v8.39: a training band can keep refilling past the last cell radar sees
+      try{if(typeof trainingBandNow==='function'&&trainingBandNow()){arrVal='~'+arrVal;arrSub='training band · may run longer'}}catch(e){}
     }else{arrVal='Ongoing';arrSub=nw?'no let-up on the dial':'rain overhead'}
   }
   else if(d.windows&&d.windows.length){

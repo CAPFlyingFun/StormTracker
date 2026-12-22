@@ -1,0 +1,514 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.3538161addae2ae6e78efe42747f96a0ce8da178.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -114.26,
+                            47.55
+                        ],
+                        [
+                            -114.28,
+                            47.75
+                        ],
+                        [
+                            -113.98,
+                            47.89
+                        ],
+                        [
+                            -113.94,
+                            47.6
+                        ],
+                        [
+                            -114.02,
+                            47.6
+                        ],
+                        [
+                            -114.01,
+                            47.56
+                        ],
+                        [
+                            -114.26,
+                            47.55
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.3538161addae2ae6e78efe42747f96a0ce8da178.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.3538161addae2ae6e78efe42747f96a0ce8da178.001.1",
+                "areaDesc": "West Glacier Region; Flathead/Mission Valleys",
+                "geocode": {
+                    "SAME": [
+                        "030029",
+                        "030047",
+                        "030089"
+                    ],
+                    "UGC": [
+                        "MTZ002",
+                        "MTZ003"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MTZ002",
+                    "https://api.weather.gov/zones/forecast/MTZ003"
+                ],
+                "references": [],
+                "sent": "2026-12-22T11:15:00-07:00",
+                "effective": "2026-12-22T11:15:00-07:00",
+                "onset": "2026-12-22T11:15:00-07:00",
+                "expires": "2026-12-22T14:15:00-07:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Missoula MT",
+                "headline": "Special Weather Statement issued December 22 at 11:15AM MST by NWS Missoula MT",
+                "description": "At 1115 AM MST, Doppler radar was tracking lake effect driven snow\nshowers over the southern portion of Flathead Lake, including Polson,\nFinley Point, and along Highway 93 to Pablo.\n\nLocations impacted include...\nPolson, Turtle Lake, Kings Point, Jette, Rocky Point, Kerr, Pablo\nand Finley Point.",
+                "instruction": "Conditions can deteriorate rapidly in winter weather situations. Be\nprepared for snow or ice covered roads. Slow down and allow extra\ntime when traveling.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSMSO"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS85 KMSO 221815"
+                    ],
+                    "NWSheadline": [
+                        "SNOW SHOWERS WILL IMPACT CENTRAL LAKE COUNTY UNTIL 215 PM MST"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.01504eedb45e93e36874b88e3ecd80b851cb3258.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -91.27,
+                            28.17
+                        ],
+                        [
+                            -91.47,
+                            28.16
+                        ],
+                        [
+                            -91.53,
+                            28.19
+                        ],
+                        [
+                            -91.62,
+                            28.24
+                        ],
+                        [
+                            -91.75,
+                            28.33
+                        ],
+                        [
+                            -91.83,
+                            28.37
+                        ],
+                        [
+                            -91.88,
+                            28.39
+                        ],
+                        [
+                            -91.74,
+                            28.59
+                        ],
+                        [
+                            -91.27,
+                            28.65
+                        ],
+                        [
+                            -91.27,
+                            28.17
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.01504eedb45e93e36874b88e3ecd80b851cb3258.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.01504eedb45e93e36874b88e3ecd80b851cb3258.001.1",
+                "areaDesc": "Waters from Lower Atchafalaya River to Intracoastal City LA from 20 to 60 NM",
+                "geocode": {
+                    "SAME": [
+                        "077475"
+                    ],
+                    "UGC": [
+                        "GMZ475"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/GMZ475"
+                ],
+                "references": [],
+                "sent": "2026-12-22T12:13:00-06:00",
+                "effective": "2026-12-22T12:13:00-06:00",
+                "onset": "2026-12-22T12:13:00-06:00",
+                "expires": "2026-12-22T13:15:00-06:00",
+                "ends": "2026-12-22T13:15:00-06:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Likely",
+                "urgency": "Immediate",
+                "event": "Special Marine Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Lake Charles LA",
+                "headline": "Special Marine Warning issued December 22 at 12:13PM CST until December 22 at 1:15PM CST by NWS Lake Charles LA",
+                "description": "SMWLCH\n\nThe National Weather Service in Lake Charles has issued a\n\n* Special Marine Warning for...\nCoastal waters from Lower Atchafalaya River to Intracoastal City LA\nfrom 20 to 60 NM...\n\n* Until 115 PM CST.\n\n* At 1213 PM CST, strong thunderstorms were located along a line from\n16 NM southeast of South Marsh Island 99 to over Ship Shoal 295,\nmoving northeast at 15 knots.\n\nHAZARD...Wind gusts to 34 knots.\n\nSOURCE...Radar indicated.\n\nIMPACT...Small craft could be damaged in briefly higher winds and\nsuddenly higher waves.\n\n* Locations impacted include...\nEugene Island 275, Eugene Island 276, Eugene Island 281, Eugene\nIsland 261, Eugene Island 296, Eugene Island 273, Eugene Island\n259, Eugene Island 295, Eugene Island 252, Eugene Island 277,\nEugene Island 258, Eugene Island 306, Eugene Island 251, Eugene\nIsland 238, Eugene Island 257, Eugene Island 240, Eugene Island\n325, Ship Shoal 248, Ship Shoal 224 and Ship Shoal 295.",
+                "instruction": "Move to safe harbor until hazardous weather passes.\n\nFrequent lightning is occurring with these storms. If caught on the\nopen water stay below deck if possible, keep away from ungrounded\nmetal objects.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SMWLCH"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS54 KLCH 221813"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-22T18:13:00-00:00...storm...218DEG...17KT...28.22,-91.9 28.3,-91.67 28.25,-91.26"
+                    ],
+                    "maxWindGust": [
+                        "34 knots"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KLCH.MA.W.0116.261222T1813Z-261222T1915Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-22T13:15:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SMW"
+                    ],
+                    "NationalWeatherService": [
+                        "MAW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f38caaaaa1e3b42bf2a7a8207679db90b19f2590.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -101.87,
+                            34.75
+                        ],
+                        [
+                            -101.94,
+                            34.79
+                        ],
+                        [
+                            -102.1,
+                            34.85
+                        ],
+                        [
+                            -101.7,
+                            35.22
+                        ],
+                        [
+                            -101.63,
+                            35.23
+                        ],
+                        [
+                            -101.57,
+                            35.21
+                        ],
+                        [
+                            -101.52,
+                            35.19
+                        ],
+                        [
+                            -101.38,
+                            35.06
+                        ],
+                        [
+                            -101.81,
+                            34.75
+                        ],
+                        [
+                            -101.87,
+                            34.75
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f38caaaaa1e3b42bf2a7a8207679db90b19f2590.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.f38caaaaa1e3b42bf2a7a8207679db90b19f2590.001.1",
+                "areaDesc": "Potter; Carson; Randall; Armstrong; Palo Duro Canyon",
+                "geocode": {
+                    "SAME": [
+                        "048375",
+                        "048065",
+                        "048381",
+                        "048011"
+                    ],
+                    "UGC": [
+                        "TXZ012",
+                        "TXZ013",
+                        "TXZ017",
+                        "TXZ018",
+                        "TXZ317"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/TXZ012",
+                    "https://api.weather.gov/zones/forecast/TXZ013",
+                    "https://api.weather.gov/zones/forecast/TXZ017",
+                    "https://api.weather.gov/zones/forecast/TXZ018",
+                    "https://api.weather.gov/zones/forecast/TXZ317"
+                ],
+                "references": [],
+                "sent": "2026-12-22T12:12:00-06:00",
+                "effective": "2026-12-22T12:12:00-06:00",
+                "onset": "2026-12-22T12:12:00-06:00",
+                "expires": "2026-12-22T12:45:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Amarillo TX",
+                "headline": "Special Weather Statement issued December 22 at 12:12PM CST by NWS Amarillo TX",
+                "description": "At 1212 PM CST, Doppler radar was tracking a line of strong\nthunderstorms extending from 6 miles southwest of Canyon to 11 miles\nsouthwest of Palo Duro Canyon, or extending from 6 miles southwest of\nCanyon to 15 miles southeast of Canyon, moving northeast at 50 mph.\n\nHAZARD...Wind gusts up to 50 mph.\n\nSOURCE...Radar indicated.\n\nIMPACT...Gusty winds could knock down tree limbs and blow around\nunsecured objects.\n\nLocations impacted include...\nCanyon, Lake Tanglewood, Palo Duro Canyon, Washburn and Timbercreek\nCanyon.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAMA"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS84 KAMA 221812"
+                    ],
+                    "NWSheadline": [
+                        "A LINE OF STRONG THUNDERSTORMS WILL IMPACT NORTHWESTERN ARMSTRONG...SOUTHEASTERN RANDALL...SOUTHEASTERN POTTER AND SOUTHWESTERN CARSON COUNTIES UNTIL 1245 PM CST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-22T18:12:00-00:00...storm...221DEG...42KT...34.92,-102.0 34.88,-101.87 34.81,-101.77"
+                    ],
+                    "maxWindGust": [
+                        "50 MPH"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.3c74d29a55aeab899a647cf643db0d494136947b.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -112.63,
+                            42.89
+                        ],
+                        [
+                            -112.57,
+                            42.96
+                        ],
+                        [
+                            -112.43,
+                            43.15
+                        ],
+                        [
+                            -111.98,
+                            43.04
+                        ],
+                        [
+                            -111.96,
+                            42.8
+                        ],
+                        [
+                            -112.2,
+                            42.7
+                        ],
+                        [
+                            -112.63,
+                            42.89
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.3c74d29a55aeab899a647cf643db0d494136947b.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.3c74d29a55aeab899a647cf643db0d494136947b.001.1",
+                "areaDesc": "Lower Snake River Plain; Marsh and Arbon Highlands; Blackfoot Mountains",
+                "geocode": {
+                    "SAME": [
+                        "016005",
+                        "016011",
+                        "016077",
+                        "016029",
+                        "016019"
+                    ],
+                    "UGC": [
+                        "IDZ054",
+                        "IDZ058",
+                        "IDZ062"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/IDZ054",
+                    "https://api.weather.gov/zones/forecast/IDZ058",
+                    "https://api.weather.gov/zones/forecast/IDZ062"
+                ],
+                "references": [],
+                "sent": "2026-12-22T10:39:00-07:00",
+                "effective": "2026-12-22T10:39:00-07:00",
+                "onset": "2026-12-22T10:39:00-07:00",
+                "expires": "2026-12-22T11:45:00-07:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Pocatello ID",
+                "headline": "Special Weather Statement issued December 22 at 10:39AM MST by NWS Pocatello ID",
+                "description": "At 1039 AM MST, Doppler radar was tracking snow showers along a line\nfrom 6 miles north of Chesterfield Reservoir to 6 miles northeast of\nMcCammon, moving southeast at 25 mph. This line could produce around\nan inch of snow impacting area roadways through early afternoon.\n\nLocations impacted include...\nPocatello, Chesterfield Reservoir, Chubbuck, Inkom, Fort Hall\nPutnam Lodge, Fort Hall Mount Putnam, Portneuf Gap, Fort Hall\nTownsite, Fort Hall Eagle Lodge, Fort Hall Buffalo Lodge and\nPocatello Airport.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.\n\nIcy roads are possible as the snow melts on the roads then quickly\nrefreezes.\n\nConditions can deteriorate rapidly in winter weather situations. Be\nprepared for snow or ice covered roads. Slow down and allow extra\ntime when traveling.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSPIH"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS85 KPIH 221739"
+                    ],
+                    "NWSheadline": [
+                        "SNOW SHOWERS WILL IMPACT SOUTH CENTRAL BINGHAM...NORTH CENTRAL BANNOCK...NORTHWESTERN CARIBOU AND NORTHEASTERN POWER COUNTIES UNTIL 1145 AM MST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-22T17:37:00-00:00...storm...300DEG...20KT...42.97,-111.93 42.85,-112.03 42.73,-112.13"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-22T18:16:56+00:00"
+}

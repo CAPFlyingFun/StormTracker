@@ -1,0 +1,530 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.53f61de71d1799986f4b64077696656f97ef80b5.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -117.53,
+                            47
+                        ],
+                        [
+                            -117.53,
+                            47.15
+                        ],
+                        [
+                            -116.44,
+                            47.34
+                        ],
+                        [
+                            -115.59,
+                            47.24
+                        ],
+                        [
+                            -115.57,
+                            46.95
+                        ],
+                        [
+                            -117.53,
+                            47
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.53f61de71d1799986f4b64077696656f97ef80b5.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.53f61de71d1799986f4b64077696656f97ef80b5.001.1",
+                "areaDesc": "Idaho Palouse; Central Panhandle Mountains; Washington Palouse",
+                "geocode": {
+                    "SAME": [
+                        "016009",
+                        "016057",
+                        "016055",
+                        "016079",
+                        "053063",
+                        "053075"
+                    ],
+                    "UGC": [
+                        "IDZ003",
+                        "IDZ004",
+                        "WAZ033"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/IDZ003",
+                    "https://api.weather.gov/zones/forecast/IDZ004",
+                    "https://api.weather.gov/zones/forecast/WAZ033"
+                ],
+                "references": [],
+                "sent": "2026-12-21T17:05:00-08:00",
+                "effective": "2026-12-21T17:05:00-08:00",
+                "onset": "2026-12-21T17:05:00-08:00",
+                "expires": "2026-12-21T17:45:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Spokane WA",
+                "headline": "Special Weather Statement issued December 21 at 5:05PM PST by NWS Spokane WA",
+                "description": "At 505 PM PST, Doppler radar was tracking snow showers along a line\nfrom 20 miles northeast of Colfax to 25 miles southeast of Lookout\nPass, or along a line from 28 miles north of Pullman to 32 miles\nsoutheast of Wallace, moving east at 35 mph.\n\nLocations impacted include...\nSt. Maries, Tekoa, Garfield, Oakesdale, Farmington, Tensed, Santa,\nFernwood, Emida, St. Joe, Clarkia, Calder, Sanders, Huckleberry\nCampground, Avery, Belmont, Turner Flat Campground, Tin Can\nCampground, Steptoe and Thornton.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.\n\nIcy roads are possible as the snow melts on the roads then quickly\nrefreezes.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSOTX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KOTX 220105"
+                    ],
+                    "NWSheadline": [
+                        "SNOW SHOWERS WILL IMPACT SOUTHWESTERN SHOSHONE...NORTHEASTERN WHITMAN...BENEWAH AND NORTHERN LATAH COUNTIES UNTIL 545 PM PST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-22T01:05:00-00:00...storm...262DEG...28KT...47.14,-117.16 47.12,-116.17 47.13,-115.46"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f5363a09ce2599b767e5d3145e05cce3103fea82.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -117.36,
+                            46.67
+                        ],
+                        [
+                            -117.35,
+                            46.8
+                        ],
+                        [
+                            -117,
+                            46.83
+                        ],
+                        [
+                            -117.02,
+                            46.61
+                        ],
+                        [
+                            -117.36,
+                            46.67
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f5363a09ce2599b767e5d3145e05cce3103fea82.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.f5363a09ce2599b767e5d3145e05cce3103fea82.001.1",
+                "areaDesc": "Idaho Palouse; Washington Palouse",
+                "geocode": {
+                    "SAME": [
+                        "016009",
+                        "016057",
+                        "053063",
+                        "053075"
+                    ],
+                    "UGC": [
+                        "IDZ003",
+                        "WAZ033"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/IDZ003",
+                    "https://api.weather.gov/zones/forecast/WAZ033"
+                ],
+                "references": [],
+                "sent": "2026-12-21T17:00:00-08:00",
+                "effective": "2026-12-21T17:00:00-08:00",
+                "onset": "2026-12-21T17:00:00-08:00",
+                "expires": "2026-12-21T17:30:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Spokane WA",
+                "headline": "Special Weather Statement issued December 21 at 5:00PM PST by NWS Spokane WA",
+                "description": "At 500 PM PST, Trained spotters reported a snow squall near Pullman,\nmoving east at 25 mph. Visibility less than one mile. Winds gusty to\n25 mph.\n\nLocations impacted include...\nPullman, Moscow and Albion.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.\n\nUse extra caution if you must travel into or through this snow\nsquall. Rapid changes in visibility and potentially slick roads are\nlikely to lead to accidents. Consider delaying travel until the\nsquall passes your location.\n\nIcy roads are possible as the snow melts on the roads then quickly\nrefreezes.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSOTX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KOTX 220100"
+                    ],
+                    "NWSheadline": [
+                        "A SNOW SQUALL WILL IMPACT EAST CENTRAL WHITMAN AND WEST CENTRAL LATAH COUNTIES UNTIL 530 PM PST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-22T00:59:00-00:00...storm...270DEG...21KT...46.73,-117.27"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.5cac6df2e332421f5ec453dfb7114f4fc5b6d7c1.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -75.45,
+                            44.4
+                        ],
+                        [
+                            -75.23,
+                            44.5
+                        ],
+                        [
+                            -74.79,
+                            44.23
+                        ],
+                        [
+                            -74.35,
+                            44.31
+                        ],
+                        [
+                            -73.73,
+                            44.02
+                        ],
+                        [
+                            -74.23,
+                            43.82
+                        ],
+                        [
+                            -74.34,
+                            43.93
+                        ],
+                        [
+                            -74.26,
+                            43.97
+                        ],
+                        [
+                            -74.28,
+                            44.12
+                        ],
+                        [
+                            -75.06,
+                            44.05
+                        ],
+                        [
+                            -75.2,
+                            44.11
+                        ],
+                        [
+                            -75.45,
+                            44.4
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.5cac6df2e332421f5ec453dfb7114f4fc5b6d7c1.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.5cac6df2e332421f5ec453dfb7114f4fc5b6d7c1.001.1",
+                "areaDesc": "Southeastern St. Lawrence; Southern Franklin; Western Essex; Southwestern St. Lawrence",
+                "geocode": {
+                    "SAME": [
+                        "036089",
+                        "036033",
+                        "036031"
+                    ],
+                    "UGC": [
+                        "NYZ029",
+                        "NYZ030",
+                        "NYZ034",
+                        "NYZ087"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/NYZ029",
+                    "https://api.weather.gov/zones/forecast/NYZ030",
+                    "https://api.weather.gov/zones/forecast/NYZ034",
+                    "https://api.weather.gov/zones/forecast/NYZ087"
+                ],
+                "references": [],
+                "sent": "2026-12-21T20:00:00-05:00",
+                "effective": "2026-12-21T20:00:00-05:00",
+                "onset": "2026-12-21T20:00:00-05:00",
+                "expires": "2026-12-21T20:45:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Burlington VT",
+                "headline": "Special Weather Statement issued December 21 at 8:00PM EST by NWS Burlington VT",
+                "description": "At 800 PM EST, Doppler radar was tracking an area of heavy snow along\na line from near Hermon to near Harrietstown, or along a line from 7\nmiles southeast of Richville to 10 miles southwest of Saranac Lake,\nmoving southeast at 35 mph.\n\nLocations impacted include...\nTupper Lake Village, Hermon Village, Richville, Piercefield, Tupper\nLake, Colton, Clifton, Harrietstown, Clare, Fine, Newcomb, Russell,\nPitcairn, Edwards, Minerva, Hermon and Fowler.",
+                "instruction": "Icy roads are possible as the snow melts on the roads then quickly\nrefreezes.\n\nConditions, like visibility to 1 mile or less, can deteriorate\nrapidly in winter weather situations. Be prepared for snow or ice\ncovered roads. Slow down and allow extra time when traveling.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSBTV"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KBTV 220100"
+                    ],
+                    "NWSheadline": [
+                        "AN AREA OF HEAVY SNOW WILL IMPACT SOUTHEASTERN ST. LAWRENCE... SOUTHWESTERN ESSEX AND SOUTH CENTRAL FRANKLIN COUNTIES UNTIL 845 PM EST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-22T01:00:00-00:00...storm...302DEG...30KT...44.35,-75.29 44.07,-74.76 44.19,-74.23"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.1223182d8cd75413887fb02439b850910f3a40b1.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.1223182d8cd75413887fb02439b850910f3a40b1.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.1223182d8cd75413887fb02439b850910f3a40b1.001.1",
+                "areaDesc": "Fairbanks Metro Area",
+                "geocode": {
+                    "SAME": [
+                        "002090"
+                    ],
+                    "UGC": [
+                        "AKZ844"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ844"
+                ],
+                "references": [],
+                "sent": "2026-12-21T14:33:00-09:00",
+                "effective": "2026-12-21T14:33:00-09:00",
+                "onset": "2026-12-21T14:33:00-09:00",
+                "expires": "2026-12-22T07:00:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Fairbanks AK",
+                "headline": "Special Weather Statement issued December 21 at 2:33PM AKST by NWS Fairbanks AK",
+                "description": "Easterly winds strengthen overnight Monday into Tuesday across the\nFairbanks Metro Area. Wind gusts of 15 to 25 mph are expected\nacross the city. These winds will be capable of knocking loose\nsnow off of trees and may lead to brief periods of reduced\nvisibility due to blowing snow. Above the valley floor, especially\nin the hills along Farmers Loop and near Fox and Ester, stronger\nwind gusts are possible.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAFG"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK83 PAFG 212333"
+                    ],
+                    "NWSheadline": [
+                        "GUSTY WINDS TUESDAY AND WEDNESDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.579182fb77a226f19980d58eb30ca76ebba682fb.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.579182fb77a226f19980d58eb30ca76ebba682fb.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.579182fb77a226f19980d58eb30ca76ebba682fb.001.1",
+                "areaDesc": "Baraga; Marquette; Gogebic; Iron",
+                "geocode": {
+                    "SAME": [
+                        "026013",
+                        "026103",
+                        "026053",
+                        "026071"
+                    ],
+                    "UGC": [
+                        "MIZ004",
+                        "MIZ005",
+                        "MIZ009",
+                        "MIZ010"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MIZ004",
+                    "https://api.weather.gov/zones/forecast/MIZ005",
+                    "https://api.weather.gov/zones/forecast/MIZ009",
+                    "https://api.weather.gov/zones/forecast/MIZ010"
+                ],
+                "references": [],
+                "sent": "2026-12-21T16:11:00-05:00",
+                "effective": "2026-12-21T16:11:00-05:00",
+                "onset": "2026-12-21T16:11:00-05:00",
+                "expires": "2026-12-21T22:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Marquette MI",
+                "headline": "Special Weather Statement issued December 21 at 4:11PM EST by NWS Marquette MI",
+                "description": "Freezing drizzle is possible away from the lakeshores beginning\naround midnight tonight, lasting into late Tuesday morning.\nUntreated roads and sidewalks may become slippery. Use caution\nwhile driving and leave plenty of room between you and the vehicle\nahead.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSMQT"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KMQT 212111"
+                    ],
+                    "NWSheadline": [
+                        "Freezing drizzle possible late tonight into Tuesday morning"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-22T01:15:47+00:00"
+}

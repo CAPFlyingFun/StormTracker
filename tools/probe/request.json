@@ -1,7 +1,7 @@
 {
   "target": "branch",
   "places": [
-    "Pensacola, FL"
+    "6725 Highway 17, Clarkesville, GA 30523"
   ],
   "zooms": [
     200
@@ -20,7 +20,7 @@
     "https://api.weather.gov/stations/KPNS/observations/latest"
   ],
   "fetchSave": true,
-  "note": "v8.02 storms tab check",
+  "note": "v8.37 gust cell",
   "velocity": false,
   "sonarCard": true,
   "dumpMet": false,
@@ -30,6 +30,12 @@
       "name": "stcmp",
       "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o))})()",
       "wait": 5000
+    }
+  ],
+  "extraShots": [
+    {
+      "name": "wind",
+      "sel": "[data-sec=wind]"
     }
   ]
 }

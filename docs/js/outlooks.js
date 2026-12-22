@@ -180,7 +180,8 @@ function outlooksHtml(o) {
     : `${_olEsc(what)}: ${_olEsc(r.name)} <span style="font-weight:500;color:var(--text-muted)">(${r.n} of ${max})</span>`;
   const hazards = r => {
     const pr = r.probs || {}, parts = [];
-    const one = (k, icon, label) => { const x = pr[k]; if (x) parts.push(icon + ' ' + label + ' ' + x.pct + '%' + (x.sig ? ' <span title="Significant: hatched area" style="color:#f87171">(significant)</span>' : '')); };
+    // SPC's lowest contour is 2% (tornado) or 5% (wind, hail, any): outside it is "under", not zero
+    const one = (k, icon, label) => { const x = pr[k]; if (x) parts.push(icon + ' ' + label + ' ' + (x.pct > 0 ? x.pct + '%' : '&lt;' + (k === 'torn' ? 2 : 5) + '%') + (x.sig ? ' <span title="Significant: hatched area" style="color:#f87171">(significant)</span>' : '')); };
     one('wind', '💨', 'Wind'); one('hail', '🧊', 'Hail'); one('torn', '🌪️', 'Tornado'); one('prob', '⛈️', 'Any severe');
     return parts.length ? `<div style="font-size:0.82em;color:var(--text-primary,#e5e7eb);margin-top:1px">${parts.join(' · ')}</div>` : '';
   };

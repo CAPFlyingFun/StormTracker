@@ -86,3 +86,12 @@ test('v8.36: the card leads with the published chance and names each hazard', ()
   assert.match(html, /Slight, 2 of 4/);
   assert.doesNotMatch(html, /40%|50%/, 'no level-divided-by-total percentages');
 });
+
+test('v8.36: a hazard outside the lowest contour reads as under it, not 0%', () => {
+  const t = Date.UTC(2026, 11, 23, 12);
+  const html = outlooksHtml({ hwo: null, wpc: [], spc: [{ day: 2, n: 1, name: 'Marginal', what: 'x', start: t, end: t, pct: 5,
+    probs: { torn: { pct: 0, sig: false }, wind: { pct: 5, sig: false }, hail: { pct: 0, sig: false } } }] });
+  assert.match(html, /Hail &lt;5%/);
+  assert.match(html, /Tornado &lt;2%/);
+  assert.doesNotMatch(html, / 0%/);
+});

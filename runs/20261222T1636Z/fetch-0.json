@@ -1,0 +1,530 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.aa4136bbe8885790414e4e1e872ab766b0deae56.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -82.05,
+                            24.25
+                        ],
+                        [
+                            -82.16,
+                            24.26
+                        ],
+                        [
+                            -82.19,
+                            24.42
+                        ],
+                        [
+                            -81.97,
+                            24.4
+                        ],
+                        [
+                            -82.05,
+                            24.25
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.aa4136bbe8885790414e4e1e872ab766b0deae56.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.aa4136bbe8885790414e4e1e872ab766b0deae56.001.1",
+                "areaDesc": "Straits of Florida from west end of Seven Mile Bridge to south of Halfmoon Shoal out 20 NM",
+                "geocode": {
+                    "SAME": [
+                        "077054"
+                    ],
+                    "UGC": [
+                        "GMZ054"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/GMZ054"
+                ],
+                "references": [],
+                "sent": "2026-12-22T11:28:00-05:00",
+                "effective": "2026-12-22T11:28:00-05:00",
+                "onset": "2026-12-22T11:28:00-05:00",
+                "expires": "2026-12-22T12:00:00-05:00",
+                "ends": "2026-12-22T12:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Likely",
+                "urgency": "Immediate",
+                "event": "Special Marine Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Key West FL",
+                "headline": "Special Marine Warning issued December 22 at 11:28AM EST until December 22 at 12:00PM EST by NWS Key West FL",
+                "description": "SMWKEY\n\nThe National Weather Service in Key West has issued a\n\n* Special Marine Warning for...\nStraits of Florida from west end of Seven Mile Bridge to south of\nHalfmoon Shoal out 20 nm...\n\n* Until noon EST.\n\n* At 1127 AM EST, a strong thunderstorm was located 11 nm southeast\nof Cosgrove Shoal Light. The strong thunderstorm was nearly\nstationary.\n\nHAZARD...Wind gusts 34 knots or greater.\n\nSOURCE...Radar.\n\nIMPACT...Expect wind gusts in excess of 34 knots, suddenly higher\nwaves, frequent lightning, and heavy downpours.\n\n* The strong thunderstorm will remain over mainly open waters.",
+                "instruction": "Prepare for wind gusts in excess of 34 knots, steep and fast-building\nseas, frequent lightning, and blinding downpours. Stay low or go\nbelow, and make sure all on board are wearing life jackets.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SMWKEY"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS52 KKEY 221628"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-22T16:27:00-00:00...storm...180DEG...2KT...24.29,-82.1"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KKEY.MA.W.0436.261222T1628Z-261222T1700Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-22T12:00:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SMW"
+                    ],
+                    "NationalWeatherService": [
+                        "MAW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a6ff4357f23eb9006284ea9abc645123505e5f3a.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -111.66,
+                            40.46
+                        ],
+                        [
+                            -111.58,
+                            40.63
+                        ],
+                        [
+                            -111.71,
+                            40.91
+                        ],
+                        [
+                            -111.26,
+                            40.95
+                        ],
+                        [
+                            -111.11,
+                            40.73
+                        ],
+                        [
+                            -111.28,
+                            40.4
+                        ],
+                        [
+                            -111.66,
+                            40.46
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a6ff4357f23eb9006284ea9abc645123505e5f3a.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.a6ff4357f23eb9006284ea9abc645123505e5f3a.001.1",
+                "areaDesc": "Wasatch Back; Wasatch Mountains I-80 North; Wasatch Mountains South of I-80; Western Uinta Mountains; Wasatch Plateau/Book Cliffs",
+                "geocode": {
+                    "SAME": [
+                        "049029",
+                        "049043",
+                        "049051",
+                        "049057",
+                        "049003",
+                        "049005",
+                        "049011",
+                        "049033",
+                        "049035",
+                        "049023",
+                        "049049",
+                        "049013",
+                        "049007",
+                        "049015",
+                        "049039"
+                    ],
+                    "UGC": [
+                        "UTZ108",
+                        "UTZ110",
+                        "UTZ111",
+                        "UTZ112",
+                        "UTZ113"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/UTZ108",
+                    "https://api.weather.gov/zones/forecast/UTZ110",
+                    "https://api.weather.gov/zones/forecast/UTZ111",
+                    "https://api.weather.gov/zones/forecast/UTZ112",
+                    "https://api.weather.gov/zones/forecast/UTZ113"
+                ],
+                "references": [],
+                "sent": "2026-12-22T09:21:00-07:00",
+                "effective": "2026-12-22T09:21:00-07:00",
+                "onset": "2026-12-22T09:21:00-07:00",
+                "expires": "2026-12-22T09:45:00-07:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Salt Lake City UT",
+                "headline": "Special Weather Statement issued December 22 at 9:21AM MST by NWS Salt Lake City UT",
+                "description": "At 921 AM MST, Doppler radar was tracking a snow squall along a line\nfrom over East Canyon State Park to 13 miles east of Timber Lakes,\nmoving northeast at 25 mph. This squall is producing half to quarter\nmile visibility.\n\nLocations impacted include...\nPark City, Coalville, Heber City, Heber, Summit Park, Kamas,\nOakley, Francis, Daniel, South Snyderville Basin, Wanship, North\nSnyderville Basin, Samak, Wasatch Mountain State Park, Big\nCottonwood Canyon, Timber Lakes, East Canyon State Park and Midway.\n\nThis includes the following highways...\nMirror Lake Highway between mile markers 0 and 7. Utah Route 35\nbetween mile markers 0 and 6. Interstate 80 in Utah between mile\nmarkers 139 and 164. US Route 40 between mile markers 0 and 26.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.\n\nUse extra caution if you must travel into or through this snow\nsquall. Rapid changes in visibility and potentially slick roads are\nlikely to lead to accidents. Consider delaying travel until the\nsquall passes your location.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSSLC"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS85 KSLC 221621"
+                    ],
+                    "NWSheadline": [
+                        "A SNOW SQUALL WILL IMPACT NORTHEASTERN SALT LAKE...SOUTHWESTERN SUMMIT...SOUTH CENTRAL MORGAN...NORTHEASTERN UTAH AND NORTHWESTERN WASATCH COUNTIES UNTIL 945 AM MST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-22T16:20:00-00:00...storm...225DEG...20KT...40.9,-111.59 40.68,-111.3 40.45,-111.01"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c9b3208f461dfc9a67961ae4700648006adfb6fe.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -81.28,
+                            24.4
+                        ],
+                        [
+                            -81.34,
+                            24.53
+                        ],
+                        [
+                            -81.11,
+                            24.69
+                        ],
+                        [
+                            -80.96,
+                            24.44
+                        ],
+                        [
+                            -81.28,
+                            24.4
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c9b3208f461dfc9a67961ae4700648006adfb6fe.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.c9b3208f461dfc9a67961ae4700648006adfb6fe.001.1",
+                "areaDesc": "Hawk Channel from Craig Key to west end of Seven Mile Bridge out to the reef; Hawk Channel from west end of Seven Mile Bridge to Halfmoon Shoal out to the reef; Straits of Florida from Craig Key to west end of Seven Mile Bridge out 20 NM; Straits of Florida from west end of Seven Mile Bridge to south of Halfmoon Shoal out 20 NM",
+                "geocode": {
+                    "SAME": [
+                        "077043",
+                        "077044",
+                        "077053",
+                        "077054"
+                    ],
+                    "UGC": [
+                        "GMZ043",
+                        "GMZ044",
+                        "GMZ053",
+                        "GMZ054"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/GMZ043",
+                    "https://api.weather.gov/zones/forecast/GMZ044",
+                    "https://api.weather.gov/zones/forecast/GMZ053",
+                    "https://api.weather.gov/zones/forecast/GMZ054"
+                ],
+                "references": [],
+                "sent": "2026-12-22T11:13:00-05:00",
+                "effective": "2026-12-22T11:13:00-05:00",
+                "onset": "2026-12-22T11:13:00-05:00",
+                "expires": "2026-12-22T11:45:00-05:00",
+                "ends": "2026-12-22T11:45:00-05:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Likely",
+                "urgency": "Immediate",
+                "event": "Special Marine Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Key West FL",
+                "headline": "Special Marine Warning issued December 22 at 11:13AM EST until December 22 at 11:45AM EST by NWS Key West FL",
+                "description": "SMWKEY\n\nThe National Weather Service in Key West has issued a\n\n* Special Marine Warning for...\nHawk Channel and Straits of Florida from Craig Key to Halfmoon\nShoal out 20 nm...\n\n* Until 1145 AM EST.\n\n* At 1113 AM EST, a strong thunderstorm was located near Big Pine\nShoal, moving northeast at 20 knots.\n\nHAZARD...Wind gusts 34 knots or greater.\n\nSOURCE...Radar.\n\nIMPACT...Expect wind gusts in excess of 34 knots, suddenly higher\nwaves, frequent lightning, and heavy downpours.\n\n* Locations in the warning include...\nSombrero Key Light.",
+                "instruction": "Prepare for wind gusts in excess of 34 knots, steep and fast-building\nseas, frequent lightning, and blinding downpours. Stay low or go\nbelow, and make sure all on board are wearing life jackets.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SMWKEY"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS52 KKEY 221613"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-22T16:13:00-00:00...storm...245DEG...19KT...24.48,-81.26"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KKEY.MA.W.0435.261222T1613Z-261222T1645Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-22T11:45:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SMW"
+                    ],
+                    "NationalWeatherService": [
+                        "MAW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d4e12bf2d12e0161a22ea52e9eabb1acb1b335b5.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d4e12bf2d12e0161a22ea52e9eabb1acb1b335b5.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.d4e12bf2d12e0161a22ea52e9eabb1acb1b335b5.001.1",
+                "areaDesc": "Vilas; Oneida; Forest; Florence",
+                "geocode": {
+                    "SAME": [
+                        "055125",
+                        "055085",
+                        "055041",
+                        "055037"
+                    ],
+                    "UGC": [
+                        "WIZ005",
+                        "WIZ010",
+                        "WIZ011",
+                        "WIZ012"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WIZ005",
+                    "https://api.weather.gov/zones/forecast/WIZ010",
+                    "https://api.weather.gov/zones/forecast/WIZ011",
+                    "https://api.weather.gov/zones/forecast/WIZ012"
+                ],
+                "references": [],
+                "sent": "2026-12-22T10:00:00-06:00",
+                "effective": "2026-12-22T10:00:00-06:00",
+                "onset": "2026-12-22T10:00:00-06:00",
+                "expires": "2026-12-22T11:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Green Bay WI",
+                "headline": "Special Weather Statement issued December 22 at 10:00AM CST by NWS Green Bay WI",
+                "description": "Light freezing drizzle and freezing mist continue across parts of\nnorth- central Wisconsin this morning, generally north of Merrill\nand Antigo. This light freezing precipitation is causing some\nroads to become slippery and icy. With warming temperatures,\npotential for icy roads will diminish after about 11 AM.\n\nIf driving this morning, be sure to maintain plenty of distance\nbetween your vehicle and other vehicles. Allow extra time to reach\nyour destination and drive at a speed that will allow you to\nsafely slow down.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSGRB"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KGRB 221600"
+                    ],
+                    "NWSheadline": [
+                        "FREEZING DRIZZLE CAUSING SLIPPERY ROADS ACROSS NORTH-CENTRAL WISCONSIN THIS MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.234f1d8c87e4f7a67c3eb2d0816ef12d5869dc43.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.234f1d8c87e4f7a67c3eb2d0816ef12d5869dc43.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.234f1d8c87e4f7a67c3eb2d0816ef12d5869dc43.001.1",
+                "areaDesc": "Baraga; Marquette; Gogebic; Iron",
+                "geocode": {
+                    "SAME": [
+                        "026013",
+                        "026103",
+                        "026053",
+                        "026071"
+                    ],
+                    "UGC": [
+                        "MIZ004",
+                        "MIZ005",
+                        "MIZ009",
+                        "MIZ010"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MIZ004",
+                    "https://api.weather.gov/zones/forecast/MIZ005",
+                    "https://api.weather.gov/zones/forecast/MIZ009",
+                    "https://api.weather.gov/zones/forecast/MIZ010"
+                ],
+                "references": [],
+                "sent": "2026-12-22T08:58:00-05:00",
+                "effective": "2026-12-22T08:58:00-05:00",
+                "onset": "2026-12-22T08:58:00-05:00",
+                "expires": "2026-12-22T12:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Marquette MI",
+                "headline": "Special Weather Statement issued December 22 at 8:58AM EST by NWS Marquette MI",
+                "description": "Patchy drizzle and freezing drizzle are moving into the UP this\nmorning. Although air temperatures are rising above freezing,\nsurface temperatures holding near to below freezing in portions of\nthe interior western and central UP (especially above 1500 feet\nelevation) may result in slippery conditions on untreated roadways\nand sidewalks for the remainder of this morning. Motorists should\nuse caution, especially on secondary roadways.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSMQT"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KMQT 221358"
+                    ],
+                    "NWSheadline": [
+                        "Patchy freezing drizzle leading to slippery conditions on untreated roads this morning"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-22T16:34:33+00:00"
+}

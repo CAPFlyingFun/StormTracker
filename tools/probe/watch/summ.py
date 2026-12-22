@@ -36,6 +36,9 @@ for f in al.get('features',[]):
 out['NWS_nearby']=nw
 rd=open(os.path.join(D,'README.md')).read() if os.path.exists(os.path.join(D,'README.md')) else ''
 out['lm_logs']=re.findall(r'log: (\[LineMotion\][^\n]*)',rd)[-4:]
+_st=re.findall(r'log: \[STcmp\] (\{[^\n]*\})',rd)
+try:out['ST']=json.loads(_st[-1]) if _st else None
+except Exception:out['ST']=None
 out['errors']=len(re.findall(r'TypeError|ReferenceError|SyntaxError',rd))
 out['version']=(re.search(r'"version":"([^"]+)"',rd) or [None,None])[1]
 quiet=(out['nearest25mi'] is None or out['nearest25mi']>30) and (out['headline'] or '').startswith('NO RAIN')

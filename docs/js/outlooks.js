@@ -14,6 +14,13 @@
 
 const _OL_TTL_MS = 30 * 60000;
 const _OL_SPC = d => 'https://www.spc.noaa.gov/products/outlook/day' + d + 'otlk_cat.nolyr.geojson';
+// v8.36: the probabilities behind the category. Days 1-2 publish tornado,
+// damaging wind and large hail separately; Day 3 publishes one combined
+// severe probability. All are "chance of the hazard within 25 miles of a point".
+const _OL_SPC_PROB = (d, kind) => 'https://www.spc.noaa.gov/products/outlook/day' + d + 'otlk_' + kind + '.nolyr.geojson';
+const _OL_SPC_KINDS = d => d <= 2 ? ['torn', 'wind', 'hail'] : ['prob'];
+// WPC's published floor for each excessive-rainfall level
+const _OL_WPC_PCT = { 1: 5, 2: 15, 3: 40, 4: 70 };
 const _OL_WPC = 'https://mapservices.weather.noaa.gov/vector/rest/services/hazards/wpc_precip_hazards/MapServer';
 const _OL_SPC_LEVELS = {
   MRGL: { n: 1, name: 'Marginal', what: 'isolated severe storms possible' },
@@ -57,6 +64,30 @@ function spcRiskAt(geojson, lat, lon) {
   }
   return best;
 }
+// Highest probability (percent) whose polygon covers the point, plus whether
+// the hatched "significant" area covers it. Labels arrive as "0.15",
+// "15% Wind Risk", or a DN of 15 depending on the file.
+function _olPct(p) {
+  const l = String(p.LABEL == null ? '' : p.LABEL).trim();
+  if (/^0?\.\d+$/.test(l)) return Math.round(parseFloat(l) * 100);
+  const m = String(p.LABEL2 || '').match(/(\d+(?:\.\d+)?)\s*%/);
+  if (m) return Math.round(parseFloat(m[1]));
+  if (/^\d+$/.test(l)) return +l;
+  if (typeof p.DN === 'number' && p.DN > 0 && p.DN <= 100) return p.DN;
+  return null;
+}
+function spcProbAt(geojson, lat, lon) {
+  let pct = 0, sig = false;
+  for (const f of (geojson && geojson.features) || []) {
+    const p = f.properties || {};
+    if (!_olCovers(f.geometry, lon, lat)) continue;
+    if (/SIGN/i.test(String(p.LABEL || '') + String(p.LABEL2 || ''))) { sig = true; continue; }
+    const v = _olPct(p);
+    if (v != null && v > pct) pct = v;
+  }
+  return { pct, sig };
+}
+
 // WPC attributes: outlook "Slight (At Least 15%)", start_time / end_time
 function wpcRiskFrom(attrs) {
   if (!attrs || !attrs.outlook) return null;
@@ -85,7 +116,16 @@ async function _olJson(url, ms) {
 async function fetchOutlooks(lat, lon) {
   const out = { lat, lon, at: Date.now(), spc: [], wpc: [], hwo: null, errors: [] };
   await Promise.all([
-    ...[1, 2, 3].map(d => _olJson(_OL_SPC(d)).then(g => { const r = spcRiskAt(g, lat, lon); if (r) out.spc.push(Object.assign({ day: d }, r)); })
+    ...[1, 2, 3].map(d => _olJson(_OL_SPC(d)).then(async g => {
+      const r = spcRiskAt(g, lat, lon);
+      if (!r) return;
+      r.probs = {};
+      await Promise.all(_OL_SPC_KINDS(d).map(k => _olJson(_OL_SPC_PROB(d, k)).then(pg => { r.probs[k] = spcProbAt(pg, lat, lon); })
+        .catch(e => out.errors.push('SPC day ' + d + ' ' + k + ': ' + e.message))));
+      const vals = Object.values(r.probs).map(x => x.pct);
+      r.pct = vals.length ? Math.max(...vals) : null;
+      out.spc.push(Object.assign({ day: d }, r));
+    })
       .catch(e => out.errors.push('SPC day ' + d + ': ' + e.message))),
     ...[0, 1, 2, 3, 4].map(id => _olJson(_OL_WPC + '/' + id + '/query?geometry=' + lon + ',' + lat +
       '&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&returnGeometry=false&f=json')
@@ -106,10 +146,11 @@ async function fetchOutlooks(lat, lon) {
     })()
   ]);
   out.spc.sort((a, b) => a.day - b.day);
+  out.wpc.forEach(r => { r.pct = _OL_WPC_PCT[r.n] || null; });
   out.wpc.sort((a, b) => a.day - b.day);
   if (out.errors.length) console.log('[Outlooks] ' + out.errors.join('; '));
   console.log('[Outlooks] SPC ' + (out.spc.map(r => 'd' + r.day + ' ' + r.name).join(', ') || 'none') +
-    ' · WPC ' + (out.wpc.map(r => 'd' + r.day + ' ' + r.name).join(', ') || 'none') + ' · HWO ' + (out.hwo ? out.hwo.office : 'none'));
+    ' ' + out.spc.map(r => JSON.stringify(r.probs)).join(' ') + ' · WPC ' + (out.wpc.map(r => 'd' + r.day + ' ' + r.name).join(', ') || 'none') + ' · HWO ' + (out.hwo ? out.hwo.office : 'none'));
   return out;
 }
 
@@ -133,14 +174,24 @@ const _OL_CLR = ['#9ca3af', '#4ade80', '#facc15', '#fb923c', '#ef4444', '#e879f9
 
 function outlooksHtml(o) {
   if (!o || (!o.spc.length && !o.wpc.length)) return '';
-  const row = (icon, what, r, max, srcName) => `<div class="ol-row" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0">
+  // v8.36: lead with the published chance; the level becomes the label
+  const head = (what, r, max, plus) => r.pct != null
+    ? `${_olEsc(what)}: ${r.pct}%${plus ? '+' : ''} chance <span style="font-weight:500;color:var(--text-muted)">within 25 mi · ${_olEsc(r.name)}, ${r.n} of ${max}</span>`
+    : `${_olEsc(what)}: ${_olEsc(r.name)} <span style="font-weight:500;color:var(--text-muted)">(${r.n} of ${max})</span>`;
+  const hazards = r => {
+    const pr = r.probs || {}, parts = [];
+    const one = (k, icon, label) => { const x = pr[k]; if (x) parts.push(icon + ' ' + label + ' ' + x.pct + '%' + (x.sig ? ' <span title="Significant: hatched area" style="color:#f87171">(significant)</span>' : '')); };
+    one('wind', '💨', 'Wind'); one('hail', '🧊', 'Hail'); one('torn', '🌪️', 'Tornado'); one('prob', '⛈️', 'Any severe');
+    return parts.length ? `<div style="font-size:0.82em;color:var(--text-primary,#e5e7eb);margin-top:1px">${parts.join(' · ')}</div>` : '';
+  };
+  const row = (icon, what, r, max, srcName, plus, extra) => `<div class="ol-row" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0">
       <span style="font-size:1.2em;line-height:1.2">${icon}</span>
-      <div style="flex:1"><div style="font-weight:700;color:${_OL_CLR[r.n] || '#facc15'}">${_olEsc(what)}: ${_olEsc(r.name)} <span style="font-weight:500;color:var(--text-muted)">(${r.n} of ${max})</span></div>
+      <div style="flex:1"><div style="font-weight:700;color:${_OL_CLR[r.n] || '#facc15'}">${head(what, r, max, plus)}</div>${extra || ''}
       <div style="font-size:0.82em;color:var(--text-secondary)">${_olEsc(_olSpan(r))} · ${_olEsc(r.what)}</div>
       <div style="font-size:0.7em;color:var(--text-muted)">${_olEsc(srcName)}</div></div></div>`;
   const rows = [
-    ...o.spc.map(r => row('⛈️', 'Severe storms', r, 5, 'NOAA Storm Prediction Center · Day ' + r.day + ' outlook')),
-    ...o.wpc.map(r => row('🌊', 'Flash flooding', r, 4, 'NOAA Weather Prediction Center · Day ' + r.day + ' excessive rainfall outlook'))
+    ...o.spc.map(r => row('⛈️', 'Severe storms', r, 5, 'NOAA Storm Prediction Center · Day ' + r.day + ' outlook', false, hazards(r))),
+    ...o.wpc.map(r => row('🌊', 'Flash flooding', r, 4, 'NOAA Weather Prediction Center · Day ' + r.day + ' excessive rainfall outlook', true, ''))
   ].join('');
   const hwo = o.hwo ? `<details style="margin-top:6px"><summary style="cursor:pointer;font-size:0.8em;color:var(--accent-cyan)">NWS Hazardous Weather Outlook (${_olEsc(o.hwo.office)})</summary>
       <div style="white-space:pre-wrap;font-size:0.74em;color:var(--text-secondary);margin-top:6px">${_olEsc(o.hwo.text)}</div></details>` : '';
@@ -162,8 +213,8 @@ function outlookTickerMsgs() {
   if (!o || Math.abs(o.lat - S.lat) >= 0.01 || Math.abs(o.lon - S.lon) >= 0.01) return [];
   const msgs = [], top = a => a.reduce((b, r) => (!b || r.n > b.n ? r : b), null);
   const s = top(o.spc), w = top(o.wpc);
-  if (s) msgs.push('⛈️ SPC: ' + _olEsc(s.name) + ' severe-storm risk ' + _olEsc(_olDay(s.start)));
-  if (w) msgs.push('🌊 WPC: ' + _olEsc(w.name) + ' flash-flood risk ' + _olEsc(_olSpan(w)));
+  if (s) msgs.push('⛈️ SPC: ' + (s.pct != null ? s.pct + '% severe-storm chance ' : '') + _olEsc(_olDay(s.start)) + ' (' + _olEsc(s.name) + ')');
+  if (w) msgs.push('🌊 WPC: ' + (w.pct != null ? w.pct + '%+ flash-flood chance ' : '') + _olEsc(_olSpan(w)) + ' (' + _olEsc(w.name) + ')');
   return msgs;
 }
 let _olRunning = false;
@@ -182,4 +233,4 @@ function maybeFetchOutlooks() {
   }).catch(e => console.log('[Outlooks] failed: ' + (e && e.message))).finally(() => { _olRunning = false; });
 }
 if (typeof window !== 'undefined') Object.assign(window, { maybeFetchOutlooks, outlooksRenderAll, outlookTickerMsgs });
-if (typeof module !== 'undefined' && module.exports) module.exports = { spcRiskAt, wpcRiskFrom, hwoBody, outlooksHtml, _olCovers };
+if (typeof module !== 'undefined' && module.exports) module.exports = { spcRiskAt, spcProbAt, wpcRiskFrom, hwoBody, outlooksHtml, _olCovers };

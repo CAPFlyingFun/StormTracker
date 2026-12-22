@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { spcRiskAt, wpcRiskFrom, hwoBody, outlooksHtml, _olCovers } = require('../js/outlooks.js');
+const { spcRiskAt, spcProbAt, wpcRiskFrom, hwoBody, outlooksHtml, _olCovers } = require('../js/outlooks.js');
 
 const sq = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
 const lodge = { lat: 34.607, lon: -83.506 };
@@ -60,4 +60,29 @@ test('the card is hidden when no risk covers the point, shown when one does', ()
   assert.match(html, /\(2 of 4\)/);
   assert.match(html, /Hazardous Weather Outlook \(GSP\)/);
   assert.doesNotMatch(html, /<b>x<\/b>/, 'HWO text is escaped');
+});
+
+test('v8.36: SPC probability files give the highest covering percent and the significant flag', () => {
+  const g = { features: [
+    { properties: { LABEL: '0.05', LABEL2: '5% Wind Risk' }, geometry: { type: 'Polygon', coordinates: [sq(-90, 30, -75, 40)] } },
+    { properties: { LABEL: '0.15', LABEL2: '15% Wind Risk' }, geometry: { type: 'Polygon', coordinates: [sq(-86, 33, -82, 36)] } },
+    { properties: { LABEL: '0.30', LABEL2: '30% Wind Risk' }, geometry: { type: 'Polygon', coordinates: [sq(-89, 30, -87, 32)] } },
+    { properties: { LABEL: 'SIGN', LABEL2: 'Significant Severe' }, geometry: { type: 'Polygon', coordinates: [sq(-85, 34, -83, 35)] } } ] };
+  assert.deepEqual(spcProbAt(g, lodge.lat, lodge.lon), { pct: 15, sig: true });
+  assert.deepEqual(spcProbAt({ features: [{ properties: { LABEL2: '2% Tornado Risk' }, geometry: g.features[0].geometry }] }, lodge.lat, lodge.lon), { pct: 2, sig: false });
+  assert.deepEqual(spcProbAt({ features: [] }, lodge.lat, lodge.lon), { pct: 0, sig: false });
+});
+
+test('v8.36: the card leads with the published chance and names each hazard', () => {
+  const t = Date.UTC(2026, 11, 23, 12), t2 = Date.UTC(2026, 11, 24, 12);
+  const html = outlooksHtml({ hwo: null,
+    spc: [{ day: 1, n: 2, name: 'Slight', what: 'scattered severe storms possible', start: t, end: t2, pct: 15,
+      probs: { torn: { pct: 2, sig: false }, wind: { pct: 15, sig: true }, hail: { pct: 5, sig: false } } }],
+    wpc: [{ day: 2, n: 2, name: 'Slight', what: 'x', start: t, end: t2, pct: 15 }] });
+  assert.match(html, /Severe storms: 15% chance/);
+  assert.match(html, /within 25 mi · Slight, 2 of 5/);
+  assert.match(html, /💨 Wind 15%.*\(significant\).*🧊 Hail 5%.*🌪️ Tornado 2%/s);
+  assert.match(html, /Flash flooding: 15%\+ chance/);
+  assert.match(html, /Slight, 2 of 4/);
+  assert.doesNotMatch(html, /40%|50%/, 'no level-divided-by-total percentages');
 });

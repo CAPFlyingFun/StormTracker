@@ -56,3 +56,9 @@ test('radar tells the story, the model adds what differs, and stands in when rad
   assert.match(txt(null, fill([61, 0.05])), /^ ?Moderate Now Model: Moderate rain for the next hour/);
   assert.equal(txt(r.map(() => 0), fill([61, 0])), '');
 });
+test("light rain starts at the user's own rain floor, like the rain window", () => {
+  assert.equal(names(fill([20, 0], [41, 17])), 'Dry@0');
+  c.getRainFloorDbz = () => 15;
+  assert.equal(names(fill([20, 0], [41, 17])), 'Dry@0 Light@20');
+  delete c.getRainFloorDbz;
+});

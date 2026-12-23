@@ -4823,8 +4823,9 @@ function _scopeStatusStrip(_la,_feLine){
   // the far band, kept visible as a second clause under a local headline
   const _nextBand=()=>{
     if(!_w0||_w0.startMin<=0)return '';
-    const org=_rcWindowOrigin(_w0);
-    return ' More rain is possible around '+_clock((org&&!org.forecast&&org.centerMin!=null)?org.centerMin:_w0.startMin)+'.';
+    // v8.49: when the rain starts, as the Radar rain window and the next-hour row
+    // say — not when the cell's center arrives (owner, Dec 23: 18:55 vs 18:53)
+    return ' More rain is possible around '+_clock(_w0.startMin)+'.';
   };
   const _bh=d.radarReady===false||d.stale?'':_scopeBehindTxt(_la,_clock),_bhUp=_bh?' · '+_bh.slice(0,-1).toUpperCase():'';
   if(d.awaitingMotion){
@@ -5211,8 +5212,8 @@ function _scopeBriefNextArrival(la,fe){
   let best=null;
   if(!d.forecast)for(const w of d.windows||[]){
     if(w===nw||!(w.startMin>0))continue;
-    const org=_rcWindowOrigin(w),t=(org&&!org.forecast&&org.centerMin!=null)?org.centerMin:w.startMin;
-    if(!best||t<best.etaMin)best={kind:'cell',etaMin:t,org};
+    const org=_rcWindowOrigin(w),t=w.startMin;   // v8.49: rain start, not cell center
+    if(!best||t<best.etaMin)best={kind:'cell',etaMin:t,org,centerMin:org&&!org.forecast?org.centerMin:null};
   }
   for(const e of _scopeLineEtaKinds(la,fe)){
     if(e.etaMin<=5&&d.rainingNow)continue;            // the band is the rain you are in
@@ -5227,7 +5228,7 @@ function _scopeBriefNext(la,fe){
   // the headline already covers rain arriving within minutes, and any time it
   // already prints; the summary only adds what the strip does not say
   const strip=S._scopeStripTxt||'';
-  if(next&&(next.etaMin<=5||strip.includes(_scopeBriefClock(next.etaMin))))next={...next,shown:true};
+  if(next&&(next.etaMin<=5||strip.includes(_scopeBriefClock(next.etaMin))||(next.centerMin!=null&&strip.includes(_scopeBriefClock(next.centerMin)))))next={...next,shown:true};
   const cv=(_sonarCfg.showLineMotion!==false&&typeof lineMotionBest==='function')?lineMotionBest():null;
   if(next&&next.shown){/* timing is in the headline */}
   else if(next&&next.kind==='cell'){

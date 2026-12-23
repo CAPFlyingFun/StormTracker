@@ -64,7 +64,7 @@ function pwNextHourLine(mins){
 const PW_RADAR_WET=20; // dBZ: light rain on radar
 function pwCompare(radarDbz,modelIn){
   const n=61,rw=[],mw=[];
-  for(let t=0;t<n;t++){rw.push((Number(radarDbz&&radarDbz[t])||0)>=PW_RADAR_WET);mw.push((Number(modelIn&&modelIn[t])||0)>=PW_WET)}
+  for(let t=0;t<n;t++){rw.push((Number(radarDbz&&radarDbz[t])||0)>=(typeof pwWetDbz==='function'?pwWetDbz():PW_RADAR_WET));mw.push((Number(modelIn&&modelIn[t])||0)>=PW_WET)}
   const rAny=rw.some(Boolean),mAny=mw.some(Boolean);
   if(!rAny&&!mAny)return{kind:'agree-dry',text:'Radar and model agree: dry for the next hour.'};
   const same=rw.filter((w,i)=>w===mw[i]).length/n;
@@ -83,7 +83,7 @@ function pwCompare(radarDbz,modelIn){
 }
 // v8.12: one palette — the app's radar colours (DBZ_SCALE) for the radar strip,
 // the model bars and the Rain Clock ring alike.
-function _pwDbzColor(v){return v>=PW_RADAR_WET?(typeof dbzHex==='function'?dbzHex(v):'#4ade80'):'rgba(255,255,255,0.06)'}
+function _pwDbzColor(v){return v>=pwWetDbz()?(typeof dbzHex==='function'?dbzHex(v):'#4ade80'):'rgba(255,255,255,0.06)'}
 // Rain rate to radar strength (Marshall-Palmer, Z = 200 R^1.6, R in mm/h), so a
 // model rate lands on the same colour radar would show for it.
 // v8.12: model bars step through colours in one direction only as rain gets
@@ -112,7 +112,9 @@ const PW_LEVELS=[
   {name:'Heavy',dbz:40,rate:0.16},
   {name:'Very heavy',dbz:45,rate:0.6}];
 const PW_SEQ_MIN=4,PW_SEQ_PEAK_MIN=2,PW_SEQ_MAX=6; // minutes a step must last; a peak may be shorter; most steps shown
-function pwLevel(v,key){let l=0;for(let i=1;i<PW_LEVELS.length;i++)if((Number(v)||0)>=PW_LEVELS[i][key])l=i;return l}
+// v8.49: radar rain starts at the user's own rain floor, as the Radar rain window does
+function pwWetDbz(){try{const f=typeof getRainFloorDbz==='function'?Number(getRainFloorDbz()):NaN;return f>0?Math.min(f,PW_LEVELS[2].dbz):PW_RADAR_WET}catch(e){return PW_RADAR_WET}}
+function pwLevel(v,key){let l=0;for(let i=1;i<PW_LEVELS.length;i++)if((Number(v)||0)>=(i===1&&key==='dbz'?pwWetDbz():PW_LEVELS[i][key]))l=i;return l}
 // values: one per minute · key: 'dbz' (radar) or 'rate' (model, in/h) → [{lvl,start,end}] (end not included)
 function pwSequence(values,key){
   const seg=[];

@@ -36,7 +36,7 @@ test('raining now: Next is what comes AFTER this rain, never the end time again'
   const now = { startMin: -5, endMin: 18 }, later = { startMin: 40, endMin: 55, org: { mi: 27, dir: 'SW', centerMin: 44 } };
   const c = ctx({ d: { ready: true, rainingNow: true, windows: [now, later] }, cv: { direction: 66, speed: 50, source: 'radar' } });
   const out = c._scopeBriefNext(null, null);
-  assert.match(out, /More rain about .* \(in 44 min\) from a cell now 27 mi SW\./);
+  assert.match(out, /More rain about .* \(in 40 min\) from a cell now 27 mi SW\./);
   assert.doesNotMatch(out, /18 min|Ends|Raining/);
   assert.doesNotMatch(out, /mph/, 'band speed stays in the LINE corner');
 });

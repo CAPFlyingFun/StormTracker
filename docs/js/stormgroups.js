@@ -67,7 +67,7 @@ function sgGroup(pts,cLat,cLon){
 function sgSummary(g){
   let best=null,arr=null,arrOf=null;g.near=Infinity;g.rot=false;
   for(const m of g.members){
-    if(m.distance<g.near)g.near=m.distance;
+    if(m.distance<g.near){g.near=m.distance;g.nearB=bearingDeg(S.lat,S.lon,m.lat,m.lng)}
     if(m._rotation)g.rot=true;
     let b=null;try{b=calcStormETAForBriefing(m)}catch(e){}
     if(!b||b.classification==='moving_away'||!Number.isFinite(b.perpMissMi))continue;
@@ -117,7 +117,7 @@ function _sgPopup(g){
   const cat=stormCat(Math.round(g.peak)),col=dbzHex(g.peak),row=(k,v)=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0;font-size:.78em"><span style="color:#8899aa;white-space:nowrap">'+k+'</span><span style="color:#e0e0e0;text-align:right">'+v+'</span></div>';
   return'<div style="font-family:system-ui;min-width:175px"><div style="text-align:center;font-size:1.1em;font-weight:700;color:'+col+'">'+cat.label+'</div>'
     +(g.rot?'<div style="text-align:center;font-size:.8em;font-weight:700;color:#ff1744">🌪️ Tornado Warning — Rotation</div>':'')
-    +row('Strongest',Math.round(g.peak)+' dBZ, '+fmtStormDist(g.dist)+' '+degToDir(g.bear))+row('Size',_sgSize(g))+row('Nearest edge',fmtStormDist(g.near))
+    +row('Strongest',Math.round(g.peak)+' dBZ, '+fmtStormDist(g.dist)+' '+degToDir(g.bear))+row('Size',_sgSize(g))+row('Nearest edge',fmtStormDist(g.near)+' '+degToDir(g.nearB))
     +row('Moving',_sgMvText(_sgMv(g)))+row('Path',_sgPass(g))
     +(g.arr&&!g.over?row('First arrival','~'+fmtClockShort(new Date(g.arr))):'')
     +'<div style="font-size:.62em;color:#7f8c9b;margin-top:4px;text-align:center">One storm · '+g.members.length+' radar point'+(g.members.length===1?'':'s')+'</div></div>';
@@ -161,7 +161,7 @@ function sgCardHtml(){
     const t=xtrkTierByKey(g.tier),c=dbzHex(g.peak);
     return'<div style="display:flex;gap:10px;align-items:center;padding:8px 4px;border-top:1px solid var(--border-subtle)"><div style="flex:none;width:34px;height:34px;box-sizing:border-box;border-radius:50%;border:3px solid '+c+';display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8em">'+Math.round(g.peak)+'</div>'
       +'<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:.85em">'+(g.rot?'🌪️ ':'')+stormCat(Math.round(g.peak)).label+' · '+_sgSize(g)+'</div>'
-      +'<div class="text-xxs-muted">'+fmtStormDist(g.near)+' '+degToDir(g.bear)+' · moving '+_sgMvText(_sgMv(g))+'</div></div>'
+      +'<div class="text-xxs-muted">'+fmtStormDist(g.near)+' '+degToDir(g.nearB)+' · moving '+_sgMvText(_sgMv(g))+'</div></div>'
       +'<div style="flex:none;text-align:right;font-size:.75em"><div style="color:'+((t&&t.color)||'#94a3b8')+';font-weight:700">'+_sgPass(g)+'</div>'+(g.arr&&!g.over?'<div class="text-xxs-muted">~'+fmtClockShort(new Date(g.arr))+'</div>':'')+'</div></div>';
   }).join('');
   return'<div class="card" id="sg-card"><div class="card-title"><span class="icon">⛈️</span> Whole Storms</div>'

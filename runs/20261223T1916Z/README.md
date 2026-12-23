@@ -1,0 +1,71 @@
+# StormTracker play-test
+
+- target: **live** (https://capflyingfun.github.io/StormTracker/)
+- started: 2026-12-23T19:15:19.421Z
+- note: v8.02 storms tab check
+
+## API checks
+
+- **200** `https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement`
+  → `{ "@context": [ "https://geojson.org/geojson-ld/geojson-context.jsonld", { "@version": "1.1", "wx": "https://api.weather.gov/ontology#", "@vocab": "https://api.weather.gov/ontology#" } ], "type": "FeatureCollection", "features": [ { "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a1b52e`
+- **200** `https://api.weather.gov/stations/KPNS/observations/latest`
+  → `{ "@context": [ "https://geojson.org/geojson-ld/geojson-context.jsonld", { "@version": "1.1", "wx": "https://api.weather.gov/ontology#", "s": "https://schema.org/", "geo": "http://www.opengis.net/ont/geosparql#", "unit": "http://codes.wmo.int/common/unit/", "@vocab": "https://api.weather.gov/ontolog`
+
+## 6725 Highway 17, Clarkesville, GA 30523 · phone
+
+- state: `{"lat":34.607286,"lon":-83.506403,"scanRadius":200,"rawScanPts":14541,"maxDbz":55,"radarSource":"nexrad","wxSource":"NWS·KAJR+AWC·KAJR [GFS+HRRR]","pill":"🟡 12 inbound","inboundMax":42,"directMax":42,"sfcObs":{"kmh":9.266,"dir":70,"gustKmh":9.266,"src":"KAJR","distMi":7.959496767899916,"at":1798053347365,"lat":34.607286,"lon":-83.506403},"wind":[9.266,70],"cur":{"t":13.7,"feels":13.699999999999998,"rh":99,"p":1007.5,"cloud":100,"gust":9.266,"obs":{"src":"KAJR","distMi":7.959496767899916,"ageMin":60.789366666666666,"modelFields":[],"at":1798053347366}},"hero":"Moderate–heavy rainLIVE RADAR | Measured · KAJR · 8 mi · 61 min ago | Open-Meteo · downloaded under 1m · valid from 2026-12-23 14:00 · model run time not provided","stormCount":7467,"version":"StormTracker v8.42"}`
+- seconds to data: 23
+- tapped suggestion: Toccoa Highway Clarkesville, Habersham County
+- log: [Corfidi] mean 27°/47mph · LLJ 12°/24 · downwind(LINE) 32°/72 · upwind 41°/25
+- radar scan finished
+- startup screen gone
+- log: [Pirate] next hour: Light rain ending in 45 min, returning 1 min later. · cache miss
+- log: [Pirate] minutes in/h: 0.0675 0.0642 0.0610 0.0580 0.0552 0.0525 0.0513 0.0502 0.0492 0.0481 0.0471 0.0461 0.0451 0.0441 0.0432 0.0423 0.0374 0.0331 0.0293 0.0259 0.0229 0.0203 0.0180 0.0159 0.0141 0.0124 0.0135 0.0146 0.0158 0.0171 0.0185 
+- log: [ltg] WarPulse (shared): 31 live strikes (quota cost ?)
+- log: [LineMotion] frames (NEXRAD mosaic): 37°/40mph median of 6 x 20-min pairs (57°/17@3038b, 37°/32@3244b, 36°/39@3497b, 38°/41@3657b, 39°/42@3840b, 43°/43@4170b)
+- state {"lat":34.607286,"lon":-83.506403,"scanRadius":200,"rawScanPts":14541,"maxDbz":55,"radarSource":"nexrad","wxSource":"NWS·KAJR+AWC·KAJR [GFS+HRRR]","pill":"🟡 12 inbound","inboundMax":42,"directMax":42,"sfcObs":{"kmh":9.266,"dir":70,"gustKmh":9.266,"src":"KAJR","distMi":7.959496767899916,"at":1798053347365,"lat":34.607286,"lon":-83.506403},"wind":[9.266,70],"cur":{"t":13.7,"feels":13.699999999999998,"rh":99,"p":1007.5,"cloud":100,"gust":9.266,"obs":{"src":"KAJR","distMi":7.959496767899916,"ageMin":60.789366666666666,"modelFields":[],"at":1798053347366}},"hero":"Moderate–heavy rainLIVE RADAR | Measured · KAJR · 8 mi · 61 min ago | Open-Meteo · downloaded under 1m · valid from 2026-12-23 14:00 · model run time not provided","stormCount":7467,"version":"StormTracker v8.42"}
+- scan dump a: 14541 pts
+- log: [STcmp] {"T":"56.7°","FL":"56.7 °F","RH":"99%","DP":"56.5 °F","W":"5.8 mph","D":"ENE (70°)","G":"None reported","TD":"16 DAYS swipe ← · tap a day Today 12/23 🌦️ 💧100% 58° 46° N"}
+- log: [STal] {"AL":["Flood Watch to 12-24T13:00"],"BAR":"🌊 NWS: Flood Watch — in effect — ends in 22h:43m:50s│⛈️ SPC: 5% severe-storm chance Today (Marginal)│🌊 WPC: 15%+ flash-flood chance Today 10:00 AM –"}
+- log: [STaw] {"running":true,"ok":true,"lastCheckSec":13,"lastNewAlert":null,"scanEveryMin":5}
+- sonar card text saved (4058 chars)
+- tab storms: {"active":"storms","vis":"page-storms","w":393,"desk":false}
+- stations after retry window: {"src":"NWS·KAJR+AWC·KAJR [GFS+HRRR]","obs":true,"sfc":"KAJR"}
+- storms tab: {"pill":"🟡 12 inbound","inboundMax":42,"inboundN":12,"directN":19,"directMax":42,"windows":"0-7m/35dBZ/2c 23-26m/30dBZ/1c 343-346m/30dBZ/1c 348-371m/42dBZ/14c"}
+
+**Console errors (13)**
+- `Failed to load resource: the server responded with a status of 404 ()`
+- `Access to fetch at 'https://www.nhc.noaa.gov/index-at.xml' from origin 'https://capflyingfun.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+- `Failed to load resource: net::ERR_FAILED`
+- `Access to fetch at 'https://www.nhc.noaa.gov/CurrentSurges.json' from origin 'https://capflyingfun.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+- `Failed to load resource: net::ERR_FAILED`
+- `Access to fetch at 'https://www.nhc.noaa.gov/index-ep.xml' from origin 'https://capflyingfun.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+- `Failed to load resource: net::ERR_FAILED`
+- `Access to fetch at 'https://www.nhc.noaa.gov/index-at.xml' from origin 'https://capflyingfun.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+- `Failed to load resource: net::ERR_FAILED`
+- `Access to fetch at 'https://www.nhc.noaa.gov/CurrentSurges.json' from origin 'https://capflyingfun.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+- `Failed to load resource: net::ERR_FAILED`
+- `Access to fetch at 'https://www.nhc.noaa.gov/index-ep.xml' from origin 'https://capflyingfun.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+- `Failed to load resource: net::ERR_FAILED`
+
+**Failed requests (9)**
+- `FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-at.xml`
+- `FAIL net::ERR_FAILED https://www.nhc.noaa.gov/CurrentSurges.json`
+- `FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-ep.xml`
+- `FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-at.xml`
+- `FAIL net::ERR_FAILED https://www.nhc.noaa.gov/CurrentSurges.json`
+- `FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-ep.xml`
+- `FAIL net::ERR_ABORTED https://waterservices.usgs.gov/nwis/iv/?format=json&bBox=-84.0064,34.1073,-83.0064,35.1073&parameterCd=00065&siteStatus=active&siteType=ST`
+- `FAIL net::ERR_ABORTED https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.metoc.navy.mil%2Fjtwc%2Frss%2Fjtwc.rss`
+- `FAIL net::ERR_ABORTED https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.metoc.navy.mil%2Fjtwc%2Frss%2Fjtwc.rss`
+
+![6725-highway-17-clarkesville-ga-30523-phone-00-landing.png](6725-highway-17-clarkesville-ga-30523-phone-00-landing.png)
+![6725-highway-17-clarkesville-ga-30523-phone-01-suggestions.png](6725-highway-17-clarkesville-ga-30523-phone-01-suggestions.png)
+![6725-highway-17-clarkesville-ga-30523-phone-10-weather.png](6725-highway-17-clarkesville-ga-30523-phone-10-weather.png)
+![6725-highway-17-clarkesville-ga-30523-phone-20-sonar-200mi.png](6725-highway-17-clarkesville-ga-30523-phone-20-sonar-200mi.png)
+![6725-highway-17-clarkesville-ga-30523-phone-stcmp.png](6725-highway-17-clarkesville-ga-30523-phone-stcmp.png)
+![6725-highway-17-clarkesville-ga-30523-phone-21-sonar-card.png](6725-highway-17-clarkesville-ga-30523-phone-21-sonar-card.png)
+![6725-highway-17-clarkesville-ga-30523-phone-10-storms.png](6725-highway-17-clarkesville-ga-30523-phone-10-storms.png)
+
+---
+run: https://github.com/CAPFlyingFun/StormTracker/actions/runs/51416338821 · ref claude/storm-tracker-lightning-api-ogdk1k @ 718b9c09ebd15a85107b1b6f2fa5cc2349005181

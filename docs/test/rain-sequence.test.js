@@ -62,3 +62,8 @@ test("light rain starts at the user's own rain floor, like the rain window", () 
   assert.equal(names(fill([20, 0], [41, 17])), 'Dry@0 Light@20');
   delete c.getRainFloorDbz;
 });
+test('heavier rain that may only pass close by is named when the steps do not show it', () => {
+  const b = { dbz: 42, etaMin: 34 }, txt = r => c.pwSequenceHtml(r, fill([61, 0.02]), clock, b).replace(/<[^>]+>/g, ' ');
+  assert.match(txt(fill([15, 0], [7, 25], [39, 0])), /Heavy rain may pass close by around T34\./);
+  assert.doesNotMatch(txt(fill([15, 25], [7, 42], [39, 25])), /pass close by/);
+});

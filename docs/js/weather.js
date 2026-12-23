@@ -4857,7 +4857,7 @@ function _scopeStatusStrip(_la,_feLine){
     // v7.66: radar rain within a few miles beats any far-off arrival time
     const _rel=_rcNearestRelation(d.nearest);
     icon='🌧';main='RAIN NEARBY';warm=true;
-    rest=(_rel?_scopeRelationShort(_rel)+'.':'Nearby echo motion is not resolved.')+(_bh?' '+_bh:_nextBand());
+    rest=(_rel?_scopeRelationShort(_rel)+'.':'Nearby echo motion is not resolved.')+_nextBand()+(_bh?' '+_bh:'');
   }else if(_lc&&(!_w0||_lc.etaMin<_w0.startMin-10)){
     // v7.66: a close cell on a near pass arrives before the band on the dial
     // An arrival time only when the track runs over you (within ~3 mi, a cell's

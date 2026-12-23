@@ -164,14 +164,22 @@ function pwPeakNote(a,b,clock){
   if(x.lvl===y.lvl)return Math.abs(x.start-y.start)<10?'':'The model has its heaviest rain around '+clock(y.start)+'.';
   return 'The model peaks '+(y.lvl>x.lvl?'stronger':'lighter')+': '+PW_LEVELS[y.lvl].name.toLowerCase()+' rain'+(y.start>=5?' around '+clock(y.start):'')+'.';
 }
-function pwSequenceHtml(radar,model,clock){
+// v8.49: the headline's "heavier rain possible" counts rain within 5 mi of your path;
+// the steps count only what is tracked over you. Say so when the steps show less.
+function pwNearNote(seg,behind,clock){
+  if(!behind)return '';
+  const l=pwLevel(behind.dbz,'dbz');
+  if(seg.some(s=>s.lvl>=l))return '';
+  return PW_LEVELS[l].name+' rain may pass close by around '+clock(Math.round(behind.etaMin))+'.';
+}
+function pwSequenceHtml(radar,model,clock,behind){
   const rs=radar?pwSequence(radar,'dbz'):[],ms=pwSequence(model,'rate');
   const useRadar=rs.some(s=>s.lvl),seg=useRadar?rs:ms;
   if(!seg.some(s=>s.lvl))return '';
   const colour=l=>l?(typeof dbzHex==='function'?dbzHex(PW_LEVELS[l].dbz):'#4ade80'):'#64748b';
   const chips=seg.map((s,i)=>`<span style="display:inline-flex;flex-direction:column;align-items:center;padding:3px 7px;border-radius:8px;border:1px solid ${colour(s.lvl)};background:rgba(255,255,255,0.04)"><b style="font-size:0.72em;color:var(--text-primary);white-space:nowrap">${PW_LEVELS[s.lvl].name}</b><span style="font-size:0.56em;color:var(--text-secondary);white-space:nowrap">${i?clock(s.lvl?s.start:s.start-1):'Now'}</span></span>`)
     .map((h,i)=>i?`<span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--text-muted);font-size:0.8em">→</span>${h}</span>`:h).join('');
-  const note=useRadar?pwPeakNote(rs,ms,clock):radar?'Radar shows no rain reaching you yet.':'';
+  const note=[radar?pwNearNote(rs,behind,clock):'',useRadar?pwPeakNote(rs,ms,clock):radar?'Radar shows no rain reaching you yet.':''].filter(Boolean).join(' ');
   return `<div id="nexthour-seq" style="margin:4px 0 7px"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px">${chips}</div>`
     +`<div style="font-size:0.74em;line-height:1.4;color:var(--text-primary);margin-top:5px">${useRadar?'Radar':'Model'}: ${pwSequenceText(seg,clock)}${note?' <span style="color:var(--text-secondary)">'+note+'</span>':''}</div></div>`;
 }
@@ -216,8 +224,9 @@ function renderNextHour(){
   const radarStrip=radar?radar.map((v,i)=>`<div title="${i} min · radar ${Math.round(v)} dBZ" style="flex:1;height:100%;background:${_pwDbzColor(v)};border-radius:1px"></div>`).join(''):'';
   const ticks=[0,10,20,30,40,50,60].map(t=>`<span style="position:absolute;left:${(t/60*100).toFixed(1)}%;transform:translateX(${t===0?'0':t===60?'-100%':'-50%'})">${t===0?'Now':t+'m'}</span>`).join('');
   const t0=Date.now(),clock=m=>typeof fmtClock==='function'?fmtClock(new Date(t0+m*60000)):'+'+m+' min';
+  let behind=null;try{const la=typeof lineArrivalEstimate==='function'&&!(rc&&rc.stale)?lineArrivalEstimate():null;behind=la&&la.behind||null}catch(e){}
   // minute 0 is the rain measured over you, the same figure the headline shows
-  const seqHtml=pwSequenceHtml(radar&&radarNow&&radarNow.maxDbz?[radarNow.maxDbz,...radar.slice(1)]:radar,model,clock);
+  const seqHtml=pwSequenceHtml(radar&&radarNow&&radarNow.maxDbz?[radarNow.maxDbz,...radar.slice(1)]:radar,model,clock,behind);
   const lbl='font-size:0.58em;color:var(--text-muted);letter-spacing:.06em;text-transform:uppercase';
   block.innerHTML=`
     <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="${lbl}">☔ Next hour · minute by minute</span>

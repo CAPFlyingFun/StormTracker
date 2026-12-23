@@ -49,5 +49,6 @@ test('"more rain around" is when the rain starts, the same as the rain window (1
   const k = vm.createContext({ Math, Date, Number, RC_NEAR_RAIN_MI: 5, RC_LOCAL_HIT_MI: 3, S: { _rainClockData: { ready: true, nearest: { mi: 4 }, windows: [{ startMin: 27, endMin: 38, org: { centerMin: 29, mi: 20, dir: 'SW' } }] } }, _sonarCfg: {}, fmtClock: d => 'T' + Math.round((d - Date.now()) / 60000), _dirWithDegrees: (g, x) => x, _rcWindowOrigin: w => w.org, _rcLocalCell: () => null, _rcNearestRelation: () => null, _fmtRingOffset: m => '+' + m });
   vm.runInContext(cut(weather, 'function _scopeNowWindow(', 'function _scopeGroup(') + cut(weather, 'function _scopeLineEtaKinds(', '// v6.88: three columns') + cut(weather, 'function _scopeBriefDist(', 'function _scopeBriefNext('), k);
   assert.match(k._scopeStatusStrip(null, null), /More rain is possible around T27\./);
+  assert.match(k._scopeStatusStrip({ behind: { leadDbz: 20, leadMin: 1, dbz: 42, etaMin: 34 } }, null), /possible around T27\. .*possible around T34\./, 'both times are shown');
   assert.equal(k._scopeBriefNextArrival(null, null).etaMin, 27);
 });

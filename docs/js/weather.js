@@ -4797,7 +4797,7 @@ function _scopeEtaRainLabel(e){
 // v8.47: "Moderate–heavy rain possible close behind." for the headline
 function _scopeBehindTxt(la,clock){
   const b=la&&la.behind;if(!b)return '';
-  const l=_scopeEtaRainLabel({peakDbz:b.dbz});
+  const l=_scopeEtaRainLabel({peakDbz:Math.min(b.dbz,45)});
   return l.charAt(0).toUpperCase()+l.slice(1)+' possible '+(b.etaMin-b.leadMin<=10?'close behind':'around '+clock(b.etaMin))+'.';
 }
 function _scopeStatusStrip(_la,_feLine){

@@ -4731,7 +4731,7 @@ if(typeof window!=='undefined')window.lineSourceText=lineSourceText;
 // said light rain, then it poured). Replay of 550 saved scans: with these limits
 // heavier rain followed 12 of 26 times, against 6 of 74 without a hint — so it is
 // always worded "possible". Wider than the 3 mi arrival path because cells drift.
-const _HB_MI=5,_HB_WITHIN_MIN=30,_HB_STEP_DBZ=10,_HB_MIN_DBZ=30,_HB_MIN_PTS=2;
+const _HB_MI=5,_HB_WITHIN_MIN=30,_HB_STEP_DBZ=10,_HB_MIN_DBZ=30,_HB_MIN_PTS=2,_HB_LEAD_MAX=30;
 // pts: [{along,cross,dbz}] miles along/off the motion line; overDbz: rain on you now, or null
 function heavierBehind(pts,speed,ageMin,overDbz){
   if(!(speed>=3)||ageMin>25)return null;
@@ -4742,12 +4742,14 @@ function heavierBehind(pts,speed,ageMin,overDbz){
     const path=q.filter(p=>p.cross<=_LA_HIT_MI);
     if(!path.length)return null;
     eta=Math.max(0,path.reduce((m,p)=>Math.min(m,p.t),Infinity));
+    if(eta>_HB_LEAD_MAX)return null;                       // only tested for rain due within 30 min
     lead=path.reduce((m,p)=>p.t<=eta+5&&p.dbz>m?p.dbz:m,_LA_MIN_DBZ);
   }
   const need=Math.max(_HB_MIN_DBZ,lead+_HB_STEP_DBZ);
   const b=q.filter(p=>p.dbz>=need&&p.t>=eta-1&&p.t<=eta+_HB_WITHIN_MIN);
   if(b.length<_HB_MIN_PTS)return null;
-  return {leadDbz:lead,leadMin:eta,dbz:b.reduce((m,p)=>Math.max(m,p.dbz),0),etaMin:Math.max(0,b.reduce((m,p)=>Math.min(m,p.t),Infinity))};
+  // strength = the second-strongest spot, so one stray pixel can't set it
+  return {leadDbz:lead,leadMin:eta,dbz:b.map(p=>p.dbz).sort((x,y)=>y-x)[1],etaMin:Math.max(0,b.reduce((m,p)=>Math.min(m,p.t),Infinity))};
 }
 const _LA_HIT_MI=3,_LA_MAX_H=6,_LA_MIN_DBZ=20;
 function lineArrivalEstimate(){

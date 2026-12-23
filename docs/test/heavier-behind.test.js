@@ -22,7 +22,11 @@ test('quiet when there is nothing clearly stronger, close, or solid', () => {
   assert.equal(hb([[3, 1, 20], [-8, 1, 45], [-9, 1, 45]]), null, 'already past');
   assert.equal(hb([[3, 1, 20], [8, 1, 45], [9, 1, 45]], { age: 40 }), null, 'old radar');
   assert.equal(hb([[3, 1, 20], [8, 1, 45], [9, 1, 45]], { v: 1 }), null, 'no usable motion');
+  assert.equal(hb([[40, 1, 20], [44, 1, 45], [45, 1, 45]]), null, 'rain still an hour away');
   assert.equal(hb([]), null);
+});
+test('one stray strong spot does not set the strength', () => {
+  assert.equal(hb([[3, 1, 20], [8, 1, 60], [9, 1, 35], [10, 1, 35]]).dbz, 35);
 });
 test('works while light rain is already falling', () => {
   assert.equal(hb([[8, 1, 45], [9, 1, 45]], { over: 25 }).dbz, 45);
@@ -38,5 +42,6 @@ test('the countdown says it in every rain headline, and always as "possible"', (
   assert.match(strip({ nearest: { mi: 3 } }, la), /RAIN NEARBY.*Moderate–heavy rain possible close behind\./);
   assert.match(strip({ rainingNow: true, windows: [{ startMin: 0, endMin: 20 }] }, la), /RAINING NOW · LIGHT RAIN.*LEFT · MODERATE–HEAVY RAIN POSSIBLE CLOSE BEHIND/);
   assert.match(strip({}, { ...la, behind: { ...la.behind, etaMin: 25 } }), /possible around 5:52 PM\./);
+  assert.match(strip({}, { ...la, behind: { ...la.behind, dbz: 58 } }), /Very heavy rain possible/);
   assert.doesNotMatch(strip({}, { ...la, behind: null }), /possible/i);
 });

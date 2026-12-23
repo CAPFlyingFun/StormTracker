@@ -1,32 +1,35 @@
 {
-  "target": "live",
+  "target": "branch",
   "places": [
-    "@home"
+    "Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather"
+    "weather",
+    "storms"
   ],
   "sizes": [
     "phone"
   ],
-  "dumpScan": false,
+  "dumpScan": true,
   "archive": true,
-  "fetch": [],
+  "fetch": [
+    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+    "https://api.weather.gov/stations/KPNS/observations/latest"
+  ],
   "fetchSave": true,
-  "note": "nearby alert rules",
+  "note": "v8.02 storms tab check",
   "velocity": false,
-  "sonarCard": false,
+  "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "\\[NW\\]",
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp|STal",
   "evalShots": [
     {
-      "name": "nw",
-      "js": "(async()=>{const L=m=>console.log('[NW] '+m);const src=await (await fetch('https://raw.githubusercontent.com/CAPFlyingFun/StormTracker/b12b7193865ea385a2d034888e63038935f0e2ae/scanner/nearby.js')).text();\nconst M=await import(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));\nconst get=async q=>{const r=await fetch('https://api.weather.gov/alerts/active?'+q);if(!r.ok)throw new Error('HTTP '+r.status);return (await r.json()).features||[]};\nconst la=S.lat,lo=S.lon;const here=await get('point='+la.toFixed(4)+','+lo.toFixed(4));L('here '+JSON.stringify(here.map(f=>[f.properties.event,M.vtecKey(f.properties)])));\nlet n=0,bad=0;const t0=performance.now();const wrap=async q=>{n++;try{const x=await get(q);if(q.startsWith('event='))L('national storm warnings '+x.length+' nearest mi '+Math.round(Math.min(...x.map(f=>M.milesToGeometry(la,lo,f.geometry)),99999)));return x}catch(e){bad++;throw e}};\nL('near(home, no local alerts) '+await M.stormAlertNear(la,lo,[],wrap)+' calls '+n+' failed '+bad+' '+Math.round(performance.now()-t0)+'ms');\nn=bad=0;L('near(central Nebraska) '+await M.stormAlertNear(41.2,-99.5,[],wrap)+' calls '+n+' failed '+bad)})().catch(e=>console.log('[NW] ERR '+e.message))",
-      "wait": 20000
+      "name": "stcmp",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o));for(let i=0;i<20&&!(S.alerts&&S.alerts.length);i++)await W(500);\nconst al=(S.alerts||[]).map(a=>{const p=a.properties||a;return p.event+' to '+String(p.ends||p.expires||'').slice(5,16)});\nconsole.log('[STal] '+JSON.stringify({AL:al.slice(0,8),BAR:t((document.getElementById('threat-ticker-inner')||{}).innerText).slice(0,150)}))})()",
+      "wait": 9000
     }
-  ],
-  "extraShots": []
+  ]
 }

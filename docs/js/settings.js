@@ -587,6 +587,7 @@ function syncSettingsPanel(){
   if(rfSel){rfSel.value=String(typeof getRainFloorDbz==='function'?getRainFloorDbz():25);}
   const srSel=document.getElementById('settings-scan-range');
   if(srSel){srSel.value=String(S.scanRadius||80);}
+  if(typeof hexFarSync==='function')hexFarSync();
   const ohBtn=document.getElementById('settings-overhead-toggle');
   if(ohBtn){
     const ohOn=typeof isOverheadPollEnabled==='function'?isOverheadPollEnabled():true;

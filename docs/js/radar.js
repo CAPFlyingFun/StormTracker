@@ -225,8 +225,7 @@ function initRadar(){
   },100);
 }
 
-function findNearestRadar(lat,lon){
-  const sites=[
+const RADAR_SITES=[
     {id:'BMX',lat:33.172,lon:-86.770},{id:'EOX',lat:31.460,lon:-85.459},
     {id:'MOB',lat:30.679,lon:-88.240},{id:'EVX',lat:30.565,lon:-85.921},
     {id:'TLH',lat:30.397,lon:-84.329},{id:'JAX',lat:30.485,lon:-81.702},
@@ -295,6 +294,8 @@ function findNearestRadar(lat,lon){
     {id:'LZK',lat:34.836,lon:-92.262},{id:'SRX',lat:35.290,lon:-94.362},
     {id:'KJK',lat:30.632,lon:-91.220}
   ];
+function findNearestRadar(lat,lon){
+  const sites=RADAR_SITES;
   let best=sites[0],bestD=Infinity;
   for(const s of sites){const d=Math.hypot(lat-s.lat,lon-s.lon);if(d<bestD){bestD=d;best=s}}
   return best.id;
@@ -1552,66 +1553,7 @@ async function commitScanResults(rawPoints,opts){
   return true;
 }
 
-// ==========================================================================
-// v6.23 (Stage 2): OUTER AWARENESS SCAN — an additive 80–200 mi annulus scan for
-// regional heads-up (hurricane rainbands well before they enter the 80 mi bubble).
-// It is completely separate from the inner scan: its own coarse pass, its own state
-// (S._outerScanPts), its own layer. It NEVER touches S._rawScanPts / S.storms / ETA.
-// Gated to run only when the hex zones are on AND a tropical system is within ~300 mi,
-// throttled to ~10 min. This stage renders the raw annulus echoes as faint dots so
-// the coverage is testable; Stage 3/5 replace that with grouped rainband zones.
-// ==========================================================================
-let _outerScanBusy=false;
-async function maybeRunOuterScan(){
-  // v6.26: SUPERSEDED by the user-selectable Scan Range setting (Settings → 📡 Scan
-  // Range, 80–200 mi). The main scan now covers the chosen radius directly, so this
-  // separate annulus pass is disabled to avoid duplicate coverage. Kept for a
-  // possible future "always-on far awareness independent of the main radius".
-  try{ _clearOuterScan(); }catch(e){}
-  return;
-  try{ // eslint-disable-line no-unreachable
-    if(S.lat==null||S.lon==null)return;
-    const sys=(typeof _nhcData!=='undefined'&&_nhcData&&Array.isArray(_nhcData.systems))?_nhcData.systems:[];
-    const near=sys.some(s=>s&&s.lat!=null&&s.lon!=null&&haversine(S.lat,S.lon,s.lat,s.lon)<=300);
-    // gate: zones on + a tropical system in range. Otherwise clear + bail.
-    if(!S._showZones||!near){ _clearOuterScan(); return; }
-    _ensureOuterRing(); // draw the 200 mi ring NOW — before the (slow) radar fetch
-    if(_outerScanBusy)return;
-    if(S._outerScanTime&&(Date.now()-S._outerScanTime)<10*60000&&S._outerScanPts&&S._outerScanPts.length)return;
-    _outerScanBusy=true;
-    const useNexrad=S.radarSource!=='rainviewer';   // v7.24: 'nexrad' or the probed 'noaa'
-    // coarse pass: wide radius, low zoom, big pixel step, ≥25 dBZ — cheap regional look.
-    const result=await runRadarScan({lat:S.lat,lon:S.lon,radiusMi:200,zoom:useNexrad?7:6,step:4,minDbz:25,source:useNexrad?S.radarSource:'rainviewer'});
-    _outerScanBusy=false;
-    if(!result||!result.points)return;
-    // keep ONLY the 80–200 mi annulus — the inner ≤80 mi is the detailed scan's job
-    // (and dropping it here prevents duplicate cells across the two passes).
-    const ann=result.points.filter(p=>{const d=haversine(S.lat,S.lon,p.lat,p.lng);return d>80&&d<=200;});
-    S._outerScanPts=ann; S._outerScanTime=Date.now();
-    console.log('[OuterScan] '+ann.length+' echoes in 80–200 mi annulus (zoom '+result.zoom+')');
-    if(S.map)renderOuterScan(S.map);
-  }catch(e){_outerScanBusy=false;console.warn('[OuterScan] failed',e);}
-}
-function _clearOuterScan(){
-  S._outerScanPts=[];
-  if(S._outerScanLayer){try{S._outerScanLayer.clearLayers()}catch(e){}}
-  if(S._outerRangeCircle&&S.map){try{S.map.removeLayer(S._outerRangeCircle)}catch(e){}S._outerRangeCircle=null;}
-}
-function _ensureOuterRing(){
-  if(!S.map||S.lat==null)return;
-  if(!S._outerRangeCircle){S._outerRangeCircle=L.circle([S.lat,S.lon],{radius:200*1609.34,color:'#3b82f6',fill:false,weight:1,opacity:0.45,dashArray:'2 8',interactive:false}).addTo(S.map);}
-  else S._outerRangeCircle.setLatLng([S.lat,S.lon]);
-}
-function renderOuterScan(map){
-  if(!map)return;
-  if(!S._outerScanLayer)S._outerScanLayer=L.layerGroup().addTo(map);
-  else S._outerScanLayer.clearLayers();
-  _ensureOuterRing(); // 200 mi outer range ring
-  for(const p of (S._outerScanPts||[])){
-    const c=(typeof dbzHex==='function')?dbzHex(p.dbz):'#22d3ee';
-    L.circleMarker([p.lat,p.lng],{radius:2.5,color:c,fillColor:c,fillOpacity:0.45,weight:0,interactive:false}).addTo(S._outerScanLayer);
-  }
-}
+// The far scan (maybeRunOuterScan / renderOuterScan) lives in hexfar.js since v8.43.
 
 // v5.69: real WarPulse strikes on the radar map. Age-faded dots (bright yellow
 // <5 min, orange 5-10, dim 10-15); capped at 400 for mobile perf. Cleared and
@@ -2350,7 +2292,7 @@ function _shouldAutoHideRadar(){return _scanMaxDbz()>=40}
 function buildStormZones(map,rawPts){
   clearStormZones();
   S._arrowCells=[];
-  const maxR=S._lastScanWasHiRes?15:S.scanRadius||80;
+  const maxR=S._lastScanWasHiRes?15:(typeof hexNearLimit==='function'?hexNearLimit():S.scanRadius||80);
   if(!map||!rawPts||!rawPts.length||!S._showZones){
     if(map&&S.radarLayer&&!map.hasLayer(S.radarLayer)){S.radarLayer.addTo(map)}
     return;
@@ -2369,7 +2311,7 @@ function buildStormZones(map,rawPts){
     map.createPane(arrowPane);
     map.getPane(arrowPane).style.zIndex=360;
   }
-  const mv=(typeof getSteeringMv==='function')?getSteeringMv():S.stormMovement;
+  const mvHome=(typeof getSteeringMv==='function')?getSteeringMv():S.stormMovement;
   let approachCount=0;
   let approachSumLat=0,approachSumLon=0,approachSumDbz=0,approachMaxDbz=0,approachMinDbz=999;
   const approachBearings=[];
@@ -2389,6 +2331,8 @@ function buildStormZones(map,rawPts){
     const cat=stormCat(maxDbz);
     const midDist=cell.dist;
     const midBear=cell.bearing;
+    // v8.43: past 75 mi a hexagon eases into the winds over its own area
+    const mv=(typeof hexMotionAt==='function')?hexMotionAt(midDist,midBear,mvHome):mvHome;
     const isCenter=cell.q===0&&cell.r===0;
     let isApproaching=false;
     let etaSec=null;
@@ -3130,7 +3074,9 @@ function toggleStormZones(){
     if(typeof maybeRunOuterScan==='function')maybeRunOuterScan(); // v6.23: re-arm outer awareness
   }else{
     clearStormZones();
-    if(typeof _clearOuterScan==='function')_clearOuterScan(); // v6.23: hide outer scan when zones off
+    // v8.43: nothing nearby still leaves the far hexagons to show
+    if(S._showZones&&typeof maybeRunOuterScan==='function')maybeRunOuterScan();
+    else if(typeof _clearOuterScan==='function')_clearOuterScan();
     if(S.radarLayer&&S.map&&!S.map.hasLayer(S.radarLayer)){try{S.radarLayer.addTo(S.map)}catch(e){}}
   }
   const btn=document.getElementById('btn-zones');

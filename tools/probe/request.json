@@ -1,38 +1,35 @@
 {
- "target": "branch",
- "places": [
-  "Pensacola, FL"
- ],
- "zooms": [
-  200
- ],
- "tabs": [
-  "weather"
- ],
- "sizes": [
-  "phone"
- ],
- "fetchSave": true,
- "note": "v8.02 storms tab check",
- "velocity": false,
- "dumpMet": false,
- "logMatch": "HexFar|HexFine|Hex grid|HFQ|SCAN",
- "evalShots": [
-  {
-   "name": "t1",
-   "wait": 3000,
-   "js": "(async()=>{switchPage('radar');for(let i=0;i<40&&!(hexFinePoints()&&S._hexFar);i++)await new Promise(r=>setTimeout(r,1000));const med=a=>a.sort((x,y)=>x-y)[a.length>>1],T=(n,f)=>{const a=[];for(let i=0;i<n;i++){const t=performance.now();f(i);a.push(performance.now()-t)}return Math.round(med(a))};\nconst go=async s=>{setGridStyle(s);await new Promise(r=>setTimeout(r,1500));for(let i=0;i<40&&!(hexFinePoints()&&S._hexFar);i++)await new Promise(r=>setTimeout(r,1000));await new Promise(r=>setTimeout(r,2500));const f=hexFinePoints();\nconsole.log('[HFQ] '+JSON.stringify({style:s,shapes:S._stormZoneLayers.length,bin:T(5,()=>(s==='bricks'?bkNearBin:hfNearBin)(S._rawScanPts,f,S.lat,S.lon,150)),draw:T(5,()=>buildStormZones(S.map,S._rawScanPts)),zoom:T(6,i=>{S.map.setView([S.lat,S.lon],7+i%3,{animate:false});document.body.offsetHeight})}))};await go('bricks');await go('hex');await go('bricks');await go('hex');await go('bricks');S.map.setView([S.lat,S.lon],9,{animate:false})})()"
-  },
-  {
-   "name": "t2-tap",
-   "wait": 2500,
-   "js": "(()=>{const c=S.map.getCenter();const l=S._stormZoneLayers.map(x=>[x,x.getBounds().getCenter()]).sort((a,b)=>c.distanceTo(a[1])-c.distanceTo(b[1]))[0];l[0].openPopup();const e=document.querySelector('.leaflet-popup-content');console.log('[HFQ] popup '+(e?e.innerText.replace(/\\s+/g,' '):'none'))})()"
-  },
-  {
-   "name": "t3-set",
-   "wait": 2500,
-   "js": "(()=>{S.map.closePopup();toggleSettingsPanel();const e=document.getElementById('settings-grid-style');for(let p=e;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;e.scrollIntoView({block:'center'})})()"
-  }
- ],
- "extraShots": []
+  "target": "branch",
+  "places": [
+    "Pensacola, FL"
+  ],
+  "zooms": [
+    200
+  ],
+  "tabs": [
+    "weather",
+    "storms"
+  ],
+  "sizes": [
+    "phone"
+  ],
+  "dumpScan": true,
+  "archive": true,
+  "fetch": [
+    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+    "https://api.weather.gov/stations/KPNS/observations/latest"
+  ],
+  "fetchSave": true,
+  "note": "v8.02 storms tab check",
+  "velocity": false,
+  "sonarCard": true,
+  "dumpMet": false,
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp|STal|STaw",
+  "evalShots": [
+    {
+      "name": "stcmp",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o));for(let i=0;i<20&&!(S.alerts&&S.alerts.length);i++)await W(500);\nconst al=(S.alerts||[]).map(a=>{const p=a.properties||a;return p.event+' to '+String(p.ends||p.expires||'').slice(5,16)});\nconsole.log('[STal] '+JSON.stringify({AL:al.slice(0,8),BAR:t((document.getElementById('threat-ticker-inner')||{}).innerText).slice(0,150)}));try{const h=await (await fetch('https://stormtracker-proxy.joshua-622.workers.dev/alert-watch',{signal:AbortSignal.timeout(8000)})).json();console.log('[STaw] '+JSON.stringify(h))}catch(e){console.log('[STaw] {\"err\":\"'+e.name+'\"}')}})()",
+      "wait": 9000
+    }
+  ]
 }

@@ -1,35 +1,32 @@
 {
   "target": "branch",
   "places": [
-    "Pensacola, FL"
+    "6725 Highway 17, Clarkesville, GA 30523"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather",
-    "storms"
+    "weather"
   ],
   "sizes": [
     "phone"
   ],
-  "dumpScan": true,
+  "dumpScan": false,
   "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
+  "fetch": [],
   "fetchSave": true,
-  "note": "v8.02 storms tab check",
+  "note": "v8.40 alerts",
   "velocity": false,
-  "sonarCard": true,
+  "sonarCard": false,
   "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp",
+  "logMatch": "V40b",
   "evalShots": [
     {
-      "name": "stcmp",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o))})()",
-      "wait": 5000
+      "name": "v40b",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));\nfor(let i=0;i<60&&!(S.alerts&&S.alerts.length);i++)await W(1000);\nconsole.log('[V40b] alerts '+JSON.stringify((S.alerts||[]).map(a=>(a.properties||a).event))+' hazard='+activeHazardAlert(S.alerts)+' training='+JSON.stringify(trainingBandNow()));\nfor(let k=0;k<4;k++){updateThreatTicker();console.log('[V40b] ticker m'+(Math.floor(Date.now()/60000)%3)+' '+((document.getElementById('threat-ticker-inner')||{}).innerText||'').replace(/\\s+/g,' ').slice(0,200));await W(20000)}\n})()",
+      "wait": 150000
     }
-  ]
+  ],
+  "extraShots": []
 }

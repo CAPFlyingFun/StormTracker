@@ -21,37 +21,17 @@
   {
    "name": "hf1-map",
    "wait": 14000,
-   "js": "(async()=>{switchPage('radar');for(let i=0;i<40&&!(S._hexFar&&S._hexFar.field&&S.map);i++)await new Promise(r=>setTimeout(r,1000));S.map.setView([S.lat,S.lon],5);const f=S._hexFar;console.log('[HFQ] '+JSON.stringify({near:hexNearLimit(),scan:S.scanRadius,n:f&&f.cells.size,un:f&&f.unknown.length,fail:f&&f.failed,wind:f&&f.field&&f.field.length,arr:f&&f.arrival,brief:hexFarBrief(),storms:S.storms.length}));})()"
-  },
-  {
-   "name": "hf2-z6",
-   "wait": 5000,
-   "js": "(()=>{const t=performance.now();S.map.setView([S.lat,S.lon],6);renderOuterScan(S.map);console.log('[HFQ] draw ms '+Math.round(performance.now()-t))})()"
+   "js": "(async()=>{switchPage('radar');for(let i=0;i<40&&!(S._hexFar&&S._hexFar.field&&S.map);i++)await new Promise(r=>setTimeout(r,1000));S.map.setView([S.lat,S.lon],5);const f=S._hexFar;console.log('[HFQ] '+JSON.stringify({near:hexNearLimit(),scan:S.scanRadius,n:f&&f.cells.size,un:f&&f.unknown.length,fail:f&&f.failed,wind:f&&f.field&&f.field.length,storms:S.storms.length}));})()"
   },
   {
    "name": "hf3-popup",
    "wait": 4000,
-   "js": "(()=>{const c=[...S._hexFar.cells.values()].filter(c=>c.dist>150).sort((a,b)=>b.dbz-a.dbz)[0];if(c)_hfPopup(S.map,L.latLng(c.lat,c.lon))})()"
-  },
-  {
-   "name": "hf4-off",
-   "wait": 5000,
-   "js": "(()=>{S.map.closePopup();toggleHexFar();const f=S._hexFar;console.log('[HFQ] '+JSON.stringify({near:hexNearLimit(),scan:S.scanRadius,n:f&&f.cells.size,un:f&&f.unknown.length,fail:f&&f.failed,wind:f&&f.field&&f.field.length,arr:f&&f.arrival,brief:hexFarBrief(),storms:S.storms.length}));})()"
-  },
-  {
-   "name": "hf5-settings",
-   "wait": 3000,
-   "js": "(()=>{toggleHexFar();switchPage('settings');const e=document.getElementById('settings-hex-range');if(typeof syncSettingsPanel==='function')syncSettingsPanel();let d=e;while(d){if(d.tagName==='DETAILS')d.open=true;if(d.style&&getComputedStyle(d).display==='none')d.style.display='block';d=d.parentElement}setTimeout(()=>e.scrollIntoView({block:'center'}),800)})()"
+   "js": "(()=>{S.map.setView([S.lat,S.lon],6);const c=[...S._hexFar.cells.values()].filter(c=>c.dist>150).sort((a,b)=>b.dbz-a.dbz)[0];if(c)_hfPopup(S.map,L.latLng(c.lat,c.lon))})()"
   },
   {
    "name": "hf6-card",
    "wait": 4000,
-   "js": "(()=>{switchPage('weather');const f=S._hexFar;console.log('[HFQ] '+JSON.stringify({near:hexNearLimit(),scan:S.scanRadius,n:f&&f.cells.size,un:f&&f.unknown.length,fail:f&&f.failed,wind:f&&f.field&&f.field.length,arr:f&&f.arrival,brief:hexFarBrief(),storms:S.storms.length}));const b=document.getElementById('mini-sonar-brief');if(b)setTimeout(()=>b.scrollIntoView({block:'center'}),500)})()"
-  },
-  {
-   "name": "hf7-replay",
-   "wait": 1000,
-   "js": "(async()=>{\nconst L=(...a)=>console.log('[HFR]',...a),W=ms=>new Promise(r=>setTimeout(r,ms));\nconst P=[['PNS',30.4,-87.2],['GA',34.7,-83.6],['BNA',36.2,-86.8],['DFW',32.8,-97.0],['STL',38.6,-90.2],['RDU',35.8,-78.7],['OKC',35.4,-97.5],['CMH',40.0,-82.9]];\nconst D=[\"2026-12-13T06:00\", \"2026-12-19T12:00\", \"2026-12-22T06:00\", \"2026-12-22T18:00\", \"2026-12-23T03:00\", \"2026-04-27T21:00\"];\nconst st=t=>new Date(t).toISOString().slice(0,16).replace(/[-T:]/g,'');\nconst U=t=>(z,x,y)=>'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-'+st(t)+'/'+z+'/'+x+'/'+y+'.png';\nlet n=0;\nfor(const d of D)for(const p of P){\n  const T=Date.parse(d+':00Z'),lat=p[1],lon=p[2];\n  try{\n    const r=await hfRead({lat,lon,inner:0,range:450,zoom:6,rv:false,minDbz:25,url:U(T)});\n    if(r.failed.length>2){L(p[0],d,'tiles failed',r.failed.length+'/'+r.total);continue}\n    const cells=[...r.cells.values()],far=cells.filter(c=>c.dist>150&&c.dbz>=30);\n    const area=far.reduce((s,c)=>s+HF_ZONES[c.z].flat**2,0);if(area<2000){L(p[0],d,'quiet');continue}\n    const pts=hfWindPoints(lat,lon,450,cells),day=x=>new Date(x).toISOString().slice(0,10);\n    const w=await fetch(hfWindUrl(pts,'historical-forecast-api.open-meteo.com','&start_date='+day(T)+'&end_date='+day(T+9*3600000)));\n    if(!w.ok){L(p[0],d,'winds HTTP '+w.status);await W(20000);continue}\n    const F=hfParseWinds(await w.json(),pts),h=hfWindAt(F,lat,lon,T),one=[{lat,lon,t0:T,uv:[h]}];\n    const nearest=cells.filter(c=>c.dbz>=30).reduce((m,c)=>Math.min(m,c.dist),999);\n    const V=hfArrival(cells,F,null,lat,lon,T,25);\n    const flat=(la,lo)=>{const f=[];for(const q of pts)f.push({lat:q[0],lon:q[1],t0:T,uv:[h]});return f};\n    const B=hfArrival(cells,flat(),null,lat,lon,T,25);\n    const s=await Promise.all(Array.from({length:20},async(_,i)=>{await W((i%5)*250);const q=await hfRead({lat,lon,inner:0,range:20,zoom:6,rv:false,minDbz:25,url:U(T+(i+1)*1800000)});\n      return q.failed.length?'x':[...q.cells.values()].filter(c=>c.dbz>=30).length}));\n    L(JSON.stringify({p:p[0],d,near:Math.round(nearest),far:Math.round(area),w:hfMv(h),v:V&&[+V.lo.toFixed(2),+V.hi.toFixed(2),Math.round(V.area)],b:B&&[+B.lo.toFixed(2),+B.hi.toFixed(2)],s:s.join(',')}));\n    n++;await W(5000);\n  }catch(e){L(p[0],d,'err '+(e&&e.message))}\n}\nL('done',n);\n})()\n"
+   "js": "(()=>{switchPage('weather');const f=S._hexFar;console.log('[HFQ] '+JSON.stringify({near:hexNearLimit(),scan:S.scanRadius,n:f&&f.cells.size,un:f&&f.unknown.length,fail:f&&f.failed,wind:f&&f.field&&f.field.length,storms:S.storms.length}));const b=document.getElementById('mini-sonar-brief');if(b)setTimeout(()=>b.scrollIntoView({block:'center'}),500)})()"
   }
  ],
  "extraShots": []

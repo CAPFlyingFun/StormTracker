@@ -2331,8 +2331,10 @@ function buildStormZones(map,rawPts){
     const cat=stormCat(maxDbz);
     const midDist=cell.dist;
     const midBear=cell.bearing;
-    // v8.43: past 75 mi a hexagon eases into the winds over its own area
-    const mv=(typeof hexMotionAt==='function')?hexMotionAt(midDist,midBear,mvHome):mvHome;
+    const mv=mvHome;
+    // v8.43: past 75 mi the direction shown eases into the winds over that area;
+    // path and ETA keep the app's own motion
+    const mvShow=(typeof hexMotionAt==='function')?hexMotionAt(midDist,midBear,mvHome):mvHome;
     const isCenter=cell.q===0&&cell.r===0;
     let isApproaching=false;
     let etaSec=null;
@@ -2351,9 +2353,9 @@ function buildStormZones(map,rawPts){
       const baseWidthMi=Math.max(0,Math.min(3,(maxDbz-20)/15));
       const widthAngle=midDist>0.5?Math.atan2(baseWidthMi,midDist)*180/Math.PI:15;
       const coneHalf=15+widthAngle;
-      mvDir=degToDir(mv.direction);
-      mvBear=mv.direction+'°';
-      mvSpd=S.radarMetric?Math.round(mv.speed*1.60934)+' km/h':mv.speed+' mph';
+      mvDir=degToDir(mvShow.direction);
+      mvBear=mvShow.direction+'°';
+      mvSpd=S.radarMetric?Math.round(mvShow.speed*1.60934)+' km/h':mvShow.speed+' mph';
       if(diff<=coneHalf*0.6&&closing>1){impactTier='high';impactPct=80+Math.round(((coneHalf*0.6)-diff)/(coneHalf*0.6)*20);}
       else if(diff<=coneHalf&&closing>0.5){impactTier='medium';impactPct=31+Math.round((coneHalf-diff)/(coneHalf*0.4)*49);}
       else if(diff<=coneHalf+10){impactTier='low';impactPct=Math.max(5,Math.round((coneHalf+10-diff)/10*30));}

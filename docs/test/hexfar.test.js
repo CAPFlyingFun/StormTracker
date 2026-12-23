@@ -61,23 +61,6 @@ test('within 75 mi the measured motion is untouched; by 150 mi it is the local w
   const f = field(() => [40, 0]), home = [0, 30], q = d => H.hfMotion(f, home, ...at(d, 270), d, T0).map(Math.round);
   assert.deepEqual(q(75), [0, 30]); assert.deepEqual(q(160), [40, 0]); assert.deepEqual(q(112.5), [20, 15]);
 });
-test('rain 240 mi west in a 40 mph west wind: about 6 hours, as a range', () => {
-  const f = field(() => [40, 0]), a = H.hfArrival(blob(240, 270).values(), f, [40, 0], LAT, LON, T0, 25);
-  assert.ok(a && a.lo < 6 && a.hi > 6 && a.hi - a.lo >= 1 && a.hi - a.lo < 4, JSON.stringify(a));
-  near(a.bear, 270, 5);
-});
-test('changing winds matter: a straight line misses, the bent path arrives', () => {
-  // storms leave the southwest heading north-northeast, then turn east
-  const bend = field(lat => lat < LAT - 0.6 ? [16, 40] : [40, 0]);
-  const start = blob(230, 233).values(), cells = [...start];
-  assert.ok(H.hfArrival(cells, bend, null, LAT, LON, T0, 25), 'bent path reaches you');
-  assert.equal(H.hfArrival(cells, field(() => [16, 40]), null, LAT, LON, T0, 25), null, 'straight line passes by');
-});
-test('rain moving away, or a few lone hexes, gives no line', () => {
-  const f = field(() => [40, 0]);
-  assert.equal(H.hfArrival(blob(240, 90).values(), f, [40, 0], LAT, LON, T0, 25), null);
-  assert.equal(H.hfArrival([...blob(240, 270).values()].slice(0, 3), f, [40, 0], LAT, LON, T0, 25), null);
-});
 test('unseen areas and failed tiles are shaded, never left looking clear', () => {
   const sites = [[LAT, LON], [LAT, LON + 2], [LAT, LON - 2], [LAT + 1.5, LON], [LAT - 1.5, LON]];
   const u = H.hfUnknown(LAT, LON, 150, 450, new Map(), [], sites);
@@ -94,4 +77,9 @@ test('the far scan never writes the storm-cell state', () => {
   const src = readFileSync(new URL('../js/hexfar.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
   assert.ok(!/S\.(storms|_rawScanPts|stormMovement|scanRadius)\s*=[^=]/.test(src));
   assert.ok(!/runRadarScan|commitScanResults/.test(src));
+});
+test('no arrival claim comes from the far zones, and near ETAs keep the app motion', () => {
+  const src = readFileSync(new URL('../js/hexfar.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
+  assert.ok(!/reach you|hfArrival|hfTrace/.test(src));
+  assert.match(readFileSync(new URL('../js/radar.js', import.meta.url), 'utf8'), /const mv=mvHome;/);
 });

@@ -5309,7 +5309,6 @@ function _scopeWatchLine(la,fe){
   if(_cards&&typeof wxMountOutlook==='function')try{wxMountOutlook()}catch(e){}
   const items=[
     _scopeBriefNext(la,fe),
-    _scopeBriefItem('Farther out',typeof hexFarBrief==='function'?hexFarBrief():'',''),   // v8.43
     _scopeBriefStationaryLine(),
     _scopeBriefTrend(),
     _scopeBriefModelRain(la,fe),

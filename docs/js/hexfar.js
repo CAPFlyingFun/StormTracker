@@ -12,6 +12,10 @@
 // 75 mi of you a hexagon keeps the app's own (radar-measured) motion; from 75 to
 // 150 mi it eases into the local winds.
 //
+// There is no "it could reach you by" from this data. A Dec 23 replay of 35 past
+// radar times got 6 of 11 far arrivals right (chance: about 4), so it was left out,
+// and arrival times inside 150 mi still use the app's own motion alone.
+//
 // Hexes no radar can see well (offshore, past the borders, or a tile that failed)
 // are shaded as unknown. An empty far zone is never described as clear.
 const HF_ZONES=[{to:150,flat:3},{to:300,flat:6},{to:450,flat:9}];
@@ -128,51 +132,6 @@ function hfMotion(field,home,lat,lon,dist,t){
   return[home[0]*(1-k)+w[0]*k,home[1]*(1-k)+w[1]*k];
 }
 
-// ── following rain through the changing winds ───────────────────────────────
-const HF_STEP_H=0.25,HF_MISS_FRAC=0.12,HF_SPD_ERR=0.15;
-function hfTrace(c,field,home,cLat,cLon,t0,maxH){
-  let la=c.lat,lo=c.lon,best={mi:c.dist,h:0},gone=0,path=0;
-  for(let h=0;h<maxH;h+=HF_STEP_H){
-    const[d]=hfDistBear(cLat,cLon,la,lo),m=hfMotion(field,home,la,lo,d,t0+h*3600000);
-    if(!m)return null;
-    const dx=m[0]*HF_STEP_H,dy=m[1]*HF_STEP_H;
-    // closest point on this step's segment, not just its ends
-    const x=(la-cLat)*69.05,y=(lo-cLon)*69.05*Math.cos(cLat*_HFD),L=dx*dx+dy*dy;
-    const f=L?Math.max(0,Math.min(1,-(y*dx+x*dy)/L)):0,mi=Math.hypot(x+f*dy,y+f*dx);
-    if(d<250&&mi<best.mi)best={mi,h:h+f*HF_STEP_H,path:path+f*Math.sqrt(L)};
-    path+=Math.sqrt(L);
-    la+=dy/69.05;lo+=dx/(69.05*Math.cos(la*_HFD));
-    const d2=hfDistBear(cLat,cLon,la,lo)[0];
-    if(d2<best.mi)best={mi:d2,h:h+HF_STEP_H,path};
-    gone=d2>best.mi+60?gone+1:0;if(gone>2)break;
-  }
-  return best;
-}
-// Rain now past 150 mi whose traced path comes close enough to matter. Returns a
-// range of hours, or null; null means "nothing found", never "clear".
-function hfArrival(cells,field,home,cLat,cLon,t0,floor){
-  const hits=[];
-  for(const c of cells){
-    if(c.dist<=150||c.dbz<Math.max(30,floor||0))continue;
-    const b=hfTrace(c,field,home,cLat,cLon,t0,HF_WIND_HOURS);if(!b||!b.h)continue;
-    c.near=b;
-    const flat=HF_ZONES[c.z].flat;
-    if(b.mi<=flat/2+HF_MISS_FRAC*(b.path||c.dist))hits.push({h:b.h,area:flat*flat,c});
-  }
-  const area=hits.reduce((s,x)=>s+x.area,0);
-  if(area<250)return null;                          // a few lone hexes are not a forecast
-  hits.sort((a,b)=>a.h-b.h);
-  let acc=0,first=hits[0].h;for(const x of hits){acc+=x.area;if(acc>=area*0.1){first=x.h;break}}
-  const grp=hits.filter(x=>x.h>=first-0.5&&x.h<=first+2.5);
-  const q=p=>grp[Math.min(grp.length-1,Math.floor(p*grp.length))].h;
-  let lo=q(0.05)*(1-HF_SPD_ERR),hi=Math.max(q(0.5),first+0.5)*(1+HF_SPD_ERR);
-  if(hi-lo<1){const m=(hi+lo)/2;lo=m-0.5;hi=m+0.5}
-  let x=0,y=0,mx=0,dn=1e9,df=0;
-  for(const g of grp){x+=Math.sin(g.c.bear*_HFD);y+=Math.cos(g.c.bear*_HFD);mx=Math.max(mx,g.c.dbz);dn=Math.min(dn,g.c.dist);df=Math.max(df,g.c.dist)}
-  return{lo:Math.max(0,lo),hi,bear:(Math.atan2(x,y)/_HFD+360)%360,dbz:mx,near:dn,far:df,area};
-}
-function hfRoundHalf(ms,up){const s=30*60000;return(up?Math.ceil(ms/s):Math.floor(ms/s))*s}
-
 // ── radar read ──────────────────────────────────────────────────────────────
 function hfSites(){
   const a=(typeof RADAR_SITES!=='undefined')?RADAR_SITES.map(s=>[s.lat,s.lon]):[];
@@ -288,7 +247,7 @@ async function maybeRunOuterScan(force){
     const sites=isUSLocation(lat,lon)?hfSites():null,useSites=sites&&hfSeen(lat,lon,sites)?sites:null;
     const old=S._hexFar&&_hfHere()?S._hexFar:null;
     S._hexFar={lat,lon,range,inner,at:Date.now(),src,cells:r.cells,failed:r.failed.length,partial:r.failed.length>0,
-      unknown:hfUnknown(lat,lon,inner,range,r.cells,r.failed,useSites),field:old&&old.field,fieldAt:old&&old.fieldAt,arrival:null};
+      unknown:hfUnknown(lat,lon,inner,range,r.cells,r.failed,useSites),field:old&&old.field,fieldAt:old&&old.fieldAt};
     console.log('[HexFar] '+r.cells.size+' hexes '+inner+'–'+range+' mi · '+src+' · '+(r.total-r.failed.length)+'/'+r.total+' tiles · '+S._hexFar.unknown.length+' shaded · '+Math.round(performance.now()-t0)+' ms');
     _hfShow();
     await _hfWinds();
@@ -314,10 +273,7 @@ async function _hfWinds(){
   if(S._hexFar===f)_hfFinish(f);
 }
 function _hfFinish(f){
-  f.arrival=f.field?hfArrival(f.cells.values(),f.field,_hfHomeUv(),f.lat,f.lon,f.at,typeof getRainFloorDbz==='function'?getRainFloorDbz():25):null;
-  if(f.arrival)console.log('[HexFar] farther out: '+f.arrival.lo.toFixed(1)+'–'+f.arrival.hi.toFixed(1)+' h, from '+Math.round(f.arrival.bear)+'°');
   _hfShow();
-  if(typeof _syncStormScope==='function')try{_syncStormScope()}catch(e){}
 }
 function _hfShow(){
   if(!S.map||!S._showZones)return;
@@ -332,7 +288,7 @@ function _hfColor(d){const e=dbzColor(d);return e}
 function renderOuterScan(map){
   const f=S._hexFar;
   if(!map||!f||!S._showZones||!_hfWanted()||!_hfFresh()){_clearOuterScan();return}
-  const key=[f.at,f.fieldAt||0,map._leaflet_id,f.arrival?1:0].join('|');
+  const key=[f.at,f.fieldAt||0,map._leaflet_id].join('|');
   if(S._hexFarDrawn===key&&S._outerScanLayer)return;
   _clearOuterScan();
   // below the near hexes (355) and only as tall as the grid lines
@@ -367,7 +323,6 @@ function renderOuterScan(map){
   }
   S._outerScanLayer=lg.addTo(map);S._hexFarDrawn=key;
 }
-function _hfRange(lo,hi,at){return fmtClockShort(new Date(hfRoundHalf(at+lo*3600000,false)))+' and '+fmtClockShort(new Date(hfRoundHalf(at+hi*3600000,true)))}
 function _hfPopup(map,ll){
   const f=S._hexFar;if(!f)return;
   const d=hfDistBear(f.lat,f.lon,ll.lat,ll.lng)[0];let c=null;
@@ -375,27 +330,12 @@ function _hfPopup(map,ll){
   if(!c||d>f.range+9)return;
   const cat=stormCat(Math.round(c.dbz)),col=_hfColor(c.dbz).color,m=hfMotion(f.field,_hfHomeUv(),c.lat,c.lon,c.dist,Date.now()),mv=m&&hfMv(m);
   const dist=S.radarMetric?Math.round(c.dist*1.60934)+' km':Math.round(c.dist)+' mi',spd=mv&&(S.radarMetric?Math.round(mv.speed*1.60934)+' km/h':mv.speed+' mph');
-  const b=f.field?hfTrace(c,f.field,_hfHomeUv(),f.lat,f.lon,f.at,HF_WIND_HOURS):null;
-  let path='Path unknown: winds not loaded';
-  if(b){const tol=HF_ZONES[c.z].flat/2+HF_MISS_FRAC*(b.path||c.dist);
-    path=b.h&&b.mi<=tol?'Could reach you between '+_hfRange(b.h*(1-HF_SPD_ERR),b.h*(1+HF_SPD_ERR),f.at)+' if it holds together'
-      :b.h&&b.mi<c.dist*0.6?'May pass about '+(S.radarMetric?Math.round(b.mi*1.609)+' km':Math.round(b.mi)+' mi')+' from you':'Not headed toward you now'}
   const row=(k,v)=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0;font-size:.78em"><span style="color:#8899aa">'+k+'</span><span style="color:#e0e0e0;text-align:right">'+v+'</span></div>';
-  L.popup({closeButton:true,className:'storm-popup',maxWidth:270}).setLatLng([c.lat,c.lon]).setContent('<div style="font-family:system-ui;min-width:190px">'
+  L.popup({closeButton:true,className:'storm-popup',maxWidth:230,autoPanPaddingTopLeft:[58,12],autoPanPaddingBottomRight:[58,12]}).setLatLng([c.lat,c.lon]).setContent('<div style="font-family:system-ui;min-width:190px">'
     +'<div style="text-align:center;font-size:1.1em;font-weight:700;color:'+col+'">'+cat.label+'</div>'
     +row('Strongest',Math.round(c.dbz)+' dBZ')+row('Movement',mv?degToDir(mv.direction)+' ('+mv.direction+'°) @ '+spd:'--')
     +row('Location',dist+' '+degToDir(c.bear)+' of you')
-    +'<div style="font-size:.76em;color:#cbd5e1;margin-top:4px;text-align:center">'+path+'</div>'
     +'<div style="font-size:.62em;color:#7f8c9b;margin-top:4px;text-align:center">'+HF_ZONES[c.z].flat+'-mile hexagon · movement from winds aloft in that area</div></div>').openOn(map);
-}
-// One line for the rain card. Says nothing when nothing is found.
-function hexFarBrief(){
-  if(!_hfWanted()||!_hfFresh())return'';
-  const f=S._hexFar,a=f.arrival;if(!a)return'';
-  const end=f.at+a.hi*3600000;if(end<Date.now()+45*60000)return'';
-  const d=x=>S.radarMetric?Math.round(x*1.609/10)*10:Math.round(x/10)*10,u=S.radarMetric?' km ':' mi ';
-  const span=d(a.near)===d(a.far)?'about '+d(a.near):d(a.near)+' to '+d(a.far);
-  return'Rain '+span+u+degToDir(a.bear)+' could reach you between '+_hfRange(a.lo,a.hi,f.at)+' if it holds together. Estimated from winds along its path.';
 }
 function setHexRange(v){
   const r=Math.max(HF_MIN,Math.min(HF_MAX,Math.round((parseInt(v,10)||HF_MAX)/10)*10));
@@ -412,7 +352,6 @@ function _hfApply(){
   if(f&&(!_hfWanted()||f.range!==hexRangeMi()||f.inner!==_hfInner()))S._hexFar=null;
   _clearOuterScan();_hfShow();_hfRetryAt=0;
   if(_hfWanted())maybeRunOuterScan(true);
-  if(typeof _syncStormScope==='function')try{_syncStormScope()}catch(e){}
 }
 function hexFarLabel(v){
   const e=document.getElementById('hex-range-label'),h=document.getElementById('hex-range-zones');
@@ -425,6 +364,6 @@ function hexFarSync(){
 }
 if(typeof window!=='undefined'){
   try{const v=parseInt(localStorage.getItem('st_hexRange'),10);S.hexRange=v>=HF_MIN&&v<=HF_MAX?v:HF_MAX;S.hexFarOn=localStorage.getItem('st_hexFar')!=='0'}catch(e){}
-  Object.assign(window,{maybeRunOuterScan,_clearOuterScan,renderOuterScan,hexNearLimit,hexMotionAt,hexFarBrief,setHexRange,toggleHexFar,hexFarLabel,hexFarSync});
+  Object.assign(window,{maybeRunOuterScan,_clearOuterScan,renderOuterScan,hexNearLimit,hexMotionAt,setHexRange,toggleHexFar,hexFarLabel,hexFarSync});
 }
-if(typeof module!=='undefined')module.exports={HF_ZONES,hfDistBear,hfDest,hfToXY,hfToLL,hfHexAt,hfHexCenter,hfHexVerts,hfZoneOf,hfZoneText,hfBin,hfSteer,hfWindPoints,hfWindUrl,hfParseWinds,hfWindAt,hfMotion,hfMv,hfUv,hfTrace,hfArrival,hfTiles,hfUnknown,hfSeen,hfRoundHalf};
+if(typeof module!=='undefined')module.exports={HF_ZONES,hfDistBear,hfDest,hfToXY,hfToLL,hfHexAt,hfHexCenter,hfHexVerts,hfZoneOf,hfZoneText,hfBin,hfSteer,hfWindPoints,hfWindUrl,hfParseWinds,hfWindAt,hfMotion,hfMv,hfUv,hfTiles,hfUnknown,hfSeen};

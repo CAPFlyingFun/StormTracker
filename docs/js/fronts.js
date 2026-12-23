@@ -12,7 +12,8 @@
 // response size, not URL length). Open-Meteo accepts many coordinates
 // in one call and returns one result per point. Cached 30 min per location.
 const _PG_N=19,_PG_STEP_LAT=1.1,_PG_TTL_MS=2*60*60000,_PM_TTL_MS=15*60000,_PG_PAST_H=12,_PG_FC_H=24;
-const _PG_VARS=['pressure_msl','temperature_2m','dew_point_2m','wind_speed_10m','wind_direction_10m'];
+const _PG_VARS=['pressure_msl','temperature_2m','dew_point_2m','wind_speed_10m','wind_direction_10m',
+  'wind_speed_850hPa','wind_direction_850hPa','wind_speed_700hPa','wind_direction_700hPa','wind_speed_500hPa','wind_direction_500hPa'];   // v8.43: storm-level winds for the far hexagons
 const _FRONT_MAX_STALE_MS=6*60*60*1000,_PM_CACHE_KEY='st_frontMeteogram';
 function _frontRetryDelay(err){
   const base=err&&err.status===429?5*60000
@@ -86,6 +87,7 @@ function maybeFetchPressureGrid(){
     if(S.lat!==lat||S.lon!==lon)return;
     S._pgrid=g;S._pgRetryAt=0;_MI.k=null;
     if(typeof refreshMapIsobars==='function')try{refreshMapIsobars()}catch(e){}
+    if(typeof hexFarWinds==='function')try{hexFarWinds()}catch(e){}
     const age=Math.max(0,Date.now()-g.fetchedAt),ageText=age<60000?'under 1m':Math.floor(age/60000)+'m';
     console.log('[Fronts] pressure grid '+g.N+'x'+g.N+' · '+g.times.length+' h · '+(g.cache||'MISS')+' · data '+ageText+' old · via '+g.host);
     if(typeof drawMiniSonar==='function')try{drawMiniSonar()}catch(e){}

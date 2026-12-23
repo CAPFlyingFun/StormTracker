@@ -7,8 +7,9 @@
 // hexes. It never writes S._rawScanPts / S.storms, so no card, ETA, rain-end time
 // or alert can come from it.
 //
-// Directions: winds aloft sampled every 75 mi (same 850/700/500 hPa mean the app
-// already steers by), only near rain and near you, hourly for the next 9 h. Within
+// Directions: winds aloft about every 75 mi (same 850/700/500 hPa mean the app
+// already steers by), carried by the pressure-map grid the app downloads anyway
+// (fronts.js, 1.1° steps), so they add no request of their own. Within
 // 75 mi of you a hexagon keeps the app's own (radar-measured) motion; from 75 to
 // 150 mi it eases into the local winds.
 //
@@ -21,7 +22,6 @@
 const HF_ZONES=[{to:150,flat:3},{to:300,flat:6},{to:450,flat:9}];
 const HF_MIN=80,HF_MAX=450;
 const HF_REFRESH_MS=10*60000,HF_STALE_MS=25*60000;
-const HF_WIND_SPACING=75,HF_WIND_TTL_MS=60*60000,HF_WIND_HOURS=9;
 const HF_SEE_MI=143;                 // 230 km: past this the lowest beam is ~3 mi up and overshoots rain
 // WSR-88D sites missing from findNearestRadar's list, used only for the shading.
 const HF_EXTRA_SITES=[[40.923,-78.004],[40.532,-80.218],[38.311,-81.723],[37.024,-80.274],[45.854,-108.607],[37.591,-112.862],
@@ -82,33 +82,18 @@ function hfBin(cells,lat,lon,dbz,cLat,cLon,inner,range){
 // Mean 850/700/500 hPa wind as motion TOWARD, mph east/north (_applyAloftData's recipe).
 function hfSteer(levels){
   let u=0,v=0,n=0;
-  for(const l of levels){if(l.spd==null||l.dir==null)continue;const a=(l.dir+180)*_HFD;u+=Math.sin(a)*l.spd;v+=Math.cos(a)*l.spd;n++}
+  for(const l of levels){if(!Number.isFinite(l.spd)||!Number.isFinite(l.dir))continue;const a=(l.dir+180)*_HFD;u+=Math.sin(a)*l.spd;v+=Math.cos(a)*l.spd;n++}
   return n>=2?[u/n,v/n]:null;
 }
-function hfWindPoints(lat,lon,range,cells){
-  const out=[],dLat=HF_WIND_SPACING/69.05,dLon=dLat/Math.max(0.2,Math.cos(lat*_HFD)),n=Math.ceil(range/HF_WIND_SPACING);
-  const wet=[...cells].filter(c=>c.dbz>=25);
-  for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){
-    const la=lat+j*dLat,lo=lon+i*dLon,d=hfDistBear(lat,lon,la,lo)[0];
-    if(d>range+HF_WIND_SPACING/2)continue;
-    if(d<=160||wet.some(c=>Math.abs(c.lat-la)<1.1&&hfDistBear(la,lo,c.lat,c.lon)[0]<=HF_WIND_SPACING))out.push([+la.toFixed(2),+lo.toFixed(2)]);
+// The pressure-map grid (row 0 = north) as wind samples.
+function hfFieldFromGrid(g){
+  if(!g||!g.wind_speed_500hPa||!g.times||!g.times.length)return null;
+  const h=(g.N-1)/2,f=[];
+  for(let n=0;n<g.N*g.N;n++){
+    const uv=g.times.map((_,k)=>hfSteer(['850hPa','700hPa','500hPa'].map(p=>({spd:g['wind_speed_'+p][k][n],dir:g['wind_direction_'+p][k][n]}))));
+    if(uv.some(Boolean))f.push({lat:g.lat+(h-Math.floor(n/g.N))*g.stepLat,lon:g.lon+(n%g.N-h)*g.stepLon,t0:g.times[0],uv});
   }
-  return out;
-}
-function hfWindUrl(pts,host,extra){
-  const v=['850hPa','700hPa','500hPa'].flatMap(p=>['wind_speed_'+p,'wind_direction_'+p]);
-  return'https://'+(host||'api.open-meteo.com')+'/v1/forecast?latitude='+pts.map(p=>p[0]).join(',')+'&longitude='+pts.map(p=>p[1]).join(',')
-    +'&hourly='+v.join(',')+(extra||'&past_hours=1&forecast_hours='+(HF_WIND_HOURS+1))+'&wind_speed_unit=mph&timezone=GMT';
-}
-function hfParseWinds(json,pts){
-  const list=Array.isArray(json)?json:[json],f=[];
-  if(list.length!==pts.length)throw new Error('expected '+pts.length+' wind points, got '+list.length);
-  list.forEach((o,i)=>{
-    const h=o&&o.hourly;if(!h||!h.time)return;
-    const uv=h.time.map((_,k)=>hfSteer(['850hPa','700hPa','500hPa'].map(p=>({spd:(h['wind_speed_'+p]||[])[k],dir:(h['wind_direction_'+p]||[])[k]}))));
-    if(uv.some(Boolean))f.push({lat:pts[i][0],lon:pts[i][1],t0:Date.parse(h.time[0]+'Z'),uv});
-  });
-  return f;
+  return f.length?f:null;
 }
 // Winds at a place and time: nearest samples weighted by distance, linear in time.
 function hfWindAt(field,lat,lon,t){
@@ -224,7 +209,7 @@ function hexMotionAt(dist,bear,base){
   const p=hfDest(S.lat,S.lon,dist,bear),m=hfMotion(S._hexFar.field,base?hfUv(base):null,p[0],p[1],dist,Date.now());
   return m?hfMv(m):base;
 }
-let _hfBusy=false,_hfRetryAt=0,_hfWindBusy=false;
+let _hfBusy=false,_hfRetryAt=0;
 async function maybeRunOuterScan(force){
   if(S.lat==null)return;
   if(!_hfWanted()){_clearOuterScan();return}
@@ -250,29 +235,18 @@ async function maybeRunOuterScan(force){
       unknown:hfUnknown(lat,lon,inner,range,r.cells,r.failed,useSites),field:old&&old.field,fieldAt:old&&old.fieldAt};
     console.log('[HexFar] '+r.cells.size+' hexes '+inner+'–'+range+' mi · '+src+' · '+(r.total-r.failed.length)+'/'+r.total+' tiles · '+S._hexFar.unknown.length+' shaded · '+Math.round(performance.now()-t0)+' ms');
     _hfShow();
-    await _hfWinds();
+    hexFarWinds();
+    if(!S._hexFar.field&&typeof maybeFetchPressureGrid==='function')maybeFetchPressureGrid();
   }catch(e){_hfRetryAt=Date.now()+2*60000;console.warn('[HexFar] failed',e)}
   finally{_hfBusy=false;if(S.lat!=null&&(S.lat!==lat||S.lon!==lon||hexRangeMi()!==range||_hfInner()!==inner))setTimeout(()=>maybeRunOuterScan(true),500)}
 }
-async function _hfWinds(){
-  const f=S._hexFar;if(!f||_hfWindBusy)return;
-  if(f.field&&Date.now()-f.fieldAt<HF_WIND_TTL_MS){
-    // reuse unless rain has moved well away from every sampled point
-    const bare=[...f.cells.values()].filter(c=>c.dbz>=30&&!hfWindAt(f.field,c.lat,c.lon,Date.now())).length;
-    if(bare<10){_hfFinish(f);return}
-  }
-  _hfWindBusy=true;
-  try{
-    const pts=hfWindPoints(f.lat,f.lon,f.range,f.cells.values());
-    const r=await fetch(hfWindUrl(pts),{signal:AbortSignal.timeout(20000)});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    f.field=hfParseWinds(await r.json(),pts);f.fieldAt=Date.now();
-    console.log('[HexFar] winds at '+f.field.length+' points, '+HF_WIND_SPACING+' mi apart');
-  }catch(e){console.log('[HexFar] winds unavailable: '+(e&&e.message))}
-  finally{_hfWindBusy=false}
-  if(S._hexFar===f)_hfFinish(f);
-}
-function _hfFinish(f){
+// Also called by fronts.js when a new grid lands.
+function hexFarWinds(){
+  const f=S._hexFar,g=S._pgrid;if(!f||!g||f.fieldAt===g.fetchedAt)return;
+  if(Math.abs(g.lat-f.lat)>1||Math.abs(g.lon-f.lon)>1)return;
+  const w=hfFieldFromGrid(g);if(!w)return;
+  f.field=w;f.fieldAt=g.fetchedAt;
+  console.log('[HexFar] winds at '+w.length+' points from the pressure grid');
   _hfShow();
 }
 function _hfShow(){
@@ -331,11 +305,11 @@ function _hfPopup(map,ll){
   const cat=stormCat(Math.round(c.dbz)),col=_hfColor(c.dbz).color,m=hfMotion(f.field,_hfHomeUv(),c.lat,c.lon,c.dist,Date.now()),mv=m&&hfMv(m);
   const dist=S.radarMetric?Math.round(c.dist*1.60934)+' km':Math.round(c.dist)+' mi',spd=mv&&(S.radarMetric?Math.round(mv.speed*1.60934)+' km/h':mv.speed+' mph');
   const row=(k,v)=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0;font-size:.78em"><span style="color:#8899aa">'+k+'</span><span style="color:#e0e0e0;text-align:right">'+v+'</span></div>';
-  L.popup({closeButton:true,className:'storm-popup',maxWidth:230,autoPanPaddingTopLeft:[58,12],autoPanPaddingBottomRight:[58,12]}).setLatLng([c.lat,c.lon]).setContent('<div style="font-family:system-ui;min-width:190px">'
+  L.popup({closeButton:true,className:'storm-popup',maxWidth:200,autoPanPaddingTopLeft:[58,12],autoPanPaddingBottomRight:[58,12]}).setLatLng([c.lat,c.lon]).setContent('<div style="font-family:system-ui;min-width:170px">'
     +'<div style="text-align:center;font-size:1.1em;font-weight:700;color:'+col+'">'+cat.label+'</div>'
     +row('Strongest',Math.round(c.dbz)+' dBZ')+row('Movement',mv?degToDir(mv.direction)+' ('+mv.direction+'°) @ '+spd:'--')
     +row('Location',dist+' '+degToDir(c.bear)+' of you')
-    +'<div style="font-size:.62em;color:#7f8c9b;margin-top:4px;text-align:center">'+HF_ZONES[c.z].flat+'-mile hexagon · movement from winds aloft in that area</div></div>').openOn(map);
+    +'<div style="font-size:.62em;color:#7f8c9b;margin-top:4px;text-align:center">'+HF_ZONES[c.z].flat+'-mile hexagon '+(mv?'· movement from winds aloft in that area':'· winds not loaded yet')+'</div></div>').openOn(map);
 }
 function setHexRange(v){
   const r=Math.max(HF_MIN,Math.min(HF_MAX,Math.round((parseInt(v,10)||HF_MAX)/10)*10));
@@ -364,6 +338,6 @@ function hexFarSync(){
 }
 if(typeof window!=='undefined'){
   try{const v=parseInt(localStorage.getItem('st_hexRange'),10);S.hexRange=v>=HF_MIN&&v<=HF_MAX?v:HF_MAX;S.hexFarOn=localStorage.getItem('st_hexFar')!=='0'}catch(e){}
-  Object.assign(window,{maybeRunOuterScan,_clearOuterScan,renderOuterScan,hexNearLimit,hexMotionAt,setHexRange,toggleHexFar,hexFarLabel,hexFarSync});
+  Object.assign(window,{maybeRunOuterScan,_clearOuterScan,renderOuterScan,hexNearLimit,hexMotionAt,hexFarWinds,setHexRange,toggleHexFar,hexFarLabel,hexFarSync});
 }
-if(typeof module!=='undefined')module.exports={HF_ZONES,hfDistBear,hfDest,hfToXY,hfToLL,hfHexAt,hfHexCenter,hfHexVerts,hfZoneOf,hfZoneText,hfBin,hfSteer,hfWindPoints,hfWindUrl,hfParseWinds,hfWindAt,hfMotion,hfMv,hfUv,hfTiles,hfUnknown,hfSeen};
+if(typeof module!=='undefined')module.exports={HF_ZONES,hfDistBear,hfDest,hfToXY,hfToLL,hfHexAt,hfHexCenter,hfHexVerts,hfZoneOf,hfZoneText,hfBin,hfSteer,hfFieldFromGrid,hfWindAt,hfMotion,hfMv,hfUv,hfTiles,hfUnknown,hfSeen};

@@ -43,19 +43,20 @@ test('steering is the mean 850/700/500 wind, turned to where storms go', () => {
   assert.deepEqual(m, { direction: 45, speed: 40 });
   assert.equal(H.hfSteer([{ spd: 30, dir: 225 }, { spd: null, dir: 1 }]), null);
 });
-test('wind points: about 75 mi apart, only near rain past 160 mi', () => {
-  const dry = H.hfWindPoints(LAT, LON, 450, []), wet = H.hfWindPoints(LAT, LON, 450, blob(350, 250).values());
-  assert.ok(dry.length >= 11 && dry.length <= 20, String(dry.length));
-  assert.ok(wet.length > dry.length && wet.length < dry.length + 14, String(wet.length));
-  assert.ok(H.hfWindUrl(wet).length < 2500);
-});
-test('winds parse per point and read between points and hours', () => {
-  const pts = [[LAT, LON]], h = { time: ['2026-12-23T17:00', '2026-12-23T18:00'] };
-  for (const p of ['850hPa', '700hPa', '500hPa']) { h['wind_speed_' + p] = [20, 40]; h['wind_direction_' + p] = [270, 270] }
-  const f = H.hfParseWinds({ hourly: h }, pts);
-  near(H.hfWindAt(f, LAT, LON, T0 - 1800000)[0], 30, 0.01);
-  assert.equal(H.hfWindAt(f, LAT + 5, LON, T0), null, 'far from any sample is unknown');
-  assert.throws(() => H.hfParseWinds([{}, {}], pts));
+test('winds come from the pressure grid: right place, right hour, gaps stay unknown', () => {
+  const N = 19, times = [T0 - 3600000, T0], g = { N, lat: LAT, lon: LON, stepLat: 1.1, stepLon: 1.34, times };
+  for (const p of ['850hPa', '700hPa', '500hPa']) {
+    // 40 mph from the west in the northern half, from the south in the southern half
+    g['wind_speed_' + p] = times.map((_, k) => new Float32Array(N * N).fill(k ? 40 : 20));
+    g['wind_direction_' + p] = times.map(() => Float32Array.from({ length: N * N }, (_, n) => n < N * 9 ? 270 : 180));
+  }
+  g.wind_speed_700hPa[1][0] = g.wind_speed_500hPa[1][0] = NaN;
+  const f = H.hfFieldFromGrid(g), n = H.hfWindAt(f, LAT + 5, LON, T0), s = H.hfWindAt(f, LAT - 5, LON, T0);
+  assert.equal(f.length, 361); assert.equal(f[0].uv[1], null);
+  near(f[0].lat, LAT + 9.9, 1e-6); near(f[0].lon, LON - 12.06, 1e-6);
+  near(n[0], 40, 1); near(s[1], 40, 1); near(H.hfWindAt(f, LAT + 5, LON, T0 - 1800000)[0], 30, 1);
+  assert.equal(H.hfWindAt(f, LAT + 14, LON, T0), null, 'far from any sample is unknown');
+  assert.equal(H.hfFieldFromGrid({ N, times }), null, 'an old grid without the winds');
 });
 test('within 75 mi the measured motion is untouched; by 150 mi it is the local wind', () => {
   const f = field(() => [40, 0]), home = [0, 30], q = d => H.hfMotion(f, home, ...at(d, 270), d, T0).map(Math.round);

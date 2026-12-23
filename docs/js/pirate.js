@@ -102,6 +102,75 @@ function pwRateToDbz(inPerHr){
   return mm>0?10*Math.log10(200*Math.pow(mm,1.6)):0;
 }
 
+// ── v8.48: the hour as a sequence (owner, Dec 23): Light → Moderate → Heavy →
+// Light, with times, plus one plain sentence. Rules only, no AI. Radar leads; the
+// model tells the story only when radar has no rain coming.
+const PW_LEVELS=[
+  {name:'Dry',dbz:0,rate:0},
+  {name:'Light',dbz:20,rate:0.004},
+  {name:'Moderate',dbz:30,rate:0.04},
+  {name:'Heavy',dbz:40,rate:0.16},
+  {name:'Very heavy',dbz:45,rate:0.6}];
+const PW_SEQ_MIN=4,PW_SEQ_PEAK_MIN=2,PW_SEQ_MAX=6; // minutes a step must last; a peak may be shorter; most steps shown
+function pwLevel(v,key){let l=0;for(let i=1;i<PW_LEVELS.length;i++)if((Number(v)||0)>=PW_LEVELS[i][key])l=i;return l}
+// values: one per minute · key: 'dbz' (radar) or 'rate' (model, in/h) → [{lvl,start,end}] (end not included)
+function pwSequence(values,key){
+  const seg=[];
+  (values||[]).forEach((v,i)=>{const l=pwLevel(v,key),s=seg[seg.length-1];if(s&&s.lvl===l)s.end=i+1;else seg.push({lvl:l,start:i,end:i+1})});
+  const join=i=>{ // fold step i into the neighbour closest in strength; a tie goes to the stronger
+    const a=seg[i-1],b=seg[i+1],x=seg[i].lvl,da=a?Math.abs(a.lvl-x):9,db=b?Math.abs(b.lvl-x):9;
+    if(a&&(da<db||(da===db&&a.lvl>=b.lvl))){a.end=seg[i].end;seg.splice(i,1)}else{b.start=seg[i].start;seg.splice(i,1)}
+    for(let k=1;k<seg.length;k++)if(seg[k].lvl===seg[k-1].lvl){seg[k-1].end=seg[k].end;seg.splice(k--,1)}
+  };
+  const peak=i=>seg[i].lvl>0&&(!seg[i-1]||seg[i-1].lvl<seg[i].lvl)&&(!seg[i+1]||seg[i+1].lvl<seg[i].lvl);
+  for(;seg.length>1;){
+    let pick=-1;
+    seg.forEach((s,i)=>{const n=s.end-s.start;if(n<(peak(i)?PW_SEQ_PEAK_MIN:PW_SEQ_MIN)&&(pick<0||n<seg[pick].end-seg[pick].start))pick=i});
+    if(pick<0&&seg.length>PW_SEQ_MAX){
+      // too many steps to read: drop the shortest one that is not the hour's heaviest
+      const top=Math.max(...seg.map(s=>s.lvl));
+      seg.forEach((s,i)=>{if(s.lvl<top&&(pick<0||s.end-s.start<seg[pick].end-seg[pick].start))pick=i});
+    }
+    if(pick<0)break;
+    join(pick);
+  }
+  return seg;
+}
+// "Light rain now, turning heavy around 5:58 PM, easing to light around 6:06 PM, ending around 6:20 PM."
+function pwSequenceText(seg,clock){
+  if(!seg.length||seg.every(s=>!s.lvl))return '';
+  const nm=l=>PW_LEVELS[l].name.toLowerCase(),out=[];
+  seg.forEach((s,i)=>{
+    const at=' around '+clock(s.start),p=seg[i-1];
+    if(!i)out.push(s.lvl?PW_LEVELS[s.lvl].name+' rain now':'Dry now');
+    else if(!s.lvl)out.push((i===seg.length-1?'ending':'a break')+at);
+    else if(!p.lvl)out.push(nm(s.lvl)+' rain'+at);
+    else out.push((s.lvl>p.lvl?'turning ':'easing to ')+nm(s.lvl)+at);
+  });
+  const last=seg[seg.length-1];
+  if(last.lvl)out.push(seg.length>1?'and still '+nm(last.lvl)+' an hour from now':'and for the next hour');
+  return out.join(', ')+'.';
+}
+// When the other source puts its heaviest rain (only said when it differs)
+function pwPeakNote(a,b,clock){
+  const top=q=>q.reduce((m,s)=>s.lvl>m.lvl?s:m,{lvl:0,start:0}),x=top(a),y=top(b);
+  if(!x.lvl)return '';
+  if(!y.lvl)return 'The model stays dry.';
+  if(x.lvl===y.lvl)return Math.abs(x.start-y.start)<10?'':'The model has its heaviest rain around '+clock(y.start)+'.';
+  return 'The model peaks '+(y.lvl>x.lvl?'stronger':'lighter')+': '+PW_LEVELS[y.lvl].name.toLowerCase()+' rain'+(y.start>=5?' around '+clock(y.start):'')+'.';
+}
+function pwSequenceHtml(radar,model,clock){
+  const rs=radar?pwSequence(radar,'dbz'):[],ms=pwSequence(model,'rate');
+  const useRadar=rs.some(s=>s.lvl),seg=useRadar?rs:ms;
+  if(!seg.some(s=>s.lvl))return '';
+  const colour=l=>l?(typeof dbzHex==='function'?dbzHex(PW_LEVELS[l].dbz):'#4ade80'):'#64748b';
+  const chips=seg.map((s,i)=>`<span style="display:inline-flex;flex-direction:column;align-items:center;padding:3px 7px;border-radius:8px;border:1px solid ${colour(s.lvl)};background:rgba(255,255,255,0.04)"><b style="font-size:0.72em;color:var(--text-primary);white-space:nowrap">${PW_LEVELS[s.lvl].name}</b><span style="font-size:0.56em;color:var(--text-secondary);white-space:nowrap">${i?clock(s.start):'Now'}</span></span>`)
+    .join('<span style="color:var(--text-muted);font-size:0.8em">→</span>');
+  const note=useRadar?pwPeakNote(rs,ms,clock):radar?'Radar shows no rain reaching you yet.':'';
+  return `<div id="nexthour-seq" style="margin:4px 0 7px"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px">${chips}</div>`
+    +`<div style="font-size:0.74em;line-height:1.4;color:var(--text-primary);margin-top:5px">${useRadar?'Radar':'Model'}: ${pwSequenceText(seg,clock)}${note?' <span style="color:var(--text-secondary)">'+note+'</span>':''}</div></div>`;
+}
+
 function renderNextHour(){
   const page=document.getElementById('page-weather');if(!page)return;
   const p=S._pirate,mins=p&&p.data&&p.data.minutely&&p.data.minutely.data;
@@ -141,11 +210,13 @@ function renderNextHour(){
   }).join('');
   const radarStrip=radar?radar.map((v,i)=>`<div title="${i} min · radar ${Math.round(v)} dBZ" style="flex:1;height:100%;background:${_pwDbzColor(v)};border-radius:1px"></div>`).join(''):'';
   const ticks=[0,10,20,30,40,50,60].map(t=>`<span style="position:absolute;left:${(t/60*100).toFixed(1)}%;transform:translateX(${t===0?'0':t===60?'-100%':'-50%'})">${t===0?'Now':t+'m'}</span>`).join('');
+  const t0=Date.now(),clock=m=>typeof fmtClock==='function'?fmtClock(new Date(t0+m*60000)):'+'+m+' min';
+  const seqHtml=pwSequenceHtml(radar,model,clock);
   const lbl='font-size:0.58em;color:var(--text-muted);letter-spacing:.06em;text-transform:uppercase';
   block.innerHTML=`
     <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="${lbl}">☔ Next hour · minute by minute</span>
       <span style="font-size:0.62em;color:var(--text-muted)">${peak>=PW_WET?'Model peak '+pwRateLabel(peak).toLowerCase()+' · '+(peak<0.01?peak.toFixed(3):peak.toFixed(2))+' in/h':'Model: dry'}</span></div>
-    <div style="font-size:0.8em;color:var(--text-primary);margin:2px 0 4px">${radarNow?'Radar: '+String(radarNow.label||'rain').replace(/[<>&]/g,'')+' over you now. ':''}Model: ${summary}</div>
+    ${seqHtml||`<div style="font-size:0.8em;color:var(--text-primary);margin:2px 0 4px">${radarNow?'Radar: '+String(radarNow.label||'rain').replace(/[<>&]/g,'')+' over you now. ':''}Model: ${summary}</div>`}
     ${cmp?`<div style="font-size:0.68em;color:${cmpColor};margin:0 0 6px">${cmp.kind.startsWith('agree')?'✓ ':'⚠ '}${cmp.text}</div>`:''}
     ${radar?`<div style="display:flex;align-items:center;gap:6px;margin-bottom:3px"><span style="${lbl};width:38px">Radar</span><div style="flex:1;display:flex;gap:1px;height:9px">${radarStrip}</div></div>`:''}
     <div style="display:flex;align-items:flex-end;gap:6px"><span style="${lbl};width:38px">Model</span><div style="flex:1;display:flex;gap:1px;align-items:flex-end;height:52px">${modelBars}</div></div>

@@ -1,0 +1,50 @@
+// v8.48: the next hour as a sequence of rain strengths.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const src = fs.readFileSync(new URL('../js/pirate.js', import.meta.url), 'utf8');
+const c = vm.createContext({});
+vm.runInContext(src.slice(src.indexOf('const PW_REFRESH_MS'), src.indexOf('function renderNextHour()')), c);
+const fill = (...a) => a.flatMap(([n, v]) => Array(n).fill(v));
+const names = (v, k = 'dbz') => c.pwSequence(v, k).map(s => ['Dry', 'Light', 'Moderate', 'Heavy', 'Very heavy'][s.lvl] + '@' + s.start).join(' ');
+const clock = m => 'T' + m;
+
+test("the owner's example: light, moderate, heavy, light", () => {
+  const v = fill([8, 25], [7, 32], [8, 42], [38, 25]);
+  assert.equal(names(v), 'Light@0 Moderate@8 Heavy@15 Light@23');
+  assert.equal(c.pwSequenceText(c.pwSequence(v, 'dbz'), clock), 'Light rain now, turning moderate around T8, turning heavy around T15, easing to light around T23, and still light an hour from now.');
+});
+test('a brief flicker is smoothed, a brief downpour is kept', () => {
+  assert.equal(names(fill([20, 25], [2, 0], [39, 25])), 'Light@0');
+  assert.equal(names(fill([20, 25], [1, 32], [40, 25])), 'Light@0', 'one minute is noise');
+  assert.equal(names(fill([20, 25], [3, 48], [38, 25])), 'Light@0 Very heavy@20 Light@23');
+});
+test('the hour is always covered end to end, never more than six steps, and never loses its heaviest rain', () => {
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let k = 0; k < 400; k++) {
+    const v = []; while (v.length < 61) v.push(...Array(1 + Math.floor(rnd() * 12)).fill(Math.floor(rnd() * 60))); v.length = 61;
+    const q = c.pwSequence(v, 'dbz');
+    assert.ok(q.length <= 6 && q[0].start === 0 && q[q.length - 1].end === 61);
+    q.forEach((s, i) => { if (i) { assert.equal(s.start, q[i - 1].end); assert.notEqual(s.lvl, q[i - 1].lvl); } });
+    let run = 0, top = 0; v.forEach((x, i) => { run = i && c.pwLevel(x, 'dbz') === c.pwLevel(v[i - 1], 'dbz') ? run + 1 : 1; if (run >= 2) top = Math.max(top, c.pwLevel(x, 'dbz')); });
+    assert.ok(Math.max(...q.map(s => s.lvl)) >= top, v.join());
+  }
+});
+test('starting, stopping, breaks and steady rain read naturally', () => {
+  const say = v => c.pwSequenceText(c.pwSequence(v, 'dbz'), clock);
+  assert.equal(say(fill([12, 0], [20, 25], [29, 0])), 'Dry now, light rain around T12, ending around T32.');
+  assert.equal(say(fill([12, 25], [20, 0], [29, 42])), 'Light rain now, a break around T12, heavy rain around T32, and still heavy an hour from now.');
+  assert.equal(say(fill([61, 32])), 'Moderate rain now, and for the next hour.');
+  assert.equal(say(fill([61, 0])), '');
+});
+test('radar tells the story, the model adds what differs, and stands in when radar is dry', () => {
+  const r = fill([20, 25], [10, 42], [31, 25]), txt = (a, b) => c.pwSequenceHtml(a, b, clock).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.match(txt(r, fill([20, 0.02], [10, 0.3], [31, 0.02])), /Radar: Light rain now, turning heavy around T20, easing to light around T30, and still light an hour from now\. $/);
+  assert.match(txt(r, fill([40, 0.02], [21, 0.3])), /The model has its heaviest rain around T40\./);
+  assert.match(txt(r, fill([61, 0.02])), /The model peaks lighter: light rain\./);
+  assert.match(txt(r, fill([61, 0])), /The model stays dry\./);
+  assert.match(txt(fill([61, 0]), fill([30, 0], [31, 0.05])), /Model: Dry now, moderate rain around T30.*Radar shows no rain reaching you yet\./);
+  assert.match(txt(null, fill([61, 0.05])), /^ ?Moderate Now Model: Moderate rain now/);
+  assert.equal(txt(r.map(() => 0), fill([61, 0])), '');
+});

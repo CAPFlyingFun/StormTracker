@@ -2689,6 +2689,8 @@ function updateThreatTicker(){
   const bar=document.getElementById('threat-ticker');
   const inner=document.getElementById('threat-ticker-inner');
   if(!bar||!inner)return;
+  // v8.42: with the official alerts unknown, nothing here may say "all clear"
+  const _unk=typeof nwsAlertsUnknown==='function'&&nwsAlertsUnknown();
   let _lead='';   // v8.41: the top official watch/warning, ahead of the storm summary
   function showTicker(html,color,borderColor,bg,dur){
     inner.innerHTML=_lead+html;
@@ -2702,6 +2704,7 @@ function updateThreatTicker(){
     bar.style.borderColor=borderColor;
     bar.style.background=bg;
   }
+  const _unkMsg="⚠️ Couldn't load NWS alerts — a watch or warning could be in effect. Trying again.";
   // v8.35: SPC / WPC outlook risks ride the alert phase of the ticker
   const _olMsgs=(typeof outlookTickerMsgs==='function')?(()=>{try{return outlookTickerMsgs()}catch(e){return[]}})():[];
   if((S.alerts&&S.alerts.length)||_olMsgs.length){
@@ -2748,6 +2751,7 @@ function updateThreatTicker(){
       // The close cell goes first, except that nothing goes ahead of a Tornado Warning
       if(_cell)nwsMsgs.splice(activeHazardAlert(S.alerts)==='Tornado Warning'?1:0,0,_tickerCellLine(_cell));
       if(nwsMsgs.length){
+        if(_unk&&S.alertsState==='failed')nwsMsgs.splice(_tickerAlerts.length||_cell?1:0,0,_unkMsg);
         const sep='<span style="color:#664400;margin:0 40px">│</span>';
         const html=nwsMsgs.map(m=>`<span style="color:#fbbf24">${m}</span>`).join(sep);
         showTicker(html,'#fbbf24','rgba(251,191,36,0.3)','linear-gradient(90deg,rgba(30,20,0,0.95),rgba(45,30,5,0.95),rgba(30,20,0,0.95))');
@@ -2759,6 +2763,7 @@ function updateThreatTicker(){
     const _lh=activeHazardAlert(S.alerts);
     if(_lh)_lead=`<span style="color:#fbbf24">⚠️ NWS: ${escHtml(_lh)} in effect</span><span style="color:#664400;margin:0 40px">│</span>`;
   }
+  if(!_lead&&_unk&&S.alertsState==='failed')_lead=`<span style="color:#fbbf24">${_unkMsg}</span><span style="color:#664400;margin:0 40px">│</span>`;
   const _sf=S._stormFilter||{minDbz:0,maxDist:0,approachOnly:false,sort1:'threat',sort2:'eta'};
   const _allStorms=S.storms||[];
   const _filteredStorms=(typeof _applyStormFilter==='function')?_applyStormFilter([..._allStorms],_sf):_allStorms;
@@ -2816,7 +2821,7 @@ function updateThreatTicker(){
     }
     const peakDbz=stormCount>0?Math.max(..._filteredStorms.map(s=>s.dbz)):gridZoneMaxDbz;
     // v8.40: no "All clear / enjoy your day" while a watch or warning is in effect
-    const _hzQ=activeHazardAlert(S.alerts);
+    const _hzQ=activeHazardAlert(S.alerts)||_unk;
     const msg=_hzQ?`📡 No storms heading toward you right now — conditions can change quickly.`
       :pool[Math.floor(Date.now()/60000)%pool.length];
     if(peakDbz>=40){
@@ -2924,7 +2929,7 @@ function updateThreatTicker(){
     `☔ Heads up! ${allApproaching.length} rain area${allApproaching.length>1?'s':''} moving toward you (${maxDbz} dBZ).${_lEtaDot} Not dangerous, just wet. 🌂`
   ];
   // v8.40: under a watch/warning, no "nothing severe / not dangerous" — name it instead
-  const _hz=activeHazardAlert(S.alerts);
+  const _hz=activeHazardAlert(S.alerts)||_unk;
   const msg=(_hz
     ?`🌧️ ${allApproaching.length} rain area${allApproaching.length>1?'s':''} moving toward you (${maxDbz} dBZ).${_lEtaDot}`
     :lightMsgs[Math.floor(Date.now()/60000)%lightMsgs.length])+_tierBreakdownStr;

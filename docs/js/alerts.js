@@ -106,6 +106,51 @@ function fmtAlertTime(d){
   return`${day} ${mon} ${date}, ${fmtClockShort(d)}`;
 }
 let _alertsTtl={ts:0,key:''};
+// v8.42: a failed NWS request is NOT "no alerts". On Dec 23 one failed during a
+// Tornado Watch and the app showed "No Active NWS Alerts". Now the alerts already
+// on hand for this place stay until they expire, the app says it could not load
+// them, and it tries again within a minute.
+// S.alertsState: 'loading' | 'ok' | 'failed'
+let _alertsPlace='';
+function nwsAlertsUnknown(){return !!S.lat&&isNWSCoverage(S.lat,S.lon)&&S.alertsState!=='ok'}
+function alertsAfterFailure(prev,samePlace,now){
+  return samePlace?(prev||[]).filter(a=>{const p=a.properties||{},e=p.ends||p.expires;return !e||new Date(e).getTime()>now}):[];
+}
+async function loadNwsAlerts(reqId,place){
+  try{
+    const res=await fetch(`https://api.weather.gov/alerts/active?point=${S.lat.toFixed(4)},${S.lon.toFixed(4)}`,{headers:{'User-Agent':'StormTracker/1.50'},signal:AbortSignal.timeout(8000)});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const data=await res.json();
+    if(!Array.isArray(data.features))throw new Error('no alert list');
+    if(reqId!==S._locReqId)return false;
+    // v6.60: collapse same-event NWS products (consecutive-day warnings, or a
+    // point inside two overlapping zones) to one entry, keeping the latest end
+    // time. Same helper the scanner uses, so the badge/tab and the push agree.
+    S.alerts=(typeof dedupeNwsAlerts==='function')?dedupeNwsAlerts(data.features):data.features;
+    S.alertsState='ok';
+  }catch(e){
+    if(reqId!==S._locReqId)return false;
+    console.warn('[Alerts] NWS request failed: '+e.message);
+    S.alerts=alertsAfterFailure(S.alerts,_alertsPlace===place,Date.now());
+    S.alertsState='failed';
+  }
+  _alertsPlace=place;
+  return true;
+}
+// While the app is open: every 5 min, or every minute after a failure
+async function refreshNwsAlerts(){
+  if(document.hidden||!S.lat||!isNWSCoverage(S.lat,S.lon))return;
+  if(Date.now()-_alertsTtl.ts<(S.alertsState==='ok'?295000:55000))return;
+  const place=S.lat.toFixed(2)+','+S.lon.toFixed(2);
+  _alertsTtl={ts:Date.now(),key:place};
+  if(!await loadNwsAlerts(S._locReqId,place))return;
+  if(S.alerts.length)S._alertsShownOnce=false;
+  if(S.activePage==='alerts')renderAlerts();else updateAlertBadge();
+  if(typeof updateThreatTicker==='function')updateThreatTicker();
+  _extractFloodAlerts();
+}
+setInterval(()=>{refreshNwsAlerts().catch(()=>{})},60000);
+document.addEventListener('visibilitychange',()=>{refreshNwsAlerts().catch(()=>{})});
 async function fetchAlerts(force){
   const reqId=S._locReqId;
   // v6.57 (QW3): 5-min/locKey TTL (same pattern as fetchHazards) — tab switches
@@ -113,17 +158,11 @@ async function fetchAlerts(force){
   const _now=Date.now(),_akey=(S.lat||0).toFixed(2)+','+(S.lon||0).toFixed(2);
   if(!force&&Array.isArray(S.alerts)&&_alertsTtl.key===_akey&&(_now-_alertsTtl.ts)<300000){renderAlerts();return}
   _alertsTtl={ts:_now,key:_akey};
+  if(_alertsPlace!==_akey){S.alerts=[];S.alertsState='loading'}   // never carry one place's alerts to another
   const el=document.getElementById('page-alerts');showSkel(el,3);
-  if(!isNWSCoverage(S.lat,S.lon)){console.log('[non-US] Skipped: NWS alerts, SPC data, NWS warnings');S.alerts=[];if(reqId===S._locReqId)renderAlerts();return}
-  try{
-    const res=await fetch(`https://api.weather.gov/alerts/active?point=${S.lat.toFixed(4)},${S.lon.toFixed(4)}`,{headers:{'User-Agent':'StormTracker/1.50'},signal:AbortSignal.timeout(8000)});
-    const data=await res.json();
-    if(reqId!==S._locReqId)return;
-    // v6.60: collapse same-event NWS products (consecutive-day warnings, or a
-    // point inside two overlapping zones) to one entry, keeping the latest end
-    // time. Same helper the scanner uses, so the badge/tab and the push agree.
-    S.alerts=(typeof dedupeNwsAlerts==='function')?dedupeNwsAlerts(data.features||[]):(data.features||[]);renderAlerts();if(_curLang!=='en')setTimeout(quickTranslate,300);
-  }catch(e){if(reqId!==S._locReqId)return;S.alerts=[];renderAlerts()}
+  if(!isNWSCoverage(S.lat,S.lon)){console.log('[non-US] Skipped: NWS alerts, SPC data, NWS warnings');S.alerts=[];S.alertsState='ok';_alertsPlace=_akey;if(reqId===S._locReqId)renderAlerts();return}
+  if(!await loadNwsAlerts(reqId,_akey))return;
+  renderAlerts();if(_curLang!=='en')setTimeout(quickTranslate,300);
   if(S.alerts&&S.alerts.length)S._alertsShownOnce=false;
   if(typeof updateThreatTicker==='function')updateThreatTicker();
   _extractFloodAlerts();
@@ -191,6 +230,7 @@ function renderAlerts(){
   const sec={};
 
   if(_isNWS){ let nwsBody='';
+  if(S.alertsState==='failed')nwsBody+=`<div class="alert-banner"><span class="alert-icon">⚠️</span><div class="alert-text"><span class="alert-title">Couldn't load NWS alerts</span><br>${S.alerts&&S.alerts.length?'Showing the last ones received. There may be newer ones.':'A watch or warning could be in effect.'} Trying again every minute. <a href="https://www.weather.gov" target="_blank" rel="noopener" style="color:#7dd3fc">weather.gov</a></div></div>`;
   if(S.alerts&&S.alerts.length){
     const sortedAlerts=_sortAlertsByDate(S.alerts);
     const zoneAlerts=sortedAlerts.filter(a=>isUserInAlertZone(a));
@@ -215,6 +255,8 @@ function renderAlerts(){
       const cdExp=p.ends||p.expires;
       return`<div class="nws-alert ${cls}" style="${inZone?'border-color:#dc2626;box-shadow:0 0 8px rgba(220,38,38,0.3)':''}"><div class="nws-alert-title flex-center-gap8">${sevIcon} <span>${event}${zoneBadge}</span></div>${timeLine}<div class="nws-alert-detail" style="white-space:pre-wrap;word-break:break-word">${desc}</div>${cdExp?`<div class="nws-alert-expires">⏱️ <span id="alert-cd-${i}" data-exp="${new Date(cdExp).getTime()}"></span></div>`:''}</div>`;
     }).join('');
+  }else if(nwsAlertsUnknown()){
+    nwsBody+=S.alertsState==='failed'?'':`<div class="alert-banner"><span class="alert-icon">⏳</span><div class="alert-text"><span class="alert-title">Checking NWS alerts…</span></div></div>`;
   }else{
     nwsBody+=`<div class="alert-banner safe"><span class="alert-icon">✅</span><div class="alert-text"><span class="alert-title">No Active NWS Alerts</span><br>No NWS warnings or watches for your area.</div></div>`;
   }

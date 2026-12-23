@@ -282,7 +282,7 @@
         lines.push(`- Storm-relative airflow: ${formatStormRelativeAirflow(d.lifecycle.airflow,!!S.radarMetric)}`);
     }
     if(c.inbound.length===0&&c.background.length===0&&c.passing.length===0&&c.away.length===0&&!alerts.length&&!d.ltg&&!d.lifecycle){
-      lines.push('[!green]No active threats at this time[/!] — radar and NWS alert feeds are clear.');
+      lines.push(typeof nwsAlertsUnknown==='function'&&nwsAlertsUnknown()?'Radar is clear, but the NWS alerts could not be loaded — a watch or warning could be in effect.':'[!green]No active threats at this time[/!] — radar and NWS alert feeds are clear.');
       return lines.join('\n');
     }
     // v6.65: REAL observed strikes lead the threat list — lightning is the

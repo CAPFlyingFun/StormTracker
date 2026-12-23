@@ -143,7 +143,9 @@ function initRadar(){
     map.on('moveend',()=>scheduleCrosshairHide());
     if(S._crosshairDelay==='on')hideCrosshair();
     else if(S._crosshairDelay!=='off')scheduleCrosshairHide();
-    let _mpingMoveTimer=null;
+    let _mpingMoveTimer=null,_ltgViewTimer=null;
+    // v8.40: lightning follows the map when panned beyond the user's range
+    map.on('moveend',()=>{clearTimeout(_ltgViewTimer);_ltgViewTimer=setTimeout(()=>{if(typeof refreshViewLightning==='function')refreshViewLightning()},1200)});
     map.on('moveend',()=>{
       if(!S._mpingVisible)return;
       clearTimeout(_mpingMoveTimer);
@@ -1652,7 +1654,11 @@ function plotLightningStrikes(map){
   S.ltgMarkers.forEach(m=>{try{map.removeLayer(m)}catch(e){}});
   S.ltgMarkers=[];
   if(typeof _ltgShown==='function'&&!_ltgShown()){_ltgMapAttrib(map,false);return}
-  if(typeof ltgLive!=='function'||!ltgLive()){_ltgMapAttrib(map,false);return}
+  // v8.40: the user's own strikes plus, when the map is panned beyond range,
+  // the strikes fetched for the area on screen
+  const _own=(typeof ltgLive==='function'&&ltgLive())?S._ltgStrikes.flashes:[];
+  const _vw=(S._ltgViewStrikes&&Date.now()-S._ltgViewStrikes.ts<10*60000)?S._ltgViewStrikes.flashes:[];
+  if(!_own.length&&!_vw.length){_ltgMapAttrib(map,false);return}
   _ltgMapAttrib(map,true);
   // v5.70: draw on a dedicated top pane (z above the hex/zone overlay so strikes
   // are never buried), and make the dots bigger with a dark halo so they read
@@ -1664,7 +1670,7 @@ function plotLightningStrikes(map){
   // Cluster into ~0.03° (~2 mi) cells so it's one bolt per cell with a count,
   // like the sonar — keeps it readable and the marker count low on mobile.
   const cells=new Map();
-  for(const f of S._ltgStrikes.flashes){
+  for(const f of _own.concat(_vw)){
     if(typeof f.lat!=='number'||typeof f.lon!=='number')continue;
     const qk=Math.round(f.lat/0.03)+'_'+Math.round(f.lon/0.03);
     const ageMin=f.t?(now-f.t)/60000:15;
@@ -2627,6 +2633,16 @@ function _tickerNearbyPool(sigStormCount){
   pool.push(`🔔 Radar shows ${sigStormCount} cell${sigStormCount>1?'s':''} in range. All moving away or stationary. Keeping watch for you. 🛰️`);
   return pool;
 }
+// v8.40: the most serious active NWS watch/warning for the point, so the storm
+// summary never calls the rain "not dangerous" under one (Dec 23: the bar read
+// "Not dangerous, just wet" one minute in three during a Tornado Watch).
+const _TICKER_HAZARDS=['Tornado Warning','Severe Thunderstorm Warning','Flash Flood Warning','Tornado Watch','Severe Thunderstorm Watch','Flash Flood Watch','Flood Warning','Flood Watch'];
+function activeHazardAlert(alerts){
+  const evs=(alerts||[]).map(a=>String((a&&(a.properties||a).event)||''));
+  for(const h of _TICKER_HAZARDS)if(evs.some(e=>e.toLowerCase()===h.toLowerCase()))return h;
+  return null;
+}
+if(typeof window!=='undefined')window.activeHazardAlert=activeHazardAlert;
 function updateThreatTicker(){
   const bar=document.getElementById('threat-ticker');
   const inner=document.getElementById('threat-ticker-inner');
@@ -2647,7 +2663,9 @@ function updateThreatTicker(){
   const _olMsgs=(typeof outlookTickerMsgs==='function')?(()=>{try{return outlookTickerMsgs()}catch(e){return[]}})():[];
   if((S.alerts&&S.alerts.length)||_olMsgs.length){
     const cycleMin=Math.floor(Date.now()/60000);
-    const alertPhase=S._alertsShownOnce===false||(cycleMin%3)!==2;
+    // v8.40: tornado watches/warnings hold the bar every minute
+    const _torn=/^Tornado/.test(activeHazardAlert(S.alerts)||'');
+    const alertPhase=_torn||S._alertsShownOnce===false||(cycleMin%3)!==2;
     if(alertPhase){
       const nwsMsgs=[];
       const now=Date.now();
@@ -2748,7 +2766,10 @@ function updateThreatTicker(){
       }
     }
     const peakDbz=stormCount>0?Math.max(..._filteredStorms.map(s=>s.dbz)):gridZoneMaxDbz;
-    const msg=pool[Math.floor(Date.now()/60000)%pool.length];
+    // v8.40: no "All clear / enjoy your day" while a watch or warning is in effect
+    const _hzQ=activeHazardAlert(S.alerts);
+    const msg=_hzQ?`📡 No storms heading toward you right now. ⚠️ ${_hzQ} in effect — conditions can change quickly.`
+      :pool[Math.floor(Date.now()/60000)%pool.length];
     if(peakDbz>=40){
       showTicker(`<span style="color:#fbbf24">${msg}</span>`,'#fbbf24','rgba(251,191,36,0.2)','linear-gradient(90deg,rgba(30,20,0,0.95),rgba(40,28,5,0.95),rgba(30,20,0,0.95))',Math.max(15,Math.round(msg.length*0.18)));
     }else if(peakDbz>=31){
@@ -2853,7 +2874,11 @@ function updateThreatTicker(){
     `🌦️ Light precipitation approaching — ${allApproaching.length} cell${allApproaching.length>1?'s':''} inbound (${maxDbz} dBZ max).${_lEtaDot} Nothing severe, but stay dry! 💧`,
     `☔ Heads up! ${allApproaching.length} rain area${allApproaching.length>1?'s':''} moving toward you (${maxDbz} dBZ).${_lEtaDot} Not dangerous, just wet. 🌂`
   ];
-  const msg=lightMsgs[Math.floor(Date.now()/60000)%lightMsgs.length]+_tierBreakdownStr;
+  // v8.40: under a watch/warning, no "nothing severe / not dangerous" — name it instead
+  const _hz=activeHazardAlert(S.alerts);
+  const msg=(_hz
+    ?`🌧️ ${allApproaching.length} rain area${allApproaching.length>1?'s':''} moving toward you (${maxDbz} dBZ).${_lEtaDot} ⚠️ ${_hz} in effect.`
+    :lightMsgs[Math.floor(Date.now()/60000)%lightMsgs.length])+_tierBreakdownStr;
   showTicker(`<span style="color:#7dd3fc">${msg}</span>`,'#7dd3fc','rgba(125,211,252,0.2)','linear-gradient(90deg,rgba(0,8,25,0.95),rgba(5,15,35,0.95),rgba(0,8,25,0.95))');
   _startTickerCountdown();
 }

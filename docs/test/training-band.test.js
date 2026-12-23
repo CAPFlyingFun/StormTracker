@@ -46,3 +46,24 @@ test('the stalled-line flag still counts without a flood alert', () => {
   const { trainingBandNow } = load(S0, true);
   assert.equal(trainingBandNow({ direction: 40, speed: 6 }, { direction: 30, speed: 20 }).why, 'stalled line');
 });
+
+test('v8.40: once on, the label holds until the angle opens past 40°', () => {
+  const S = { ...S0, alerts: [{ properties: { event: 'Flood Watch' } }] };
+  const { trainingBandNow } = load(S);
+  const st = { direction: 359, speed: 47 };
+  assert.equal(trainingBandNow({ direction: 33, speed: 38 }, st), null, '34° apart and not yet on: no label');
+  assert.ok(trainingBandNow({ direction: 27, speed: 38 }, st), '28° turns it on');
+  assert.ok(trainingBandNow({ direction: 31, speed: 38 }, st), '32° stays on (was flickering off in v8.39)');
+  assert.ok(trainingBandNow({ direction: 38, speed: 38 }, st), '39° still on');
+  assert.equal(trainingBandNow({ direction: 45, speed: 38 }, st), null, '46° releases it');
+  assert.equal(trainingBandNow({ direction: 33, speed: 38 }, st), null, 'after release, 34° needs to come back under 30');
+});
+
+test('v8.40: the held label clears if the flood signal goes away', () => {
+  const S = { ...S0, alerts: [{ properties: { event: 'Flood Watch' } }] };
+  const { trainingBandNow } = load(S);
+  const st = { direction: 0, speed: 40 };
+  assert.ok(trainingBandNow({ direction: 20, speed: 30 }, st));
+  S.alerts = [];
+  assert.equal(trainingBandNow({ direction: 35, speed: 30 }, st), null);
+});

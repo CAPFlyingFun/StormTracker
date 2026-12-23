@@ -456,13 +456,43 @@ function _ltgSetStatus(){
   el.textContent=msg;
 }
 function ltgLive(){return !!(S._ltgStrikes&&S._ltgStrikes.flashes.length&&Date.now()-S._ltgStrikes.ts<LTG_FRESH_MS)}
-function _ltgBboxQS(){
+const LTG_LIMIT=500;
+// The box around the user's location, as wide as the scan radius
+function _ltgHomeBox(){
   const radMi=Math.max(S.scanRadius||80,60);
   const latPad=radMi/69;
   const lonPad=radMi/(69*Math.max(0.2,Math.cos(S.lat*Math.PI/180)));
-  return 'since_minutes=15&limit=500'
-    +'&min_lat='+(S.lat-latPad).toFixed(3)+'&max_lat='+(S.lat+latPad).toFixed(3)
-    +'&min_lon='+(S.lon-lonPad).toFixed(3)+'&max_lon='+(S.lon+lonPad).toFixed(3);
+  return {s:S.lat-latPad,n:S.lat+latPad,w:S.lon-lonPad,e:S.lon+lonPad};
+}
+function _ltgBboxQS(box){
+  const b=box||_ltgHomeBox();
+  return 'since_minutes=15&limit='+LTG_LIMIT
+    +'&min_lat='+b.s.toFixed(3)+'&max_lat='+b.n.toFixed(3)
+    +'&min_lon='+b.w.toFixed(3)+'&max_lon='+b.e.toFixed(3);
+}
+// v8.40: a full answer (500 = the API's cap) means strikes were cut off during
+// busy storms (Dec 23 overnight: "500 live strikes" repeatedly). Split the box
+// into quarters once and merge, de-duplicating strikes on the seams.
+function _ltgQuarters(b){
+  const mLat=(b.s+b.n)/2,mLon=(b.w+b.e)/2;
+  return [{s:b.s,n:mLat,w:b.w,e:mLon},{s:b.s,n:mLat,w:mLon,e:b.e},{s:mLat,n:b.n,w:b.w,e:mLon},{s:mLat,n:b.n,w:mLon,e:b.e}];
+}
+function _ltgMergeFlashes(lists){
+  const seen=new Set(),out=[];
+  for(const l of lists)for(const f of (l||[])){
+    const k=f.lat+','+f.lon+','+(f.flash_timestamp_utc||'');
+    if(seen.has(k))continue;seen.add(k);out.push(f);
+  }
+  return out;
+}
+async function _ltgFetchBoxSplit(base,opts,box,firstJson){
+  const qs=_ltgQuarters(box);
+  const parts=await Promise.all(qs.map(q=>fetch(base+'/lightning?'+_ltgBboxQS(q),opts).then(r=>r.ok?r.json():null).catch(()=>null)));
+  const ok=parts.filter(Boolean);
+  if(!ok.length)return firstJson;
+  const merged=_ltgMergeFlashes([...ok.map(p=>p.flashes),firstJson&&firstJson.flashes]);
+  console.log('[ltg] full answer ('+LTG_LIMIT+') — split into '+qs.length+' boxes ('+ok.length+' ok): '+merged.length+' strikes');
+  return Object.assign({},firstJson,{flashes:merged,split:ok.length});
 }
 // Shared flash-list processor: both observed sources answer the same shape
 // ({flashes:[{lat,lon,flash_timestamp_utc}]}), so parsing, plotting, and the
@@ -582,7 +612,8 @@ async function _ltgFetchWarPulse(now){
       return false;
     }
     if(!r.ok)throw new Error('HTTP '+r.status);
-    const j=await r.json();
+    let j=await r.json();
+    if(j&&Array.isArray(j.flashes)&&j.flashes.length>=LTG_LIMIT)j=await _ltgFetchBoxSplit(base,opts,_ltgHomeBox(),j);
     const n=_ltgApplyFlashes(j,'warpulse',Date.now(),null);
     if(S._ltgStrikes)S._ltgStrikes.shared=!key;   // built-in shared access vs the user's own key
     // A successful call clears any earlier bad-key/quota verdict (and re-arms the
@@ -617,6 +648,47 @@ async function _ltgFetchGLM(now){
     return true;
   }catch(e){console.warn('[ltg] GLM fetch failed:',e&&e.message||e);_glmUnavailUntil=now+5*60000;return false}
 }
+// v8.40: strikes for the area on the map when it's panned beyond the user's
+// range (owner, Dec 23: viewing the Gulf Coast storms 322 mi from the lodge
+// showed no lightning there). Display only — not used for proximity alerts,
+// the sonar, or the radar-contradiction check, which stay on the user's area.
+let _ltgViewAt=0,_ltgViewKey='';
+async function refreshViewLightning(){
+  try{
+    if(!S.map||S.lat==null||typeof getLightningSource!=='function'||getLightningSource()==='radar'||getLightningSource()==='glm')return;
+    const c=S.map.getCenter(),b=S.map.getBounds();
+    const away=haversine(S.lat,S.lon,c.lat,c.lng);
+    if(away<=Math.max(S.scanRadius||80,60)*0.9){if(S._ltgViewStrikes){S._ltgViewStrikes=null;if(typeof plotLightningStrikes==='function')plotLightningStrikes(S.map)}return}
+    // the visible area, capped at ~6 degrees a side so a zoomed-out map stays one modest request
+    let box={s:b.getSouth(),n:b.getNorth(),w:b.getWest(),e:b.getEast()};
+    const half=(lo,hi,mid,cap)=>hi-lo>cap?[mid-cap/2,mid+cap/2]:[lo,hi];
+    [box.s,box.n]=half(box.s,box.n,c.lat,6);[box.w,box.e]=half(box.w,box.e,c.lng,6);
+    const key=[box.s,box.n,box.w,box.e].map(v=>v.toFixed(1)).join(',');
+    const now=Date.now();
+    if(key===_ltgViewKey&&now-_ltgViewAt<LTG_MIN_GAP_MS)return;
+    if(now<_ltgBackoffUntil)return;
+    _ltgViewKey=key;_ltgViewAt=now;
+    const base=(typeof _pushApiUrl==='function')?_pushApiUrl():'https://stormtracker-proxy.joshua-622.workers.dev';
+    const key2=getLightningKey();
+    const opts={headers:{}};
+    if(key2)opts.headers['X-API-Key']=key2;
+    if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)opts.signal=AbortSignal.timeout(12000);
+    const r=await fetch(base+'/lightning?'+_ltgBboxQS(box),opts);
+    if(!r.ok){console.log('[ltg] view fetch HTTP '+r.status);return}
+    let j=await r.json();
+    if(j&&Array.isArray(j.flashes)&&j.flashes.length>=LTG_LIMIT)j=await _ltgFetchBoxSplit(base,opts,box,j);
+    const flashes=[];
+    for(const f of (j&&j.flashes)||[]){
+      if(typeof f.lat!=='number'||typeof f.lon!=='number')continue;
+      let t=0;if(f.flash_timestamp_utc){let s2=String(f.flash_timestamp_utc).replace(' ','T');if(!/[zZ]$|[+-]\d\d:?\d\d$/.test(s2))s2+='Z';t=Date.parse(s2)||0}
+      flashes.push({lat:f.lat,lon:f.lon,t});
+    }
+    S._ltgViewStrikes={ts:Date.now(),flashes,box};
+    console.log('[ltg] map view ('+Math.round(away)+' mi away): '+flashes.length+' strikes');
+    if(typeof plotLightningStrikes==='function')plotLightningStrikes(S.map);
+  }catch(e){console.warn('[ltg] view fetch failed:',e&&e.message||e)}
+}
+if(typeof window!=='undefined')window.refreshViewLightning=refreshViewLightning;
 async function refreshLightningStrikes(force){
   if(S.lat==null||S.lon==null)return;
   // v6.68: follow-mode zone re-anchor rides the same refresh path (internally
@@ -639,7 +711,7 @@ async function refreshLightningStrikes(force){
     // including when the key call fails or is backed off (quota/bad key).
     if(await _ltgFetchWarPulse(now))return;
     await _ltgFetchGLM(now);
-  }finally{S._ltgFetching=false}
+  }finally{S._ltgFetching=false;try{refreshViewLightning()}catch(e){}}
 }
 function _ftToHPa(ft){
   // ISA: P = 1013.25 * (1 - 0.0065*h/288.15)^5.255 ; h in meters
@@ -4593,6 +4665,8 @@ if(typeof window!=='undefined')window.lineTrainingRisk=lineTrainingRisk;
 // Slight+ today) or the stalled-line training flag, a rain-end time is not
 // trustworthy: the radar can only see the cells that exist now.
 const _TRAIN_MAX_DIFF=30;
+const _TRAIN_RELEASE_DIFF=40;
+const _trainState={on:false,key:'',at:0};
 function _trainAngDiff(a,b){const d=Math.abs(((Number(a)-Number(b))%360+540)%360-180);return d}
 function _trainFloodSignal(){
   try{
@@ -4611,9 +4685,16 @@ function trainingBandNow(cv,st,signal){
   st=st!==undefined?st:(typeof steeringNow==='function'?steeringNow():null);
   if(!cv||!st||!(cv.speed>=5)||!(st.speed>=5)||cv.direction==null||st.direction==null)return null;
   const diff=_trainAngDiff(cv.direction,st.direction);
-  if(diff>_TRAIN_MAX_DIFF)return null;
+  // v8.40: hysteresis — on at 30 degrees, off only past 40, so a reading that
+  // wobbles around 30 (Dec 23 lodge: 28, 32, 33, 28) doesn't flip the headline
+  // between "training band" and a countdown every check. Keyed by location.
+  const _key=(typeof S!=='undefined'&&S.lat!=null)?S.lat.toFixed(2)+','+S.lon.toFixed(2):'';
+  const _was=_trainState.on&&_trainState.key===_key&&Date.now()-_trainState.at<90*60000;
+  if(diff>(_was?_TRAIN_RELEASE_DIFF:_TRAIN_MAX_DIFF)){_trainState.on=false;return null}
   const why=signal!==undefined?signal:(_trainFloodSignal()||(lineTrainingRisk()?'stalled line':null));
-  return why?{diff:Math.round(diff),why}:null;
+  if(!why){_trainState.on=false;return null}
+  _trainState.on=true;_trainState.key=_key;_trainState.at=Date.now();
+  return {diff:Math.round(diff),why};
 }
 if(typeof window!=='undefined')window.trainingBandNow=trainingBandNow;
 // v7.97: how each LINE source is named on screen

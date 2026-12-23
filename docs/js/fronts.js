@@ -34,14 +34,24 @@ function _frontApiError(response,host){
   }catch(e){}
   return err;
 }
+// v8.43: when the grid with storm-level winds is refused (daily budget), ask for
+// the surface-only grid as before: a cached copy of it is usually still served.
 async function fetchPressureGrid(lat,lon){
+  try{return await _fetchPressureGridVars(lat,lon,_PG_VARS)}
+  catch(e){
+    if(e&&e.status!==503&&e.status!==429)throw e;
+    console.log('[Fronts] grid with storm-level winds unavailable; trying surface only');
+    return _fetchPressureGridVars(lat,lon,_PG_VARS.slice(0,5));
+  }
+}
+async function _fetchPressureGridVars(lat,lon,vars){
   const h=(_PG_N-1)/2,stepLon=_PG_STEP_LAT/Math.max(0.3,Math.cos(lat*Math.PI/180));
   const lats=[],lons=[];
   for(let j=0;j<_PG_N;j++)for(let i=0;i<_PG_N;i++){
     lats.push((lat+(h-j)*_PG_STEP_LAT).toFixed(3));                 // row 0 = north
     lons.push((lon+(i-h)*stepLon).toFixed(3));
   }
-  const q='latitude='+lats.join(',')+'&longitude='+lons.join(',')+'&hourly='+_PG_VARS.join(',')
+  const q='latitude='+lats.join(',')+'&longitude='+lons.join(',')+'&hourly='+vars.join(',')
     +'&past_hours='+_PG_PAST_H+'&forecast_hours='+_PG_FC_H+'&wind_speed_unit=mph&timezone=GMT&cell_selection=nearest';
   let lastErr=null;
   // The customer endpoint now requires authorization (HTTP 401 without it);
@@ -66,7 +76,7 @@ async function fetchPressureGrid(lat,lon){
         provider:'Open-Meteo',sourceLabel:'Open-Meteo regional pressure grid',
         validFrom:times[0]||null,validTo:times[times.length-1]||null,
         modelInitializedAt:null,modelInitializationAvailable:false,host};
-      for(const v of _PG_VARS){
+      for(const v of vars){
         grid[v]=times.map((_,k)=>{const a=new Float32Array(_PG_N*_PG_N);for(let n=0;n<a.length;n++){const x=list[n].hourly[v][k];a[n]=x==null?NaN:x}return a});
       }
       return grid;
@@ -79,7 +89,8 @@ function maybeFetchPressureGrid(){
   const g=S._pgrid;
   const budget=typeof OpenMeteoClient!=='undefined'?OpenMeteoClient.status('weather'):{};
   const ratio=(Number(budget.estimatedUsed)||0)/(Number(budget.safeBudget)||6500);
-  const effectiveGridTtl=ratio>=0.7?6*60*60000:ratio>=0.45?4*60*60000:_PG_TTL_MS;
+  // a surface-only grid is a stand-in: look for the full one again every 30 min
+  const effectiveGridTtl=g&&!g.wind_speed_500hPa?30*60000:ratio>=0.7?6*60*60000:ratio>=0.45?4*60*60000:_PG_TTL_MS;
   if(g&&Date.now()-g.fetchedAt<effectiveGridTtl&&Math.abs(g.lat-S.lat)<0.2&&Math.abs(g.lon-S.lon)<0.2)return;
   if(Date.now()<(S._pgRetryAt||0))return;
   S._pgRunning=true;const lat=S.lat,lon=S.lon;

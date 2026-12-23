@@ -25,13 +25,8 @@
   },
   {
    "name": "hf3-popup",
-   "wait": 4000,
-   "js": "(()=>{S.map.setView([S.lat,S.lon],6);const c=[...S._hexFar.cells.values()].filter(c=>c.dist>150).sort((a,b)=>b.dbz-a.dbz)[0];if(c)_hfPopup(S.map,L.latLng(c.lat,c.lon))})()"
-  },
-  {
-   "name": "hf6-card",
-   "wait": 4000,
-   "js": "(()=>{switchPage('weather');const f=S._hexFar;console.log('[HFQ] '+JSON.stringify({near:hexNearLimit(),scan:S.scanRadius,n:f&&f.cells.size,un:f&&f.unknown.length,fail:f&&f.failed,wind:f&&f.field&&f.field.length,storms:S.storms.length}));const b=document.getElementById('mini-sonar-brief');if(b)setTimeout(()=>b.scrollIntoView({block:'center'}),500)})()"
+   "wait": 2500,
+   "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const m=S.map;\nconst cs=[...S._hexFar.cells.values()].filter(c=>c.dist>150).sort((a,b)=>b.dbz-a.dbz);const west=cs.filter(c=>c.bear>200)[0]||cs[0];\nfor(const c of [cs[0],west]){m.closePopup();m.setView([c.lat,c.lon],6,{animate:false});await W(1500);\nconst cv=m._hfCanvas._container,r=m.getContainer().getBoundingClientRect(),pt=m.latLngToContainerPoint([c.lat,c.lon]);\nconst o={bubbles:true,cancelable:true,view:window,clientX:r.left+pt.x,clientY:r.top+pt.y,button:0};\nconst el=document.elementFromPoint(o.clientX,o.clientY);\nfor(const t of ['mousemove','mousedown','mouseup','click'])el.dispatchEvent(new MouseEvent(t,o));await W(1500);\nconst pop=document.querySelector('.leaflet-popup'),b=pop&&pop.getBoundingClientRect();\nconsole.log('[HFQ] tap '+Math.round(c.dist)+'mi '+Math.round(c.dbz)+'dBZ el='+el.tagName+(el===cv?'(far)':'')+' popup='+(b?[b.left-r.left,b.right-r.left,b.top-r.top,r.width].map(Math.round).join('/')+' '+pop.innerText.replace(/\\s+/g,' '):'NONE'))}})()"
   }
  ],
  "extraShots": []

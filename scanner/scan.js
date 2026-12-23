@@ -22,6 +22,7 @@
 //   VAPID_PRIVATE_KEY   private VAPID key (secret)
 //   VAPID_SUBJECT       optional, defaults to mailto:alerts@stormtracker
 
+import './redact.js';   // must stay first: keeps locations out of the public Actions log
 import webpush from 'web-push';
 import {
   scanLocation, dbzAtPoint, haversine, bearingDeg, calcImpact, calcETA, crossTrackMi, degToDir, watchDirHint,
@@ -698,7 +699,7 @@ async function run() {
     await clearTest(s.endpoint);
     if (r === 'dead') { if (st) st.dead = true; await pruneDead(s.endpoint); }
     if (r === 'ok') sent++;
-    console.log(`  ${r === 'ok' ? '✓' : '✗'} test push (${r}) -> ${s.name || s.endpoint.slice(-12)}`);
+    console.log(`  ${r === 'ok' ? '✓' : '✗'} test push (${r}) -> subscriber`);
   }
 
   // Group watched locations by coarse location (~0.7 mi) so co-located entries
@@ -714,6 +715,10 @@ async function run() {
     groups.get(key).push(e);
   }
   console.log(`Scan groups: ${groups.size}`);
+  // Dec 23: this repo is public, and so are its Actions logs — never print a
+  // location. Each group gets a neutral label for the log instead of its key.
+  const gLabel = new Map([...groups.keys()].map((k, i) => [k, `loc ${i + 1}`]));
+  const lbl = k => gLabel.get(k) || 'loc ?';
 
   // Tropical systems are global, not per-location — fetch once and reuse.
   let tropical = [];
@@ -740,8 +745,8 @@ async function run() {
       // ground clutter/AP, not rain; it must not feed alerts or the rain clock.
       if (isClutterCells(cells)) { console.log(`  clutter-only scan (${cells.length} weak echoes) — suppressed`); cells = []; }
       mv = scan.mv || null;
-      console.log(`[${key}] ${scan.source}: ${cells.length} cells (raw ${scan.rawCount || 0}), steering ${mv ? mv.speed + 'mph@' + mv.direction : 'n/a'}`);
-    } catch (e) { groupDegraded = true; console.warn(`  radar ${key} failed: ${e.message}`); }
+      console.log(`[${lbl(key)}] ${scan.source}: ${cells.length} cells (raw ${scan.rawCount || 0}), steering ${mv ? mv.speed + 'mph@' + mv.direction : 'n/a'}`);
+    } catch (e) { groupDegraded = true; console.warn(`  radar ${lbl(key)} failed: ${e.message}`); }
 
     // Adaptive scan cadence (lenient, group-level — err toward scanning MORE when
     // weather is near): an inbound cell → red (5 min); any real echo inside the
@@ -759,7 +764,7 @@ async function run() {
       Object.values(m.thresholds.wx).some(c => c && c.on));
     if (wantWx) {
       try { conditions = await fetchConditions(o.lat, o.lon); }
-      catch (e) { console.warn(`  conditions ${key} failed: ${e.message}`); }
+      catch (e) { console.warn(`  conditions ${lbl(key)} failed: ${e.message}`); }
     }
 
     // 3. NWS active warnings — unless everyone here opted out.
@@ -767,7 +772,7 @@ async function run() {
     const wantNws = members.some(m => nwsCfgOf(m.thresholds).on);
     if (wantNws) {
       try { nwsAlerts = await fetchNws(o.lat, o.lon); console.log(`  NWS: ${nwsAlerts.length} active`); }
-      catch (e) { console.warn(`  nws ${key} failed: ${e.message}`); }
+      catch (e) { console.warn(`  nws ${lbl(key)} failed: ${e.message}`); }
     }
 
     // 4. Rain right over the user — radar dBZ on the exact spot, only if someone
@@ -778,7 +783,7 @@ async function run() {
     const wantRov = members.some(m => { const b = bandsFor(m); return b.rovOn || b.drizOn; });
     if (wantRov) {
       try { overheadDbz = await dbzAtPoint(o.lat, o.lon); console.log(`  overhead: ${overheadDbz} dBZ`); }
-      catch (e) { console.warn(`  overhead ${key} failed: ${e.message}`); }
+      catch (e) { console.warn(`  overhead ${lbl(key)} failed: ${e.message}`); }
     }
     // Rain directly overhead also warrants at least the yellow (mid) cadence.
     if (overheadDbz != null && overheadDbz >= 20) maxThreat = Math.max(maxThreat, 1);
@@ -790,7 +795,7 @@ async function run() {
     try {
       glm = await fetchObservedStrikes(o.lat, o.lon);
       if (glm) console.log(`  strikes (${glm.src}): ${glm.strikes.length} in range${glm.src === 'glm' ? ` (snapshot ${Math.round((Date.now() - glm.updated) / 60000)} min old)` : ''}`);
-    } catch (e) { console.warn(`  observed strikes ${key} failed: ${e.message}`); }
+    } catch (e) { console.warn(`  observed strikes ${lbl(key)} failed: ${e.message}`); }
     // Observed lightning near the group location = red (fast) scan cadence.
     if (glm && glm.strikes.some(s => haversine(o.lat, o.lon, s.lat, s.lon) <= LTG_OBS_MI)) {
       maxThreat = Math.max(maxThreat, 2);
@@ -1150,7 +1155,7 @@ async function run() {
           const severeEsc = dueItems.some(i => (i.cat === 'sc' && i.severe) || (i.cat === 'rc' && i.severe) || i.cat === 'ltg');
           const minGap = hardEsc ? 0 : (severeEsc ? PUSH_FLOOR_MS : DIGEST_FLOOR_MS);
           if (sinceDigest < minGap) {
-            console.log(`  ⏸ ${sub.name || key}: digest floor (${Math.round(sinceDigest / 60000)}m < ${Math.round(minGap / 60000)}m), ${dueItems.length} due held`);
+            console.log(`  ⏸ ${lbl(key)}: digest floor (${Math.round(sinceDigest / 60000)}m < ${Math.round(minGap / 60000)}m), ${dueItems.length} due held`);
           } else {
             const urgency = ordered.some(i => i.urgency === 'high') ? 'high' : 'normal';
             // Optional per-user AI wording: ONLY when opted in, the user supplied
@@ -1175,7 +1180,7 @@ async function run() {
               sent++; st.dirty = true; didSend = true;
               lastAlert[digestKey] = now;
               dueItems.forEach(i => i.cks.forEach(ck => { lastAlert[ns + ck] = now; }));
-              console.log(`  ✓ ${sub.name || key}: digest ${ordered.length} item(s)${hardEsc || severeEsc ? ' [esc]' : ''}, reset ${dueItems.length} due`);
+              console.log(`  ✓ ${lbl(key)}: digest ${ordered.length} item(s)${hardEsc || severeEsc ? ' [esc]' : ''}, reset ${dueItems.length} due`);
             } else if (r === 'dead') { st.dead = true; }
           }
         }

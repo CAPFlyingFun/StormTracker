@@ -2392,7 +2392,7 @@ function buildStormZones(map,rawPts){
     const fmtEtaInit=etaSec?fmtGridEta(etaSec):'--m:--s';
     const distUnit=S.radarMetric?'km':'mi';
     const distVal=S.radarMetric?(midDist*1.60934).toFixed(1):midDist.toFixed(1);
-    const popup=`<div style="font-family:system-ui;min-width:175px;padding:2px">
+    const popup=()=>`<div style="font-family:system-ui;min-width:175px;padding:2px">
       <div style="text-align:center;margin-bottom:5px">
         <span style="font-size:1.2em;font-weight:700;color:${bin.color}">${cat.label}</span>
       </div>

@@ -1,5 +1,5 @@
 {
-  "target": "branch",
+  "target": "live",
   "places": [
     "Pensacola, FL"
   ],
@@ -7,29 +7,26 @@
     200
   ],
   "tabs": [
-    "weather",
-    "storms"
+    "weather"
   ],
   "sizes": [
     "phone"
   ],
-  "dumpScan": true,
+  "dumpScan": false,
   "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
+  "fetch": [],
   "fetchSave": true,
-  "note": "v8.02 storms tab check",
+  "note": "radar archive depth",
   "velocity": false,
-  "sonarCard": true,
+  "sonarCard": false,
   "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp",
+  "logMatch": "HIST",
   "evalShots": [
     {
-      "name": "stcmp",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o))})()",
-      "wait": 5000
+      "name": "hist",
+      "js": "(async()=>{const L=m=>console.log('[HIST] '+m);const p2=n=>String(n).padStart(2,'0');\nconst tile=(lat,lon,z)=>{const n=2**z,r=lat*Math.PI/180;return[Math.floor((lon+180)/360*n),Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)]};\nfor(const days of [1,7,30,60,90,365]){const d=new Date(Date.now()-days*864e5);const day=d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate());\ntry{const j=await (await fetch('https://mesonet.agron.iastate.edu/json/radar.py?operation=list&radar=USCOMP&product=N0Q&start='+day+'T00:00Z&end='+day+'T23:59Z')).json();const n=(j.scans||[]).length;\nconst out=[];for(const hh of ['06','18']){const ts=day.replace(/-/g,'')+hh+'00';for(const [z,la,lo] of [[4,38,-90],[6,30.4,-87.2]]){const [x,y]=tile(la,lo,z);const t0=performance.now();\nconst r=await fetch('https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-'+ts+'/'+z+'/'+x+'/'+y+'.png');const b=await r.blob();let px=-1;try{const im=await createImageBitmap(b);const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);const a=g.getImageData(0,0,c.width,c.height).data;px=0;for(let i=3;i<a.length;i+=4)if(a[i]>0)px++}catch(e){}\nout.push(hh+'Z z'+z+' '+r.status+' '+b.size+'B px'+px+' '+Math.round(performance.now()-t0)+'ms')}}\nL(days+'d '+day+' scans='+n+' | '+out.join(' ; '))}catch(e){L(days+'d '+day+' err '+e.message)}}\nL('done')})()",
+      "wait": 60000
     }
-  ]
+  ],
+  "extraShots": []
 }

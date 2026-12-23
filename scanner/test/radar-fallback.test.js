@@ -39,8 +39,9 @@ test('NEXRAD down: RainViewer is used, at a zoom it serves', async () => {
   assert.ok(calls.urls.filter(u => u.includes('tilecache')).every(u => /\/256\/7\//.test(u)));
 });
 test('one failed try per tile is retried without switching', async () => {
-  const { out } = await run(n => (n % 2 ? 'fail' : wet), () => dry, () => dbzAtPoint(30.42, -87.21));
-  assert.ok(out >= 30);
+  const tried = new Set();
+  const { out, calls } = await run((n, u) => (tried.has(u) ? wet : (tried.add(u), 'fail')), () => dry, () => dbzAtPoint(30.42, -87.21));
+  assert.ok(out >= 30); assert.equal(calls.rv, 0);
 });
 test('a picture with holes: RainViewer if complete, otherwise keep what we have', async () => {
   const holes = () => { const seen = new Set(); return u => { const first = seen.size < 1 || seen.has(u); if (first) seen.add(u); return first; }; };

@@ -2415,7 +2415,7 @@ function buildStormZones(map,rawPts){
       color:bin.color,fillColor:bin.color,
       fillOpacity:bin.opacity,weight:borderWeight,opacity:isApproaching?0.9:0.5,pane:paneName
     }).addTo(map);
-    poly.bindPopup(popup,{closeButton:true,className:'storm-popup',maxWidth:280});
+    poly.bindPopup(popup,{closeButton:true,className:'storm-popup',maxWidth:205,autoPanPaddingTopLeft:[58,12],autoPanPaddingBottomRight:[58,12]});   // clear of the map buttons
     S._stormZoneLayers.push(poly);
     if(isApproaching){
       poly.on('add',function(){const e=this.getElement&&this.getElement();if(e)e.classList.add('grid-pulse');});

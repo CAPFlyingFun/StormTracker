@@ -175,8 +175,9 @@ function updateAlertBadge(){
   const badge=document.getElementById('nav-alert-badge');
   if(!badge)return;
   const n=(S.alerts||[]).length;
-  badge.textContent=n;
-  badge.style.background=n>0?'#ef4444':'#6b7280';
+  const unk=!n&&S.alertsState==='failed'&&nwsAlertsUnknown();   // v8.42: "0" would read as all clear
+  badge.textContent=unk?'?':n;
+  badge.style.background=n>0?'#ef4444':unk?'#d97706':'#6b7280';
 }
 const _defaultAlertSecOrder=['nws','storms','station','hazards'];
 function _getAlertSecOrder(){try{const o=JSON.parse(localStorage.getItem('st_alert_sec_order'));if(Array.isArray(o)&&o.length>=2){const filtered=o.filter(k=>_defaultAlertSecOrder.includes(k));_defaultAlertSecOrder.forEach(k=>{if(!filtered.includes(k))filtered.push(k)});return filtered}}catch(e){}return _defaultAlertSecOrder.slice()}

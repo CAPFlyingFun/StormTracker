@@ -49,3 +49,8 @@ test('the green box and the all-clear wording need known alerts', () => {
   const r = readFileSync(new URL('../js/radar.js', import.meta.url), 'utf8');
   assert.match(r, /_hzQ=activeHazardAlert\(S\.alerts\)\|\|_unk;/);
 });
+test('the Alerts badge shows "?" when nothing could be loaded', () => {
+  const c = src.indexOf('function updateAlertBadge'), d = src.indexOf('const _defaultAlertSecOrder');
+  const show = (state, n) => { const el = { style: {} }; new Function('S', 'document', 'nwsAlertsUnknown', src.slice(c, d) + ';updateAlertBadge()')({ alerts: Array(n).fill({}), alertsState: state }, { getElementById: () => el }, () => state !== 'ok'); return String(el.textContent); };
+  assert.equal(show('failed', 0), '?'); assert.equal(show('failed', 2), '2'); assert.equal(show('ok', 0), '0');
+});

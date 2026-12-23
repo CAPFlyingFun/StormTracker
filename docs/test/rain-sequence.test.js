@@ -13,7 +13,7 @@ const clock = m => 'T' + m;
 test("the owner's example: light, moderate, heavy, light", () => {
   const v = fill([8, 25], [7, 32], [8, 42], [38, 25]);
   assert.equal(names(v), 'Light@0 Moderate@8 Heavy@15 Light@23');
-  assert.equal(c.pwSequenceText(c.pwSequence(v, 'dbz'), clock), 'Light rain now, turning moderate around T8, turning heavy around T15, easing to light around T23, and still light an hour from now.');
+  assert.equal(c.pwSequenceText(c.pwSequence(v, 'dbz'), clock), 'Light rain now, heaviest around T15 (heavy), then easing to light.');
 });
 test('a brief flicker is smoothed, a brief downpour is kept', () => {
   assert.equal(names(fill([20, 25], [2, 0], [39, 25])), 'Light@0');
@@ -33,18 +33,21 @@ test('the hour is always covered end to end, never more than six steps, and neve
 });
 test('starting, stopping, breaks and steady rain read naturally', () => {
   const say = v => c.pwSequenceText(c.pwSequence(v, 'dbz'), clock);
-  assert.equal(say(fill([12, 0], [20, 25], [29, 0])), 'Dry now, light rain around T12, ending around T32.');
-  assert.equal(say(fill([12, 25], [20, 0], [29, 42])), 'Light rain now, a break around T12, heavy rain around T32, and still heavy an hour from now.');
-  assert.equal(say(fill([61, 32])), 'Moderate rain now, and for the next hour.');
+  assert.equal(say(fill([12, 0], [20, 25], [29, 0])), 'Dry until around T12, then light rain, ending around T31.');
+  assert.equal(say(fill([12, 25], [20, 0], [29, 42])), 'Light rain now, heaviest around T32 (heavy), still heavy in an hour.');
+  assert.equal(say(fill([61, 32])), 'Moderate rain for the next hour.');
+  assert.equal(say(fill([10, 0], [51, 32])), 'Dry until around T10, then moderate rain.');
+  assert.equal(say(fill([10, 0], [10, 25], [10, 42], [31, 0])), 'Dry until around T10, then light rain, heaviest around T20 (heavy), ending around T29.');
+  assert.equal(say(fill([10, 42], [51, 25])), 'Heavy rain now, then easing to light.');
   assert.equal(say(fill([61, 0])), '');
 });
 test('radar tells the story, the model adds what differs, and stands in when radar is dry', () => {
   const r = fill([20, 25], [10, 42], [31, 25]), txt = (a, b) => c.pwSequenceHtml(a, b, clock).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  assert.match(txt(r, fill([20, 0.02], [10, 0.3], [31, 0.02])), /Radar: Light rain now, turning heavy around T20, easing to light around T30, and still light an hour from now\. $/);
+  assert.match(txt(r, fill([20, 0.02], [10, 0.3], [31, 0.02])), /Radar: Light rain now, heaviest around T20 \(heavy\), then easing to light\. $/);
   assert.match(txt(r, fill([40, 0.02], [21, 0.3])), /The model has its heaviest rain around T40\./);
   assert.match(txt(r, fill([61, 0.02])), /The model peaks lighter: light rain\./);
   assert.match(txt(r, fill([61, 0])), /The model stays dry\./);
-  assert.match(txt(fill([61, 0]), fill([30, 0], [31, 0.05])), /Model: Dry now, moderate rain around T30.*Radar shows no rain reaching you yet\./);
-  assert.match(txt(null, fill([61, 0.05])), /^ ?Moderate Now Model: Moderate rain now/);
+  assert.match(txt(fill([61, 0]), fill([30, 0], [31, 0.05])), /Model: Dry until around T30, then moderate rain\..*Radar shows no rain reaching you yet\./);
+  assert.match(txt(null, fill([61, 0.05])), /^ ?Moderate Now Model: Moderate rain for the next hour/);
   assert.equal(txt(r.map(() => 0), fill([61, 0])), '');
 });

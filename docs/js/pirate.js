@@ -68,7 +68,7 @@ function pwCompare(radarDbz,modelIn){
   const rAny=rw.some(Boolean),mAny=mw.some(Boolean);
   if(!rAny&&!mAny)return{kind:'agree-dry',text:'Radar and model agree: dry for the next hour.'};
   const same=rw.filter((w,i)=>w===mw[i]).length/n;
-  if(same>=0.8)return{kind:'agree',text:'Radar and model agree on the next hour.'};
+  if(same>=0.8)return{kind:'agree',text:'Radar and model agree on when it rains.'};
   if(rAny&&!mAny)return{kind:'model-dry',text:'Radar is tracking rain the model does not show. Go by the radar.'};
   if(!rAny&&mAny)return{kind:'radar-dry',text:'The model expects rain that radar does not see yet. It may form nearby, or the model may be early.'};
   const rs=rw.indexOf(true),ms=mw.indexOf(true);
@@ -136,20 +136,22 @@ function pwSequence(values,key){
   }
   return seg;
 }
-// "Light rain now, turning heavy around 5:58 PM, easing to light around 6:06 PM, ending around 6:20 PM."
+// One short line; the boxes already show every step and its time.
+// "Light rain now, heaviest around 5:58 PM (heavy), then easing to light."
 function pwSequenceText(seg,clock){
   if(!seg.length||seg.every(s=>!s.lvl))return '';
-  const nm=l=>PW_LEVELS[l].name.toLowerCase(),out=[];
-  seg.forEach((s,i)=>{
-    const at=' around '+clock(s.start),p=seg[i-1];
-    if(!i)out.push(s.lvl?PW_LEVELS[s.lvl].name+' rain now':'Dry now');
-    else if(!s.lvl)out.push((i===seg.length-1?'ending':'a break')+at);
-    else if(!p.lvl)out.push(nm(s.lvl)+' rain'+at);
-    else out.push((s.lvl>p.lvl?'turning ':'easing to ')+nm(s.lvl)+at);
-  });
-  const last=seg[seg.length-1];
-  if(last.lvl)out.push(seg.length>1?'and still '+nm(last.lvl)+' an hour from now':'and for the next hour');
-  return out.join(', ')+'.';
+  const nm=l=>PW_LEVELS[l].name.toLowerCase(),n=seg.length-1,first=seg[0],last=seg[n];
+  const pi=seg.reduce((m,s,i)=>s.lvl>seg[m].lvl?i:m,0),pk=seg[pi];
+  if(!n)return PW_LEVELS[first.lvl].name+' rain for the next hour.';
+  let t;
+  if(!first.lvl){
+    t='Dry until around '+clock(seg[1].start)+', then '+nm(seg[1].lvl)+' rain';
+    if(pi>1)t+=', heaviest around '+clock(pk.start)+' ('+nm(pk.lvl)+')';
+  }else t=PW_LEVELS[first.lvl].name+' rain now'+(pi?', heaviest around '+clock(pk.start)+' ('+nm(pk.lvl)+')':'');
+  if(!last.lvl)t+=', ending around '+clock(last.start-1);
+  else if(last.lvl===pk.lvl)t+=n>pi||pi>1||first.lvl?', still '+nm(last.lvl)+' in an hour':'';
+  else t+=', then easing to '+nm(last.lvl);
+  return t+'.';
 }
 // When the other source puts its heaviest rain (only said when it differs)
 function pwPeakNote(a,b,clock){
@@ -164,8 +166,8 @@ function pwSequenceHtml(radar,model,clock){
   const useRadar=rs.some(s=>s.lvl),seg=useRadar?rs:ms;
   if(!seg.some(s=>s.lvl))return '';
   const colour=l=>l?(typeof dbzHex==='function'?dbzHex(PW_LEVELS[l].dbz):'#4ade80'):'#64748b';
-  const chips=seg.map((s,i)=>`<span style="display:inline-flex;flex-direction:column;align-items:center;padding:3px 7px;border-radius:8px;border:1px solid ${colour(s.lvl)};background:rgba(255,255,255,0.04)"><b style="font-size:0.72em;color:var(--text-primary);white-space:nowrap">${PW_LEVELS[s.lvl].name}</b><span style="font-size:0.56em;color:var(--text-secondary);white-space:nowrap">${i?clock(s.start):'Now'}</span></span>`)
-    .join('<span style="color:var(--text-muted);font-size:0.8em">→</span>');
+  const chips=seg.map((s,i)=>`<span style="display:inline-flex;flex-direction:column;align-items:center;padding:3px 7px;border-radius:8px;border:1px solid ${colour(s.lvl)};background:rgba(255,255,255,0.04)"><b style="font-size:0.72em;color:var(--text-primary);white-space:nowrap">${PW_LEVELS[s.lvl].name}</b><span style="font-size:0.56em;color:var(--text-secondary);white-space:nowrap">${i?clock(s.lvl?s.start:s.start-1):'Now'}</span></span>`)
+    .map((h,i)=>i?`<span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--text-muted);font-size:0.8em">→</span>${h}</span>`:h).join('');
   const note=useRadar?pwPeakNote(rs,ms,clock):radar?'Radar shows no rain reaching you yet.':'';
   return `<div id="nexthour-seq" style="margin:4px 0 7px"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px">${chips}</div>`
     +`<div style="font-size:0.74em;line-height:1.4;color:var(--text-primary);margin-top:5px">${useRadar?'Radar':'Model'}: ${pwSequenceText(seg,clock)}${note?' <span style="color:var(--text-secondary)">'+note+'</span>':''}</div></div>`;

@@ -125,7 +125,7 @@ function serveDocs(){
       try{await p.waitForFunction(()=>typeof S==='object'&&S.lat,null,{timeout:20000})}catch(e){step('location never set')}
       if(isHome){try{const h=await p.evaluate(()=>({n:S.locName,la:S.lat,lo:S.lon}));addHomeName(h.n);if(Number.isFinite(h.la))homeCoords.push([h.la,h.lo])}catch(e){}}
       // ── let the real data land: weather + radar scan ──
-      try{await p.waitForFunction(()=>S._rawScanPts!==undefined,null,{timeout:45000});step('radar scan finished')}catch(e){step('radar scan not finished after 45s')}
+      try{await p.waitForFunction(()=>S._rawScanPts!==undefined&&!!S.scanTime&&!S._fullScanActive,null,{timeout:75000});step('radar scan finished')}catch(e){step('radar scan not finished after 75s')}   // Dec 23: an empty array mid-scan used to pass, and a slow scan read as 0 pts
       try{await p.waitForFunction(()=>{const a=document.getElementById('app-loading');return !a||getComputedStyle(a).display==='none'},null,{timeout:60000});step('startup screen gone')}
       catch(e){step('STILL on startup screen after 60s: '+(await p.evaluate(()=>(document.getElementById('boot-steps')||{}).innerText||'').catch(()=>'')).replace(/\s+/g,' '))}
       await sleep(8000);

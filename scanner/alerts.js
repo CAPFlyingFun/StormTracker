@@ -74,6 +74,7 @@ const WX_DEFS = [
 
 // Great-circle distance in miles (units irrelevant — only used to pick the
 // nearest METAR station).
+import { vtecKey } from './nearby.js';
 import { haversine, dedupeNwsAlerts } from './detect.js';   // v6.57 (QW6): was a local duplicate of the shared implementation (radar-shared.js)
 
 // Nearest NWS station latest observation (US only; null elsewhere or on error).
@@ -246,6 +247,7 @@ async function fetchNws(lat, lon) {
       area: p.areaDesc || '',
       onset: p.onset || p.effective || null,
       ends: p.ends || p.expires || null,
+      vkey: vtecKey(p),
     };
   }).filter(a => a.id);
   // Collapse same-event products to one (shared with the app — radar-shared.js)

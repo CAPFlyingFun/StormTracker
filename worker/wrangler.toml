@@ -2,6 +2,11 @@ name = "stormtracker-proxy"
 main = "index.js"
 compatibility_date = "2024-01-01"
 
+# Every minute: the official-alert check (v8.42). The full storm scan still goes
+# out only every 5-15 minutes; see maybeTriggerScan in index.js.
+[triggers]
+crons = ["* * * * *"]
+
 # D1 database for push subscriptions.
 # Create it once with:  wrangler d1 create stormtracker_push
 # then paste the printed database_id below.

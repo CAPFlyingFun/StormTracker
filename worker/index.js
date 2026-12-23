@@ -96,13 +96,13 @@ async function decAiKey(env, blob) {
 
 // Reliable scan scheduler. GitHub Actions' own cron is best-effort and skips
 // runs constantly, so the dependable cadence comes from THIS Worker's Cloudflare
-// Cron Trigger (configured every 5 min). On each tick we just poke the existing
+// Cron Trigger (every minute since v8.42; scans still go out every 5-15 min). On a due tick we just poke the existing
 // GitHub Actions scanner via workflow_dispatch — the scan itself still runs there
 // (it has the VAPID + scanner secrets). Needs the `GH_DISPATCH_TOKEN` secret
 // (a GitHub token with repo/actions:write). The GitHub-side cron stays as a
 // flaky backup; the per-alert cooldown + workflow concurrency make overlap safe.
 async function triggerScan(env) {
-  if (!env.GH_DISPATCH_TOKEN) { console.warn('GH_DISPATCH_TOKEN not set — skipping scan dispatch'); return; }
+  if (!env.GH_DISPATCH_TOKEN) { console.warn('GH_DISPATCH_TOKEN not set — skipping scan dispatch'); return false; }
   const url = 'https://api.github.com/repos/CAPFlyingFun/StormTracker/actions/workflows/storm-scan.yml/dispatches';
   const opts = {
     method: 'POST',
@@ -120,10 +120,10 @@ async function triggerScan(env) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
       const r = await fetch(url, opts);
-      if (r.status === 204) { console.log(`scan dispatched (attempt ${attempt})`); return; }
+      if (r.status === 204) { console.log(`scan dispatched (attempt ${attempt})`); return true; }
       const body = (await r.text()).slice(0, 200);
       if (r.status >= 400 && r.status < 500 && r.status !== 429) {
-        console.warn(`scan dispatch fatal: HTTP ${r.status} ${body}`); return;
+        console.warn(`scan dispatch fatal: HTTP ${r.status} ${body}`); return false;
       }
       console.warn(`scan dispatch attempt ${attempt} failed: HTTP ${r.status} ${body}`);
     } catch (e) {
@@ -132,10 +132,11 @@ async function triggerScan(env) {
     if (attempt < 3) await new Promise(res => setTimeout(res, 1500 * attempt));
   }
   console.warn('scan dispatch gave up after 3 attempts');
+  return false;
 }
 
 // ── Adaptive scan cadence ────────────────────────────────────────────────────
-// The Cloudflare cron fires every 5 min (the finest tier), but we only DISPATCH
+// The Cloudflare cron fires every minute (v8.42), but we only DISPATCH
 // a GitHub scan when it's actually due. After each scan the scanner reports the
 // strongest weather tier it saw; we translate that into how soon to run again:
 //   red (storm inbound) = 5 min · yellow (rain in radius) = 10 · green (calm) = 15
@@ -143,11 +144,11 @@ async function triggerScan(env) {
 // while an active storm still gets the fast 5-min cadence.
 const TIER_MIN = { red: 5, yellow: 10, green: 15 };
 const CADENCE_STEPS = [5, 10, 15]; // fast → slow
-// The cron ticks every 5 min but a scan finishes ~1 min AFTER its tick, so we
-// anchor "next due" to the dispatch tick (not the report time) and shave a 60s
-// grace off — otherwise next-due lands just past a tick and every interval would
-// round UP to the following 5-min tick (a 5-min cadence would drift to ~10).
-const CADENCE_GRACE_MS = 60000;
+// A scan finishes ~1 min AFTER its tick, so we anchor "next due" to the dispatch
+// tick (not the report time) and shave a little grace off, so a tick that lands a
+// few seconds early still counts. With the one-minute cron the grace must stay
+// under a minute, or a 5-min cadence would run every 4.
+const CADENCE_GRACE_MS = 20000;
 
 async function metaGet(env, key) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)').run();
@@ -478,6 +479,106 @@ async function maybeTriggerScan(env) {
   await metaSet(env, 'scan_last_dispatch', String(now));
   await metaSet(env, 'scan_next_due', String(now + cadence * 60000 - CADENCE_GRACE_MS));
   await triggerScan(env);
+}
+
+// ── One-minute official alert check (v8.42) ─────────────────────────────────
+// Every minute, ask the NWS for the active alerts at each watched location. A NEW
+// tornado / severe thunderstorm / flash flood watch or warning dispatches a scan
+// right away instead of waiting for the 5-15 min schedule; the scan decides and
+// sends the push, so all the user's settings still apply. Only a hash of each
+// location is stored, and nothing about locations is logged.
+const PRIORITY_EVENTS = [
+  'Tornado Warning', 'Severe Thunderstorm Warning', 'Flash Flood Warning',
+  'Tornado Watch', 'Severe Thunderstorm Watch', 'Flash Flood Watch',
+];
+const NWS_UA = { 'User-Agent': 'StormTracker/1.0 (github.com/CAPFlyingFun/StormTracker)', Accept: 'application/geo+json' };
+// A dispatch cancels a scan still in progress, so leave the previous one time to finish.
+const MIN_DISPATCH_GAP_MS = 75000;
+const MAX_WATCH_LOCS = 40; // free-plan limit is 50 outgoing requests per run
+
+function alertKeyOf(p) {
+  const v = p.parameters && p.parameters.VTEC;
+  const m = String((Array.isArray(v) ? v[0] : v) || '').match(/^\/[A-Z]\.[A-Z]{3}\.([A-Z]{4})\.([A-Z]{2})\.([A-Z])\.(\d{4})\./);
+  return m ? m.slice(1).join('.') : String(p.id || '');
+}
+function watchedPoints(rows) {
+  const out = new Map();
+  for (const r of rows || []) {
+    const th = safeParse(r.thresholds, {}) || {};
+    if (th.nws === false || (th.nws && typeof th.nws === 'object' && th.nws.on === false)) continue;
+    const locs = Array.isArray(th.locs) && th.locs.length ? th.locs.slice(0, 5) : [r];
+    for (const l of locs) {
+      if (!l || typeof l.lat !== 'number' || typeof l.lon !== 'number') continue;
+      const key = l.lat.toFixed(2) + ',' + l.lon.toFixed(2); // same grouping as the scanner
+      if (!out.has(key)) out.set(key, { h: _wxHash(key), lat: l.lat, lon: l.lon });
+    }
+  }
+  return [...out.values()].slice(0, MAX_WATCH_LOCS);
+}
+
+async function checkNewAlerts(env, now = Date.now()) {
+  const { results } = await env.DB.prepare('SELECT lat, lon, thresholds FROM subscriptions').all();
+  const points = watchedPoints(results);
+  const raw = await metaGet(env, 'nws_seen');
+  const seen = safeParse(raw, null);
+  const next = { ...(seen || {}) };
+  let failed = 0, changed = seen == null, fresh = false;
+  await Promise.all(points.map(async pt => {
+    try {
+      const r = await fetch(`https://api.weather.gov/alerts/active?point=${pt.lat.toFixed(4)},${pt.lon.toFixed(4)}`,
+        { headers: NWS_UA, signal: AbortSignal.timeout(10000) });
+      if (!r.ok) { failed++; return; }
+      for (const f of (await r.json()).features || []) {
+        const p = f.properties || {};
+        if (!PRIORITY_EVENTS.includes(p.event)) continue;
+        const k = pt.h + '|' + alertKeyOf(p);
+        const until = (Date.parse(p.ends || p.expires || '') || now) + 3600000;
+        if (!(k in next)) { fresh = true; changed = true; next[k] = until; }
+        else if (until > next[k]) { next[k] = until; changed = true; }
+      }
+    } catch (e) { failed++; }
+  }));
+  for (const k of Object.keys(next)) if (next[k] < now) { delete next[k]; changed = true; }
+
+  let dispatched = false, waiting = false;
+  if (fresh && seen != null) { // the very first run only records what is already active
+    const last = parseInt((await metaGet(env, 'scan_last_dispatch')) || '0', 10) || 0;
+    if (now - last < MIN_DISPATCH_GAP_MS) waiting = true;
+    else dispatched = await triggerScan(env);
+    if (dispatched) {
+      // Fast cadence from here, so a scan that dies is followed by another in 5 min
+      await metaSet(env, 'scan_last_dispatch', String(now));
+      await metaSet(env, 'scan_cadence_min', '5');
+      await metaSet(env, 'scan_next_due', String(now + 5 * 60000 - CADENCE_GRACE_MS));
+      console.log('new official alert — scan dispatched');
+    }
+  }
+  // Not sent yet (a scan was just running, or the dispatch failed): leave the alert
+  // unrecorded so the next minute tries again.
+  if (changed && !(fresh && seen != null && !dispatched)) await metaSet(env, 'nws_seen', JSON.stringify(next));
+  const prev = safeParse(await metaGet(env, 'nws_watch'), {}) || {};
+  await metaSet(env, 'nws_watch', JSON.stringify({ at: now, ok: failed === 0, waiting, lastNew: dispatched ? now : (prev.lastNew || null) }));
+  return { dispatched, waiting, failed, points: points.length };
+}
+
+async function minuteTick(env) {
+  let r = null;
+  if (env.DB) { try { r = await checkNewAlerts(env); } catch (e) { console.warn('alert check failed: ' + (e && e.name)); } }
+  if (r && r.dispatched) return;
+  await maybeTriggerScan(env);
+}
+
+// Health of the one-minute check, with nothing about who or where
+async function serveAlertWatch(env) {
+  if (!env.DB) return json({ error: 'D1 not configured' }, 500);
+  const w = safeParse(await metaGet(env, 'nws_watch'), null);
+  const now = Date.now();
+  return json({
+    running: !!w && now - w.at < 180000, ok: !!(w && w.ok),
+    lastCheckSec: w ? Math.round((now - w.at) / 1000) : null,
+    lastNewAlert: w && w.lastNew ? new Date(w.lastNew).toISOString() : null,
+    scanEveryMin: parseInt((await metaGet(env, 'scan_cadence_min')) || '15', 10) || 15,
+  });
 }
 
 // Apply a reported tier with hysteresis: escalate INSTANTLY to a faster cadence,
@@ -910,10 +1011,10 @@ async function pirateServe(url, env) {
 }
 
 export default {
-  // Cloudflare Cron Trigger (every 5 min) — the reliable heartbeat that kicks
-  // off each background storm scan. See triggerScan() above.
+  // Cloudflare Cron Trigger (every minute, set in wrangler.toml): look for new
+  // official alerts, then dispatch the regular storm scan if one is due.
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(maybeTriggerScan(env));
+    ctx.waitUntil(minuteTick(env));
   },
 
   async fetch(request, env, ctx) {
@@ -931,6 +1032,7 @@ export default {
     if (path === '/glm-ingest' && request.method === 'POST') return glmIngest(request, env);
     if (path === '/glm' && request.method === 'GET') { ctx.waitUntil(recordUsage(env, request)); return glmServe(url, env); }
     if (path === '/stats' && request.method === 'GET') return serveStats(env);
+    if (path === '/alert-watch' && request.method === 'GET') return serveAlertWatch(env);
     if (path === '/lightning-webhook' && request.method === 'POST') return lightningWebhook(request, env, ctx);
     if (path === '/zones' && (request.method === 'POST' || request.method === 'GET')) return proxyZones(request, env, null);
     if (path.startsWith('/zones/') && request.method === 'DELETE') return proxyZones(request, env, path.slice('/zones/'.length));

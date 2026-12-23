@@ -28,6 +28,7 @@ import {
   scanLocation, dbzAtPoint, haversine, bearingDeg, calcImpact, calcETA, crossTrackMi, degToDir, watchDirHint,
 } from './detect.js';
 import { fetchConditions, evalWx, fetchNws, nwsIcon, nwsWindow } from './alerts.js';
+import { strongCellNear, stormAlertNear, isPriorityAlert, alertRank } from './nearby.js';
 import { fetchTropical, evalTropical } from './tropical.js';
 import { buildRainClock, formatRainClockPush, rainClockSignature, rainClockKeys } from './rainclock.js';
 import { isClutterCells, ALERT_BAND_DEFS, BAND_CADENCE_OPTS, bandForDbz, XTRK_DIRECT_MI } from './detect.js';   // v6.56 clutter screen; v6.58 shared bands + X-TRK
@@ -755,7 +756,8 @@ async function run() {
     if (cells.length) {
       const inbound = cells.some(c => c.approaching && c.distance <= 45 && c.dbz >= 30);
       const rainNear = cells.some(c => c.dbz >= 25 && c.distance <= radius);
-      maxThreat = Math.max(maxThreat, inbound ? 2 : (rainNear ? 1 : 0));
+      // v8.42: 48+ dBZ within 50 mi also keeps the 5-minute scans going
+      maxThreat = Math.max(maxThreat, inbound || strongCellNear(cells) ? 2 : (rainNear ? 1 : 0));
     }
 
     // 2. Open-Meteo conditions — only if someone here has an enabled wx alert.
@@ -773,6 +775,13 @@ async function run() {
     if (wantNws) {
       try { nwsAlerts = await fetchNws(o.lat, o.lon); console.log(`  NWS: ${nwsAlerts.length} active`); }
       catch (e) { console.warn(`  nws ${lbl(key)} failed: ${e.message}`); }
+    }
+
+    // v8.42: so does an official storm watch or warning within 50 mi. Only asked
+    // when nothing else has already set the fast cadence.
+    if (maxThreat < 2) {
+      try { if (await stormAlertNear(o.lat, o.lon, nwsAlerts)) { maxThreat = 2; console.log('  storm watch/warning within 50 mi'); } }
+      catch (e) { console.warn(`  nearby alerts ${lbl(key)} failed: ${e.message}`); }
     }
 
     // 4. Rain right over the user — radar dBZ on the exact spot, only if someone
@@ -1010,7 +1019,7 @@ async function run() {
           const fullWin = nwsWindow(a, false, tz, h24);
           const display = `${ic} ${a.event}${shortWin ? ` · ${shortWin}` : ''}`;
           const body = [a.headline || a.area || a.event, fullWin ? `🕐 ${fullWin}` : ''].filter(Boolean).join('\n');
-          items.push({ kind: 'nws', cat: 'nws-' + tier, urgency: tier === 'adv' ? 'normal' : 'high', cooldownMs: cd, cks: ['nws_' + a.id], sig: 'nws:' + a.id, display, label: a.event, icon: ic, win: shortWin, titleSingle: `${ic} ${a.event}`, body });
+          items.push({ kind: 'nws', cat: 'nws-' + tier, urgency: tier === 'adv' ? 'normal' : 'high', cooldownMs: cd, cks: ['nws_' + a.id], sig: 'nws:' + a.id, vkey: a.vkey, display, label: a.event, icon: ic, win: shortWin, titleSingle: `${ic} ${a.event}`, body });
         }
       }
 
@@ -1076,7 +1085,7 @@ async function run() {
         // is high, and resets the cooldown only for the items that were due.
         const CAT_ORDER = ['trop', 'nws-warn', 'rc', 'sc', 'ltg', 'rov', 'driz', 'area', 'nws-watch', 'wx', 'nws-adv'];
         const pri = it => { const i = CAT_ORDER.indexOf(it.cat || it.kind); return i < 0 ? 99 : i; };
-        const ordered = items.slice().sort((a, b) => pri(a) - pri(b));
+        const ordered = items.slice().sort((a, b) => pri(a) - pri(b) || (a.kind === 'nws' && b.kind === 'nws' ? alertRank(a.label) - alertRank(b.label) : 0));
         // Routine signature set this scan + what's NEW vs. the last sent set.
         const routineItems = ordered.filter(it => !isLifeSafety(it));
         curRoutine = [...new Set(routineItems.map(routineToken))];
@@ -1151,7 +1160,12 @@ async function run() {
           // become a 5-min firehose; everything routine waits the full digest floor.
           const digestKey = ns + '__digest';
           const sinceDigest = now - (lastAlert[digestKey] || 0);
-          const hardEsc = dueItems.some(i => i.cat === 'nws-warn' || i.cat === 'trop');
+          // v8.42: a NEW tornado / severe thunderstorm / flash flood watch goes out
+          // at once too (Dec 23: a Tornado Watch could wait up to 45 min behind a
+          // routine digest). Updates to one already sent are not new.
+          const vk = i => ns + 'nws_v:' + (i.vkey || i.cks[0]);
+          const newPriority = i => i.kind === 'nws' && isPriorityAlert(i.label) && !lastAlert[vk(i)] && !i.cks.some(ck => lastAlert[ns + ck]);
+          const hardEsc = dueItems.some(i => i.cat === 'nws-warn' || i.cat === 'trop' || newPriority(i));
           const severeEsc = dueItems.some(i => (i.cat === 'sc' && i.severe) || (i.cat === 'rc' && i.severe) || i.cat === 'ltg');
           const minGap = hardEsc ? 0 : (severeEsc ? PUSH_FLOOR_MS : DIGEST_FLOOR_MS);
           if (sinceDigest < minGap) {
@@ -1180,6 +1194,7 @@ async function run() {
               sent++; st.dirty = true; didSend = true;
               lastAlert[digestKey] = now;
               dueItems.forEach(i => i.cks.forEach(ck => { lastAlert[ns + ck] = now; }));
+              ordered.forEach(i => { if (i.kind === 'nws' && isPriorityAlert(i.label)) lastAlert[vk(i)] = now; });
               console.log(`  ✓ ${lbl(key)}: digest ${ordered.length} item(s)${hardEsc || severeEsc ? ' [esc]' : ''}, reset ${dueItems.length} due`);
             } else if (r === 'dead') { st.dead = true; }
           }

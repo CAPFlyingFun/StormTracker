@@ -1242,19 +1242,21 @@ function updateStormBadges(){
   // honors the user's active storm filter. Falls back to the unfiltered
   // top-storms list only before the Storms tab has rendered once.
   const _inboundArr=Array.isArray(S._inboundShown)?S._inboundShown:(S._topStorms||[]);
-  const inbound=_inboundArr.length;
-  const maxDbz=_inboundArr.length?Math.max(..._inboundArr.map(s=>s.dbz)):0;
+  // v8.45: the number is whole storms, not radar points. Rain with no storm in it shows without a number.
+  const _sg=typeof sgInbound==='function'?sgInbound():null;
+  const inbound=_sg?_sg.storms.length:_inboundArr.length,rainOnly=!!(_sg&&_sg.rain);
+  const maxDbz=_sg&&_sg.storms.length?Math.max(..._sg.storms.map(g=>g.peak)):_inboundArr.length?Math.max(..._inboundArr.map(s=>s.dbz)):0;
   const sevIcon=maxDbz>=61?'‼️':maxDbz>=52?'🚨':maxDbz>=46?'⚠️':maxDbz>=41?'🟡':maxDbz>=20?'🟢':'🔵';
   const sevBg=maxDbz>0?dbzHex(maxDbz):'#6b7280';
   const hdr=document.getElementById('header-storm-count');
   const nav=document.getElementById('nav-storm-badge');
   if(hdr){
-    hdr.textContent=inbound?`${sevIcon} ${inbound} inbound`:'🌪️ 0';
-    hdr.style.background=inbound?sevBg:'#6b7280';
+    hdr.textContent=inbound?`${sevIcon} ${inbound} inbound`:rainOnly?'🌧️ inbound':'🌪️ 0';
+    hdr.style.background=inbound||rainOnly?sevBg:'#6b7280';
   }
   if(nav){
-    nav.textContent=inbound.toString();
-    nav.style.background=inbound?sevBg:'#6b7280';
+    nav.textContent=rainOnly?'🌧️':inbound.toString();
+    nav.style.background=rainOnly?'transparent':inbound?sevBg:'#6b7280';
   }
   const navIcon=document.getElementById('nav-storms-icon');
   if(navIcon)navIcon.textContent=inbound>0?sevIcon:'🌪️';

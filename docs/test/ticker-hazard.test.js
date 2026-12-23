@@ -25,5 +25,5 @@ test('a Flood Watch alone still blocks the "not dangerous" wording', () => {
 });
 test('the light-rain line is replaced under a hazard', () => {
   assert.match(src, /const _hz=activeHazardAlert\(S\.alerts\)\|\|_unk;/);
-  assert.match(src, /_hz\s*\n?\s*\?`🌧️ \$\{allApproaching\.length\} rain area/);
+  assert.match(src, /_hz\s*\n?\s*\?`🌧️ \$\{_who\} moving toward you/);
 });

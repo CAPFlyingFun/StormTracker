@@ -89,7 +89,7 @@ function stnReadings(){
     radarNow,rainEnd:nowWin&&nowWin.endMin<(rc.span||720)-1?Date.now()+nowWin.endMin*60000:null,
     minutes:rc&&rc.ready&&Array.isArray(rc.minutes)?rc.minutes.slice(0,61):null,
     strikes,nearest,
-    inbound:Array.isArray(S._inboundShown)?S._inboundShown.length:null,
+    inbound:Array.isArray(S._inboundShown)?sgInbound().storms.length:null,
     alerts:(S.alerts||[]).map(a=>a.properties&&a.properties.event).filter(Boolean),
   };
 }
@@ -130,7 +130,7 @@ function stnTiles(r){
     <div><div class="stn-mini">Next hour · radar</div>${_stnStrip(r.minutes)}</div></div>`;
   const bolt=`<div class="stn-tile t-bolt" onclick="stnOpen('storms')"><div class="stn-row"><span class="stn-lbl"><span class="bolt">⚡</span> Lightning</span><span class="stn-mini">15 min</span></div>
     <div class="stn-row"><div><b class="seg stn-l">${r.strikes!=null?r.strikes:'--'}</b><div class="stn-mini">strikes</div></div><div style="text-align:right"><b class="seg stn-l">${r.nearest!=null?Math.round(S.radarMetric?r.nearest*1.609:r.nearest):'--'}</b><span class="stn-mini"> ${S.radarMetric?'km':'mi'}</span><div class="stn-mini">nearest</div></div></div>
-    <div class="stn-mini stn-inb">${r.inbound!=null?'<b>'+r.inbound+'</b> cells inbound':''}</div>
+    <div class="stn-mini stn-inb">${r.inbound!=null?'<b>'+r.inbound+'</b> storm'+(r.inbound===1?'':'s')+' inbound':''}</div>
     <div class="stn-src">${_stnLtgCredit()}</div></div>`;
   const presTxt=r.pres!=null&&typeof fmtPres==='function'?fmtPres(r.pres):'--';
   const baro=`<div class="stn-tile t-baro" onclick="stnOpen('fc')"><div class="stn-row"><span class="stn-lbl">Barometer</span><span class="stn-mini"><span class="${tr==='rising'?'tr-up':tr==='falling'?'tr-dn':''}">${tr==='rising'?'↗':tr==='falling'?'↘':'→'}</span> ${_esc(tr||'')}</span></div>

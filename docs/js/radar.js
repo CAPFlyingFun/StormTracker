@@ -41,7 +41,7 @@ function initRadar(){
         <div class="map-ctrl-btn" id="btn-lightning" title="Toggle lightning strikes" onclick="toggleLightning()" style="opacity:${(typeof _ltgShown==='function'&&!_ltgShown())?0.4:1};font-size:15px;display:flex;align-items:center;justify-content:center">⚡</div>
       </div>
       <div class="map-controls map-controls-right">
-        <div class="map-ctrl-btn" id="btn-points" title="Storm points" onclick="toggleStormPoints()" style="opacity:${S._pointsMode&&S._pointsMode!=='off'?1:0.4}">${_ri(S._pointsMode==='inbound'?'points-12':'points')}</div>
+        <div class="map-ctrl-btn" id="btn-points" title="Storms / storm points" onclick="toggleStormPoints()" style="opacity:${S._pointsMode&&S._pointsMode!=='off'?1:0.4}">${_ri(S._pointsMode==='storms'?'storms':S._pointsMode==='inbound'?'points-12':'points')}</div>
         <div class="map-ctrl-btn" id="btn-tracks" title="Track cones" onclick="toggleStormTracks()" style="opacity:${S._tracksMode&&S._tracksMode!=='off'?1:0.4}">${_ri(S._tracksMode==='inbound'?'tracks-12':'tracks')}</div>
         <div class="map-ctrl-btn" id="btn-zones" title="Storm zones" onclick="toggleStormZones()" style="opacity:${S._showZones?1:0.4}">${_ri('zones')}</div>
         <div class="map-ctrl-btn" id="btn-path-arrows" title="Path arrows" onclick="togglePathArrows()" style="opacity:${S._showPathArrows?1:0.4}">${_ri('path-arrows')}</div>
@@ -192,7 +192,8 @@ function initRadar(){
     const zbtn=document.getElementById('btn-zones');if(zbtn)zbtn.style.opacity=S._showZones?'1':'0.4';
     const pbtn=document.getElementById('btn-points');
     if(pbtn){
-      if(S._pointsMode==='inbound'){pbtn.style.opacity='1';_ris('btn-points','points-12');}
+      if(S._pointsMode==='storms'){pbtn.style.opacity='1';_ris('btn-points','storms');}
+      else if(S._pointsMode==='inbound'){pbtn.style.opacity='1';_ris('btn-points','points-12');}
       else if(S._pointsMode==='all'){pbtn.style.opacity='1';_ris('btn-points','points');}
       else{pbtn.style.opacity='0.4';_ris('btn-points','points');}
     }
@@ -1928,6 +1929,7 @@ function plotStormMarkers(map){
   updateClutterButton();
   let stormList=getVisibleStormList();
   if(!stormList.length)return;
+  if(S._pointsMode==='storms'){plotStormGroups(map);return}   // v8.45: one marker per storm
   // v6.28: bound how many cell markers we DRAW so a wide scan (up to 200 mi) can't
   // flood the map / choke mobile. Full scan is unchanged — only the on-map draw is
   // capped, keeping the cells most likely to reach you (smallest projected miss), so
@@ -2867,15 +2869,17 @@ function updateThreatTicker(){
   const _lEta=(_lTier&&_lTier.eta==='live')?`ETA ⏱️${cdSpan} (~${arrStr})`
     :(_lTier&&_lTier.eta==='fixed')?`possible ETA ~${arrStr} (may shift)`:'';
   const _lEtaDot=_lEta?` ${_lEta.charAt(0).toUpperCase()+_lEta.slice(1)}.`:'';
+  // v8.45: counts are whole storms; lighter rain gets no number
+  const _sgN=typeof sgOf==='function'?sgOf(allApproaching.map(t=>t.storm)).storms.length:0,_who=_sgN?`${_sgN} storm${_sgN>1?'s':''}`:label.charAt(0).toUpperCase()+label.slice(1);
   const lightMsgs=[
-    `🌧️ ${allApproaching.length} ${label} cell${allApproaching.length>1?'s':''} heading your way from the ${fromDir} at ${spd} ${spdUnit}. Strongest ${maxDbz} dBZ.${_lEtaDot} Might want to grab an umbrella! ☂️`,
-    `🌦️ Light precipitation approaching — ${allApproaching.length} cell${allApproaching.length>1?'s':''} inbound (${maxDbz} dBZ max).${_lEtaDot} Nothing severe, but stay dry! 💧`,
-    `☔ Heads up! ${allApproaching.length} rain area${allApproaching.length>1?'s':''} moving toward you (${maxDbz} dBZ).${_lEtaDot} Not dangerous, just wet. 🌂`
+    `🌧️ ${_who} heading your way from the ${fromDir} at ${spd} ${spdUnit}. Strongest ${maxDbz} dBZ.${_lEtaDot} Might want to grab an umbrella! ☂️`,
+    `🌦️ Light precipitation approaching — ${_who.toLowerCase()} inbound (${maxDbz} dBZ max).${_lEtaDot} Nothing severe, but stay dry! 💧`,
+    `☔ Heads up! ${_who} moving toward you (${maxDbz} dBZ).${_lEtaDot} Not dangerous, just wet. 🌂`
   ];
   // v8.40: under a watch/warning, no "nothing severe / not dangerous" — name it instead
   const _hz=activeHazardAlert(S.alerts)||_unk;
   const msg=(_hz
-    ?`🌧️ ${allApproaching.length} rain area${allApproaching.length>1?'s':''} moving toward you (${maxDbz} dBZ).${_lEtaDot}`
+    ?`🌧️ ${_who} moving toward you (${maxDbz} dBZ).${_lEtaDot}`
     :lightMsgs[Math.floor(Date.now()/60000)%lightMsgs.length])+_tierBreakdownStr;
   showTicker(`<span style="color:#7dd3fc">${msg}</span>`,'#7dd3fc','rgba(125,211,252,0.2)','linear-gradient(90deg,rgba(0,8,25,0.95),rgba(5,15,35,0.95),rgba(0,8,25,0.95))');
   _startTickerCountdown();
@@ -3265,7 +3269,9 @@ try{const zv=localStorage.getItem('st_zones');if(zv==='0')S._showZones=false}cat
 try{const pa=localStorage.getItem('st_pathArrows');if(pa==='0')S._showPathArrows=false}catch(e){}
 try{const ps=localStorage.getItem('st_arrowStyle');if(ps==='pointer')S._pathArrowStyle='pointer'}catch(e){}
 S._showPoints=true;
-S._pointsMode='inbound';
+S._pointsMode='storms';
+// v8.45: whole storms replace the top-12 points once; choosing the points again sticks
+try{if(!localStorage.getItem('st_sgMode')){localStorage.setItem('st_sgMode','1');if(localStorage.getItem('st_pointsMode')==='inbound')localStorage.setItem('st_pointsMode','storms')}}catch(e){}
 try{const pv=localStorage.getItem('st_pointsMode');if(pv){S._pointsMode=pv;S._showPoints=(pv!=='off')}}catch(e){}
 // v6.33: motion-vector arrows default to the top-12 (inbound) set, matching the
 // track cones — so a fresh load shows the 12 arrows without a manual toggle. An
@@ -3445,15 +3451,19 @@ function buildPathArrows(map,_retries){
   },150);
 }
 function toggleStormPoints(){
-  const modes=['off','inbound','all'];
+  const modes=['off','storms','inbound','all'];
   const cur=modes.indexOf(S._pointsMode);
-  S._pointsMode=modes[(cur+1)%3];
+  S._pointsMode=modes[(cur+1)%4];
+  if(typeof toast==='function')toast({off:'Storms hidden',storms:'⛈️ Whole storms',inbound:'Top 12 storm points',all:'All storm points'}[S._pointsMode]);
   S._showPoints=(S._pointsMode!=='off');
   try{localStorage.setItem('st_pointsMode',S._pointsMode)}catch(e){}
   const btn=document.getElementById('btn-points');
   if(S._pointsMode==='off'){
     S.stormMarkers.forEach(m=>{try{S.map.removeLayer(m)}catch(e){}});
     if(btn){btn.style.opacity='0.4';_ris('btn-points','points');}
+  }else if(S._pointsMode==='storms'){
+    if(S.map)plotStormMarkers(S.map);
+    if(btn){btn.style.opacity='1';_ris('btn-points','storms');}
   }else if(S._pointsMode==='inbound'){
     if(S.map)plotStormMarkers(S.map);
     if(btn){btn.style.opacity='1';_ris('btn-points','points-12');}
@@ -3496,7 +3506,10 @@ function plotStormTracks(map){
   let storms=getVisibleStormList();
   if(!storms.length)return;
   if(S._tracksMode==='inbound'){
-    if(S._topStorms&&S._topStorms.length){
+    // v8.45: with whole storms showing, one cone per storm instead of several down one path
+    const _sg=S._pointsMode==='storms'?sgRanked().filter(g=>g.rep&&!g.away&&g.miss<=12).slice(0,12).map(g=>g.rep):[];
+    if(_sg.length)storms=_sg;
+    else if(S._topStorms&&S._topStorms.length){
       storms=storms.filter(s=>S._topStorms.includes(s));
     }else{
       storms.forEach(s=>{if(!s._eta)s._eta=calcStormETA(s)});
@@ -3677,7 +3690,7 @@ function _layersPanelHTML(){
   const sec=(title,open,body)=>`<details ${open?'open':''} style="margin-bottom:4px"><summary style="font-size:0.7em;font-weight:700;color:var(--text-primary);cursor:pointer;padding:4px 2px">${title}</summary>${body}</details>`;
   const storms=
     _lpLegacyRow('btn-zones',_ri('zones'),'Storm zones','toggleStormZones')+
-    _lpLegacyRow('btn-points',_ri(S._pointsMode==='inbound'?'points-12':'points'),'Storm points','toggleStormPoints')+
+    _lpLegacyRow('btn-points',_ri(S._pointsMode==='storms'?'storms':S._pointsMode==='inbound'?'points-12':'points'),'Storms / points','toggleStormPoints')+
     _lpLegacyRow('btn-tracks',_ri(S._tracksMode==='inbound'?'tracks-12':'tracks'),'Track cones','toggleStormTracks')+
     _lpLegacyRow('btn-path-arrows',_ri('path-arrows'),'Path arrows','togglePathArrows')+
     _lpLegacyRow('btn-relmotion',(S._relMotionMode==='all'?'∡A':S._relMotionMode==='inbound'?'∡12':'∡'),'Motion vectors','toggleRelMotion','font-weight:700;font-size:11px;line-height:1;display:flex;align-items:center;justify-content:center');

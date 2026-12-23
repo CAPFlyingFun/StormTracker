@@ -2152,7 +2152,7 @@ function _hexRingCoords(ring){
   }
   return coords;
 }
-function drawRadarGrid(map,maxRadiusMi){
+function drawRadarGrid(map,maxRadiusMi,zones){
   clearRadarGrid();
   if(!map||!S._showZones)return;
   const gridPane='radar-grid-pane';
@@ -2162,19 +2162,14 @@ function drawRadarGrid(map,maxRadiusMi){
     map.getPane(gridPane).style.pointerEvents='none';
   }
   const gc=gridNeonColor();
-  const maxRing=Math.ceil(maxRadiusMi/HEX_FLAT_MI);
   const allLines=[];
-  for(let ring=0;ring<=maxRing;ring++){
-    const coords=_hexRingCoords(ring);
-    for(const[q,r] of coords){
-      const[cx,cy]=_hexCenter(q,r);
-      const hDist=Math.sqrt(cx*cx+cy*cy);
-      if(hDist>maxRadiusMi+HEX_SIZE_MI)continue;
+  for(const o of zones||hfNearZones(maxRadiusMi,null)){
+    const sz=o.flat/Math.sqrt(3);
+    for(let ring=0;ring<=Math.ceil(o.to/o.flat/0.866)+1;ring++)for(const[q,r] of _hexRingCoords(ring)){
+      const[cx,cy]=hfHexCenter(q,r,o.flat),d=Math.hypot(cx,cy);
+      if(d<=o.from||d>o.to+(o.to===maxRadiusMi?sz:0))continue;
       const verts=[];
-      for(let i=0;i<=6;i++){
-        const ang=Math.PI/3*(i%6);
-        verts.push(_xyToLL(cx+HEX_SIZE_MI*Math.cos(ang),cy+HEX_SIZE_MI*Math.sin(ang),S.lat,S.lon));
-      }
+      for(let i=0;i<=6;i++){const ang=Math.PI/3*(i%6);verts.push(_xyToLL(cx+sz*Math.cos(ang),cy+sz*Math.sin(ang),S.lat,S.lon))}
       allLines.push(verts);
     }
   }
@@ -2297,10 +2292,11 @@ function buildStormZones(map,rawPts){
     if(map&&S.radarLayer&&!map.hasLayer(S.radarLayer)){S.radarLayer.addTo(map)}
     return;
   }
-  drawRadarGrid(map,maxR);
+  const fine=hexFinePoints();
+  drawRadarGrid(map,maxR,hfNearZones(maxR,fine));
   if(!S._radarOverlayVisible&&S.radarLayer&&map.hasLayer(S.radarLayer)&&_shouldAutoHideRadar()){try{map.removeLayer(S.radarLayer)}catch(e){}}
   const t0=performance.now();
-  const cells=hexGridBin(rawPts,S.lat,S.lon,maxR);
+  const cells=hfNearBin(rawPts,fine,S.lat,S.lon,maxR);   // v8.44: 1 / 2 / 3-mi hexes by distance
   const paneName='zone-pane';
   if(!map.getPane(paneName)){
     map.createPane(paneName);
@@ -2319,13 +2315,13 @@ function buildStormZones(map,rawPts){
   if(S._gridEtaInterval){clearInterval(S._gridEtaInterval);S._gridEtaInterval=null;}
   if(S._approachArrowInterval){clearInterval(S._approachArrowInterval);S._approachArrowInterval=null;}
   S._gridEtaTimers=[];
-  const sortedCells=[...cells.values()].sort((a,b)=>a.maxDbz-b.maxDbz);
+  const sortedCells=[...cells.values()].sort((a,b)=>b.z-a.z||a.maxDbz-b.maxDbz);
   const rowS='display:flex;justify-content:space-between;align-items:center;padding:2px 0;font-size:0.78em;';
   const lblS='color:#8899aa;white-space:nowrap;margin-right:6px;';
   const valS='color:#e0e0e0;font-weight:500;text-align:right;';
   for(const cell of sortedCells){
     const bin=dbzColor(cell.maxDbz);
-    const verts=hexPoly(S.lat,S.lon,cell.q,cell.r);
+    const verts=hfHexVerts(cell.z,cell.q,cell.r,S.lat,S.lon);
     const avgDbz=Math.round(cell.sumDbz/cell.count);
     const maxDbz=Math.round(cell.maxDbz);
     const cat=stormCat(maxDbz);
@@ -2335,7 +2331,7 @@ function buildStormZones(map,rawPts){
     // v8.43: past 75 mi the direction shown eases into the winds over that area;
     // path and ETA keep the app's own motion
     const mvShow=(typeof hexMotionAt==='function')?hexMotionAt(midDist,midBear,mvHome):mvHome;
-    const isCenter=cell.q===0&&cell.r===0;
+    const isCenter=midDist<1.5;   // the old center hex: 1.5 mi around you
     let isApproaching=false;
     let etaSec=null;
     let arrivalStr='--:--';
@@ -2343,7 +2339,7 @@ function buildStormZones(map,rawPts){
     let mvBear='--';
     let mvSpd='--';
     let statusHtml='';
-    const cellId='hc'+cell.q+'_'+cell.r;
+    const cellId='hc'+cell.z+'_'+cell.q+'_'+cell.r;
     let impactPct=0;
     let impactTier='none';
     if(mv&&mv.speed>=2){
@@ -2411,7 +2407,7 @@ function buildStormZones(map,rawPts){
         <div style="${rowS}"><span style="${lblS}">📍 Location:</span><span style="${valS}">${distVal} ${distUnit} ${degToDir(midBear)} (${Math.round(midBear)}°) of you</span></div>
       </div>
       ${statusHtml}
-      <div style="text-align:center;font-size:0.6em;color:#555;margin-top:4px">⬡ ${cell.count} return${cell.count>1?'s':''} · hex (${cell.q},${cell.r}) · ${distVal} ${distUnit}</div>
+      <div style="text-align:center;font-size:0.6em;color:#555;margin-top:4px">⬡ ${cell.count} return${cell.count>1?'s':''} · ${cell.flat}-mile hexagon · ${distVal} ${distUnit}</div>
     </div>`;
     const borderWeight=isApproaching?1.5:0.5;
     const poly=L.polygon(verts,{
@@ -2447,7 +2443,8 @@ function buildStormZones(map,rawPts){
     },1000);
   }
   const ms=Math.round(performance.now()-t0);
-  console.log(`Hex grid: ${rawPts.length} pts → ${cells.size} cells (${HEX_FLAT_MI}mi hexes) in ${ms}ms`);
+  console.log(`Hex grid: ${rawPts.length} pts → ${cells.size} cells (${fine?'1/2/3':'3'}mi hexes) in ${ms}ms`);
+  if(typeof maybeFineHexes==='function')maybeFineHexes();
 }
 function _tickerWeatherPool(){
   const pool=[];

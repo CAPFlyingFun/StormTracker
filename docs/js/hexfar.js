@@ -1,8 +1,11 @@
 // v8.43: FAR HEXAGON ZONES. Hexagons and storm cells used to be one radius and
 // one scan. They are now separate:
 //   storm cells  — S.scanRadius (80–200 mi), the main scan, cards and ETAs. Unchanged.
-//   hexagons     — S.hexRange (80–450 mi): 3-mi hexes to 150 mi, 6-mi to 300, 9-mi to 450,
-//                  each holding the strongest echo inside it, like the near ones.
+//   hexagons     — S.hexRange (80–450 mi): 1-mi hexes to 15 mi, 2-mi to 30, 3-mi to 150,
+//                  6-mi to 300, 9-mi to 450, each holding the strongest echo inside it.
+// v8.44: the main scan reads every other pixel, which would leave holes in 1-mi
+// hexes, so a small full-detail read (S._fineHex) fills the closest 30 mi. It is
+// for drawing hexagons only. Without it, that area falls back to 3-mi hexes.
 // Past what the main scan covers, a separate coarse read (every 10 min) fills the
 // hexes. It never writes S._rawScanPts / S.storms, so no card, ETA, rain-end time
 // or alert can come from it.
@@ -19,7 +22,8 @@
 //
 // Hexes no radar can see well (offshore, past the borders, or a tile that failed)
 // are shaded as unknown. An empty far zone is never described as clear.
-const HF_ZONES=[{to:150,flat:3},{to:300,flat:6},{to:450,flat:9}];
+const HF_ZONES=[{to:15,flat:1},{to:30,flat:2},{to:150,flat:3},{to:300,flat:6},{to:450,flat:9}];
+const HF_BASE=2,HF_FINE_MI=30;        // zone of the 3-mi hexes; how far the full-detail read reaches
 const HF_MIN=80,HF_MAX=450;
 const HF_REFRESH_MS=10*60000,HF_STALE_MS=25*60000;
 const HF_SEE_MI=143;                 // 230 km: past this the lowest beam is ~3 mi up and overshoots rain
@@ -41,14 +45,14 @@ function hfDest(la1,lo1,d,bear){
   const la2=Math.asin(Math.sin(la)*Math.cos(q)+Math.cos(la)*Math.sin(q)*Math.cos(b));
   return[la2/_HFD,lo1+Math.atan2(Math.sin(b)*Math.sin(q)*Math.cos(la),Math.cos(q)-Math.sin(la)*Math.sin(la2))/_HFD];
 }
-// The 3-mi zone uses the near grid's own flat projection so its hexes line up
+// Zones out to 150 mi use the near grid's own flat projection so its hexes line up
 // with the ones the main scan draws; the far zones use true distance and bearing.
 function hfToXY(zone,lat,lon,cLat,cLon){
-  if(zone===0)return[(lon-cLon)*69.172*Math.cos(cLat*_HFD),(lat-cLat)*69.172];
+  if(zone<=HF_BASE)return[(lon-cLon)*69.172*Math.cos(cLat*_HFD),(lat-cLat)*69.172];
   const[d,b]=hfDistBear(cLat,cLon,lat,lon);return[d*Math.sin(b*_HFD),d*Math.cos(b*_HFD)];
 }
 function hfToLL(zone,x,y,cLat,cLon){
-  if(zone===0)return[cLat+y/69.172,cLon+x/(69.172*Math.cos(cLat*_HFD))];
+  if(zone<=HF_BASE)return[cLat+y/69.172,cLon+x/(69.172*Math.cos(cLat*_HFD))];
   return hfDest(cLat,cLon,Math.hypot(x,y),Math.atan2(x,y)/_HFD);
 }
 function hfHexAt(x,y,flat){
@@ -78,6 +82,26 @@ function hfBin(cells,lat,lon,dbz,cLat,cLon,inner,range){
   cells.set(k,{z,q:h[0],r:h[1],dbz,sum:dbz,n:1,lat:ll[0],lon:ll[1],dist:db[0],bear:db[1]});
 }
 
+// The near hexes for the map: points in the flat projection, by distance zone.
+// fine = full-detail points for the closest 30 mi, or null when there are none.
+function hfNearZones(maxR,fine){
+  if(!fine)return[{z:HF_BASE,from:-1,to:maxR,flat:HF_ZONES[HF_BASE].flat}];
+  return HF_ZONES.slice(0,HF_BASE+1).map((o,z)=>({z,from:z?HF_ZONES[z-1].to:-1,to:z===HF_BASE?maxR:Math.min(maxR,o.to),flat:o.flat})).filter(o=>o.from<o.to);
+}
+function hfNearBin(raw,fine,cLat,cLon,maxR){
+  const cells=new Map(),zones=hfNearZones(maxR,fine);
+  const add=(pts,lo,hi)=>{for(const p of pts){
+    const xy=hfToXY(0,p.lat,p.lng,cLat,cLon),d=Math.hypot(xy[0],xy[1]);if(d<=lo||d>hi)continue;
+    const o=zones.find(k=>d<=k.to);if(!o)continue;
+    const h=hfHexAt(xy[0],xy[1],o.flat),k=o.z+':'+h[0]+','+h[1],c=cells.get(k);
+    if(c){if(p.dbz>c.maxDbz)c.maxDbz=p.dbz;c.sumDbz+=p.dbz;c.count++;continue}
+    const m=hfHexCenter(h[0],h[1],o.flat);
+    cells.set(k,{z:o.z,q:h[0],r:h[1],flat:o.flat,maxDbz:p.dbz,sumDbz:p.dbz,count:1,dist:Math.hypot(m[0],m[1]),bearing:(Math.atan2(m[0],m[1])/_HFD+360)%360});
+  }};
+  if(fine)add(fine,-1,HF_FINE_MI);
+  add(raw,fine?HF_FINE_MI:-1,maxR);
+  return cells;
+}
 // ── winds ───────────────────────────────────────────────────────────────────
 // Mean 850/700/500 hPa wind as motion TOWARD, mph east/north (_applyAloftData's recipe).
 function hfSteer(levels){
@@ -165,6 +189,7 @@ async function hfRead(o){
       }
     }
     if(typeof radarTileCorrupt==='function'&&radarTileCorrupt(pts)){failed.push(t);return}
+    if(o.points){for(const p of pts)if(hfDistBear(o.lat,o.lon,p.la,p.lo)[0]<=o.range)o.points.push({lat:p.la,lng:p.lo,dbz:p.dbz});return}
     for(const p of pts)hfBin(cells,p.la,p.lo,p.dbz,o.lat,o.lon,o.inner,o.range);
   };
   await Promise.all(Array.from({length:6},async()=>{while(queue.length){await one(queue.shift());await new Promise(r=>setTimeout(r,0))}}));
@@ -176,7 +201,7 @@ function hfUnknown(lat,lon,inner,range,cells,failed,sites){
   const out=[];
   for(let z=0;z<HF_ZONES.length;z++){
     const a=Math.max(inner,z?HF_ZONES[z-1].to:0),b=Math.min(range,HF_ZONES[z].to),f=HF_ZONES[z].flat;if(a>=b)continue;
-    if(z===0&&!failed.length&&!sites)continue;
+    if(z<=HF_BASE&&!failed.length&&!sites)continue;
     const N=Math.ceil(b/(f*0.866))+1;
     for(let q=-N;q<=N;q++)for(let r=-N-N;r<=N+N;r++){
       const c=hfHexCenter(q,r,f),d=Math.hypot(c[0],c[1]);if(d<=a||d>b)continue;
@@ -208,6 +233,35 @@ function hexMotionAt(dist,bear,base){
   if(dist<=75||!hexFarOn()||!_hfHere()||!S._hexFar.field)return base;
   const p=hfDest(S.lat,S.lon,dist,bear),m=hfMotion(S._hexFar.field,base?hfUv(base):null,p[0],p[1],dist,Date.now());
   return m?hfMv(m):base;
+}
+// ── full-detail read of the closest 30 mi ──
+function hexFinePoints(){
+  if(S._lastScanWasHiRes)return S._rawScanPts;            // an HD scan already has the detail
+  const f=S._fineHex;
+  if(!f||!f.pts||f.lat!==S.lat||f.lon!==S.lon)return null;
+  // the previous read may stand in only for the moment the new one is loading
+  return f.key===S.scanTime||(_hfFineBusy===S.scanTime&&Date.now()-f.at<15*60000)?f.pts:null;
+}
+let _hfFineBusy=0;
+async function maybeFineHexes(){
+  const key=S.scanTime,lat=S.lat,lon=S.lon;
+  if(!key||lat==null||S._lastScanWasHiRes||_hfFineBusy===key||(S._fineHex&&S._fineHex.key===key&&S._fineHex.lat===lat&&S._fineHex.lon===lon))return;
+  _hfFineBusy=key;
+  let pts=null;const t0=performance.now();
+  // the same radar source the main scan ended up on, so the two always agree
+  const src=(S._lastLifecycleScanMeta&&S._lastLifecycleScanMeta.source)||S.radarSource;
+  try{
+    const o={lat,lon,inner:0,range:HF_FINE_MI,minDbz:typeof _scanMinDbz==='function'?_scanMinDbz():25,points:[]};
+    const ep=src==='noaa'?noaaEndpoint():null,b=Math.floor(Date.now()/60000);
+    if(src==='rainviewer'){const f=await _fetchRvScanFrames(false);if(f&&f.tilePath)Object.assign(o,{zoom:7,rv:true,url:(z,x,y)=>'https://tilecache.rainviewer.com'+f.tilePath+'/256/'+z+'/'+x+'/'+y+'/2/1_1.png'})}
+    else if(ep)Object.assign(o,{zoom:8,url:(z,x,y)=>_noaaWmsUrl(ep,z,x,y)});
+    else if(src==='nexrad')Object.assign(o,{zoom:8,url:(z,x,y)=>'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/'+z+'/'+x+'/'+y+'.png?t='+b});
+    if(o.url){const r=await hfRead(o);if(!r.failed.length)pts=o.points;console.log('[HexFine] '+o.points.length+' points · '+src+' · '+(r.total-r.failed.length)+'/'+r.total+' tiles · '+Math.round(performance.now()-t0)+' ms')}
+  }catch(e){console.warn('[HexFine] failed',e)}
+  if(_hfFineBusy===key)_hfFineBusy=0;
+  if(S.lat!==lat||S.lon!==lon||S.scanTime!==key)return;
+  S._fineHex={key,lat,lon,at:Date.now(),pts};
+  if(S.map&&S._showZones)try{buildStormZones(S.map,S._rawScanPts)}catch(e){}
 }
 let _hfBusy=false,_hfRetryAt=0;
 async function maybeRunOuterScan(force){
@@ -338,6 +392,6 @@ function hexFarSync(){
 }
 if(typeof window!=='undefined'){
   try{const v=parseInt(localStorage.getItem('st_hexRange'),10);S.hexRange=v>=HF_MIN&&v<=HF_MAX?v:HF_MAX;S.hexFarOn=localStorage.getItem('st_hexFar')!=='0'}catch(e){}
-  Object.assign(window,{maybeRunOuterScan,_clearOuterScan,renderOuterScan,hexNearLimit,hexMotionAt,hexFarWinds,setHexRange,toggleHexFar,hexFarLabel,hexFarSync});
+  Object.assign(window,{hfNearZones,hfNearBin,hexFinePoints,maybeFineHexes,maybeRunOuterScan,_clearOuterScan,renderOuterScan,hexNearLimit,hexMotionAt,hexFarWinds,setHexRange,toggleHexFar,hexFarLabel,hexFarSync});
 }
-if(typeof module!=='undefined')module.exports={HF_ZONES,hfDistBear,hfDest,hfToXY,hfToLL,hfHexAt,hfHexCenter,hfHexVerts,hfZoneOf,hfZoneText,hfBin,hfSteer,hfFieldFromGrid,hfWindAt,hfMotion,hfMv,hfUv,hfTiles,hfUnknown,hfSeen};
+if(typeof module!=='undefined')module.exports={HF_ZONES,hfNearZones,hfNearBin,hfDistBear,hfDest,hfToXY,hfToLL,hfHexAt,hfHexCenter,hfHexVerts,hfZoneOf,hfZoneText,hfBin,hfSteer,hfFieldFromGrid,hfWindAt,hfMotion,hfMv,hfUv,hfTiles,hfUnknown,hfSeen};

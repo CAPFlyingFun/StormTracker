@@ -9,10 +9,9 @@ const at = (d, b) => H.hfDest(LAT, LON, d, b);
 const field = fn => { const f = []; for (let j = -7; j <= 7; j++) for (let i = -8; i <= 8; i++) { const lat = LAT + j * 1.086, lon = LON + i * 1.32; f.push({ lat, lon, t0: T0 - 3600000, uv: Array.from({ length: 11 }, (_, k) => fn(lat, lon, k)) }) } return f };
 const blob = (d, b, dbz = 45) => { const m = new Map(); for (let x = -25; x <= 25; x += 2) for (let y = -25; y <= 25; y += 2) { const c = at(d, b), p = [c[0] + y / 69, c[1] + x / 57]; H.hfBin(m, p[0], p[1], dbz, LAT, LON, 150, 450) } return m };
 
-test('zones: 3 mi to 150, 6 mi to 300, 9 mi to 450', () => {
-  assert.deepEqual([10, 150, 151, 300, 301, 450, 451].map(H.hfZoneOf), [0, 0, 1, 1, 2, 2, -1]);
-  assert.equal(H.hfZoneText(450), '0–150 mi: 3-mile hexagons · 150–300 mi: 6-mile hexagons · 300–450 mi: 9-mile hexagons');
-  assert.equal(H.hfZoneText(200), '0–150 mi: 3-mile hexagons · 150–200 mi: 6-mile hexagons');
+test('zones: 1 mi to 15, 2 to 30, 3 to 150, 6 to 300, 9 to 450', () => {
+  assert.deepEqual([0, 15, 16, 30, 31, 150, 151, 300, 301, 450, 451].map(H.hfZoneOf), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, -1]);
+  assert.equal(H.hfZoneText(200), '0–15 mi: 1-mile hexagons · 15–30 mi: 2-mile hexagons · 30–150 mi: 3-mile hexagons · 150–200 mi: 6-mile hexagons');
 });
 test('a hexagon keeps the strongest echo and skips the main scan area', () => {
   const m = new Map(), p = at(220, 250);
@@ -22,7 +21,7 @@ test('a hexagon keeps the strongest echo and skips the main scan area', () => {
   assert.equal(c.dbz, 51); near(c.dist, 220, 4); near(c.bear, 250, 1.5);
 });
 test('hexagons are the right size, and every point lands in the hex drawn over it', () => {
-  for (const [z, d] of [[0, 120], [1, 240], [2, 400]]) for (const b of [0, 77, 200, 311]) {
+  for (const [z, d] of [[0, 9], [1, 24], [2, 120], [3, 240], [4, 400]]) for (const b of [0, 77, 200, 311]) {
     const p = at(d, b), xy = H.hfToXY(z, p[0], p[1], LAT, LON), h = H.hfHexAt(xy[0], xy[1], H.HF_ZONES[z].flat);
     const v = H.hfHexVerts(z, h[0], h[1], LAT, LON), c = [(v[0][0] + v[3][0]) / 2, (v[0][1] + v[3][1]) / 2];
     assert.ok(H.hfDistBear(p[0], p[1], c[0], c[1])[0] <= H.HF_ZONES[z].flat / Math.sqrt(3) * 1.04);
@@ -33,9 +32,9 @@ test('the 3-mile zone lines up with the hexes the main scan draws', () => {
   const src = readFileSync(new URL('../js/radar.js', import.meta.url), 'utf8');
   const i = src.indexOf('const HEX_SIZE_MI'), j = src.indexOf('function hexGridBin');
   const R = new Function(src.slice(i, j) + ';return{_llToXY,_pxToHex,hexPoly}')();
-  const p = at(130, 40), a = R._pxToHex(...R._llToXY(p[0], p[1], LAT, LON)), xy = H.hfToXY(0, p[0], p[1], LAT, LON), b = H.hfHexAt(xy[0], xy[1], 3);
+  const p = at(130, 40), a = R._pxToHex(...R._llToXY(p[0], p[1], LAT, LON)), xy = H.hfToXY(2, p[0], p[1], LAT, LON), b = H.hfHexAt(xy[0], xy[1], 3);
   assert.deepEqual(b, a);
-  const va = R.hexPoly(LAT, LON, ...a), vb = H.hfHexVerts(0, ...b, LAT, LON);
+  const va = R.hexPoly(LAT, LON, ...a), vb = H.hfHexVerts(2, ...b, LAT, LON);
   for (let k = 0; k < 6; k++) { near(va[k][0], vb[k][0], 1e-9); near(va[k][1], vb[k][1], 1e-9) }
 });
 test('steering is the mean 850/700/500 wind, turned to where storms go', () => {
@@ -65,7 +64,7 @@ test('within 75 mi the measured motion is untouched; by 150 mi it is the local w
 test('unseen areas and failed tiles are shaded, never left looking clear', () => {
   const sites = [[LAT, LON], [LAT, LON + 2], [LAT, LON - 2], [LAT + 1.5, LON], [LAT - 1.5, LON]];
   const u = H.hfUnknown(LAT, LON, 150, 450, new Map(), [], sites);
-  assert.ok(u.some(c => c.z === 2)); 
+  assert.ok(u.some(c => c.z === 4)); 
   assert.equal(H.hfUnknown(LAT, LON, 150, 450, new Map(), [], null).length, 0);
   const t = H.hfTiles(LAT, LON, 150, 450, 7).find(t => t.w > LON + 4);
   assert.ok(H.hfUnknown(LAT, LON, 150, 450, new Map(), [t], null).length > 20);
@@ -83,4 +82,23 @@ test('no arrival claim comes from the far zones, and near ETAs keep the app moti
   const src = readFileSync(new URL('../js/hexfar.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
   assert.ok(!/reach you|hfArrival|hfTrace/.test(src));
   assert.match(readFileSync(new URL('../js/radar.js', import.meta.url), 'utf8'), /const mv=mvHome;/);
+});
+const disc = (R, step, dbz = 40) => { const o = []; for (let x = -R; x <= R; x += step) for (let y = -R; y <= R; y += step) if (Math.hypot(x, y) <= R) o.push({ lat: LAT + y / 69.172, lng: LON + x / (69.172 * Math.cos(LAT * Math.PI / 180)), dbz }); return o };
+test('full detail leaves no holes in the 1- and 2-mile hexagons, on either radar', () => {
+  // 0.65 mi = RainViewer pixel; 0.33 mi = NEXRAD pixel
+  for (const px of [0.65, 0.33]) {
+    const c = [...H.hfNearBin(disc(60, 1.3), disc(30, px), LAT, LON, 60).values()];
+    for (const [z, from, to, flat] of [[0, 0, 14, 1], [1, 16.5, 28.5, 2]]) {
+      let want = 0; for (let q = -40; q <= 40; q++) for (let r = -60; r <= 60; r++) { const m = H.hfHexCenter(q, r, flat), d = Math.hypot(...m); if (d >= from && d <= to) want++ }
+      assert.equal(c.filter(k => k.z === z && k.dist >= from && k.dist <= to).length, want, px + ' zone ' + z);
+    }
+  }
+});
+test('each echo is counted once: near ones from the detail read, the rest from the scan', () => {
+  const c = [...H.hfNearBin(disc(60, 1.3, 30), disc(30, 0.65, 50), LAT, LON, 60).values()];
+  assert.ok(c.filter(k => k.z < 2).every(k => k.maxDbz === 50)); assert.ok(c.filter(k => k.z === 2).every(k => k.maxDbz === 30));
+});
+test('without the detail read, everything near stays 3-mile hexagons', () => {
+  const c = [...H.hfNearBin(disc(60, 1.3), null, LAT, LON, 60).values()];
+  assert.ok(c.every(k => k.z === 2)); assert.ok(c.some(k => k.dist === 0));
 });

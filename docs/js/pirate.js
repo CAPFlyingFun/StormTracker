@@ -125,11 +125,12 @@ function pwSequence(values,key){
   const peak=i=>seg[i].lvl>0&&(!seg[i-1]||seg[i-1].lvl<seg[i].lvl)&&(!seg[i+1]||seg[i+1].lvl<seg[i].lvl);
   for(;seg.length>1;){
     let pick=-1;
-    seg.forEach((s,i)=>{const n=s.end-s.start;if(n<(peak(i)?PW_SEQ_PEAK_MIN:PW_SEQ_MIN)&&(pick<0||n<seg[pick].end-seg[pick].start))pick=i});
+    // the first step is what is happening now, so it is never smoothed away
+    seg.forEach((s,i)=>{const n=s.end-s.start;if(i&&n<(peak(i)?PW_SEQ_PEAK_MIN:PW_SEQ_MIN)&&(pick<0||n<seg[pick].end-seg[pick].start))pick=i});
     if(pick<0&&seg.length>PW_SEQ_MAX){
       // too many steps to read: drop the shortest one that is not the hour's heaviest
       const top=Math.max(...seg.map(s=>s.lvl));
-      seg.forEach((s,i)=>{if(s.lvl<top&&(pick<0||s.end-s.start<seg[pick].end-seg[pick].start))pick=i});
+      seg.forEach((s,i)=>{if(i&&s.lvl<top&&(pick<0||s.end-s.start<seg[pick].end-seg[pick].start))pick=i});
     }
     if(pick<0)break;
     join(pick);
@@ -213,7 +214,8 @@ function renderNextHour(){
   const radarStrip=radar?radar.map((v,i)=>`<div title="${i} min · radar ${Math.round(v)} dBZ" style="flex:1;height:100%;background:${_pwDbzColor(v)};border-radius:1px"></div>`).join(''):'';
   const ticks=[0,10,20,30,40,50,60].map(t=>`<span style="position:absolute;left:${(t/60*100).toFixed(1)}%;transform:translateX(${t===0?'0':t===60?'-100%':'-50%'})">${t===0?'Now':t+'m'}</span>`).join('');
   const t0=Date.now(),clock=m=>typeof fmtClock==='function'?fmtClock(new Date(t0+m*60000)):'+'+m+' min';
-  const seqHtml=pwSequenceHtml(radar,model,clock);
+  // minute 0 is the rain measured over you, the same figure the headline shows
+  const seqHtml=pwSequenceHtml(radar&&radarNow&&radarNow.maxDbz?[radarNow.maxDbz,...radar.slice(1)]:radar,model,clock);
   const lbl='font-size:0.58em;color:var(--text-muted);letter-spacing:.06em;text-transform:uppercase';
   block.innerHTML=`
     <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="${lbl}">☔ Next hour · minute by minute</span>

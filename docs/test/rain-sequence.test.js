@@ -20,6 +20,10 @@ test('a brief flicker is smoothed, a brief downpour is kept', () => {
   assert.equal(names(fill([20, 25], [1, 32], [40, 25])), 'Light@0', 'one minute is noise');
   assert.equal(names(fill([20, 25], [3, 48], [38, 25])), 'Light@0 Very heavy@20 Light@23');
 });
+test('"now" is what is really happening now, however briefly', () => {
+  assert.equal(names(fill([1, 27], [3, 42], [57, 48])), 'Light@0 Very heavy@1', 'live case: light-moderate rain, not "heavy now"');
+  assert.equal(names(fill([2, 0], [20, 25], [39, 0])), 'Dry@0 Light@2 Dry@22', 'live case: still dry');
+});
 test('the hour is always covered end to end, never more than six steps, and never loses its heaviest rain', () => {
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   for (let k = 0; k < 400; k++) {
@@ -27,6 +31,7 @@ test('the hour is always covered end to end, never more than six steps, and neve
     const q = c.pwSequence(v, 'dbz');
     assert.ok(q.length <= 6 && q[0].start === 0 && q[q.length - 1].end === 61);
     q.forEach((s, i) => { if (i) { assert.equal(s.start, q[i - 1].end); assert.notEqual(s.lvl, q[i - 1].lvl); } });
+    assert.equal(q[0].lvl, c.pwLevel(v[0], 'dbz'));
     let run = 0, top = 0; v.forEach((x, i) => { run = i && c.pwLevel(x, 'dbz') === c.pwLevel(v[i - 1], 'dbz') ? run + 1 : 1; if (run >= 2) top = Math.max(top, c.pwLevel(x, 'dbz')); });
     assert.ok(Math.max(...q.map(s => s.lvl)) >= top, v.join());
   }

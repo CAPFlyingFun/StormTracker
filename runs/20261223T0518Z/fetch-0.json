@@ -1,0 +1,3493 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.86881feb60957500963c5ab14145f70b1cbd7b85.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -94.14,
+                            35.45
+                        ],
+                        [
+                            -94.17,
+                            35.56
+                        ],
+                        [
+                            -93.7,
+                            35.67
+                        ],
+                        [
+                            -93.71,
+                            35.5
+                        ],
+                        [
+                            -94.08,
+                            35.44
+                        ],
+                        [
+                            -94.07,
+                            35.45
+                        ],
+                        [
+                            -94.09,
+                            35.44
+                        ],
+                        [
+                            -94.13,
+                            35.45
+                        ],
+                        [
+                            -94.14,
+                            35.45
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.86881feb60957500963c5ab14145f70b1cbd7b85.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.86881feb60957500963c5ab14145f70b1cbd7b85.001.1",
+                "areaDesc": "Crawford, AR; Franklin, AR",
+                "geocode": {
+                    "SAME": [
+                        "005033",
+                        "005047"
+                    ],
+                    "UGC": [
+                        "ARC033",
+                        "ARC047"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/ARC033",
+                    "https://api.weather.gov/zones/county/ARC047"
+                ],
+                "references": [],
+                "sent": "2026-12-22T23:16:00-06:00",
+                "effective": "2026-12-22T23:16:00-06:00",
+                "onset": "2026-12-22T23:16:00-06:00",
+                "expires": "2026-12-23T00:00:00-06:00",
+                "ends": "2026-12-23T00:00:00-06:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Extreme",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Tornado Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Tulsa OK",
+                "headline": "Tornado Warning issued December 22 at 11:16PM CST until December 23 at 12:00AM CST by NWS Tulsa OK",
+                "description": "TORTSA\n\nThe National Weather Service in Tulsa has issued a\n\n* Tornado Warning for...\nSoutheastern Crawford County in northwestern Arkansas...\nCentral Franklin County in west central Arkansas...\n\n* Until midnight CST.\n\n* At 1116 PM CST, a severe thunderstorm capable of producing a\ntornado was located over Mulberry, moving east at 35 mph.\n\nHAZARD...Tornado.\n\nSOURCE...Radar indicated rotation.\n\nIMPACT...Flying debris will be dangerous to those caught without\nshelter. Mobile homes will be damaged or destroyed. Damage\nto roofs, windows and vehicles will occur. Tree damage is\nlikely.\n\n* Locations in or near the path include...\nOzark...                           Mulberry...\nDyer...                            Wiederkehr Village...\nCravens...                         Lonelm...\nToney...                           Jethro...\nWatalula...                        Paradise...\nBarnes...                          Piney...\nTaft...\n\nThis includes Interstate 40 in Arkansas between mile markers 17 and\n42.",
+                "instruction": "Move to an interior room on the lowest floor of a well-built building\naway from windows. If you are outdoors, in a mobile home, or in a\nvehicle, move to the closest substantial shelter and protect yourself\nfrom flying debris.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "TORTSA"
+                    ],
+                    "WMOidentifier": [
+                        "WFUS54 KTSA 230516"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T05:16:00-00:00...storm...255DEG...31KT...35.5,-94.09"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "tornadoDetection": [
+                        "RADAR INDICATED"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KTSA.TO.W.0086.261223T0516Z-261223T0600Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-23T00:00:00-06:00"
+                    ],
+                    "WEAHandling": [
+                        "Imminent Threat"
+                    ],
+                    "CMAMtext": [
+                        "NWS: TORNADO WARNING in this area til 12:00 AM CST. Take shelter now. Check media."
+                    ],
+                    "CMAMlongtext": [
+                        "National Weather Service: TORNADO WARNING in this area until 12:00 AM CST. Take shelter now in a basement or an interior room on the lowest floor of a sturdy building. If you are outdoors, in a mobile home, or in a vehicle, move to the closest substantial shelter and protect yourself from flying debris. Check media."
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "TOR"
+                    ],
+                    "NationalWeatherService": [
+                        "TOW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.5437f05e18b2fea5cb4b3247a5ddf899152c93e5.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -94.45,
+                            37.57
+                        ],
+                        [
+                            -94.15,
+                            37.91
+                        ],
+                        [
+                            -93.71,
+                            37.63
+                        ],
+                        [
+                            -94.32,
+                            37.37
+                        ],
+                        [
+                            -94.45,
+                            37.57
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.5437f05e18b2fea5cb4b3247a5ddf899152c93e5.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.5437f05e18b2fea5cb4b3247a5ddf899152c93e5.001.1",
+                "areaDesc": "Vernon; Barton; Cedar; Dade",
+                "geocode": {
+                    "SAME": [
+                        "029217",
+                        "029011",
+                        "029039",
+                        "029057"
+                    ],
+                    "UGC": [
+                        "MOZ066",
+                        "MOZ077",
+                        "MOZ078",
+                        "MOZ089"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MOZ066",
+                    "https://api.weather.gov/zones/forecast/MOZ077",
+                    "https://api.weather.gov/zones/forecast/MOZ078",
+                    "https://api.weather.gov/zones/forecast/MOZ089"
+                ],
+                "references": [],
+                "sent": "2026-12-22T23:15:00-06:00",
+                "effective": "2026-12-22T23:15:00-06:00",
+                "onset": "2026-12-22T23:15:00-06:00",
+                "expires": "2026-12-23T00:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Springfield MO",
+                "headline": "Special Weather Statement issued December 22 at 11:15PM CST by NWS Springfield MO",
+                "description": "At 1115 PM CST, Doppler radar was tracking an area of strong\nthunderstorms over Lamar, moving northeast at 55 mph.\n\nHAZARD...Wind gusts of 50 to 55 mph.\n\nSOURCE...Radar indicated.\n\nIMPACT...Gusty winds could knock down tree limbs and blow around\nunsecured objects.\n\nLocations impacted include...\nLamar, Sheldon, Montevallo, Jerico Springs, Lamar Heights, Irwin,\nUmber View Heights, Milford, Olympia, Cedarville, Sylvania,\nWagoner, Kenoma, Filley, Boston, Oakton, Iantha, Stockton Lake and\nStockton State Park.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSSGF"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KSGF 230515"
+                    ],
+                    "NWSheadline": [
+                        "AN AREA OF STRONG THUNDERSTORMS WILL IMPACT SOUTHWESTERN CEDAR... NORTHWESTERN DADE...EASTERN BARTON AND SOUTHEASTERN VERNON COUNTIES UNTIL MIDNIGHT CST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T05:15:00-00:00...storm...218DEG...45KT...37.49,-94.27"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.662d420973f247062ae1095f8742bad50f26f9bb.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -87.05,
+                            30.26
+                        ],
+                        [
+                            -86.96,
+                            30.5
+                        ],
+                        [
+                            -86.91,
+                            30.47
+                        ],
+                        [
+                            -86.87,
+                            30.47
+                        ],
+                        [
+                            -86.85,
+                            30.45
+                        ],
+                        [
+                            -86.85,
+                            30.43
+                        ],
+                        [
+                            -86.84,
+                            30.44
+                        ],
+                        [
+                            -86.76,
+                            30.44
+                        ],
+                        [
+                            -86.92,
+                            30.22
+                        ],
+                        [
+                            -87.05,
+                            30.26
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.662d420973f247062ae1095f8742bad50f26f9bb.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.662d420973f247062ae1095f8742bad50f26f9bb.001.1",
+                "areaDesc": "Pensacola Bay Area including Santa Rosa Sound; Coastal waters from Okaloosa-Walton County Line to Pensacola FL out 20 NM",
+                "geocode": {
+                    "SAME": [
+                        "077634",
+                        "077655"
+                    ],
+                    "UGC": [
+                        "GMZ634",
+                        "GMZ655"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/GMZ634",
+                    "https://api.weather.gov/zones/forecast/GMZ655"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.24e050adf99606e76f7a225d3072c837ed3cb181.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.24e050adf99606e76f7a225d3072c837ed3cb181.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-22T22:54:00-06:00"
+                    }
+                ],
+                "sent": "2026-12-22T23:14:00-06:00",
+                "effective": "2026-12-22T23:14:00-06:00",
+                "onset": "2026-12-22T23:14:00-06:00",
+                "expires": "2026-12-23T00:00:00-06:00",
+                "ends": "2026-12-23T00:00:00-06:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Likely",
+                "urgency": "Immediate",
+                "event": "Special Marine Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Mobile AL",
+                "headline": "Special Marine Warning issued December 22 at 11:14PM CST until December 23 at 12:00AM CST by NWS Mobile AL",
+                "description": "For the following areas...\nPensacola Bay Area including Santa Rosa Sound...\nCoastal waters from Okaloosa-Walton County Line to Pensacola FL out\n20 NM...\n\nAt 1114 PM CST, a severe thunderstorm capable of producing\nwaterspouts was located 7 NM southwest of Navarre Beach, or 16 NM\nsouthwest of Mary Esther, moving northeast at 20 knots.\n\nHAZARD...Waterspouts and wind gusts to 34 knots.\n\nSOURCE...Radar indicated.\n\nIMPACT...Waterspouts can easily overturn boats and create locally\nhazardous seas. Small craft could be damaged in briefly\nhigher winds and suddenly higher waves.\n\nLocations impacted include...\nNavarre Beach and East Santa Rosa Sound.",
+                "instruction": "Move to safe harbor until hazardous weather passes.\n\nThunderstorms can produce sudden waterspouts. Waterspouts can easily\noverturn boats and create locally hazardous seas. Seek safe harbor\nimmediately.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWSMOB"
+                    ],
+                    "WMOidentifier": [
+                        "FZUS74 KMOB 230514"
+                    ],
+                    "NWSheadline": [
+                        "SPECIAL MARINE WARNING REMAINS IN EFFECT UNTIL MIDNIGHT CST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T04:54:00-00:00...storm...216DEG...18KT...30.21,-87.02"
+                    ],
+                    "maxWindGust": [
+                        "34 knots"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "waterspoutDetection": [
+                        "POSSIBLE"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KMOB.MA.W.0272.000000T0000Z-261223T0600Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-23T00:00:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "MAW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.13b1171ab2d757b9f701a3bb0aba089172a17c69.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -87.55,
+                            30.25
+                        ],
+                        [
+                            -87.38,
+                            30.48
+                        ],
+                        [
+                            -87.31,
+                            30.44
+                        ],
+                        [
+                            -87.31,
+                            30.43
+                        ],
+                        [
+                            -87.33,
+                            30.41
+                        ],
+                        [
+                            -87.41,
+                            30.38
+                        ],
+                        [
+                            -87.39,
+                            30.35
+                        ],
+                        [
+                            -87.37,
+                            30.35
+                        ],
+                        [
+                            -87.37,
+                            30.37
+                        ],
+                        [
+                            -87.36,
+                            30.39
+                        ],
+                        [
+                            -87.26,
+                            30.41
+                        ],
+                        [
+                            -87.18,
+                            30.37
+                        ],
+                        [
+                            -87.45,
+                            30.19
+                        ],
+                        [
+                            -87.55,
+                            30.25
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.13b1171ab2d757b9f701a3bb0aba089172a17c69.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.13b1171ab2d757b9f701a3bb0aba089172a17c69.001.1",
+                "areaDesc": "Perdido Bay Area; Pensacola Bay Area including Santa Rosa Sound; Coastal waters from Pensacola FL to Pascagoula MS out 20 NM",
+                "geocode": {
+                    "SAME": [
+                        "077633",
+                        "077634",
+                        "077650"
+                    ],
+                    "UGC": [
+                        "GMZ633",
+                        "GMZ634",
+                        "GMZ650"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/GMZ633",
+                    "https://api.weather.gov/zones/forecast/GMZ634",
+                    "https://api.weather.gov/zones/forecast/GMZ650"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.10ab434db533aad0e785de45fd47762471f657a2.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.10ab434db533aad0e785de45fd47762471f657a2.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-22T22:56:00-06:00"
+                    }
+                ],
+                "sent": "2026-12-22T23:13:00-06:00",
+                "effective": "2026-12-22T23:13:00-06:00",
+                "onset": "2026-12-22T23:13:00-06:00",
+                "expires": "2026-12-23T00:00:00-06:00",
+                "ends": "2026-12-23T00:00:00-06:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Likely",
+                "urgency": "Immediate",
+                "event": "Special Marine Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Mobile AL",
+                "headline": "Special Marine Warning issued December 22 at 11:13PM CST until December 23 at 12:00AM CST by NWS Mobile AL",
+                "description": "For the following areas...\nPerdido Bay Area...\nPensacola Bay Area including Santa Rosa Sound...\nCoastal waters from Pensacola FL to Pascagoula MS out 20 NM...\n\nAt 1113 PM CST, a severe thunderstorm capable of producing\nwaterspouts was located near Perdido Pass, moving northeast at 20\nknots.\n\nHAZARD...Waterspouts and wind gusts to 34 knots.\n\nSOURCE...Radar indicated.\n\nIMPACT...Waterspouts can easily overturn boats and create locally\nhazardous seas. Small craft could be damaged in briefly\nhigher winds and suddenly higher waves.\n\nLocations impacted include...\nBig Lagoon, Perdido Bay, Pensacola Pass, Lillian Bridge, Fort\nPickens and Pensacola Bay.",
+                "instruction": "Move to safe harbor until hazardous weather passes.\n\nThunderstorms can produce sudden waterspouts. Waterspouts can easily\noverturn boats and create locally hazardous seas. Seek safe harbor\nimmediately.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWSMOB"
+                    ],
+                    "WMOidentifier": [
+                        "FZUS74 KMOB 230513"
+                    ],
+                    "NWSheadline": [
+                        "SPECIAL MARINE WARNING REMAINS IN EFFECT UNTIL MIDNIGHT CST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T04:56:00-00:00...storm...221DEG...20KT...30.17,-87.55"
+                    ],
+                    "maxWindGust": [
+                        "34 knots"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "waterspoutDetection": [
+                        "POSSIBLE"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KMOB.MA.W.0273.000000T0000Z-261223T0600Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-23T00:00:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "MAW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.55818ee5adcafd87bb9cbab5a486db4bbad3bd61.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -94.18,
+                            36.85
+                        ],
+                        [
+                            -94.07,
+                            37.15
+                        ],
+                        [
+                            -93.64,
+                            37.1
+                        ],
+                        [
+                            -94.1,
+                            36.78
+                        ],
+                        [
+                            -94.18,
+                            36.85
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.55818ee5adcafd87bb9cbab5a486db4bbad3bd61.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.55818ee5adcafd87bb9cbab5a486db4bbad3bd61.001.1",
+                "areaDesc": "Barry, MO; Jasper, MO; Lawrence, MO; Newton, MO",
+                "geocode": {
+                    "SAME": [
+                        "029009",
+                        "029097",
+                        "029109",
+                        "029145"
+                    ],
+                    "UGC": [
+                        "MOC009",
+                        "MOC097",
+                        "MOC109",
+                        "MOC145"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/MOC009",
+                    "https://api.weather.gov/zones/county/MOC097",
+                    "https://api.weather.gov/zones/county/MOC109",
+                    "https://api.weather.gov/zones/county/MOC145"
+                ],
+                "references": [],
+                "sent": "2026-12-22T23:11:00-06:00",
+                "effective": "2026-12-22T23:11:00-06:00",
+                "onset": "2026-12-22T23:11:00-06:00",
+                "expires": "2026-12-22T23:45:00-06:00",
+                "ends": "2026-12-22T23:45:00-06:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Extreme",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Tornado Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Springfield MO",
+                "headline": "Tornado Warning issued December 22 at 11:11PM CST until December 22 at 11:45PM CST by NWS Springfield MO",
+                "description": "TORSGF\n\nThe National Weather Service in Springfield has issued a\n\n* Tornado Warning for...\nNorthwestern Barry County in southwestern Missouri...\nSoutheastern Jasper County in southwestern Missouri...\nSouthern Lawrence County in southwestern Missouri...\nNortheastern Newton County in southwestern Missouri...\n\n* Until 1145 PM CST.\n\n* At 1111 PM CST, a severe thunderstorm capable of producing a\ntornado was located near Fairview, or 9 miles west of Monett,\nmoving northeast at 50 mph.\n\nHAZARD...Tornado.\n\nSOURCE...Radar indicated rotation.\n\nIMPACT...Flying debris will be dangerous to those caught without\nshelter. Mobile homes will be damaged or destroyed. Damage\nto roofs, windows and vehicles will occur. Tree damage is\nlikely.\n\n* Locations impacted include...\nMonett, Mount Vernon, Pierce City, Fairview, Stotts City, Pioneer,\nFreistatt, Wentworth, La Russell and Hoberg.",
+                "instruction": "Move to an interior room on the lowest floor of a well-built building\naway from windows. If you are outdoors, in a mobile home, or in a\nvehicle, move to the closest substantial shelter and protect yourself\nfrom flying debris.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "TORSGF"
+                    ],
+                    "WMOidentifier": [
+                        "WFUS53 KSGF 230511"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T05:11:00-00:00...storm...223DEG...40KT...36.88,-94.07"
+                    ],
+                    "tornadoDetection": [
+                        "RADAR INDICATED"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KSGF.TO.W.0082.261223T0511Z-261223T0545Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-22T23:45:00-06:00"
+                    ],
+                    "WEAHandling": [
+                        "Imminent Threat"
+                    ],
+                    "CMAMtext": [
+                        "NWS: TORNADO WARNING in this area til 11:45 PM CST. Take shelter now. Check media."
+                    ],
+                    "CMAMlongtext": [
+                        "National Weather Service: TORNADO WARNING in this area until 11:45 PM CST. Take shelter now in a basement or an interior room on the lowest floor of a sturdy building. If you are outdoors, in a mobile home, or in a vehicle, move to the closest substantial shelter and protect yourself from flying debris. Check media."
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "TOR"
+                    ],
+                    "NationalWeatherService": [
+                        "TOW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d7638a400e7def28b823ddd48ffa8354439393c1.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -94.22,
+                            35.38
+                        ],
+                        [
+                            -94.25,
+                            35.79
+                        ],
+                        [
+                            -93.52,
+                            35.85
+                        ],
+                        [
+                            -93.52,
+                            35.76
+                        ],
+                        [
+                            -93.7,
+                            35.77
+                        ],
+                        [
+                            -93.71,
+                            35.43
+                        ],
+                        [
+                            -93.8,
+                            35.42
+                        ],
+                        [
+                            -93.81,
+                            35.43
+                        ],
+                        [
+                            -93.81,
+                            35.42
+                        ],
+                        [
+                            -94.08,
+                            35.39
+                        ],
+                        [
+                            -94.07,
+                            35.45
+                        ],
+                        [
+                            -94.14,
+                            35.45
+                        ],
+                        [
+                            -94.16,
+                            35.44
+                        ],
+                        [
+                            -94.14,
+                            35.41
+                        ],
+                        [
+                            -94.14,
+                            35.39
+                        ],
+                        [
+                            -94.22,
+                            35.38
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d7638a400e7def28b823ddd48ffa8354439393c1.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.d7638a400e7def28b823ddd48ffa8354439393c1.001.1",
+                "areaDesc": "Crawford, AR; Franklin, AR; Madison, AR; Washington, AR",
+                "geocode": {
+                    "SAME": [
+                        "005033",
+                        "005047",
+                        "005087",
+                        "005143"
+                    ],
+                    "UGC": [
+                        "ARC033",
+                        "ARC047",
+                        "ARC087",
+                        "ARC143"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/ARC033",
+                    "https://api.weather.gov/zones/county/ARC047",
+                    "https://api.weather.gov/zones/county/ARC087",
+                    "https://api.weather.gov/zones/county/ARC143"
+                ],
+                "references": [],
+                "sent": "2026-12-22T23:11:00-06:00",
+                "effective": "2026-12-22T23:11:00-06:00",
+                "onset": "2026-12-22T23:11:00-06:00",
+                "expires": "2026-12-23T00:00:00-06:00",
+                "ends": "2026-12-23T00:00:00-06:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Tulsa OK",
+                "headline": "Severe Thunderstorm Warning issued December 22 at 11:11PM CST until December 23 at 12:00AM CST by NWS Tulsa OK",
+                "description": "SVRTSA\n\nThe National Weather Service in Tulsa has issued a\n\n* Severe Thunderstorm Warning for...\nCentral Crawford County in northwestern Arkansas...\nSouthern Madison County in northwestern Arkansas...\nSoutheastern Washington County in northwestern Arkansas...\nFranklin County in west central Arkansas...\n\n* Until midnight CST.\n\n* At 1111 PM CST, a severe thunderstorm was located over Dyer, moving\neast at 45 mph.\n\nHAZARD...60 mph wind gusts and quarter size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Hail damage to vehicles is expected. Expect wind damage to\nroofs, siding, and trees.\n\n* Locations in or near the path include...\nOzark...                           Mountainburg...\nAlma...                            Mulberry...\nDyer...                            Altus...\nWinslow...                         Denning...\nChester...                         St. Paul...\nWiederkehr Village...              Fern...\nCass...                            Lake Fort Smith...\nDevils Den State Park...           Pettigrew...\nBoston...                          Jethro...\nLonelm...                          Cravens...\n\nThis includes the following highways...\nInterstate 49 between mile markers 24 and 43. Interstate 40 in\nArkansas between mile markers 13 and 42.",
+                "instruction": "Seek shelter inside a well-built structure and stay away from\nwindows. This storm is capable of producing damaging winds and large\nhail.\n\nTornadoes can develop quickly from severe thunderstorms. Seek shelter\nimmediately in an interior room on the lowest floor of a well-built\nstructure.\n\nA Tornado Watch remains in effect until 200 AM CST for portions of\nnorthwest and west central Arkansas.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVRTSA"
+                    ],
+                    "WMOidentifier": [
+                        "WUUS54 KTSA 230511"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T05:11:00-00:00...storm...262DEG...38KT...35.49,-94.18"
+                    ],
+                    "windThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxWindGust": [
+                        "60 MPH"
+                    ],
+                    "hailThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxHailSize": [
+                        "1.00"
+                    ],
+                    "tornadoDetection": [
+                        "POSSIBLE"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KTSA.SV.W.0440.261223T0511Z-261223T0600Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-23T00:00:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVR"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0931283503c318e6bbad909a3d14bf6f15e645dd.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -94.86,
+                            34.36
+                        ],
+                        [
+                            -94.83,
+                            34.51
+                        ],
+                        [
+                            -94.46,
+                            34.51
+                        ],
+                        [
+                            -94.47,
+                            34.19
+                        ],
+                        [
+                            -94.74,
+                            34.15
+                        ],
+                        [
+                            -94.7,
+                            34.37
+                        ],
+                        [
+                            -94.86,
+                            34.36
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0931283503c318e6bbad909a3d14bf6f15e645dd.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.0931283503c318e6bbad909a3d14bf6f15e645dd.001.1",
+                "areaDesc": "McCurtain, OK",
+                "geocode": {
+                    "SAME": [
+                        "040089"
+                    ],
+                    "UGC": [
+                        "OKC089"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/OKC089"
+                ],
+                "references": [],
+                "sent": "2026-12-22T23:11:00-06:00",
+                "effective": "2026-12-22T23:11:00-06:00",
+                "onset": "2026-12-22T23:11:00-06:00",
+                "expires": "2026-12-23T00:00:00-06:00",
+                "ends": "2026-12-23T00:00:00-06:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Shreveport LA",
+                "headline": "Severe Thunderstorm Warning issued December 22 at 11:11PM CST until December 23 at 12:00AM CST by NWS Shreveport LA",
+                "description": "SVRSHV\n\nThe National Weather Service in Shreveport has issued a\n\n* Severe Thunderstorm Warning for...\nNortheastern McCurtain County in southeastern Oklahoma...\n\n* Until midnight CST.\n\n* At 1111 PM CST, severe thunderstorms were located along a line from\n39 miles northwest of Gillham to 19 miles north of Broken Bow, or\nalong a line from 44 miles northwest of Umpire to 31 miles\nnorthwest of De Queen, moving east at 30 mph.\n\nHAZARD...60 mph wind gusts and small hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Expect damage to roofs, siding, and trees.\n\n* Locations impacted include...\nWatson, Smithville, Plunketville and Hochatown.",
+                "instruction": "Seek shelter inside a well-built structure and stay away from\nwindows. These storms are capable of producing damaging winds.\n\nA Tornado Watch remains in effect until 200 AM CST Wednesday for a\nportion of southeast Oklahoma.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVRSHV"
+                    ],
+                    "WMOidentifier": [
+                        "WUUS54 KSHV 230511"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T05:11:00-00:00...storm...285DEG...27KT...34.65,-94.67 34.52,-94.7 34.3,-94.78"
+                    ],
+                    "windThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxWindGust": [
+                        "60 MPH"
+                    ],
+                    "hailThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KSHV.SV.W.0344.261223T0511Z-261223T0600Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-23T00:00:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVR"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f78d68d96672b7c8bfe029e65d9fa1046c000d40.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -94.4,
+                            36.97
+                        ],
+                        [
+                            -94.08,
+                            37.29
+                        ],
+                        [
+                            -94.03,
+                            37.29
+                        ],
+                        [
+                            -93.86,
+                            37.21
+                        ],
+                        [
+                            -93.75,
+                            37.15
+                        ],
+                        [
+                            -93.64,
+                            37.06
+                        ],
+                        [
+                            -93.61,
+                            37
+                        ],
+                        [
+                            -93.61,
+                            36.84
+                        ],
+                        [
+                            -94.01,
+                            36.57
+                        ],
+                        [
+                            -94.18,
+                            36.58
+                        ],
+                        [
+                            -94.23,
+                            36.8
+                        ],
+                        [
+                            -94.4,
+                            36.97
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f78d68d96672b7c8bfe029e65d9fa1046c000d40.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.f78d68d96672b7c8bfe029e65d9fa1046c000d40.001.1",
+                "areaDesc": "Barry, MO; Jasper, MO; Lawrence, MO; McDonald, MO; Newton, MO",
+                "geocode": {
+                    "SAME": [
+                        "029009",
+                        "029097",
+                        "029109",
+                        "029119",
+                        "029145"
+                    ],
+                    "UGC": [
+                        "MOC009",
+                        "MOC097",
+                        "MOC109",
+                        "MOC119",
+                        "MOC145"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/MOC009",
+                    "https://api.weather.gov/zones/county/MOC097",
+                    "https://api.weather.gov/zones/county/MOC109",
+                    "https://api.weather.gov/zones/county/MOC119",
+                    "https://api.weather.gov/zones/county/MOC145"
+                ],
+                "references": [],
+                "sent": "2026-12-22T23:07:00-06:00",
+                "effective": "2026-12-22T23:07:00-06:00",
+                "onset": "2026-12-22T23:07:00-06:00",
+                "expires": "2026-12-22T23:45:00-06:00",
+                "ends": "2026-12-22T23:45:00-06:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Springfield MO",
+                "headline": "Severe Thunderstorm Warning issued December 22 at 11:07PM CST until December 22 at 11:45PM CST by NWS Springfield MO",
+                "description": "SVRSGF\n\nThe National Weather Service in Springfield has issued a\n\n* Severe Thunderstorm Warning for...\nNorthern Barry County in southwestern Missouri...\nSoutheastern Jasper County in southwestern Missouri...\nLawrence County in southwestern Missouri...\nNortheastern McDonald County in southwestern Missouri...\nEastern Newton County in southwestern Missouri...\n\n* Until 1145 PM CST.\n\n* At 1107 PM CST, severe thunderstorms were located along a line from\nnear Granby to 7 miles west of Washburn, or along a line from 12\nmiles northeast of Neosho to 14 miles northeast of Bella Vista,\nmoving northeast at 50 mph.\n\nHAZARD...60 mph wind gusts and small hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Expect damage to roofs, siding, and trees.\n\n* Locations impacted include...\nMonett, Aurora, Mount Vernon, Cassville, Marionville, Granby,\nSarcoxie, Pierce City, Purdy, Diamond, Exeter, Wheaton, Verona,\nFairview, Butterfield, Stotts City, Newtonia, Pioneer, Freistatt,\nStella, Wentworth, Stark City, Avilla, La Russell, Reeds, Ritchey,\nHoberg, Pleasant Ridge, Rocky Comfort, Mcdowell, Ridgley, Madry,\nRed Oak, Wayne, Powell and Wheelerville.",
+                "instruction": "Seek shelter inside a well-built structure and stay away from\nwindows. These storms are capable of producing damaging winds.\n\nTornadoes can develop quickly from severe thunderstorms. Seek shelter\nimmediately in an interior room on the lowest floor of a well-built\nstructure.\n\nA Tornado Watch remains in effect until 200 AM CST Wednesday for a\nportion of southwest Missouri.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVRSGF"
+                    ],
+                    "WMOidentifier": [
+                        "WUUS53 KSGF 230507"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T05:07:00-00:00...storm...222DEG...43KT...36.98,-94.24 36.85,-94.11 36.58,-94.09"
+                    ],
+                    "windThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxWindGust": [
+                        "60 MPH"
+                    ],
+                    "hailThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "tornadoDetection": [
+                        "POSSIBLE"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KSGF.SV.W.0427.261223T0507Z-261223T0545Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-22T23:45:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVR"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c10ca19bc6618437ddf955c1eee2efac77fe556a.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -94.07,
+                            36.23
+                        ],
+                        [
+                            -94.16,
+                            36.37
+                        ],
+                        [
+                            -94.02,
+                            36.5
+                        ],
+                        [
+                            -93.74,
+                            36.5
+                        ],
+                        [
+                            -93.75,
+                            36.35
+                        ],
+                        [
+                            -93.86,
+                            36.31
+                        ],
+                        [
+                            -93.87,
+                            36.31
+                        ],
+                        [
+                            -94.07,
+                            36.23
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c10ca19bc6618437ddf955c1eee2efac77fe556a.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.c10ca19bc6618437ddf955c1eee2efac77fe556a.001.1",
+                "areaDesc": "Benton, AR; Carroll, AR",
+                "geocode": {
+                    "SAME": [
+                        "005007",
+                        "005015"
+                    ],
+                    "UGC": [
+                        "ARC007",
+                        "ARC015"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/ARC007",
+                    "https://api.weather.gov/zones/county/ARC015"
+                ],
+                "references": [],
+                "sent": "2026-12-22T23:05:00-06:00",
+                "effective": "2026-12-22T23:05:00-06:00",
+                "onset": "2026-12-22T23:05:00-06:00",
+                "expires": "2026-12-22T23:45:00-06:00",
+                "ends": "2026-12-22T23:45:00-06:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Extreme",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Tornado Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Tulsa OK",
+                "headline": "Tornado Warning issued December 22 at 11:05PM CST until December 22 at 11:45PM CST by NWS Tulsa OK",
+                "description": "TORTSA\n\nThe National Weather Service in Tulsa has issued a\n\n* Tornado Warning for...\nNortheastern Benton County in northwestern Arkansas...\nNorthwestern Carroll County in northwestern Arkansas...\n\n* Until 1145 PM CST.\n\n* At 1105 PM CST, a severe thunderstorm capable of producing a\ntornado was located 5 miles east of Rogers, moving northeast at 50\nmph.\n\nHAZARD...Tornado.\n\nSOURCE...Radar indicated rotation.\n\nIMPACT...Flying debris will be dangerous to those caught without\nshelter. Mobile homes will be damaged or destroyed. Damage\nto roofs, windows and vehicles will occur. Tree damage is\nlikely.\n\n* Locations in or near the path include...\nRogers...                          Eureka Springs...\nGateway...                         Beaver...\nAvoca...                           Larue...\nWalnut Hill...                     Beaver Lake...\nHill Top...                        Busch...\nMonte Ne...",
+                "instruction": "Move to an interior room on the lowest floor of a well-built building\naway from windows. If you are outdoors, in a mobile home, or in a\nvehicle, move to the closest substantial shelter and protect yourself\nfrom flying debris.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "TORTSA"
+                    ],
+                    "WMOidentifier": [
+                        "WFUS54 KTSA 230505"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T05:04:00-00:00...storm...223DEG...44KT...36.31,-94.07"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "tornadoDetection": [
+                        "RADAR INDICATED"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KTSA.TO.W.0085.261223T0505Z-261223T0545Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-22T23:45:00-06:00"
+                    ],
+                    "WEAHandling": [
+                        "Imminent Threat"
+                    ],
+                    "CMAMtext": [
+                        "NWS: TORNADO WARNING in this area til 11:45 PM CST. Take shelter now. Check media."
+                    ],
+                    "CMAMlongtext": [
+                        "National Weather Service: TORNADO WARNING in this area until 11:45 PM CST. Take shelter now in a basement or an interior room on the lowest floor of a sturdy building. If you are outdoors, in a mobile home, or in a vehicle, move to the closest substantial shelter and protect yourself from flying debris. Check media."
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "TOR"
+                    ],
+                    "NationalWeatherService": [
+                        "TOW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6b800edc79717d0d2c98066006076001be956871.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -90.27,
+                            30.4
+                        ],
+                        [
+                            -90.25,
+                            30.48
+                        ],
+                        [
+                            -90.24,
+                            30.48
+                        ],
+                        [
+                            -90.24,
+                            30.5
+                        ],
+                        [
+                            -90.21,
+                            30.64
+                        ],
+                        [
+                            -90.04,
+                            30.76
+                        ],
+                        [
+                            -89.85,
+                            31
+                        ],
+                        [
+                            -89.55,
+                            31
+                        ],
+                        [
+                            -89.55,
+                            31.01
+                        ],
+                        [
+                            -89.52,
+                            31.01
+                        ],
+                        [
+                            -89.48,
+                            30.67
+                        ],
+                        [
+                            -90.27,
+                            30.4
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6b800edc79717d0d2c98066006076001be956871.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.6b800edc79717d0d2c98066006076001be956871.001.1",
+                "areaDesc": "Washington; Northern St. Tammany; Southwestern St. Tammany; Lower Tangipahoa; Pearl River",
+                "geocode": {
+                    "SAME": [
+                        "022117",
+                        "022103",
+                        "022105",
+                        "028109"
+                    ],
+                    "UGC": [
+                        "LAZ039",
+                        "LAZ079",
+                        "LAZ080",
+                        "LAZ082",
+                        "MSZ077"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/LAZ039",
+                    "https://api.weather.gov/zones/forecast/LAZ079",
+                    "https://api.weather.gov/zones/forecast/LAZ080",
+                    "https://api.weather.gov/zones/forecast/LAZ082",
+                    "https://api.weather.gov/zones/forecast/MSZ077"
+                ],
+                "references": [],
+                "sent": "2026-12-22T23:03:00-06:00",
+                "effective": "2026-12-22T23:03:00-06:00",
+                "onset": "2026-12-22T23:03:00-06:00",
+                "expires": "2026-12-22T23:45:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS New Orleans LA",
+                "headline": "Special Weather Statement issued December 22 at 11:03PM CST by NWS New Orleans LA",
+                "description": "At 1103 PM CST, Doppler radar was tracking a line of strong\nthunderstorms extending from over Varnado to near Madisonville, or\nextending from 8 miles northeast of Bogalusa to near Covington,\nmoving northeast at 55 mph.\n\nHAZARD...Wind gusts up to 40 mph.\n\nSOURCE...Radar indicated.\n\nIMPACT...Gusty winds could knock down tree limbs and blow around\nunsecured objects.\n\nLocations impacted include...\nBogalusa, Covington, Poplarville, Abita Springs, Varnado, Folsom,\nSun, Crossroads, Bush, Mcneil, Enon and Angie.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.\n\nFrequent cloud to ground lightning is occurring with this storm.\nLightning can strike 10 miles away from a thunderstorm. Seek a safe\nshelter inside a building or vehicle.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSLIX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS84 KLIX 230503"
+                    ],
+                    "NWSheadline": [
+                        "A LINE OF STRONG THUNDERSTORMS WILL IMPACT CENTRAL PEARL RIVER COUNTY AND EASTERN TANGIPAHOA...NORTHWESTERN ST. TAMMANY AND EASTERN WASHINGTON PARISHES UNTIL 1145 PM CST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T05:03:00-00:00...storm...235DEG...46KT...30.89,-89.81 30.66,-89.99 30.45,-90.18"
+                    ],
+                    "maxWindGust": [
+                        "40 MPH"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8fa74a490d6ca41b325a774d5e7c58910a1945d9.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -93.63,
+                            34.73
+                        ],
+                        [
+                            -93.19,
+                            35.22
+                        ],
+                        [
+                            -93.09,
+                            35.14
+                        ],
+                        [
+                            -93.09,
+                            35.13
+                        ],
+                        [
+                            -93.07,
+                            35.12
+                        ],
+                        [
+                            -93.06,
+                            35.12
+                        ],
+                        [
+                            -93.03,
+                            35.09
+                        ],
+                        [
+                            -93.04,
+                            35.08
+                        ],
+                        [
+                            -93.01,
+                            35.08
+                        ],
+                        [
+                            -92.84,
+                            34.94
+                        ],
+                        [
+                            -93.56,
+                            34.5
+                        ],
+                        [
+                            -93.63,
+                            34.73
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8fa74a490d6ca41b325a774d5e7c58910a1945d9.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.8fa74a490d6ca41b325a774d5e7c58910a1945d9.001.1",
+                "areaDesc": "Perry; Garland; Saline; Central and Eastern Montgomery County; Yell Excluding Northwest; Northern Montgomery County Higher Elevations",
+                "geocode": {
+                    "SAME": [
+                        "005105",
+                        "005051",
+                        "005125",
+                        "005097",
+                        "005149"
+                    ],
+                    "UGC": [
+                        "ARZ039",
+                        "ARZ042",
+                        "ARZ043",
+                        "ARZ141",
+                        "ARZ238",
+                        "ARZ241"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ARZ039",
+                    "https://api.weather.gov/zones/forecast/ARZ042",
+                    "https://api.weather.gov/zones/forecast/ARZ043",
+                    "https://api.weather.gov/zones/forecast/ARZ141",
+                    "https://api.weather.gov/zones/forecast/ARZ238",
+                    "https://api.weather.gov/zones/forecast/ARZ241"
+                ],
+                "references": [],
+                "sent": "2026-12-22T23:03:00-06:00",
+                "effective": "2026-12-22T23:03:00-06:00",
+                "onset": "2026-12-22T23:03:00-06:00",
+                "expires": "2026-12-22T23:30:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Little Rock AR",
+                "headline": "Special Weather Statement issued December 22 at 11:03PM CST by NWS Little Rock AR",
+                "description": "At 1103 PM CST, Doppler radar was tracking a strong thunderstorm 10\nmiles southeast of Muddy Creek WMA, or 14 miles northeast of Mount\nIda, moving northeast at 45 mph.\n\nHAZARD...Wind gusts up to 50 mph and pea size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Gusty winds could knock down tree limbs and blow around\nunsecured objects. Minor damage to outdoor objects is\npossible.\n\nLocations impacted include...\nOla, Plainview in Yell County, Petit Jean River WMA, Avant, Casa,\nAplin, Birta, Sunlight Bay Park, Carter Cove Park, Garden Point\nRecreation Area, Fourche Mountain Recreation Area, Onyx, Fourche\nJunction, Kingston, Rover, Hollis, Mt Tabor, Nimrod, Fannie and Mt\nGeorge.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.\n\nThis storm may intensify, so be certain to monitor local radio\nstations and available television stations for additional information\nand possible warnings from the National Weather Service.\n\nFrequent cloud to ground lightning is occurring with this storm.\nLightning can strike 10 miles away from a thunderstorm. Seek a safe\nshelter inside a building or vehicle.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSLZK"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS84 KLZK 230503"
+                    ],
+                    "NWSheadline": [
+                        "A STRONG THUNDERSTORM WILL IMPACT NORTHWESTERN GARLAND...WESTERN PERRY...NORTHWESTERN SALINE...EASTERN YELL AND NORTHEASTERN MONTGOMERY COUNTIES UNTIL 1130 PM CST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T05:03:00-00:00...storm...223DEG...39KT...34.72,-93.49"
+                    ],
+                    "maxWindGust": [
+                        "50 MPH"
+                    ],
+                    "maxHailSize": [
+                        "0.25"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.94506dbce65ac8ea4abab86628254a1e4bb1d080.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -89.5,
+                            30.11
+                        ],
+                        [
+                            -89.52,
+                            30.21
+                        ],
+                        [
+                            -89.46,
+                            30.22
+                        ],
+                        [
+                            -89.44,
+                            30.26
+                        ],
+                        [
+                            -89.25,
+                            30.38
+                        ],
+                        [
+                            -89.24,
+                            30.38
+                        ],
+                        [
+                            -89.24,
+                            30.34
+                        ],
+                        [
+                            -89.04,
+                            30.39
+                        ],
+                        [
+                            -88.94,
+                            30.21
+                        ],
+                        [
+                            -89.44,
+                            30.04
+                        ],
+                        [
+                            -89.5,
+                            30.11
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.94506dbce65ac8ea4abab86628254a1e4bb1d080.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.94506dbce65ac8ea4abab86628254a1e4bb1d080.001.1",
+                "areaDesc": "Mississippi Sound; Chandeleur Sound",
+                "geocode": {
+                    "SAME": [
+                        "077532",
+                        "077536"
+                    ],
+                    "UGC": [
+                        "GMZ532",
+                        "GMZ536"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/GMZ532",
+                    "https://api.weather.gov/zones/forecast/GMZ536"
+                ],
+                "references": [],
+                "sent": "2026-12-22T22:59:00-06:00",
+                "effective": "2026-12-22T22:59:00-06:00",
+                "onset": "2026-12-22T22:59:00-06:00",
+                "expires": "2026-12-23T00:00:00-06:00",
+                "ends": "2026-12-23T00:00:00-06:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Likely",
+                "urgency": "Immediate",
+                "event": "Special Marine Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS New Orleans LA",
+                "headline": "Special Marine Warning issued December 22 at 10:59PM CST until December 23 at 12:00AM CST by NWS New Orleans LA",
+                "description": "SMWLIX\n\nThe National Weather Service in New Orleans has issued a\n\n* Special Marine Warning for...\nMississippi Sound...\nChandeleur Sound...\n\n* Until midnight CST.\n\n* At 1059 PM CST, a severe thunderstorm capable of producing\nwaterspouts was located 8 NM south of Waveland, moving northeast at\n15 knots.\n\nHAZARD...Waterspouts and wind gusts to 34 knots.\n\nSOURCE...Radar indicated.\n\nIMPACT...Waterspouts can easily overturn boats and create locally\nhazardous seas. Small craft could be damaged in briefly\nhigher winds and suddenly higher waves.\n\n* Locations impacted include...\nPass Christian, Bay St. Louis, Waveland, Long Beach and Cat Island.",
+                "instruction": "Move to safe harbor until hazardous weather passes.\n\nBoaters should seek safe harbor immediately until this storm passes.\nWind gusts 34 knots or greater, high waves, dangerous lightning, and\nheavy rain are possible with this storm.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SMWLIX"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS54 KLIX 230459"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T04:58:00-00:00...storm...240DEG...14KT...30.16,-89.41"
+                    ],
+                    "maxWindGust": [
+                        "34 knots"
+                    ],
+                    "maxHailSize": [
+                        "Up to .75"
+                    ],
+                    "waterspoutDetection": [
+                        "POSSIBLE"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KLIX.MA.W.0399.261223T0459Z-261223T0600Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-23T00:00:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SMW"
+                    ],
+                    "NationalWeatherService": [
+                        "MAW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f540cf75676651f0773b30390435ad37b0ae38ca.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -95.31,
+                            33.85
+                        ],
+                        [
+                            -95.28,
+                            33.88
+                        ],
+                        [
+                            -95.28,
+                            33.91
+                        ],
+                        [
+                            -95.27,
+                            33.89
+                        ],
+                        [
+                            -95.23,
+                            33.96
+                        ],
+                        [
+                            -95.16,
+                            33.94
+                        ],
+                        [
+                            -95.16,
+                            34.05
+                        ],
+                        [
+                            -94.64,
+                            34.17
+                        ],
+                        [
+                            -94.72,
+                            33.69
+                        ],
+                        [
+                            -94.74,
+                            33.69
+                        ],
+                        [
+                            -94.75,
+                            33.7
+                        ],
+                        [
+                            -94.75,
+                            33.58
+                        ],
+                        [
+                            -94.86,
+                            33.38
+                        ],
+                        [
+                            -94.89,
+                            33.4
+                        ],
+                        [
+                            -94.91,
+                            33.38
+                        ],
+                        [
+                            -95.04,
+                            33.38
+                        ],
+                        [
+                            -95.09,
+                            33.4
+                        ],
+                        [
+                            -95.24,
+                            33.37
+                        ],
+                        [
+                            -95.31,
+                            33.38
+                        ],
+                        [
+                            -95.31,
+                            33.85
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f540cf75676651f0773b30390435ad37b0ae38ca.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.f540cf75676651f0773b30390435ad37b0ae38ca.001.1",
+                "areaDesc": "McCurtain, OK; Red River, TX",
+                "geocode": {
+                    "SAME": [
+                        "040089",
+                        "048387"
+                    ],
+                    "UGC": [
+                        "OKC089",
+                        "TXC387"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/OKC089",
+                    "https://api.weather.gov/zones/county/TXC387"
+                ],
+                "references": [],
+                "sent": "2026-12-22T22:58:00-06:00",
+                "effective": "2026-12-22T22:58:00-06:00",
+                "onset": "2026-12-22T22:58:00-06:00",
+                "expires": "2026-12-23T00:00:00-06:00",
+                "ends": "2026-12-23T00:00:00-06:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Shreveport LA",
+                "headline": "Severe Thunderstorm Warning issued December 22 at 10:58PM CST until December 23 at 12:00AM CST by NWS Shreveport LA",
+                "description": "SVRSHV\n\nThe National Weather Service in Shreveport has issued a\n\n* Severe Thunderstorm Warning for...\nCentral McCurtain County in southeastern Oklahoma...\nRed River County in northeastern Texas...\n\n* Until midnight CST.\n\n* At 1058 PM CST, severe thunderstorms were located along a line from\n13 miles north of Manchester to 7 miles northwest of Hagansport, or\nalong a line from 29 miles north of Clarksville to 7 miles\nnorthwest of Hagansport, moving east at 30 mph.\n\nHAZARD...60 mph wind gusts and quarter size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Hail damage to vehicles is expected. Expect wind damage to\nroofs, siding, and trees.\n\n* Locations impacted include...\nClarksville, Boxelder, Idabel, Broken Bow, Bogata, Manchester,\nBagwell, Wright City, Valliant, Detroit, Avery, Millerton, Annona,\nGarvin, Negley, Bryarly, Albion, Silver City, English and Farmers\nHill.",
+                "instruction": "Seek shelter inside a well-built structure and stay away from\nwindows. These storms are capable of producing damaging winds and\nlarge hail.\n\nA Tornado Watch remains in effect until 200 AM CST Wednesday for\nportions of southeast Oklahoma and northeast Texas.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVRSHV"
+                    ],
+                    "WMOidentifier": [
+                        "WUUS54 KSHV 230458"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T04:58:00-00:00...storm...284DEG...27KT...34.02,-95.15 33.72,-95.24 33.41,-95.34"
+                    ],
+                    "windThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxWindGust": [
+                        "60 MPH"
+                    ],
+                    "hailThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxHailSize": [
+                        "1.00"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KSHV.SV.W.0343.261223T0458Z-261223T0600Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-23T00:00:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVR"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.3a211852f10fed6ca8b2aa5d4051f47576de5525.002.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -94.37,
+                            35.83
+                        ],
+                        [
+                            -94.3,
+                            36.16
+                        ],
+                        [
+                            -94.4,
+                            36.5
+                        ],
+                        [
+                            -93.74,
+                            36.5
+                        ],
+                        [
+                            -93.75,
+                            36.01
+                        ],
+                        [
+                            -94.37,
+                            35.83
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.3a211852f10fed6ca8b2aa5d4051f47576de5525.002.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.3a211852f10fed6ca8b2aa5d4051f47576de5525.002.1",
+                "areaDesc": "Benton, AR; Carroll, AR; Madison, AR; Washington, AR",
+                "geocode": {
+                    "SAME": [
+                        "005007",
+                        "005015",
+                        "005087",
+                        "005143"
+                    ],
+                    "UGC": [
+                        "ARC007",
+                        "ARC015",
+                        "ARC087",
+                        "ARC143"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/ARC007",
+                    "https://api.weather.gov/zones/county/ARC015",
+                    "https://api.weather.gov/zones/county/ARC087",
+                    "https://api.weather.gov/zones/county/ARC143"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.339e542480da9e01834c1266e1fce44dda05b2a5.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.339e542480da9e01834c1266e1fce44dda05b2a5.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-22T22:38:00-06:00"
+                    }
+                ],
+                "sent": "2026-12-22T22:58:00-06:00",
+                "effective": "2026-12-22T22:58:00-06:00",
+                "onset": "2026-12-22T22:58:00-06:00",
+                "expires": "2026-12-22T23:30:00-06:00",
+                "ends": "2026-12-22T23:30:00-06:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Tulsa OK",
+                "headline": "Severe Thunderstorm Warning issued December 22 at 10:58PM CST until December 22 at 11:30PM CST by NWS Tulsa OK",
+                "description": "At 1058 PM CST, severe thunderstorms were located along a line from 6\nmiles north of Bella Vista to near West Fork, moving east at 40 mph.\n\nHAZARD...60 mph wind gusts.\n\nSOURCE...Radar indicated.\n\nIMPACT...Expect damage to roofs, siding, and trees.\n\nLocations in or near the path include...\nFayetteville...                    Springdale...\nRogers...                          Bentonville...\nHuntsville...                      Eureka Springs...\nBella Vista...                     Lowell...\nFarmington...                      Pea Ridge...\nPrairie Grove...                   Elkins...\nTontitown...                       West Fork...\nCave Springs...                    Greenland...\nHighfill...                        Gateway...\nBeaver...                          Hindsville...\n\nThis includes Interstate 49 between mile markers 50 and 93.",
+                "instruction": "Seek shelter inside a well-built structure and stay away from\nwindows. These storms are capable of producing damaging winds.\n\nTornadoes can develop quickly from severe thunderstorms. Seek shelter\nimmediately in an interior room on the lowest floor of a well-built\nstructure.\n\nA Tornado Watch remains in effect until 200 AM CST for a portion of\nnorthwest Arkansas.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVSTSA"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS54 KTSA 230458"
+                    ],
+                    "NWSheadline": [
+                        "SEVERE THUNDERSTORM WARNING REMAINS IN EFFECT UNTIL 1130 PM CST FOR BENTON, NORTHWESTERN CARROLL, NORTHWESTERN MADISON AND CENTRAL WASHINGTON COUNTIES"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T04:38:00-00:00...storm...254DEG...36KT...36.46,-94.44 36.14,-94.32 35.83,-94.44"
+                    ],
+                    "windThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxWindGust": [
+                        "60 MPH"
+                    ],
+                    "hailThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "tornadoDetection": [
+                        "POSSIBLE"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KTSA.SV.W.0438.000000T0000Z-261223T0530Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-22T23:30:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVS"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.59ef1442d84134f781139969bd88065290bfdf8d.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -91.26,
+                            28.4
+                        ],
+                        [
+                            -91.27,
+                            28.41
+                        ],
+                        [
+                            -91.26,
+                            28.73
+                        ],
+                        [
+                            -90.77,
+                            29.26
+                        ],
+                        [
+                            -90.78,
+                            29.22
+                        ],
+                        [
+                            -90.75,
+                            29.21
+                        ],
+                        [
+                            -90.71,
+                            29.22
+                        ],
+                        [
+                            -90.65,
+                            29.3
+                        ],
+                        [
+                            -90.32,
+                            29.04
+                        ],
+                        [
+                            -91.26,
+                            28.4
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.59ef1442d84134f781139969bd88065290bfdf8d.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.59ef1442d84134f781139969bd88065290bfdf8d.001.1",
+                "areaDesc": "Terrebonne Bay; Coastal Waters from Port Fourchon LA to Lower Atchafalaya River LA out 20 nm; Coastal waters from Port Fourchon Louisiana to Lower Atchafalaya River LA from 20 to 60 NM",
+                "geocode": {
+                    "SAME": [
+                        "077541",
+                        "077551",
+                        "077570"
+                    ],
+                    "UGC": [
+                        "GMZ541",
+                        "GMZ551",
+                        "GMZ570"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/GMZ541",
+                    "https://api.weather.gov/zones/forecast/GMZ551",
+                    "https://api.weather.gov/zones/forecast/GMZ570"
+                ],
+                "references": [],
+                "sent": "2026-12-22T22:55:00-06:00",
+                "effective": "2026-12-22T22:55:00-06:00",
+                "onset": "2026-12-22T22:55:00-06:00",
+                "expires": "2026-12-23T00:30:00-06:00",
+                "ends": "2026-12-23T00:30:00-06:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Likely",
+                "urgency": "Immediate",
+                "event": "Special Marine Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS New Orleans LA",
+                "headline": "Special Marine Warning issued December 22 at 10:55PM CST until December 23 at 12:30AM CST by NWS New Orleans LA",
+                "description": "SMWLIX\n\nThe National Weather Service in New Orleans has issued a\n\n* Special Marine Warning for...\nTerrebonne Bay...\nCoastal Waters from Port Fourchon LA to Lower Atchafalaya River LA\nout 20 nm...\nCoastal waters from Port Fourchon Louisiana to Lower Atchafalaya\nRiver LA from 20 to 60 NM...\n\n* Until 1230 AM CST.\n\n* At 1055 PM CST, a severe thunderstorm capable of producing\nwaterspouts was located 41 NM southwest of Caillou Bay, moving\nnortheast at 35 knots.\n\nHAZARD...Waterspouts, large hail, and wind gusts to 40 knots.\n\nSOURCE...Radar indicated.\n\nIMPACT...Waterspouts can easily overturn boats and create locally\nhazardous seas. Small craft could be damaged in briefly\nhigher winds and suddenly higher waves. Large hail could\nresult in structural damage.\n\n* Locations impacted include...\nIsle Derniers, Terrebonne Bay and Timbalier Island.",
+                "instruction": "Boaters should seek safe harbor immediately until this storm passes.\nWind gusts 34 knots or greater, high waves, dangerous lightning, and\nheavy rain are possible with this storm.\n\nReport severe weather to the Coast Guard or nearest law enforcement\nagency. They will relay your report to the National Weather Service\noffice.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SMWLIX"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS54 KLIX 230455"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T04:54:00-00:00...storm...222DEG...32KT...28.52,-91.32"
+                    ],
+                    "maxWindGust": [
+                        "40 knots"
+                    ],
+                    "waterspoutDetection": [
+                        "POSSIBLE"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KLIX.MA.W.0398.261223T0455Z-261223T0630Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-23T00:30:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SMW"
+                    ],
+                    "NationalWeatherService": [
+                        "MAW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6386ee680c3d32c3af8a4797aafdb3ffd8fb7111.002.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -94.45,
+                            34.94
+                        ],
+                        [
+                            -94.46,
+                            34.51
+                        ],
+                        [
+                            -94.93,
+                            34.51
+                        ],
+                        [
+                            -94.94,
+                            34.61
+                        ],
+                        [
+                            -94.94,
+                            34.68
+                        ],
+                        [
+                            -94.95,
+                            34.79
+                        ],
+                        [
+                            -94.45,
+                            34.94
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6386ee680c3d32c3af8a4797aafdb3ffd8fb7111.002.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.6386ee680c3d32c3af8a4797aafdb3ffd8fb7111.002.1",
+                "areaDesc": "Le Flore, OK",
+                "geocode": {
+                    "SAME": [
+                        "040079"
+                    ],
+                    "UGC": [
+                        "OKC079"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/OKC079"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.64ed96a6ed7338d14ec9c92b98ef06423339d861.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.64ed96a6ed7338d14ec9c92b98ef06423339d861.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-22T22:44:00-06:00"
+                    }
+                ],
+                "sent": "2026-12-22T22:55:00-06:00",
+                "effective": "2026-12-22T22:55:00-06:00",
+                "onset": "2026-12-22T22:55:00-06:00",
+                "expires": "2026-12-22T23:30:00-06:00",
+                "ends": "2026-12-22T23:30:00-06:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Tulsa OK",
+                "headline": "Severe Thunderstorm Warning issued December 22 at 10:55PM CST until December 22 at 11:30PM CST by NWS Tulsa OK",
+                "description": "At 1055 PM CST, a severe thunderstorm was located over Muse, moving\neast at 45 mph.\n\nHAZARD...60 mph wind gusts and small hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Expect damage to roofs, siding, and trees.\n\nLocations in or near the path include...\nHeavener...                        Big Cedar...\nMuse...                            Octavia...\nWhitesboro...                      Hodgen...",
+                "instruction": "Seek shelter inside a well-built structure and stay away from\nwindows. This storm is capable of producing damaging winds.\n\nA Tornado Watch remains in effect until 200 AM CST for a portion of\nsoutheast Oklahoma.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVSTSA"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS54 KTSA 230455"
+                    ],
+                    "NWSheadline": [
+                        "SEVERE THUNDERSTORM WARNING REMAINS IN EFFECT UNTIL 1130 PM CST FOR SOUTHERN LE FLORE COUNTY"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T04:44:00-00:00...storm...250DEG...37KT...34.62,-94.93"
+                    ],
+                    "windThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxWindGust": [
+                        "60 MPH"
+                    ],
+                    "hailThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KTSA.SV.W.0439.000000T0000Z-261223T0530Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-22T23:30:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVS"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a04bb73d36cb3c9c75579677a2dc7268b767498d.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -91.64,
+                            31.03
+                        ],
+                        [
+                            -91.59,
+                            31.02
+                        ],
+                        [
+                            -91.58,
+                            31.02
+                        ],
+                        [
+                            -91.56,
+                            31.06
+                        ],
+                        [
+                            -91.59,
+                            31.09
+                        ],
+                        [
+                            -91.19,
+                            31.35
+                        ],
+                        [
+                            -91.15,
+                            31.35
+                        ],
+                        [
+                            -91.06,
+                            31.24
+                        ],
+                        [
+                            -91.06,
+                            31.13
+                        ],
+                        [
+                            -91.53,
+                            30.9
+                        ],
+                        [
+                            -91.56,
+                            30.92
+                        ],
+                        [
+                            -91.66,
+                            31.04
+                        ],
+                        [
+                            -91.64,
+                            31.03
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a04bb73d36cb3c9c75579677a2dc7268b767498d.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.a04bb73d36cb3c9c75579677a2dc7268b767498d.001.1",
+                "areaDesc": "West Feliciana; Wilkinson",
+                "geocode": {
+                    "SAME": [
+                        "022125",
+                        "028157"
+                    ],
+                    "UGC": [
+                        "LAZ035",
+                        "MSZ068"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/LAZ035",
+                    "https://api.weather.gov/zones/forecast/MSZ068"
+                ],
+                "references": [],
+                "sent": "2026-12-22T22:47:00-06:00",
+                "effective": "2026-12-22T22:47:00-06:00",
+                "onset": "2026-12-22T22:47:00-06:00",
+                "expires": "2026-12-22T23:30:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS New Orleans LA",
+                "headline": "Special Weather Statement issued December 22 at 10:47PM CST by NWS New Orleans LA",
+                "description": "At 1047 PM CST, Doppler radar was tracking a strong thunderstorm 7\nmiles south of Fort Adams, or 18 miles northwest of St. Francisville,\nmoving northeast at 40 mph.\n\nHAZARD...Wind gusts up to 40 mph and half inch size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Gusty winds could knock down tree limbs and blow around\nunsecured objects. Minor damage to outdoor objects is\npossible.\n\nLocations impacted include...\nWoodville and Fort Adams.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.\n\nThis storm may intensify, so be certain to monitor local radio\nstations and available television stations for additional information\nand possible warnings from the National Weather Service.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSLIX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS84 KLIX 230447"
+                    ],
+                    "NWSheadline": [
+                        "A STRONG THUNDERSTORM WILL IMPACT NORTH CENTRAL WEST FELICIANA PARISH AND WILKINSON COUNTY UNTIL 1130 PM CST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T04:46:00-00:00...storm...235DEG...34KT...30.99,-91.56"
+                    ],
+                    "maxWindGust": [
+                        "40 MPH"
+                    ],
+                    "maxHailSize": [
+                        "0.50"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.4607fee2d30034e08c5748c7042847a42c095660.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -91.62,
+                            31.3
+                        ],
+                        [
+                            -91.72,
+                            31.45
+                        ],
+                        [
+                            -91.72,
+                            31.46
+                        ],
+                        [
+                            -91.73,
+                            31.46
+                        ],
+                        [
+                            -91.74,
+                            31.47
+                        ],
+                        [
+                            -91.8,
+                            31.56
+                        ],
+                        [
+                            -91.17,
+                            31.85
+                        ],
+                        [
+                            -90.99,
+                            31.61
+                        ],
+                        [
+                            -91.62,
+                            31.3
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.4607fee2d30034e08c5748c7042847a42c095660.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.4607fee2d30034e08c5748c7042847a42c095660.001.1",
+                "areaDesc": "Tensas; Concordia; Jefferson; Adams; Franklin",
+                "geocode": {
+                    "SAME": [
+                        "022107",
+                        "022029",
+                        "028063",
+                        "028001",
+                        "028037"
+                    ],
+                    "UGC": [
+                        "LAZ025",
+                        "LAZ026",
+                        "MSZ059",
+                        "MSZ060",
+                        "MSZ061"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/LAZ025",
+                    "https://api.weather.gov/zones/forecast/LAZ026",
+                    "https://api.weather.gov/zones/forecast/MSZ059",
+                    "https://api.weather.gov/zones/forecast/MSZ060",
+                    "https://api.weather.gov/zones/forecast/MSZ061"
+                ],
+                "references": [],
+                "sent": "2026-12-22T22:42:00-06:00",
+                "effective": "2026-12-22T22:42:00-06:00",
+                "onset": "2026-12-22T22:42:00-06:00",
+                "expires": "2026-12-22T23:45:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Jackson MS",
+                "headline": "Special Weather Statement issued December 22 at 10:42PM CST by NWS Jackson MS",
+                "description": "At 1042 PM CST, Doppler radar was tracking a strong thunderstorm 6\nmiles north of Deer Park, or 8 miles southwest of Vidalia, moving\nnortheast at 50 mph.\n\nHAZARD...Wind gusts up to 50 mph and half inch size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Gusty winds could knock down tree limbs and blow around\nunsecured objects. Minor damage to outdoor objects is\npossible.\n\nLocations impacted include...\nNatchez, Vidalia, Ferriday, Ridgecrest, Monterey, Spokane, Stanton,\nCranfield, Church Hill, Deer Park, Stampley, Frogmore, Hamburg and\nMcnair.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSJAN"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS84 KJAN 230442"
+                    ],
+                    "NWSheadline": [
+                        "A STRONG THUNDERSTORM WILL IMPACT ADAMS...NORTHWESTERN FRANKLIN AND WESTERN JEFFERSON COUNTIES AND NORTHERN CONCORDIA AND SOUTH CENTRAL TENSAS PARISHES UNTIL 1145 PM CST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T04:41:00-00:00...storm...238DEG...41KT...31.5,-91.55"
+                    ],
+                    "maxWindGust": [
+                        "50 MPH"
+                    ],
+                    "maxHailSize": [
+                        "0.50"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.eff3c383fed03dba363fec3b8210bb8be96c7169.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -89.73,
+                            29.54
+                        ],
+                        [
+                            -89.73,
+                            29.56
+                        ],
+                        [
+                            -89.77,
+                            29.61
+                        ],
+                        [
+                            -89.55,
+                            29.78
+                        ],
+                        [
+                            -89.54,
+                            29.77
+                        ],
+                        [
+                            -89.5,
+                            29.77
+                        ],
+                        [
+                            -89.49,
+                            29.79
+                        ],
+                        [
+                            -89.5,
+                            29.81
+                        ],
+                        [
+                            -89.49,
+                            29.82
+                        ],
+                        [
+                            -89.47,
+                            29.83
+                        ],
+                        [
+                            -89.44,
+                            29.83
+                        ],
+                        [
+                            -89.39,
+                            29.87
+                        ],
+                        [
+                            -89.4,
+                            29.89
+                        ],
+                        [
+                            -89.29,
+                            29.98
+                        ],
+                        [
+                            -89.11,
+                            29.78
+                        ],
+                        [
+                            -89.64,
+                            29.45
+                        ],
+                        [
+                            -89.65,
+                            29.48
+                        ],
+                        [
+                            -89.69,
+                            29.49
+                        ],
+                        [
+                            -89.72,
+                            29.52
+                        ],
+                        [
+                            -89.73,
+                            29.54
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.eff3c383fed03dba363fec3b8210bb8be96c7169.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.eff3c383fed03dba363fec3b8210bb8be96c7169.001.1",
+                "areaDesc": "Breton Sound; Chandeleur Sound",
+                "geocode": {
+                    "SAME": [
+                        "077535",
+                        "077536"
+                    ],
+                    "UGC": [
+                        "GMZ535",
+                        "GMZ536"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/GMZ535",
+                    "https://api.weather.gov/zones/forecast/GMZ536"
+                ],
+                "references": [],
+                "sent": "2026-12-22T22:42:00-06:00",
+                "effective": "2026-12-22T22:42:00-06:00",
+                "onset": "2026-12-22T22:42:00-06:00",
+                "expires": "2026-12-22T23:30:00-06:00",
+                "ends": "2026-12-22T23:30:00-06:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Likely",
+                "urgency": "Immediate",
+                "event": "Special Marine Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS New Orleans LA",
+                "headline": "Special Marine Warning issued December 22 at 10:42PM CST until December 22 at 11:30PM CST by NWS New Orleans LA",
+                "description": "SMWLIX\n\nThe National Weather Service in New Orleans has issued a\n\n* Special Marine Warning for...\nBreton Sound...\nChandeleur Sound...\n\n* Until 1130 PM CST.\n\n* At 1042 PM CST, a severe thunderstorm was located over Port\nSulphur, moving northeast at 40 knots.\n\nHAZARD...Large hail and wind gusts to 34 knots.\n\nSOURCE...Radar indicated.\n\nIMPACT...Small craft could be damaged in briefly higher winds and\nsuddenly higher waves. Large hail could result in\nstructural damage.\n\n* Locations impacted include...\nMainly open waters of Breton Sound and Chandeleur Sound.",
+                "instruction": "Move to safe harbor until hazardous weather passes.\n\nThunderstorms can produce sudden waterspouts. Waterspouts can easily\noverturn boats and create locally hazardous seas. Seek safe harbor\nimmediately.\n\nReport severe weather to the Coast Guard or nearest law enforcement\nagency. They will relay your report to the National Weather Service\noffice.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SMWLIX"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS54 KLIX 230442"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T04:42:00-00:00...storm...231DEG...38KT...29.52,-89.73"
+                    ],
+                    "maxWindGust": [
+                        "34 knots"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KLIX.MA.W.0397.261223T0442Z-261223T0530Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-22T23:30:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SMW"
+                    ],
+                    "NationalWeatherService": [
+                        "MAW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b4b72048aa2aa99a54859fcb7445dde6c494b7f0.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -95.31,
+                            33.88
+                        ],
+                        [
+                            -95.28,
+                            33.88
+                        ],
+                        [
+                            -95.27,
+                            33.91
+                        ],
+                        [
+                            -95.26,
+                            33.89
+                        ],
+                        [
+                            -95.23,
+                            33.96
+                        ],
+                        [
+                            -95.16,
+                            33.94
+                        ],
+                        [
+                            -95.16,
+                            34.05
+                        ],
+                        [
+                            -94.73,
+                            34.14
+                        ],
+                        [
+                            -94.92,
+                            33.57
+                        ],
+                        [
+                            -95.2,
+                            32.98
+                        ],
+                        [
+                            -95.31,
+                            33.02
+                        ],
+                        [
+                            -95.31,
+                            33.88
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b4b72048aa2aa99a54859fcb7445dde6c494b7f0.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.b4b72048aa2aa99a54859fcb7445dde6c494b7f0.001.1",
+                "areaDesc": "McCurtain; Red River; Franklin; Titus",
+                "geocode": {
+                    "SAME": [
+                        "040089",
+                        "048387",
+                        "048159",
+                        "048449"
+                    ],
+                    "UGC": [
+                        "OKZ077",
+                        "TXZ096",
+                        "TXZ108",
+                        "TXZ109"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/OKZ077",
+                    "https://api.weather.gov/zones/forecast/TXZ096",
+                    "https://api.weather.gov/zones/forecast/TXZ108",
+                    "https://api.weather.gov/zones/forecast/TXZ109"
+                ],
+                "references": [],
+                "sent": "2026-12-22T22:41:00-06:00",
+                "effective": "2026-12-22T22:41:00-06:00",
+                "onset": "2026-12-22T22:41:00-06:00",
+                "expires": "2026-12-22T23:45:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Shreveport LA",
+                "headline": "Special Weather Statement issued December 22 at 10:41PM CST by NWS Shreveport LA",
+                "description": "At 1041 PM CST, Doppler radar was tracking a line of strong\nthunderstorms extending from 14 miles northwest of Manchester to 24\nmiles northwest of Pleasant Grove, or extending from 30 miles\nnorthwest of Clarksville to 24 miles southwest of Hagansport, moving\neast at 30 mph.\n\nHAZARD...Wind gusts up to 50 mph and pea size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Gusty winds could knock down tree limbs and blow around\nunsecured objects. Minor damage to outdoor objects is\npossible.\n\nLocations impacted include...\nClarksville, Hagansport, Idabel, Mount Vernon, Bogata, Bagwell,\nManchester, Purley, Wright City, Valliant, Detroit, Winfield,\nTalco, Millerton, Annona, Garvin, Miller's Cove, Negley, Cuthand\nand Silver City.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.\n\nThis storm may intensify, so be certain to monitor local radio\nstations and available television stations for additional information\nand possible warnings from the National Weather Service.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSSHV"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS84 KSHV 230441"
+                    ],
+                    "NWSheadline": [
+                        "A LINE OF STRONG THUNDERSTORMS WILL IMPACT RED RIVER... SOUTHWESTERN MCCURTAIN...FRANKLIN AND NORTHWESTERN TITUS COUNTIES UNTIL 1145 PM CST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T04:41:00-00:00...storm...284DEG...27KT...34.0,-95.26 33.69,-95.41 33.21,-95.61"
+                    ],
+                    "maxWindGust": [
+                        "50 MPH"
+                    ],
+                    "maxHailSize": [
+                        "0.25"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.21dcad4489df2670a771034b459ecc9ccb95896f.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -95.05,
+                            34.32
+                        ],
+                        [
+                            -94.67,
+                            34.39
+                        ],
+                        [
+                            -94.68,
+                            34.16
+                        ],
+                        [
+                            -95.16,
+                            34.04
+                        ],
+                        [
+                            -95.16,
+                            34.16
+                        ],
+                        [
+                            -95.15,
+                            34.16
+                        ],
+                        [
+                            -95.15,
+                            34.24
+                        ],
+                        [
+                            -95.05,
+                            34.24
+                        ],
+                        [
+                            -95.05,
+                            34.32
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.21dcad4489df2670a771034b459ecc9ccb95896f.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.21dcad4489df2670a771034b459ecc9ccb95896f.001.1",
+                "areaDesc": "McCurtain, OK",
+                "geocode": {
+                    "SAME": [
+                        "040089"
+                    ],
+                    "UGC": [
+                        "OKC089"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/OKC089"
+                ],
+                "references": [],
+                "sent": "2026-12-22T22:39:00-06:00",
+                "effective": "2026-12-22T22:39:00-06:00",
+                "onset": "2026-12-22T22:39:00-06:00",
+                "expires": "2026-12-22T23:45:00-06:00",
+                "ends": "2026-12-22T23:45:00-06:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Shreveport LA",
+                "headline": "Severe Thunderstorm Warning issued December 22 at 10:39PM CST until December 22 at 11:45PM CST by NWS Shreveport LA",
+                "description": "SVRSHV\n\nThe National Weather Service in Shreveport has issued a\n\n* Severe Thunderstorm Warning for...\nNorthwestern McCurtain County in southeastern Oklahoma...\n\n* Until 1145 PM CST.\n\n* At 1039 PM CST, a severe thunderstorm was located 23 miles north of\nManchester, or 37 miles north of Clarksville, moving northeast at\n25 mph.\n\nHAZARD...60 mph wind gusts and quarter size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Hail damage to vehicles is expected. Expect wind damage to\nroofs, siding, and trees.\n\n* Locations impacted include...\nMount Herman, Bethel, Sherwood, Ringold, Slim and Rufe.",
+                "instruction": "Seek shelter inside a well-built structure and stay away from\nwindows. This storm is capable of producing damaging winds and large\nhail.\n\nTornadoes can develop quickly from severe thunderstorms. Seek shelter\nimmediately in an interior room on the lowest floor of a well-built\nstructure.\n\nA Tornado Watch remains in effect until 200 AM CST Wednesday for a\nportion of southeast Oklahoma.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVRSHV"
+                    ],
+                    "WMOidentifier": [
+                        "WUUS54 KSHV 230439"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T04:38:00-00:00...storm...246DEG...22KT...34.15,-95.08"
+                    ],
+                    "windThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxWindGust": [
+                        "60 MPH"
+                    ],
+                    "hailThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxHailSize": [
+                        "1.00"
+                    ],
+                    "tornadoDetection": [
+                        "POSSIBLE"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KSHV.SV.W.0342.261223T0439Z-261223T0545Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-22T23:45:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVR"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.08287bfed030a952885fb16fc4e15036caa8f69f.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -96.5,
+                            32.63
+                        ],
+                        [
+                            -96.03,
+                            33.25
+                        ],
+                        [
+                            -95.65,
+                            33.91
+                        ],
+                        [
+                            -95.6,
+                            33.94
+                        ],
+                        [
+                            -95.56,
+                            33.93
+                        ],
+                        [
+                            -95.55,
+                            33.88
+                        ],
+                        [
+                            -95.51,
+                            33.89
+                        ],
+                        [
+                            -95.5,
+                            33.88
+                        ],
+                        [
+                            -95.46,
+                            33.89
+                        ],
+                        [
+                            -95.46,
+                            33.87
+                        ],
+                        [
+                            -95.41,
+                            33.87
+                        ],
+                        [
+                            -95.31,
+                            33.88
+                        ],
+                        [
+                            -95.31,
+                            32.96
+                        ],
+                        [
+                            -95.67,
+                            32.96
+                        ],
+                        [
+                            -95.64,
+                            32.72
+                        ],
+                        [
+                            -95.59,
+                            32.69
+                        ],
+                        [
+                            -95.59,
+                            32.66
+                        ],
+                        [
+                            -96.5,
+                            32.63
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.08287bfed030a952885fb16fc4e15036caa8f69f.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.08287bfed030a952885fb16fc4e15036caa8f69f.001.1",
+                "areaDesc": "Fannin; Lamar; Hunt; Delta; Hopkins; Rockwall; Kaufman; Van Zandt; Rains",
+                "geocode": {
+                    "SAME": [
+                        "048147",
+                        "048277",
+                        "048231",
+                        "048119",
+                        "048223",
+                        "048397",
+                        "048257",
+                        "048467",
+                        "048379"
+                    ],
+                    "UGC": [
+                        "TXZ094",
+                        "TXZ095",
+                        "TXZ105",
+                        "TXZ106",
+                        "TXZ107",
+                        "TXZ120",
+                        "TXZ121",
+                        "TXZ122",
+                        "TXZ123"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/TXZ094",
+                    "https://api.weather.gov/zones/forecast/TXZ095",
+                    "https://api.weather.gov/zones/forecast/TXZ105",
+                    "https://api.weather.gov/zones/forecast/TXZ106",
+                    "https://api.weather.gov/zones/forecast/TXZ107",
+                    "https://api.weather.gov/zones/forecast/TXZ120",
+                    "https://api.weather.gov/zones/forecast/TXZ121",
+                    "https://api.weather.gov/zones/forecast/TXZ122",
+                    "https://api.weather.gov/zones/forecast/TXZ123"
+                ],
+                "references": [],
+                "sent": "2026-12-22T22:28:00-06:00",
+                "effective": "2026-12-22T22:28:00-06:00",
+                "onset": "2026-12-22T22:28:00-06:00",
+                "expires": "2026-12-22T23:30:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Fort Worth TX",
+                "headline": "Special Weather Statement issued December 22 at 10:28PM CST by NWS Fort Worth TX",
+                "description": "At 1028 PM CST, Doppler radar was tracking a line of strong\nthunderstorms extending from over Arthur City to near Campbell to\nnear Talty, moving east at 40 mph.\n\nHAZARD...Wind gusts up to 40 mph and pea size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Gusty winds could knock down tree limbs and blow around\nunsecured objects. Minor damage to outdoor objects is\npossible.\n\nThe strong thunderstorms will be near...\nParis, Terrell, Quinlan, Klondike, Lake Tawakoni, Lake Crook, Camp\nMaxey, Pat Mayse Lake, Arthur City and Midcity around 1030 PM CST.\nCumby, Hawk Cove, Cooper Lake, Big Creek Lake and Atlas around 1035\nPM CST.\nReno, West Tawakoni, Cooper Lake State Park, New Terrell City Lake,\nLone Oak, Oak Ridge and Broadway Junction around 1040 PM CST.\n\nOther locations impacted by these strong thunderstorms include Toco,\nDixon, Lawrence, Ben Franklin, Chicota, Cash, Brookston, Forest\nChapel, Center Point and Howland.\n\nThis includes the following highways...\nInterstate 20 between mile markers 490 and 513. Interstate 30 between\nmile markers 86 and 142.",
+                "instruction": "If outdoors, consider seeking shelter inside a building.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSFWD"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS84 KFWD 230428"
+                    ],
+                    "NWSheadline": [
+                        "A LINE OF STRONG THUNDERSTORMS WILL IMPACT HUNT...HOPKINS... NORTHERN KAUFMAN...SOUTHEASTERN ROCKWALL...DELTA...SOUTHEASTERN FANNIN...LAMAR...RAINS AND NORTHWESTERN VAN ZANDT COUNTIES UNTIL 1130 PM CST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-23T04:27:00-00:00...storm...267DEG...33KT...33.88,-95.54 33.17,-95.89 32.65,-96.4"
+                    ],
+                    "maxWindGust": [
+                        "40 MPH"
+                    ],
+                    "maxHailSize": [
+                        "0.25"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.7e46deb05c7f0cb7b6795827d09e98412f433956.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.7e46deb05c7f0cb7b6795827d09e98412f433956.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.7e46deb05c7f0cb7b6795827d09e98412f433956.001.1",
+                "areaDesc": "Burleson; Brazos; Washington; Colorado; Austin; Waller; Wharton; Fort Bend",
+                "geocode": {
+                    "SAME": [
+                        "048051",
+                        "048041",
+                        "048477",
+                        "048089",
+                        "048015",
+                        "048473",
+                        "048481",
+                        "048157"
+                    ],
+                    "UGC": [
+                        "TXZ195",
+                        "TXZ196",
+                        "TXZ197",
+                        "TXZ210",
+                        "TXZ211",
+                        "TXZ212",
+                        "TXZ226",
+                        "TXZ227"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/TXZ195",
+                    "https://api.weather.gov/zones/forecast/TXZ196",
+                    "https://api.weather.gov/zones/forecast/TXZ197",
+                    "https://api.weather.gov/zones/forecast/TXZ210",
+                    "https://api.weather.gov/zones/forecast/TXZ211",
+                    "https://api.weather.gov/zones/forecast/TXZ212",
+                    "https://api.weather.gov/zones/forecast/TXZ226",
+                    "https://api.weather.gov/zones/forecast/TXZ227"
+                ],
+                "references": [],
+                "sent": "2026-12-22T20:54:00-06:00",
+                "effective": "2026-12-22T20:54:00-06:00",
+                "onset": "2026-12-22T20:54:00-06:00",
+                "expires": "2026-12-23T00:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Houston/Galveston TX",
+                "headline": "Special Weather Statement issued December 22 at 8:54PM CST by NWS Houston/Galveston TX",
+                "description": "Areas of fog, some locally dense, continues across portions of\nSoutheast Texas this evening. Expect visibilities generally 4\nmiles or less with a few locations seeing visibilities 1/4 mile\nor less at times. Visibilities are expected to improve to greater\nthan 6SM after midnight as a cold front moves through.\n\nUse caution if traveling as visibility may change rapidly in a short\namount of time. Use low beam headlights and leave extra distance\nbetween your vehicle and others on the road.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSHGX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS84 KHGX 230254"
+                    ],
+                    "NWSheadline": [
+                        "AREAS OF FOG THIS EVENING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.36e012359f5a22c7d768b9eea40d55370d93b4c5.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.36e012359f5a22c7d768b9eea40d55370d93b4c5.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.36e012359f5a22c7d768b9eea40d55370d93b4c5.001.1",
+                "areaDesc": "Llano; Burnet; Williamson; Val Verde; Edwards; Real; Kerr; Bandera; Gillespie; Kendall; Blanco; Hays; Travis; Bastrop; Lee; Kinney; Uvalde; Medina; Bexar; Comal; Guadalupe; Caldwell; Fayette; Maverick; Zavala; Frio; Atascosa; Wilson; Karnes; Gonzales; De Witt; Lavaca; Dimmit",
+                "geocode": {
+                    "SAME": [
+                        "048299",
+                        "048053",
+                        "048491",
+                        "048465",
+                        "048137",
+                        "048385",
+                        "048265",
+                        "048019",
+                        "048171",
+                        "048259",
+                        "048031",
+                        "048209",
+                        "048453",
+                        "048021",
+                        "048287",
+                        "048271",
+                        "048463",
+                        "048325",
+                        "048029",
+                        "048091",
+                        "048187",
+                        "048055",
+                        "048149",
+                        "048323",
+                        "048507",
+                        "048163",
+                        "048013",
+                        "048493",
+                        "048255",
+                        "048177",
+                        "048123",
+                        "048285",
+                        "048127"
+                    ],
+                    "UGC": [
+                        "TXZ171",
+                        "TXZ172",
+                        "TXZ173",
+                        "TXZ183",
+                        "TXZ184",
+                        "TXZ185",
+                        "TXZ186",
+                        "TXZ187",
+                        "TXZ188",
+                        "TXZ189",
+                        "TXZ190",
+                        "TXZ191",
+                        "TXZ192",
+                        "TXZ193",
+                        "TXZ194",
+                        "TXZ202",
+                        "TXZ203",
+                        "TXZ204",
+                        "TXZ205",
+                        "TXZ206",
+                        "TXZ207",
+                        "TXZ208",
+                        "TXZ209",
+                        "TXZ217",
+                        "TXZ218",
+                        "TXZ219",
+                        "TXZ220",
+                        "TXZ221",
+                        "TXZ222",
+                        "TXZ223",
+                        "TXZ224",
+                        "TXZ225",
+                        "TXZ228"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/TXZ171",
+                    "https://api.weather.gov/zones/forecast/TXZ172",
+                    "https://api.weather.gov/zones/forecast/TXZ173",
+                    "https://api.weather.gov/zones/forecast/TXZ183",
+                    "https://api.weather.gov/zones/forecast/TXZ184",
+                    "https://api.weather.gov/zones/forecast/TXZ185",
+                    "https://api.weather.gov/zones/forecast/TXZ186",
+                    "https://api.weather.gov/zones/forecast/TXZ187",
+                    "https://api.weather.gov/zones/forecast/TXZ188",
+                    "https://api.weather.gov/zones/forecast/TXZ189",
+                    "https://api.weather.gov/zones/forecast/TXZ190",
+                    "https://api.weather.gov/zones/forecast/TXZ191",
+                    "https://api.weather.gov/zones/forecast/TXZ192",
+                    "https://api.weather.gov/zones/forecast/TXZ193",
+                    "https://api.weather.gov/zones/forecast/TXZ194",
+                    "https://api.weather.gov/zones/forecast/TXZ202",
+                    "https://api.weather.gov/zones/forecast/TXZ203",
+                    "https://api.weather.gov/zones/forecast/TXZ204",
+                    "https://api.weather.gov/zones/forecast/TXZ205",
+                    "https://api.weather.gov/zones/forecast/TXZ206",
+                    "https://api.weather.gov/zones/forecast/TXZ207",
+                    "https://api.weather.gov/zones/forecast/TXZ208",
+                    "https://api.weather.gov/zones/forecast/TXZ209",
+                    "https://api.weather.gov/zones/forecast/TXZ217",
+                    "https://api.weather.gov/zones/forecast/TXZ218",
+                    "https://api.weather.gov/zones/forecast/TXZ219",
+                    "https://api.weather.gov/zones/forecast/TXZ220",
+                    "https://api.weather.gov/zones/forecast/TXZ221",
+                    "https://api.weather.gov/zones/forecast/TXZ222",
+                    "https://api.weather.gov/zones/forecast/TXZ223",
+                    "https://api.weather.gov/zones/forecast/TXZ224",
+                    "https://api.weather.gov/zones/forecast/TXZ225",
+                    "https://api.weather.gov/zones/forecast/TXZ228"
+                ],
+                "references": [],
+                "sent": "2026-12-22T17:59:00-06:00",
+                "effective": "2026-12-22T17:59:00-06:00",
+                "onset": "2026-12-22T17:59:00-06:00",
+                "expires": "2026-12-23T05:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Austin/San Antonio TX",
+                "headline": "Special Weather Statement issued December 22 at 5:59PM CST by NWS Austin/San Antonio TX",
+                "description": "A cold front will move through the region late Tuesday night,\nbringing with it much colder temperatures. Freezing conditions are\nexpected both Wednesday night into Thursday morning, and again\nThursday night into Christmas morning. Low temperatures Thursday\nmorning and again Christmas morning are forecast to range from the\nmid 20s to low 30s. Some locations in the Hill Country could see a\nhard freeze, with low temperatures in the low 20s.\n\nIn addition, windy conditions are forecast to develop behind the\ncold front and persist through the day on Wednesday. Northwest\nwinds will gust to around 35 mph. Secure loose objects and\nholiday decorations that can be blown around by the wind.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSEWX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS84 KEWX 222359"
+                    ],
+                    "NWSheadline": [
+                        "Much Colder Wednesday through Christmas Morning... ...Windy Conditions on Wednesday"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-23T05:17:06+00:00"
+}

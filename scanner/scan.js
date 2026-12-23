@@ -23,6 +23,7 @@
 //   VAPID_SUBJECT       optional, defaults to mailto:alerts@stormtracker
 
 import './redact.js';   // must stay first: keeps locations out of the public Actions log
+import './net-setup.js';
 import webpush from 'web-push';
 import {
   scanLocation, dbzAtPoint, haversine, bearingDeg, calcImpact, calcETA, crossTrackMi, degToDir, watchDirHint,

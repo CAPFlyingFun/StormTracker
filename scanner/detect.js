@@ -54,7 +54,11 @@ export const dedupeNwsAlerts = shared.dedupeNwsAlerts;
 // ---------------------------------------------------------------------------
 async function fetchPng(url) {
   // Never throw — a single tile timeout/network/decode error must not abort the
-  // whole location scan. Callers treat null as "no data for this tile".
+  // whole location scan. null means the tile FAILED (after one retry), which is
+  // not the same as a tile with no rain on it.
+  return (await fetchPngOnce(url)) || (await fetchPngOnce(url));
+}
+async function fetchPngOnce(url) {
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
     if (!res.ok) return null;
@@ -70,7 +74,7 @@ async function fetchPng(url) {
 async function scanTile(url, tx, ty, zoom, colorFn, minDbz, scanRadius, origin, step = 2) {
   try {
     const png = await fetchPng(url);
-    if (!png) return [];
+    if (!png) return null;
     const { width: w, height: h, data } = png; // RGBA8
     const pts = [];
     for (let x = 0; x < w; x += step) {
@@ -90,13 +94,51 @@ async function scanTile(url, tx, ty, zoom, colorFn, minDbz, scanRadius, origin, 
     // a garbled composite tile (wall of uniform extreme dBZ from a bad radar
     // site) must never become storm cells, lightning estimates or push alerts.
     if (shared.radarTileCorrupt(pts)) {
-      console.warn(`  ⚠ corrupt radar tile rejected (${pts.length} pts, extreme-dBZ wall) z${zoom} ${tx}/${ty}`);
+      console.warn(`  ⚠ corrupt radar tile rejected (${pts.length} pts, extreme-dBZ wall)`);
       return [];
     }
     return pts;
   } catch {
-    return [];
+    return null;
   }
+}
+
+// Every radar tile within radiusMi from one source. Throws when the source gave
+// nothing usable, so a dead server can never read as "no rain".
+async function readRadar(source, origin, radiusMi, zoom, minDbz, step, maxTiles = 48) {
+  const nex = source === 'NEXRAD';
+  let base = null;
+  if (!nex) {
+    const rv = await fetch('https://api.rainviewer.com/public/weather-maps.json', { signal: AbortSignal.timeout(8000) }).then(r => r.json());
+    const frames = (rv.radar?.past || []).concat(rv.radar?.nowcast || []);
+    if (!frames.length) throw new Error('no radar frames');
+    base = `https://tilecache.rainviewer.com${frames[frames.length - 1].path}/256`;
+    zoom = Math.min(zoom, 7); // RainViewer serves nothing above zoom 7
+  }
+  const dLat = radiusMi / 69.0, dLon = dLat / Math.cos(origin.lat * Math.PI / 180);
+  const range = z => [lonToTileX(origin.lon - dLon, z), lonToTileX(origin.lon + dLon, z), latToTileY(origin.lat + dLat, z), latToTileY(origin.lat - dLat, z)];
+  let [x0, x1, y0, y1] = range(zoom);
+  while ((x1 - x0 + 1) * (y1 - y0 + 1) > maxTiles && zoom > (nex ? 8 : 7)) { zoom--; [x0, x1, y0, y1] = range(zoom); }
+  const tasks = [];
+  for (let tx = x0; tx <= x1; tx++) for (let ty = y0; ty <= y1; ty++) {
+    const url = nex ? `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/${zoom}/${tx}/${ty}.png`
+      : `${base}/${zoom}/${tx}/${ty}/2/1_1.png`;
+    tasks.push(scanTile(url, tx, ty, zoom, nex ? nexradToDbz : rvToDbz, minDbz, radiusMi, origin, step));
+  }
+  const tiles = (await Promise.allSettled(tasks)).map(t => (t.status === 'fulfilled' ? t.value : null));
+  const failed = tiles.filter(t => t === null).length;
+  const points = tiles.flatMap(t => t || []);
+  if (failed === tiles.length || (failed && !points.length)) throw new Error(`${failed}/${tiles.length} tiles failed`);
+  if (failed) console.warn(`  ${source}: ${failed}/${tiles.length} radar tiles failed`);
+  return { points, source };
+}
+// Iowa State first in the US, RainViewer when it is down (and everywhere else)
+async function readRadarAny(origin, radiusMi, nexZoom, rvZoom, minDbz, step) {
+  if (isUSLocation(origin.lat, origin.lon)) {
+    try { return await readRadar('NEXRAD', origin, radiusMi, nexZoom, minDbz, step); }
+    catch (e) { console.warn(`  NEXRAD unavailable (${e.message}) — using RainViewer`); }
+  }
+  return readRadar('RainViewer', origin, radiusMi, rvZoom, minDbz, step);
 }
 
 // ---------------------------------------------------------------------------
@@ -289,42 +331,8 @@ export function calcETA(storm, mv) {
 // Returns 0 when nothing is overhead (or on any fetch/decode failure).
 // ---------------------------------------------------------------------------
 export async function dbzAtPoint(lat, lon, sampleRadiusMi = shared.OVERHEAD_MI) {   // v6.56: 1.5 mi (client parity) — 2 mi let an echo two miles away read as "on your spot"
-  const origin = { lat, lon };
-  const useNexrad = isUSLocation(lat, lon);
-  const zoom = useNexrad ? 11 : 8;
-  const colorFn = useNexrad ? nexradToDbz : rvToDbz;
-
-  let rvPath = null;
-  if (!useNexrad) {
-    try {
-      const rv = await fetch('https://api.rainviewer.com/public/weather-maps.json', { signal: AbortSignal.timeout(6000) }).then(r => r.json());
-      const frames = (rv.radar?.past || []).concat(rv.radar?.nowcast || []);
-      rvPath = frames.length ? frames[frames.length - 1].path : null;
-    } catch { rvPath = null; }
-    if (!rvPath) return 0;
-  }
-
-  const radiusDeg = sampleRadiusMi / 69.0;
-  const north = lat + radiusDeg, south = lat - radiusDeg;
-  const east = lon + radiusDeg / Math.cos(lat * Math.PI / 180);
-  const west = lon - radiusDeg / Math.cos(lat * Math.PI / 180);
-  const minTX = lonToTileX(west, zoom), maxTX = lonToTileX(east, zoom);
-  const minTY = latToTileY(north, zoom), maxTY = latToTileY(south, zoom);
-
-  const tasks = [];
-  for (let tx = minTX; tx <= maxTX; tx++) {
-    for (let ty = minTY; ty <= maxTY; ty++) {
-      const url = useNexrad
-        ? `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/${zoom}/${tx}/${ty}.png`
-        : `https://tilecache.rainviewer.com${rvPath}/256/${zoom}/${tx}/${ty}/2/1_1.png`;
-      tasks.push(scanTile(url, tx, ty, zoom, colorFn, 1, sampleRadiusMi, origin, 1));
-    }
-  }
-  const settled = await Promise.allSettled(tasks);
-  const pts = settled.flatMap(s => (s.status === 'fulfilled' ? s.value : []));
-  let max = 0;
-  for (const p of pts) if (p.dbz > max) max = p.dbz;
-  return max;
+  const { points } = await readRadarAny({ lat, lon }, sampleRadiusMi, 11, 7, 1, 1);
+  return points.reduce((m, p) => Math.max(m, p.dbz), 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -333,46 +341,9 @@ export async function dbzAtPoint(lat, lon, sampleRadiusMi = shared.OVERHEAD_MI) 
 // ---------------------------------------------------------------------------
 export async function scanLocation(lat, lon, radius = 80) {
   const origin = { lat, lon };
-  const useNexrad = isUSLocation(lat, lon);
   const mv = await fetchSteering(lat, lon);
-
-  let zoom = useNexrad ? (radius <= 15 ? 11 : radius <= 30 ? 10 : radius <= 50 ? 9 : 8) : (radius <= 30 ? 8 : 7);
-  const radiusDeg = radius / 69.0;
-  const northLat = lat + radiusDeg, southLat = lat - radiusDeg;
-  const eastLon = lon + radiusDeg / Math.cos(lat * Math.PI / 180);
-  const westLon = lon - radiusDeg / Math.cos(lat * Math.PI / 180);
-  let minTX = lonToTileX(westLon, zoom), maxTX = lonToTileX(eastLon, zoom);
-  let minTY = latToTileY(northLat, zoom), maxTY = latToTileY(southLat, zoom);
-  while ((maxTX - minTX + 1) * (maxTY - minTY + 1) > 48 && zoom > (useNexrad ? 8 : 7)) {
-    zoom--; minTX = lonToTileX(westLon, zoom); maxTX = lonToTileX(eastLon, zoom);
-    minTY = latToTileY(northLat, zoom); maxTY = latToTileY(southLat, zoom);
-  }
-
-  let rvPath = null;
-  if (!useNexrad) {
-    try {
-      const rv = await fetch('https://api.rainviewer.com/public/weather-maps.json', { signal: AbortSignal.timeout(6000) }).then(r => r.json());
-      const frames = (rv.radar?.past || []).concat(rv.radar?.nowcast || []);
-      rvPath = frames.length ? frames[frames.length - 1].path : null;
-    } catch { rvPath = null; }
-    if (!rvPath) return { cells: [], mv, source: 'rainviewer', error: 'no radar frames' };
-  }
-
-  const colorFn = useNexrad ? nexradToDbz : rvToDbz;
-  const minDbz = STORM_MIN_DBZ;
-  const tasks = [];
-  for (let tx = minTX; tx <= maxTX; tx++) {
-    for (let ty = minTY; ty <= maxTY; ty++) {
-      const url = useNexrad
-        ? `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/${zoom}/${tx}/${ty}.png`
-        : `https://tilecache.rainviewer.com${rvPath}/256/${zoom}/${tx}/${ty}/2/1_1.png`;
-      tasks.push(scanTile(url, tx, ty, zoom, colorFn, minDbz, radius, origin));
-    }
-  }
-  // Promise.allSettled so a rejected tile (should be impossible now, but be
-  // defensive) degrades to "no points" rather than failing the whole scan.
-  const settled = await Promise.allSettled(tasks);
-  const raw = settled.flatMap(s => (s.status === 'fulfilled' ? s.value : []));
+  const nexZoom = radius <= 15 ? 11 : radius <= 30 ? 10 : radius <= 50 ? 9 : 8;
+  const { points: raw, source } = await readRadarAny(origin, radius, nexZoom, 7, STORM_MIN_DBZ, 2);
   const cells = spacingFilter(raw, origin).sort((a, b) => a.distance - b.distance);
   for (const c of cells) {
     const imp = calcImpact(c, mv);
@@ -380,5 +351,5 @@ export async function scanLocation(lat, lon, radius = 80) {
     const eta = calcETA(c, mv);
     c.etaMin = eta.etaMin; c.approaching = eta.approaching; c.closingSpeed = eta.closingSpeed;
   }
-  return { cells, mv, source: useNexrad ? 'NEXRAD' : 'RainViewer', rawCount: raw.length };
+  return { cells, mv, source, rawCount: raw.length };
 }

@@ -104,6 +104,11 @@ function serveDocs(){
         if(r>80)localStorage.setItem('st_scanRadius',String(Math.min(200,Math.ceil(r/20)*20)));
         for(const k in (ls||{}))localStorage.setItem(k,String(ls[k]))}catch(e){}},{r:maxZ,ls:req.localStorage||{}});   // req.localStorage: preset settings (e.g. a layout)
       const p=await ctx.newPage();
+      // Dec 23: every fresh probe browser pulled the 361-point pressure grid through our
+      // shared weather worker and used up its daily budget. Grids now get a 404 from it,
+      // which the app treats as "no shared cache here" and asks Open-Meteo directly.
+      await p.route('**/stormtracker-proxy*/weather',rt=>{let n=0;try{n=(new URLSearchParams(JSON.parse(rt.request().postData()).query).get('latitude')||'').split(',').length}catch(e){}
+        return n>1?rt.fulfill({status:404,headers:{'Access-Control-Allow-Origin':'*'},body:''}):rt.continue()});
       p.on('console',m=>{const t=m.text();if(m.type()==='error')run.consoleErrors.push(t.slice(0,300));else if((req.logMatch&&new RegExp(req.logMatch).test(t)))run.steps.push('log: '+t.slice(0,240))});
       p.on('pageerror',e=>run.consoleErrors.push('PAGEERROR '+e.message.slice(0,300)));
       p.on('response',async r=>{if(r.status()<400)return;let why='';

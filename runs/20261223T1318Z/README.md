@@ -1,0 +1,286 @@
+# StormTracker play-test
+
+- target: **branch** (http://127.0.0.1:43729/StormTracker/)
+- started: 2026-12-23T13:17:05.284Z
+- note: v8.40 check
+
+## 6725 Highway 17, Clarkesville, GA 30523 · phone
+
+- state: `{"lat":34.607286,"lon":-83.506403,"scanRadius":200,"rawScanPts":73849,"maxDbz":55,"radarSource":"nexrad","wxSource":"NWS·KAJR+AWC·KAJR [GFS+HRRR]","pill":"🚨 12 inbound","inboundMax":55,"directMax":55,"sfcObs":{"kmh":12.963999999999999,"dir":95,"gustKmh":12.963999999999999,"src":"KAJR","distMi":7.959496767899916,"at":1798031845785,"lat":34.607286,"lon":-83.506403},"wind":[12.963999999999999,95],"cur":{"t":11.7,"feels":11.700000000000001,"rh":96,"p":1011.9,"cloud":100,"gust":12.963999999999999,"obs":{"src":"KAJR","distMi":7.959496767899916,"ageMin":62.262616666666666,"modelFields":[],"at":1798031845785}},"hero":"Light–moderate rainLIVE RADAR | Measured · KAJR · 8 mi · 62 min ago | Open-Meteo · downloaded under 1m · valid from 2026-12-23 08:00 · model run time not provided","stormCount":12861,"version":"StormTracker v8.40"}`
+- seconds to data: 28
+- tapped suggestion: Toccoa Highway Clarkesville, Habersham County
+- radar scan finished
+- log: [ltg] WarPulse (shared): 0 live strikes (quota cost ?)
+- startup screen gone
+- state {"lat":34.607286,"lon":-83.506403,"scanRadius":200,"rawScanPts":73849,"maxDbz":55,"radarSource":"nexrad","wxSource":"NWS·KAJR+AWC·KAJR [GFS+HRRR]","pill":"🚨 12 inbound","inboundMax":55,"directMax":55,"sfcObs":{"kmh":12.963999999999999,"dir":95,"gustKmh":12.963999999999999,"src":"KAJR","distMi":7.959496767899916,"at":1798031845785,"lat":34.607286,"lon":-83.506403},"wind":[12.963999999999999,95],"cur":{"t":11.7,"feels":11.700000000000001,"rh":96,"p":1011.9,"cloud":100,"gust":12.963999999999999,"obs":{"src":"KAJR","distMi":7.959496767899916,"ageMin":62.262616666666666,"modelFields":[],"at":1798031845785}},"hero":"Light–moderate rainLIVE RADAR | Measured · KAJR · 8 mi · 62 min ago | Open-Meteo · downloaded under 1m · valid from 2026-12-23 08:00 · model run time not provided","stormCount":12861,"version":"StormTracker v8.40"}
+- log: [V40] own strikes 0 hazard=null training={"diff":19,"why":"WPC flash-flood risk"}
+- log: [V40] ticker ☔ Heads up! 12 rain areas moving toward you (45 dBZ). ETA ⏱️53m:29s (~8:11 AM). Not dangerous, just wet. 🌂 · 🟡 615 near-miss (6-12 mi) · 🔵 3792 tracking (12-48 mi) · ⚪ 3535 distant (48+ mi)
+- log: [ltg] full answer (500) — split into 4 boxes (4 ok): 761 strikes
+- log: [ltg] map view (361 mi away): 761 strikes
+- log: [V40] view strikes 761 markers 213
+- shot 21-sonar-card failed: elementHandle.scrollIntoViewIfNeeded: Timeout 30000ms exceeded.
+Call log:
+  - attempting scroll into view action
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #1
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #2
+  -   waiting 20ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #3
+  -   waiting 100ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #4
+  -   waiting 100ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #5
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #6
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #7
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #8
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #9
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #10
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #11
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #12
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #13
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #14
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #15
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #16
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #17
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #18
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #19
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #20
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #21
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #22
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #23
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #24
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #25
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #26
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #27
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #28
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #29
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #30
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #31
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #32
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #33
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #34
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #35
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #36
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #37
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #38
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #39
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #40
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #41
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #42
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #43
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #44
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #45
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #46
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #47
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #48
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #49
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #50
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #51
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #52
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #53
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #54
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #55
+  -   waiting 500ms
+  -   waiting for element to be stable
+  -   element is not visible
+  - retrying scroll into view action, attempt #56
+  -   waiting 500ms
+
+- sonar card text saved (4073 chars)
+
+**Console errors (15)**
+- `Access to fetch at 'https://www.nhc.noaa.gov/index-at.xml' from origin 'http://127.0.0.1:43729' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+- `Failed to load resource: net::ERR_FAILED`
+- `Access to fetch at 'https://www.nhc.noaa.gov/index-ep.xml' from origin 'http://127.0.0.1:43729' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+- `Failed to load resource: net::ERR_FAILED`
+- `Access to fetch at 'https://www.nhc.noaa.gov/CurrentSurges.json' from origin 'http://127.0.0.1:43729' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+- `Failed to load resource: net::ERR_FAILED`
+- `Failed to load resource: the server responded with a status of 404 ()`
+- `Access to fetch at 'https://www.nhc.noaa.gov/index-at.xml' from origin 'http://127.0.0.1:43729' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+- `Failed to load resource: net::ERR_FAILED`
+- `Access to fetch at 'https://www.nhc.noaa.gov/CurrentSurges.json' from origin 'http://127.0.0.1:43729' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+- `Failed to load resource: net::ERR_FAILED`
+- `Access to fetch at 'https://www.nhc.noaa.gov/index-ep.xml' from origin 'http://127.0.0.1:43729' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+- `Failed to load resource: net::ERR_FAILED`
+- `Access to fetch at 'https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.metoc.navy.mil%2Fjtwc%2Frss%2Fjtwc.rss' from origin 'http://127.0.0.1:43729' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+- `Failed to load resource: net::ERR_FAILED`
+
+**Failed requests (10)**
+- `FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-at.xml`
+- `FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-ep.xml`
+- `FAIL net::ERR_FAILED https://www.nhc.noaa.gov/CurrentSurges.json`
+- `404 https://www.spc.noaa.gov/products/watch/ActiveWW.json → <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"> <html> <head> <title>Storm Prediction Center: Page Not Found </title> <meta http-equiv=Content-Type content="text/html; charset=windows-1252"> <meta content="NCEP/SPC Web Team"`
+- `FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-at.xml`
+- `FAIL net::ERR_FAILED https://www.nhc.noaa.gov/CurrentSurges.json`
+- `FAIL net::ERR_FAILED https://www.nhc.noaa.gov/index-ep.xml`
+- `FAIL net::ERR_ABORTED https://waterservices.usgs.gov/nwis/iv/?format=json&bBox=-84.0064,34.1073,-83.0064,35.1073&parameterCd=00065&siteStatus=active&siteType=ST`
+- `FAIL net::ERR_FAILED https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.metoc.navy.mil%2Fjtwc%2Frss%2Fjtwc.rss`
+- `FAIL net::ERR_ABORTED https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.metoc.navy.mil%2Fjtwc%2Frss%2Fjtwc.rss`
+
+![6725-highway-17-clarkesville-ga-30523-phone-00-landing.png](6725-highway-17-clarkesville-ga-30523-phone-00-landing.png)
+![6725-highway-17-clarkesville-ga-30523-phone-01-suggestions.png](6725-highway-17-clarkesville-ga-30523-phone-01-suggestions.png)
+![6725-highway-17-clarkesville-ga-30523-phone-10-weather.png](6725-highway-17-clarkesville-ga-30523-phone-10-weather.png)
+![6725-highway-17-clarkesville-ga-30523-phone-20-sonar-200mi.png](6725-highway-17-clarkesville-ga-30523-phone-20-sonar-200mi.png)
+![6725-highway-17-clarkesville-ga-30523-phone-v40-map.png](6725-highway-17-clarkesville-ga-30523-phone-v40-map.png)
+
+---
+run: https://github.com/CAPFlyingFun/StormTracker/actions/runs/51341621301 · ref claude/storm-tracker-lightning-api-ogdk1k @ d14ace8c29ef3114c393702ec3ea9f17c5008469

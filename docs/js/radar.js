@@ -2642,13 +2642,56 @@ function activeHazardAlert(alerts){
   for(const h of _TICKER_HAZARDS)if(evs.some(e=>e.toLowerCase()===h.toLowerCase()))return h;
   return null;
 }
-if(typeof window!=='undefined')window.activeHazardAlert=activeHazardAlert;
+// v8.41: the bar leads with the most dangerous official alert (owner, Dec 23: a
+// new Tornado Watch sat behind four older alerts, because the order was by start
+// time). Lower rank = earlier; ties keep the caller's date order.
+function alertTickerRank(event){
+  const e=String(event||'').toLowerCase();
+  const i=_TICKER_HAZARDS.findIndex(h=>h.toLowerCase()===e);
+  if(i>=0)return i;
+  const n=_TICKER_HAZARDS.length;
+  return /warning/.test(e)?n:/watch/.test(e)?n+1:/advisory/.test(e)?n+2:n+3;
+}
+function sortAlertsForTicker(alerts,now){
+  const t=now||Date.now();
+  const key=a=>{const p=a.properties||a,end=new Date(p.ends||p.expires||NaN).getTime();return alertTickerRank(p.event||p.headline)+(end<=t?100:0)};
+  return (alerts||[]).map((a,i)=>[key(a),i,a]).sort((x,y)=>x[0]-y[0]||x[1]-y[1]).map(x=>x[2]);
+}
+// v8.41: owner's exception — an inbound cell of 45+ dBZ within 20 mi goes ahead
+// of the official alerts. Inbound = not receding and passing within 6 mi (the
+// Direct / Nearby tiers). Soonest first, then strongest.
+const TICKER_CELL_MI=20,TICKER_CELL_DBZ=45,TICKER_CELL_MISS_MI=6;
+function closeInboundCell(storms,briefOf){
+  const out=[];
+  for(const st of (storms||[])){
+    if(!(st.dbz>=TICKER_CELL_DBZ)||!(st.distance<=TICKER_CELL_MI))continue;
+    const b=briefOf(st);
+    if(!b||b.classification==='moving_away'||b.classification==='unknown'||b.perpMissMi==null||b.perpMissMi>TICKER_CELL_MISS_MI)continue;
+    out.push({storm:st,brief:b,eta:b.etaMin!=null?b.etaMin:Infinity});
+  }
+  out.sort((x,y)=>(x.eta===y.eta?0:x.eta-y.eta)||y.storm.dbz-x.storm.dbz);
+  return out[0]||null;
+}
+function _tickerCellLine(c){
+  const s=c.storm,b=c.brief,metric=S.radarMetric;
+  const dist=metric?Math.round(s.distance*1.60934)+' km':Math.round(s.distance)+' mi';
+  const spd=b.movSpdMph!=null?` at ${Math.round(b.movSpdMph*(metric?1.60934:1))} ${metric?'km/h':'mph'}`:'';
+  const where=s.distance<1?'over you':`${dist} ${s.bearing!=null&&typeof degToDir==='function'?degToDir(s.bearing)+' ':''}of you`;
+  const tier=typeof _xtrkTier==='function'?_xtrkTier(b.perpMissMi):null,direct=!!(tier&&tier.eta==='live');
+  const at=(typeof stormArrivalMs==='function'?stormArrivalMs(s):null)||(b.etaMin!=null?Date.now()+b.etaMin*60000:null);
+  const eta=s.distance<1||at==null?'':direct?` ETA ⏱️<span class="ticker-cd" data-target="${Math.round(at)}"></span> (${fmtClockShort(new Date(at))}).`:` Possible ETA ~${fmtClockShort(new Date(at))}.`;
+  const [col,lab,tail]=s.dbz>=61?['#FF00F5','🚨 Extremely dangerous storm','Seek shelter immediately.']
+    :s.dbz>=52?['#FF0200','🚨 Dangerous storm','Use extreme caution.']:['#FFB200','⚠️ Strong storm','Use caution.'];
+  return `<span style="color:${col}">${lab} (${s.dbz} dBZ) ${where}, ${direct?'heading for you':'passing near you'}${spd}.${eta} ${tail}</span>`;
+}
+if(typeof window!=='undefined')Object.assign(window,{activeHazardAlert,sortAlertsForTicker,closeInboundCell});
 function updateThreatTicker(){
   const bar=document.getElementById('threat-ticker');
   const inner=document.getElementById('threat-ticker-inner');
   if(!bar||!inner)return;
+  let _lead='';   // v8.41: the top official watch/warning, ahead of the storm summary
   function showTicker(html,color,borderColor,bg,dur){
-    inner.innerHTML=html;
+    inner.innerHTML=_lead+html;
     try{if(typeof precipKindNow==='function')ptypeApply(inner,precipKindNow().kind)}catch(e){}   // v8.25: snow / mix wording
     const textLen=inner.textContent?inner.textContent.length:60;
     const autoDur=Math.max(18,Math.round(textLen*0.322));
@@ -2665,11 +2708,13 @@ function updateThreatTicker(){
     const cycleMin=Math.floor(Date.now()/60000);
     // v8.40: tornado watches/warnings hold the bar every minute
     const _torn=/^Tornado/.test(activeHazardAlert(S.alerts)||'');
-    const alertPhase=_torn||S._alertsShownOnce===false||(cycleMin%3)!==2;
+    // v8.41: so does a strong inbound cell close by, which then leads the alerts
+    const _cell=closeInboundCell(S.storms,st=>st._brief||(typeof calcStormETAForBriefing==='function'?calcStormETAForBriefing(st):null));
+    const alertPhase=_torn||!!_cell||S._alertsShownOnce===false||(cycleMin%3)!==2;
     if(alertPhase){
       const nwsMsgs=[];
       const now=Date.now();
-      const _tickerAlerts=(typeof _sortAlertsByDate==='function')?_sortAlertsByDate(S.alerts||[]):(S.alerts||[]);
+      const _tickerAlerts=sortAlertsForTicker((typeof _sortAlertsByDate==='function')?_sortAlertsByDate(S.alerts||[]):(S.alerts||[]),now);
       for(const a of _tickerAlerts){
         const p=a.properties||a;
         const ev=p.event||p.headline||'Weather Alert';
@@ -2700,6 +2745,8 @@ function updateThreatTicker(){
         nwsMsgs.push(`${icon} NWS: ${escHtml(ev)}${timeLabel}`);
       }
       nwsMsgs.push(..._olMsgs);
+      // The close cell goes first, except that nothing goes ahead of a Tornado Warning
+      if(_cell)nwsMsgs.splice(activeHazardAlert(S.alerts)==='Tornado Warning'?1:0,0,_tickerCellLine(_cell));
       if(nwsMsgs.length){
         const sep='<span style="color:#664400;margin:0 40px">│</span>';
         const html=nwsMsgs.map(m=>`<span style="color:#fbbf24">${m}</span>`).join(sep);
@@ -2709,6 +2756,8 @@ function updateThreatTicker(){
         return;
       }
     }
+    const _lh=activeHazardAlert(S.alerts);
+    if(_lh)_lead=`<span style="color:#fbbf24">⚠️ NWS: ${escHtml(_lh)} in effect</span><span style="color:#664400;margin:0 40px">│</span>`;
   }
   const _sf=S._stormFilter||{minDbz:0,maxDist:0,approachOnly:false,sort1:'threat',sort2:'eta'};
   const _allStorms=S.storms||[];
@@ -2768,7 +2817,7 @@ function updateThreatTicker(){
     const peakDbz=stormCount>0?Math.max(..._filteredStorms.map(s=>s.dbz)):gridZoneMaxDbz;
     // v8.40: no "All clear / enjoy your day" while a watch or warning is in effect
     const _hzQ=activeHazardAlert(S.alerts);
-    const msg=_hzQ?`📡 No storms heading toward you right now. ⚠️ ${_hzQ} in effect — conditions can change quickly.`
+    const msg=_hzQ?`📡 No storms heading toward you right now — conditions can change quickly.`
       :pool[Math.floor(Date.now()/60000)%pool.length];
     if(peakDbz>=40){
       showTicker(`<span style="color:#fbbf24">${msg}</span>`,'#fbbf24','rgba(251,191,36,0.2)','linear-gradient(90deg,rgba(30,20,0,0.95),rgba(40,28,5,0.95),rgba(30,20,0,0.95))',Math.max(15,Math.round(msg.length*0.18)));
@@ -2877,7 +2926,7 @@ function updateThreatTicker(){
   // v8.40: under a watch/warning, no "nothing severe / not dangerous" — name it instead
   const _hz=activeHazardAlert(S.alerts);
   const msg=(_hz
-    ?`🌧️ ${allApproaching.length} rain area${allApproaching.length>1?'s':''} moving toward you (${maxDbz} dBZ).${_lEtaDot} ⚠️ ${_hz} in effect.`
+    ?`🌧️ ${allApproaching.length} rain area${allApproaching.length>1?'s':''} moving toward you (${maxDbz} dBZ).${_lEtaDot}`
     :lightMsgs[Math.floor(Date.now()/60000)%lightMsgs.length])+_tierBreakdownStr;
   showTicker(`<span style="color:#7dd3fc">${msg}</span>`,'#7dd3fc','rgba(125,211,252,0.2)','linear-gradient(90deg,rgba(0,8,25,0.95),rgba(5,15,35,0.95),rgba(0,8,25,0.95))');
   _startTickerCountdown();

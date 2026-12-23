@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const src = readFileSync(new URL('../js/radar.js', import.meta.url), 'utf8');
-const a = src.indexOf('const _TICKER_HAZARDS'), b = src.indexOf("if(typeof window!=='undefined')window.activeHazardAlert");
+const a = src.indexOf('const _TICKER_HAZARDS'), b = src.indexOf('// v8.41: the bar leads with');
 const { activeHazardAlert } = new Function(src.slice(a, b) + '; return { activeHazardAlert };')();
 const al = (...evs) => evs.map(e => ({ properties: { event: e } }));
 

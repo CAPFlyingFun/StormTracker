@@ -4727,6 +4727,28 @@ if(typeof window!=='undefined')window.lineSourceText=lineSourceText;
 // It is an ESTIMATE: it assumes the rain area keeps its shape and speed. Storms
 // that grow, fade or pop up ahead of the line are not predicted.
 // Hit radius / horizon / rain floor are app tuning.
+// v8.47: heavier rain close behind the first rain (owner, Dec 23: the countdown
+// said light rain, then it poured). Replay of 550 saved scans: with these limits
+// heavier rain followed 12 of 26 times, against 6 of 74 without a hint — so it is
+// always worded "possible". Wider than the 3 mi arrival path because cells drift.
+const _HB_MI=5,_HB_WITHIN_MIN=30,_HB_STEP_DBZ=10,_HB_MIN_DBZ=30,_HB_MIN_PTS=2;
+// pts: [{along,cross,dbz}] miles along/off the motion line; overDbz: rain on you now, or null
+function heavierBehind(pts,speed,ageMin,overDbz){
+  if(!(speed>=3)||ageMin>25)return null;
+  const q=[];
+  for(const p of pts)if(p.along>0&&p.cross<=_HB_MI)q.push({t:p.along/speed*60-ageMin,cross:p.cross,dbz:p.dbz});
+  let eta=0,lead=overDbz;
+  if(lead==null){
+    const path=q.filter(p=>p.cross<=_LA_HIT_MI);
+    if(!path.length)return null;
+    eta=Math.max(0,path.reduce((m,p)=>Math.min(m,p.t),Infinity));
+    lead=path.reduce((m,p)=>p.t<=eta+5&&p.dbz>m?p.dbz:m,_LA_MIN_DBZ);
+  }
+  const need=Math.max(_HB_MIN_DBZ,lead+_HB_STEP_DBZ);
+  const b=q.filter(p=>p.dbz>=need&&p.t>=eta-1&&p.t<=eta+_HB_WITHIN_MIN);
+  if(b.length<_HB_MIN_PTS)return null;
+  return {leadDbz:lead,leadMin:eta,dbz:b.reduce((m,p)=>Math.max(m,p.dbz),0),etaMin:Math.max(0,b.reduce((m,p)=>Math.min(m,p.t),Infinity))};
+}
 const _LA_HIT_MI=3,_LA_MAX_H=6,_LA_MIN_DBZ=20;
 function lineArrivalEstimate(){
   const lm=lineMotionBest();
@@ -4734,7 +4756,7 @@ function lineArrivalEstimate(){
   if(!lm||!(lm.speed>=3)||!pts||!pts.length||S.lat==null)return null;
   const lat0=S.lat,lon0=S.lon,kx=69.17*Math.cos(lat0*Math.PI/180),ky=69.0;
   const th=lm.direction*Math.PI/180,vx=Math.sin(th),vy=Math.cos(th);
-  let best=null,pass=null,near=null;
+  let best=null,pass=null,near=null;const ahead=[];
   for(const p of pts){
     if(p.dbz<_LA_MIN_DBZ)continue;
     const rx=-(p.lng-lon0)*kx,ry=-(p.lat-lat0)*ky;          // user minus point, miles
@@ -4742,6 +4764,7 @@ function lineArrivalEstimate(){
     if(!near||d<near.d)near={d,rx,ry,dbz:p.dbz};
     const along=rx*vx+ry*vy,cross=Math.abs(rx*vy-ry*vx);
     if(along<=0)continue;                                   // already level with / past you
+    if(cross<=_HB_MI)ahead.push({along,cross,dbz:p.dbz});
     const tH=along/lm.speed;
     if(tH>_LA_MAX_H)continue;
     if(cross<=_LA_HIT_MI){
@@ -4755,6 +4778,8 @@ function lineArrivalEstimate(){
   const ageMin=(S._radarAgeMs||0)/60000;
   const out={speed:lm.speed,direction:lm.direction,source:lm.source,
     estimateKind:'echo-path',minDbz:_LA_MIN_DBZ,corridorMi:_LA_HIT_MI,radarAgeMin:ageMin};
+  const _ov=typeof dbzAtLocation==='function'?dbzAtLocation(lat0,lon0):null;
+  out.behind=heavierBehind(ahead,lm.speed,ageMin,_ov&&_ov.maxDbz>=_LA_MIN_DBZ?_ov.maxDbz:null);
   if(near){
     // closing speed of the NEAREST rain: V · (unit vector from it to you)
     out.nearestMi=near.d;

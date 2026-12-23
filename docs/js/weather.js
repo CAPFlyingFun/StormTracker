@@ -4776,7 +4776,9 @@ function _scopeLineEtaKinds(la,fe){
   const estimates=[];
   if(la&&la.arrival)estimates.push({kind:'echo-path',etaMin:la.arrival.etaMin,dbz:la.minDbz||20,
     pathMi:la.corridorMi||3,radarAgeMin:la.radarAgeMin||0,
-    fromDeg:la.arrival.fromDeg,fromDir:la.arrival.fromDir,peakDbz:la.arrival.peakDbz});
+    fromDeg:la.arrival.fromDeg,fromDir:la.arrival.fromDir,
+    // v8.47: with heavier rain behind it, name the first rain by its own strength
+    peakDbz:la.behind?la.behind.leadDbz:la.arrival.peakDbz});
   if(fe&&fe.isLine&&fe.etaMin!=null)estimates.push({kind:'connected-band',etaMin:fe.etaMin,
     dbz:fe.minDbz||30,minLengthMi:fe.minLengthMi||60,minElongation:fe.minElongation||2,
     radarAgeMin:fe.radarAgeMin||0});
@@ -4791,6 +4793,12 @@ function _scopeEtaRainLabel(e){
   if(!cls||cls.min<20)return 'rain';
   const l=cls.label.toLowerCase();
   return /rain/.test(l)?l:l+' rain';
+}
+// v8.47: "Moderate–heavy rain possible close behind." for the headline
+function _scopeBehindTxt(la,clock){
+  const b=la&&la.behind;if(!b)return '';
+  const l=_scopeEtaRainLabel({peakDbz:b.dbz});
+  return l.charAt(0).toUpperCase()+l.slice(1)+' possible '+(b.etaMin-b.leadMin<=10?'close behind':'around '+clock(b.etaMin))+'.';
 }
 function _scopeStatusStrip(_la,_feLine){
   S._scopeLineApproaching=false;
@@ -4818,6 +4826,7 @@ function _scopeStatusStrip(_la,_feLine){
     const org=_rcWindowOrigin(_w0);
     return ' More rain is possible around '+_clock((org&&!org.forecast&&org.centerMin!=null)?org.centerMin:_w0.startMin)+'.';
   };
+  const _bh=d.radarReady===false||d.stale?'':_scopeBehindTxt(_la,_clock),_bhUp=_bh?' · '+_bh.slice(0,-1).toUpperCase():'';
   if(d.awaitingMotion){
     icon='📡';main='DETERMINING STORM MOTION';rest='';warm=false;
   }else if(d.rainingNow){
@@ -4842,11 +4851,12 @@ function _scopeStatusStrip(_la,_feLine){
     }else{
       rest=nearTxt?'· NEAREST '+nearTxt:'';
     }
+    if(_bh)rest=(rest?rest+' ':'')+_bhUp.slice(1);
   }else if(_nearMi!=null&&_nearMi<=RC_NEAR_RAIN_MI){
     // v7.66: radar rain within a few miles beats any far-off arrival time
     const _rel=_rcNearestRelation(d.nearest);
     icon='🌧';main='RAIN NEARBY';warm=true;
-    rest=(_rel?_scopeRelationShort(_rel)+'.':'Nearby echo motion is not resolved.')+_nextBand();
+    rest=(_rel?_scopeRelationShort(_rel)+'.':'Nearby echo motion is not resolved.')+(_bh?' '+_bh:_nextBand());
   }else if(_lc&&(!_w0||_lc.etaMin<_w0.startMin-10)){
     // v7.66: a close cell on a near pass arrives before the band on the dial
     // An arrival time only when the track runs over you (within ~3 mi, a cell's
@@ -4862,7 +4872,7 @@ function _scopeStatusStrip(_la,_feLine){
     const what=_scopeEtaRainLabel(_le).toUpperCase();
     icon='🌦';main='RAIN MAY ARRIVE '+(_le.etaMin<=5?'SOON':'~'+_clock(_le.etaMin));
     rest='· IN '+(lm<60?lm+' MIN':_fmtRingOffset(lm).replace('+','').toUpperCase())
-      +' · '+what+(_le.fromDeg!=null?' FROM THE '+_dirWithDegrees(_le.fromDeg,_le.fromDir):'')
+      +' · '+what+(_le.fromDeg!=null?' FROM THE '+_dirWithDegrees(_le.fromDeg,_le.fromDir):'')+(_le.kind==='echo-path'?_bhUp:'')
       +' · STORM CELL ~'+_clock(_cellT)+(_o0w.mi!=null?', '+_mi(_o0w.mi)+' '+_dirWithDegrees(_o0w.brg,_o0w.dir):'');
     warm=true;
   }else if(d.windows&&d.windows.length){
@@ -4914,6 +4924,7 @@ function _scopeStatusStrip(_la,_feLine){
       const first=lineEtas.slice().sort((a,b)=>a.etaMin-b.etaMin)[0];
       const lab=_scopeEtaRainLabel(first);
       bits.push(lab.charAt(0).toUpperCase()+lab.slice(1)+(first.fromDeg!=null?' from the '+_dirWithDegrees(first.fromDeg,first.fromDir):'')+'.');
+      if(_bh&&first.kind==='echo-path')bits.push(_bh);
       bits.push(lineEtas.length>1?'Radar timing estimates differ; see Technical Analysis.':'Radar estimate; not a guaranteed arrival.');
     }else if(_la&&_la.pass){
       bits.push(`Rain echoes are projected to pass ${_passDistance(_la.pass.distanceMi??_la.pass.mi)} ${_dirWithDegrees(_la.pass.bearing,_la.pass.dir)} of you.`);

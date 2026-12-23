@@ -1,0 +1,42 @@
+// v8.47: "heavier rain possible close behind" in the rain countdown.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const read = f => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8');
+const cut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return s.slice(i, j); };
+const storms = read('storms.js'), weather = read('weather.js');
+const c = vm.createContext({ Math, Infinity, Number });
+vm.runInContext(cut(storms, 'const _HB_MI=', 'const _LA_HIT_MI') + storms.match(/const _LA_HIT_MI[^\n]*/)[0], c);
+const hb = (p, o = {}) => c.heavierBehind(p.map(([along, cross, dbz]) => ({ along, cross, dbz })), o.v ?? 42, o.age ?? 5, o.over ?? null);
+
+test('light rain with stronger rain behind it (the lodge, Dec 23)', () => {
+  const r = hb([[3, 1, 25], [8, 4.8, 35], [9, 4.5, 35]]);
+  assert.equal(r.leadDbz, 25); assert.equal(r.dbz, 35); assert.ok(r.etaMin > 6 && r.etaMin < 7);
+});
+test('quiet when there is nothing clearly stronger, close, or solid', () => {
+  assert.equal(hb([[3, 1, 25], [8, 1, 30], [9, 1, 30]]), null, 'only a small step up');
+  assert.equal(hb([[3, 1, 20], [8, 6, 45], [9, 6, 45]]), null, 'passes too wide');
+  assert.equal(hb([[3, 1, 20], [60, 1, 45], [61, 1, 45]]), null, 'too far behind');
+  assert.equal(hb([[3, 1, 20], [8, 1, 45]]), null, 'a single spot');
+  assert.equal(hb([[3, 1, 20], [-8, 1, 45], [-9, 1, 45]]), null, 'already past');
+  assert.equal(hb([[3, 1, 20], [8, 1, 45], [9, 1, 45]], { age: 40 }), null, 'old radar');
+  assert.equal(hb([[3, 1, 20], [8, 1, 45], [9, 1, 45]], { v: 1 }), null, 'no usable motion');
+  assert.equal(hb([]), null);
+});
+test('works while light rain is already falling', () => {
+  assert.equal(hb([[8, 1, 45], [9, 1, 45]], { over: 25 }).dbz, 45);
+  assert.equal(hb([[8, 1, 45], [9, 1, 45]], { over: 40 }), null);
+});
+test('the countdown says it in every rain headline, and always as "possible"', () => {
+  const scale = read('radar-shared.js').match(/const DBZ_SCALE=\[[\s\S]*?\];/)[0];
+  const strip = (d, la) => { const k = vm.createContext({ Math, Date, Number, RC_NEAR_RAIN_MI: 5, RC_LOCAL_HIT_MI: 3, S: { _rainClockData: { ready: true, windows: [], ...d } }, fmtClock: () => '5:52 PM', _dirWithDegrees: (g, x) => x, _rcWindowOrigin: w => w.org, _rcLocalCell: () => null, _rcNearestRelation: () => null, _fmtRingOffset: m => '+' + m, rainOverUserNow: () => ({ label: 'light rain' }) });
+    vm.runInContext(scale + cut(weather, 'function _scopeNowWindow(', 'function _scopeGroup(') + cut(weather, 'function _scopeRelationShort(', '\nfunction ') + cut(weather, 'function _scopeLineEtaKinds(', '// v6.88: three columns'), k); return k._scopeStatusStrip(la, null).replace(/<[^>]+>/g, ' '); };
+  const la = { arrival: { etaMin: 2, fromDeg: 239, fromDir: 'WSW', peakDbz: 35 }, behind: { leadDbz: 20, leadMin: 2, dbz: 35, etaMin: 8 } };
+  assert.match(strip({}, la), /RAIN MAY ARRIVE SOON.*Light rain from the WSW\. Moderate–heavy rain possible close behind\./);
+  assert.match(strip({ windows: [{ startMin: 90, endMin: 99, org: { centerMin: 95 } }] }, la), /LIGHT RAIN FROM THE WSW · MODERATE–HEAVY RAIN POSSIBLE CLOSE BEHIND · STORM CELL/);
+  assert.match(strip({ nearest: { mi: 3 } }, la), /RAIN NEARBY.*Moderate–heavy rain possible close behind\./);
+  assert.match(strip({ rainingNow: true, windows: [{ startMin: 0, endMin: 20 }] }, la), /RAINING NOW · LIGHT RAIN.*LEFT · MODERATE–HEAVY RAIN POSSIBLE CLOSE BEHIND/);
+  assert.match(strip({}, { ...la, behind: { ...la.behind, etaMin: 25 } }), /possible around 5:52 PM\./);
+  assert.doesNotMatch(strip({}, { ...la, behind: null }), /possible/i);
+});

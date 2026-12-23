@@ -111,10 +111,15 @@ function _sgPass(g){
   if(g.tier==='direct')return'Headed at you';
   return'Passes '+fmtStormDist(g.miss)+(g.side!=null?' '+degToDir(g.side)+' of you':' away');
 }
-function _sgMv(g){const m=(typeof getHybridMovement==='function'?getHybridMovement(g.top):null);return m&&m.speed>=2?m:null}
+function _sgMv(g){
+  if(g.far){let b=null;try{b=getSteeringMv()}catch(e){}const m=hexMotionAt(g.dist,g.bear,b);return m&&m.speed>=2?m:null}
+  const m=(typeof getHybridMovement==='function'?getHybridMovement(g.top):null);return m&&m.speed>=2?m:null}
 function _sgMvText(m){return m?degToDir(m.direction)+' at '+(S.radarMetric?Math.round(m.speed*1.60934)+' km/h':Math.round(m.speed)+' mph'):'--'}
 function _sgPopup(g){
   const cat=stormCat(Math.round(g.peak)),col=dbzHex(g.peak),row=(k,v)=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0;font-size:.78em"><span style="color:#8899aa;white-space:nowrap">'+k+'</span><span style="color:#e0e0e0;text-align:right">'+v+'</span></div>';
+  if(g.far)return'<div style="font-family:system-ui;min-width:175px"><div style="text-align:center;font-size:1.1em;font-weight:700;color:'+col+'">'+cat.label+'</div>'
+    +row('Strongest',Math.round(g.peak)+' dBZ, '+fmtStormDist(g.dist)+' '+degToDir(g.bear))+row('Size',_sgSize(g))+row('Winds there',_sgMvText(_sgMv(g)))
+    +'<div style="font-size:.62em;color:#7f8c9b;margin-top:4px;text-align:center">Far storm · too far to time an arrival</div></div>';
   return'<div style="font-family:system-ui;min-width:175px"><div style="text-align:center;font-size:1.1em;font-weight:700;color:'+col+'">'+cat.label+'</div>'
     +(g.rot?'<div style="text-align:center;font-size:.8em;font-weight:700;color:#ff1744">🌪️ Tornado Warning — Rotation</div>':'')
     +row('Strongest',Math.round(g.peak)+' dBZ, '+fmtStormDist(g.dist)+' '+degToDir(g.bear))+row('Size',_sgSize(g))+row('Nearest edge',fmtStormDist(g.near)+' '+degToDir(g.nearB))
@@ -132,21 +137,57 @@ function sgOutline(g,xy){
   return o;
 }
 function _sgIcon(g){
-  const hot=g.over||g.tier==='direct',sz=hot?34:g.away||g.tier==='distant'||g.tier==='tracking'?24:28,col=dbzHex(g.peak),m=_sgMv(g);
+  const hot=g.over||g.tier==='direct',sz=hot?34:g.far||g.away||g.tier==='distant'||g.tier==='tracking'?24:28,col=dbzHex(g.peak),m=_sgMv(g);
   const ptr=m?'<div style="position:absolute;inset:0;transform:rotate('+m.direction+'deg)"><div style="position:absolute;left:50%;top:-8px;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom:9px solid '+col+'"></div></div>':'';
   return L.divIcon({className:'sg-icon',iconSize:[sz,sz],iconAnchor:[sz/2,sz/2],html:'<div style="position:relative;width:'+sz+'px;height:'+sz+'px;opacity:'+(g.away?0.7:1)+'">'+ptr
     +'<div style="position:absolute;inset:0;box-sizing:border-box;border-radius:50%;background:#0b111c;border:'+(hot?3:2)+'px solid '+col+(hot?';box-shadow:0 0 0 2px #fff,0 0 10px '+col:'')+';color:#fff;font:700 '+(hot?13:11)+'px system-ui;display:flex;align-items:center;justify-content:center">'+(g.rot?'🌪️':Math.round(g.peak))+'</div></div>'});
 }
-// One marker per storm. Fewer when zoomed out; the ones headed for you always come first.
+// ── v8.46: storms past the detailed scan ──
+// Grouped from the far zones' own radar read (hexfar.js). Shown on the map only:
+// no arrival time, not counted as inbound, never an alert.
+function sgFarGroup(strong,lat,lon){return strong&&strong.length?sgGroup(strong,lat,lon):[]}
+// A far storm whose center is in the detailed scan, or that a near marker already covers, is left out.
+function sgFarPick(far,near,lat,lon,reach,dist){
+  const skip=new Set();
+  if(far.at)for(const n of near){const i=far.at(n.lat,n.lng,n.peak);if(i>=0&&dist(n.lat,n.lng,far[i].lat,far[i].lng)<=20)skip.add(i)}
+  return far.filter((g,i)=>!skip.has(i)&&dist(lat,lon,g.lat,g.lng)>reach);
+}
+function sgFar(near){
+  if(typeof _hfFresh!=='function'||!hexFarOn()||!_hfFresh())return[];
+  const f=S._hexFar,far=f.storms||[];if(!far.length)return[];
+  // the detailed scan's real reach: with nothing scanned yet, the far zones' own start
+  const reach=S._rawScanPts&&S._rawScanPts.length?Math.max(f.inner,S.scanRadius||80):f.inner;
+  const out=sgFarPick(far,near,S.lat,S.lon,reach,haversine);
+  for(const g of out){g.far=true;g.tier='far';g.xy=far.xy;g.dist=haversine(S.lat,S.lon,g.lat,g.lng);g.bear=bearingDeg(S.lat,S.lon,g.lat,g.lng)}
+  return out;
+}
+// Keeps the first of any markers that would overlap; `must` ones always stay.
+function sgSpread(items,gap){
+  const kept=[];
+  for(const t of items)if(t.must||kept.every(k=>Math.hypot(k.x-t.x,k.y-t.y)>=gap))kept.push(t);
+  return kept;
+}
+function sgShowAll(){return S._sgShow==='all'}
+function setSgShow(v){S._sgShow=v==='all'?'all':'spread';try{localStorage.setItem('st_sgShow',S._sgShow)}catch(e){}sgRedraw(true)}
+// Redraws only the storm markers; leaves an open popup alone unless forced.
+function sgRedraw(force){
+  const map=S.map;if(!map||S._pointsMode!=='storms')return;
+  if(!force&&map._popup&&map.hasLayer(map._popup))return;
+  S.stormMarkers.forEach(m=>{try{map.removeLayer(m)}catch(e){}});S.stormMarkers=[];
+  plotStormGroups(map);
+}
+// One marker per storm, the ones headed for you first, then near, then far.
 function plotStormGroups(map){
-  const z=map.getZoom(),cap=z>=9?80:z>=8?45:z>=7?28:16,all=stormGroups();
+  const z=map.getZoom(),all=stormGroups(),far=sgFar(all);
   const add=l=>{l.addTo(map);S.stormMarkers.push(l);return l};
   if(!map.getPane('sg-line')){const p=map.createPane('sg-line');p.style.zIndex=405;p.style.pointerEvents='none'}
-  const line=(g,o)=>L.polyline(sgOutline(g,all.xy),{color:'#ffffff',weight:1.5,opacity:o,interactive:false,pane:'sg-line'});
-  sgRanked().slice(0,cap).reverse().forEach(g=>{
-    const hot=g.over||g.tier==='direct';if(hot)add(line(g,0.75));
-    const m=add(L.marker([g.lat,g.lng],{icon:_sgIcon(g),pane:map.getPane('storm-arrow-pane')?'storm-arrow-pane':undefined,zIndexOffset:hot?1000:(5-SG_ORDER[g.tier])*100}));
-    m._stormRef=g.rep;
+  const line=(g,o)=>L.polyline(sgOutline(g,g.far?g.xy:all.xy),{color:'#ffffff',weight:1.5,opacity:o,interactive:false,pane:'sg-line'});
+  let list=sgRanked().concat(far).map(g=>{const p=map.project([g.lat,g.lng],z);return{g,x:p.x,y:p.y,must:g.over||g.tier==='direct'}});
+  if(!sgShowAll())list=sgSpread(list,26);
+  list.reverse().forEach(({g,must:hot})=>{
+    if(hot)add(line(g,0.75));
+    const m=add(L.marker([g.lat,g.lng],{icon:_sgIcon(g),pane:map.getPane('storm-arrow-pane')?'storm-arrow-pane':undefined,zIndexOffset:hot?1000:g.far?0:(5-SG_ORDER[g.tier])*100+50}));
+    if(g.rep)m._stormRef=g.rep;
     m.bindPopup(()=>_sgPopup(g),{closeButton:true,className:'storm-popup',maxWidth:205,autoPanPaddingTopLeft:[58,12],autoPanPaddingBottomRight:[58,12]});
     let extra=null;
     m.on('popupopen',()=>{if(!hot&&!extra){extra=line(g,0.9).addTo(map);S.stormMarkers.push(extra)}if(g.rep&&!g.away)showStormCone(map,g.rep)});
@@ -168,5 +209,6 @@ function sgCardHtml(){
     +'<div class="text-xxs-muted" style="margin-bottom:6px">'+all.length+' within '+(S.radarMetric?Math.round((S.scanRadius||80)*1.60934)+' km':(S.scanRadius||80)+' mi')+', '+(on.length?on.length+' passing within 12 mi of you':'none on a path near you')+'. Touching radar points of 40+ dBZ count as one storm; lighter rain isn’t counted.</div>'
     +rows+(on.length>8?'<div class="text-hint" style="text-align:center;padding:6px 0">+'+(on.length-8)+' more on the map</div>':'')+'</div>';
 }
-if(typeof window!=='undefined')Object.assign(window,{stormGroups,sgOf,sgInbound,sgRanked,plotStormGroups,sgCardHtml});
-if(typeof module!=='undefined')module.exports={sgGroup,sgOutline,SG_CELL,SG_MIN_DBZ};
+if(typeof window!=='undefined'&&typeof S!=='undefined')try{S._sgShow=localStorage.getItem('st_sgShow')==='all'?'all':'spread'}catch(e){}
+if(typeof window!=='undefined')Object.assign(window,{stormGroups,sgOf,sgInbound,sgRanked,plotStormGroups,sgCardHtml,sgFarGroup,sgRedraw,sgShowAll,setSgShow});
+if(typeof module!=='undefined')module.exports={sgGroup,sgFarGroup,sgFarPick,sgSpread,sgOutline,SG_CELL,SG_MIN_DBZ};

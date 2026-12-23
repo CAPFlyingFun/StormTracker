@@ -257,7 +257,7 @@ async function _hfPixels(url,rv){
 }
 // Reads every tile once (one retry) straight into hexes. url(z,x,y) picks the frame.
 async function hfRead(o){
-  const cells=new Map(),tiles=hfTiles(o.lat,o.lon,o.inner,o.range,o.zoom),failed=[],lut=new Map(),n=2**o.zoom;
+  const cells=new Map(),strong=[],tiles=hfTiles(o.lat,o.lon,o.inner,o.range,o.zoom),failed=[],lut=new Map(),n=2**o.zoom;
   const queue=tiles.slice();
   const one=async t=>{
     const u=o.url(o.zoom,t.x,t.y);
@@ -277,11 +277,12 @@ async function hfRead(o){
     }
     if(typeof radarTileCorrupt==='function'&&radarTileCorrupt(pts)){failed.push(t);return}
     if(o.points){for(const p of pts)if(hfDistBear(o.lat,o.lon,p.la,p.lo)[0]<=o.range)o.points.push({lat:p.la,lng:p.lo,dbz:p.dbz});return}
+    for(const p of pts)if(p.dbz>=40&&hfDistBear(o.lat,o.lon,p.la,p.lo)[0]<=o.range)strong.push({lat:p.la,lng:p.lo,dbz:p.dbz});   // v8.46: far storms (stormgroups.js)
     for(const p of pts)hfBin(cells,p.la,p.lo,p.dbz,o.lat,o.lon,o.inner,o.range,o.bricks);
   };
   await Promise.all(Array.from({length:6},async()=>{while(queue.length){await one(queue.shift());await new Promise(r=>setTimeout(r,0))}}));
   for(const[k,c]of cells)if(c.n<2)cells.delete(k);   // one stray pixel is noise
-  return{cells,failed,total:tiles.length};
+  return{cells,strong,failed,total:tiles.length};
 }
 // Hexes with no echo that radar could not have seen anyway.
 function hfUnknown(lat,lon,inner,range,cells,failed,sites,bricks){
@@ -383,7 +384,7 @@ async function maybeRunOuterScan(force){
     // shading needs the US radar list; elsewhere only failed tiles are marked
     const sites=isUSLocation(lat,lon)?hfSites():null,useSites=sites&&hfSeen(lat,lon,sites)?sites:null;
     const old=S._hexFar&&_hfHere()?S._hexFar:null;
-    S._hexFar={lat,lon,range,inner,bricks,at:Date.now(),src,cells:r.cells,failed:r.failed.length,partial:r.failed.length>0,
+    S._hexFar={lat,lon,range,inner,bricks,at:Date.now(),src,cells:r.cells,storms:typeof sgFarGroup==='function'?sgFarGroup(r.strong,lat,lon):[],failed:r.failed.length,partial:r.failed.length>0,
       unknown:hfUnknown(lat,lon,inner,range,r.cells,r.failed,useSites,bricks),field:old&&old.field,fieldAt:old&&old.fieldAt};
     console.log('[HexFar] '+r.cells.size+(bricks?' bricks ':' hexes ')+inner+'–'+range+' mi · '+src+' · '+(r.total-r.failed.length)+'/'+r.total+' tiles · '+S._hexFar.unknown.length+' shaded · '+Math.round(performance.now()-t0)+' ms');
     _hfShow();
@@ -402,6 +403,7 @@ function hexFarWinds(){
   _hfShow();
 }
 function _hfShow(){
+  if(typeof sgRedraw==='function')sgRedraw();
   if(!S.map||!S._showZones)return;
   if(S._rawScanPts&&S._rawScanPts.length&&typeof buildStormZones==='function')try{buildStormZones(S.map,S._rawScanPts)}catch(e){}
   renderOuterScan(S.map);
@@ -490,6 +492,7 @@ function hexFarLabel(v){
 }
 function hexFarSync(){
   const s=document.getElementById('settings-hex-range'),b=document.getElementById('settings-hexfar-toggle');
+  const m=document.getElementById('settings-sg-show');if(m)m.value=sgShowAll()?'all':'spread';
   const g=document.getElementById('settings-grid-style');if(g)g.value=gridBricks()?'bricks':'hex';
   if(s){s.value=hexRangeMi();s.disabled=!hexFarOn();s.style.opacity=hexFarOn()?1:0.4}hexFarLabel(hexRangeMi());
   if(b){const on=hexFarOn();b.textContent=on?'ON':'OFF';b.style.background=on?'rgba(34,197,94,0.15)':'rgba(255,255,255,0.04)';b.style.borderColor=on?'#22c55e':'var(--border-subtle)';b.style.color=on?'#22c55e':'var(--text-muted)'}

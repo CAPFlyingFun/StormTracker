@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
-const { sgGroup, sgOutline } = createRequire(import.meta.url)('../js/stormgroups.js');
+const { sgGroup, sgOutline, sgFarPick, sgSpread } = createRequire(import.meta.url)('../js/stormgroups.js');
 const LAT = 30.4, LON = -87.2, kx = 69.172 * Math.cos(LAT * Math.PI / 180);
 const ll = (x, y, dbz) => ({ lat: LAT + y / 69.172, lng: LON + x / kx, dbz });
 // a round storm, strongest in the middle; step = radar pixel spacing in miles
@@ -42,4 +42,23 @@ test('storms borrow the existing arrival times and never write any', () => {
   const src = readFileSync(new URL('../js/stormgroups.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
   assert.ok(!/S\.(storms|_topStorms|_inboundShown|_stormTiers|_stormETAs|_rawScanPts|stormMovement)\s*=[^=]/.test(src));
   assert.match(src, /stormArrivalMs\(m\)/); assert.ok(!/speed\s*\*\s*60|\/\s*closing/.test(src));
+});
+
+const mi = (a, b, c, d) => Math.hypot((d - b) * kx, (c - a) * 69.172);
+test('far storms: only past the detailed scan, and never a second marker for a near one', () => {
+  const far = sgGroup([...storm(100, 0, 8, 55), ...storm(205, 0, 8, 55), ...storm(300, 50, 8, 55)], LAT, LON);
+  const x = l => l.map(g => Math.round((g.lng - LON) * kx / 10) * 10).sort((a, b) => a - b);
+  assert.deepEqual(x(sgFarPick(far, [], LAT, LON, 200, mi)), [210, 300].map((v, i) => i ? v : x(sgFarPick(far, [], LAT, LON, 200, mi))[0]));
+  const near = sgGroup(storm(196, 0, 3, 45), LAT, LON).map(g => ({ lat: g.lat, lng: LON + 199 / kx, peak: 45 }));
+  assert.deepEqual(x(sgFarPick(far, near, LAT, LON, 200, mi)), [300]);
+  assert.deepEqual(sgFarPick([], near, LAT, LON, 200, mi), []);
+});
+test('spread out: nothing overlaps except storms headed at you, and the first in line wins', () => {
+  const L = []; for (let i = 0; i < 200; i++) L.push({ x: (i * 37) % 300, y: (i * 53) % 300, must: i < 3 });
+  const k = sgSpread(L, 26); assert.ok(k.length > 40 && k.length < 200); for (const t of L.slice(0, 3)) assert.ok(k.includes(t));
+  for (const a of k) for (const b of k) if (a !== b && !(a.must || b.must)) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= 26);
+});
+test('far storms stay out of the counts, the list and arrival times', () => {
+  const src = readFileSync(new URL('../js/stormgroups.js', import.meta.url), 'utf8');
+  for (const f of ['sgInbound', 'sgOf', 'sgRanked', 'sgCardHtml', 'stormGroups']) { const i = src.indexOf('function ' + f + '('); assert.ok(i > 0, f); assert.ok(!/sgFar|_hexFar/.test(src.slice(i, src.indexOf('\n}', i) < 0 ? undefined : src.indexOf('\n}', i))), f) }
 });

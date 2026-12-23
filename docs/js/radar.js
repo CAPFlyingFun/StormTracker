@@ -134,7 +134,7 @@ function initRadar(){
     let _zoomReplot=null,_lastZoom=map.getZoom();
     map.on('zoomend',()=>{
       const z=map.getZoom();
-      if(z===_lastZoom||!S.storms.length)return;
+      if(z===_lastZoom||(!S.storms.length&&S._pointsMode!=='storms'))return;
       _lastZoom=z;
       clearTimeout(_zoomReplot);
       _zoomReplot=setTimeout(()=>plotStormMarkers(map),250);
@@ -1928,8 +1928,13 @@ function plotStormMarkers(map){
   clearStormTracks();
   updateClutterButton();
   let stormList=getVisibleStormList();
+  if(S._pointsMode==='storms'){   // v8.45: one marker per storm, near and far
+    plotStormGroups(map);
+    // v8.46: the paths and motion arrows were cleared above, so draw them again
+    requestAnimationFrame(()=>{if(S._pointsMode!=='storms')return;if(S._tracksMode!=='off')plotStormTracks(map);if(S._relMotionMode!=='off')buildRelMotionLayers(map)});
+    return;
+  }
   if(!stormList.length)return;
-  if(S._pointsMode==='storms'){plotStormGroups(map);return}   // v8.45: one marker per storm
   // v6.28: bound how many cell markers we DRAW so a wide scan (up to 200 mi) can't
   // flood the map / choke mobile. Full scan is unchanged — only the on-map draw is
   // capped, keeping the cells most likely to reach you (smallest projected miss), so
@@ -3559,7 +3564,9 @@ function buildRelMotionLayers(map){
   let storms=getVisibleStormList?getVisibleStormList():S.storms;
   if(!storms||!storms.length)return;
   if(S._relMotionMode==='inbound'){
-    if(S._topStorms&&S._topStorms.length){storms=storms.filter(s=>S._topStorms.includes(s))}
+    const _sg=S._pointsMode==='storms'?sgRanked().filter(g=>g.rep&&!g.away&&g.miss<=12).slice(0,12).map(g=>g.rep):[];   // v8.46: one per whole storm
+    if(_sg.length)storms=_sg;
+    else if(S._topStorms&&S._topStorms.length){storms=storms.filter(s=>S._topStorms.includes(s))}
     else storms=storms.slice(0,12);
   }
   const _relLblBoxes=[];

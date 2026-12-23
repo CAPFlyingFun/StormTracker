@@ -1,32 +1,35 @@
 {
-  "target": "live",
+  "target": "branch",
   "places": [
-    "@home"
+    "Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather"
+    "weather",
+    "storms"
   ],
   "sizes": [
     "phone"
   ],
-  "dumpScan": false,
+  "dumpScan": true,
   "archive": true,
-  "fetch": [],
+  "fetch": [
+    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+    "https://api.weather.gov/stations/KPNS/observations/latest"
+  ],
   "fetchSave": true,
-  "note": "tornado watch check",
+  "note": "v8.02 storms tab check",
   "velocity": false,
-  "sonarCard": false,
+  "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "ALprobe",
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp",
   "evalShots": [
     {
-      "name": "al",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<40&&!(S.alerts&&S.alerts.length);i++)await W(1000);await W(3000);\nconsole.log('[ALprobe] alerts '+JSON.stringify((S.alerts||[]).map(a=>{const p=a.properties||a;return p.event+' ends '+(p.ends||p.expires)})));\nconsole.log('[ALprobe] ticker '+((document.getElementById('threat-ticker-inner')||{}).innerText||'').replace(/\\s+/g,' ').slice(0,500));\nconsole.log('[ALprobe] badge '+((document.querySelector('.bottom-nav [data-tab=alerts] .badge,.nav-badge')||{}).innerText||''))})()",
-      "wait": 50000
+      "name": "stcmp",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o))})()",
+      "wait": 5000
     }
-  ],
-  "extraShots": []
+  ]
 }

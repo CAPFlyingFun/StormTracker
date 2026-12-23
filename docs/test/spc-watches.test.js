@@ -10,11 +10,11 @@ function app(S, reply) {
   const _spcData = { watches: null };
   return { _spcData, ...new Function('S', '_spcData', 'fetch', '_isPointInSpcWatch', 'console', src.slice(a, b) + ';return{parseNwsWatches,userInSpcWatch,_fetchSPCWatches}')(S, _spcData, async () => reply.f(), () => false, { log() {} }) };
 }
-const list = [f('KTAE', 'TO', '0741', 3, ['FLC005', 'GAC087']), f('KMOB', 'TO', '0741', 5, ['FLC033']), f('KOHX', 'SV', '0743', 2, ['TNC037']), f('KHUN', 'TO', '0740', 2, ['ALC089'], 'CAN'), f('KHUN', 'TO', '0739', -1, ['ALC089'])];
+const list = [f('KTAE', 'TO', '0741', 3, ['FLC005', 'GAC087']), f('KMOB', 'TO', '0741', 5, ['FLC033', 'GMZ650']), f('KOHX', 'SV', '0743', 2, ['TNC037']), f('KHUN', 'TO', '0740', 2, ['ALC089'], 'CAN'), f('KHUN', 'TO', '0739', -1, ['ALC089'])];
 
 test('one entry per watch, tornado first, latest end time, states joined', () => {
   const w = app({}, {}).parseNwsWatches(list, NOW);
-  assert.deepEqual(w.map(x => [x.type, x.number, x.states]), [['tornado', '741', 'FL, GA'], ['severe', '743', 'TN']]);
+  assert.deepEqual(w.map(x => [x.type, x.number, x.states]), [['tornado', '741', 'FL, GA, Gulf waters'], ['severe', '743', 'TN']]);
   assert.equal(w[0].expTime, Date.parse(end(5)));
 });
 test('"your area" comes from your own alerts', () => {

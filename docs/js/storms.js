@@ -3012,9 +3012,9 @@ function parseNwsWatches(features, now) {
     if (!by.has(key)) by.set(key, { type: m[2] === 'TO' ? 'tornado' : 'severe', number: String(+m[3]), issued: p.onset || p.effective || '', expires: '', expTime: null, _st: new Set(), coords: [] });
     const w = by.get(key);
     if (end && (!w.expTime || end > w.expTime)) { w.expTime = end; w.expires = p.ends || p.expires; }
-    for (const z of (p.geocode && p.geocode.UGC) || []) w._st.add(String(z).slice(0, 2));
+    for (const z of (p.geocode && p.geocode.UGC) || []) { const c = String(z).slice(0, 2); w._st.add({ GM: 'Gulf waters', AM: 'Atlantic waters', AN: 'Atlantic waters' }[c] || c); }
   }
-  return [...by.values()].map(({ _st, ...w }) => ({ ...w, states: [..._st].sort().join(', ') }))
+  return [...by.values()].map(({ _st, ...w }) => ({ ...w, states: [..._st].sort((a, b) => a.length - b.length || (a < b ? -1 : 1)).join(', ') }))
     .sort((a, b) => (a.type === b.type ? b.number - a.number : a.type === 'tornado' ? -1 : 1));
 }
 // Is the user in this watch? Their own NWS alerts carry the same watch number.

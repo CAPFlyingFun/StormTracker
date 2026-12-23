@@ -9,9 +9,9 @@ const old = { properties: { event: 'Flood Watch', ends: new Date(Date.now() - 10
 function app(reply) {
   const S = { lat: 30.42, lon: -87.21, _locReqId: 1, alerts: [] }, h = { reply };
   const doc = { hidden: false };
-  const api = new Function('S', 'fetch', 'isNWSCoverage', 'document', 'console', 'updateAlertBadge', '_extractFloodAlerts', 'renderAlerts',
+  const api = new Function('S', 'fetch', 'isNWSCoverage', 'document', 'console', 'updateAlertBadge', '_extractFloodAlerts', 'renderAlerts', 'fetchSPCData',
     src.slice(a, b) + ';return{loadNwsAlerts,nwsAlertsUnknown,refreshNwsAlerts,age:ms=>{_alertsTtl.ts-=ms}}')(
-    S, async () => { h.calls = (h.calls || 0) + 1; return h.reply(); }, () => true, doc, { warn() {} }, () => {}, () => {}, () => {});
+    S, async () => { h.calls = (h.calls || 0) + 1; return h.reply(); }, () => true, doc, { warn() {} }, () => {}, () => {}, () => {}, async () => {});
   return { S, h, ...api, doc };
 }
 const ok = (...f) => () => new Response(JSON.stringify({ features: f }));

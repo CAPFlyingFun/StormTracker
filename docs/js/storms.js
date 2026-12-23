@@ -2993,43 +2993,48 @@ let _spcData = { watches: null, reports: null, md: null, _lastFetch: 0 };
 async function fetchSPCData() {
   if (!isUSLocation(S.lat, S.lon)) { _spcData.watches = []; _spcData.reports = []; _spcData.md = []; return; }
   const now = Date.now();
-  if (now - _spcData._lastFetch < 300000 && _spcData.watches !== null) return;
+  if (now - _spcData._lastFetch < (_spcData.watchesFailed ? 55000 : 300000) && (_spcData.watches !== null || _spcData.watchesFailed)) return;
   _spcData._lastFetch = now;
   await Promise.allSettled([_fetchSPCWatches(), _fetchSPCReports(), _fetchSPCMesoscale()]);
 }
+// v8.42: SPC's ActiveWW.json is gone (404), and every failure used to read as "no
+// active watches". The NWS feed lists each watch once per forecast office; group
+// them by the watch number in the VTEC code. It carries no outline.
+function parseNwsWatches(features, now) {
+  const by = new Map();
+  for (const f of features || []) {
+    const p = f.properties || {};
+    const m = String(((p.parameters && p.parameters.VTEC) || [''])[0]).match(/^\/[A-Z]\.([A-Z]{3})\.[A-Z]{4}\.(TO|SV)\.A\.(\d{4})\./);
+    if (!m || m[1] === 'CAN' || m[1] === 'EXP') continue;
+    const end = new Date(p.ends || p.expires || NaN).getTime();
+    if (end <= now) continue;
+    const key = m[2] + m[3];
+    if (!by.has(key)) by.set(key, { type: m[2] === 'TO' ? 'tornado' : 'severe', number: String(+m[3]), issued: p.onset || p.effective || '', expires: '', expTime: null, _st: new Set(), coords: [] });
+    const w = by.get(key);
+    if (end && (!w.expTime || end > w.expTime)) { w.expTime = end; w.expires = p.ends || p.expires; }
+    for (const z of (p.geocode && p.geocode.UGC) || []) w._st.add(String(z).slice(0, 2));
+  }
+  return [...by.values()].map(({ _st, ...w }) => ({ ...w, states: [..._st].sort().join(', ') }))
+    .sort((a, b) => (a.type === b.type ? b.number - a.number : a.type === 'tornado' ? -1 : 1));
+}
+// Is the user in this watch? Their own NWS alerts carry the same watch number.
+function userInSpcWatch(w) {
+  const code = (w.type === 'tornado' ? 'TO' : 'SV') + '.A.' + String(w.number).padStart(4, '0') + '.';
+  return (S.alerts || []).some(a => String((((a.properties || {}).parameters || {}).VTEC || [''])[0]).includes('.' + code)) || _isPointInSpcWatch(S.lat, S.lon, w);
+}
 async function _fetchSPCWatches() {
   try {
-    const res = await fetch('https://www.spc.noaa.gov/products/watch/ActiveWW.json', { signal: AbortSignal.timeout(8000) });
+    const res = await fetch('https://api.weather.gov/alerts/active?event=' + encodeURIComponent('Tornado Watch,Severe Thunderstorm Watch'), { signal: AbortSignal.timeout(10000) });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
-    const watches = [];
-    const features = data.features || [];
-    for (const f of features) {
-      const p = f.properties || {};
-      const geom = f.geometry;
-      let coords = [];
-      if (geom && geom.type === 'Polygon') coords = geom.coordinates[0] || [];
-      else if (geom && geom.type === 'MultiPolygon') coords = (geom.coordinates[0] || [])[0] || [];
-      const type = (p.WATCH_TYPE || '').toLowerCase().includes('tornado') ? 'tornado' : 'severe';
-      const expStr = p.EXPIRATION || p.END_TIME || '';
-      let expTime = null;
-      if (expStr) { try { expTime = new Date(expStr).getTime(); } catch (e) {} }
-      if (expTime && expTime < Date.now()) continue;
-      const watchNum = p.WATCH_NUMBER || p.WW || '';
-      watches.push({
-        type,
-        number: watchNum,
-        issued: p.ISSUED || p.START_TIME || '',
-        expires: expStr,
-        expTime,
-        states: p.STATES || '',
-        coords: coords.map(c => [c[1], c[0]])
-      });
-    }
-    _spcData.watches = watches;
+    if (!Array.isArray(data.features)) throw new Error('no watch list');
+    _spcData.watches = parseNwsWatches(data.features, Date.now());
+    _spcData.watchesFailed = false;
   } catch (e) {
     console.log('[SPC] Watch fetch error:', e.message);
-    if (!_spcData.watches) _spcData.watches = [];
+    _spcData.watchesFailed = true;
+    const left = (_spcData.watches || []).filter(w => w.expTime > Date.now());
+    _spcData.watches = left.length ? left : null;   // unknown, not "none"
   }
 }
 async function _fetchSPCReports() {

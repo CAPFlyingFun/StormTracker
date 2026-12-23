@@ -146,6 +146,7 @@ async function refreshNwsAlerts(){
   if(!await loadNwsAlerts(S._locReqId,place))return;
   if(S.alerts.length)S._alertsShownOnce=false;
   if(S.activePage==='alerts')renderAlerts();else updateAlertBadge();
+  fetchSPCData().then(()=>{if(S.activePage==='alerts')renderAlerts()}).catch(()=>{});
   if(typeof updateThreatTicker==='function')updateThreatTicker();
   _extractFloodAlerts();
 }
@@ -607,10 +608,10 @@ function _renderSPCWatchSection(){
   const watches = _spcData.watches;
   if (!watches || !watches.length) {
     return `<details id="hz-severe-wx" class="card mt-12" open><summary class="card-title detail-summary"><span><span class="icon">🌪️</span> SPC Watches</span><span class="c-muted-sm">▾</span></summary>
-      <div class="text-center-green-sm">✅ No active SPC watches for the US</div></details>`;
+      ${watches ? '<div class="text-center-green-sm">✅ No active SPC watches for the US</div>' : `<div class="text-center-muted" style="padding:12px">${_spcData.watchesFailed ? "⚠️ Couldn't load the watch list. Trying again." : '⏳ Checking…'}</div>`}</details>`;
   }
-  const userWatches = watches.filter(w => _isPointInSpcWatch(S.lat, S.lon, w));
-  const otherWatches = watches.filter(w => !_isPointInSpcWatch(S.lat, S.lon, w));
+  const userWatches = watches.filter(w => userInSpcWatch(w));
+  const otherWatches = watches.filter(w => !userInSpcWatch(w));
   let html = `<details id="hz-severe-wx" class="card mt-12" open><summary class="card-title detail-summary"><span><span class="icon">🌪️</span> SPC Watches (${watches.length})</span><span class="c-muted-sm">▾</span></summary>`;
   if (userWatches.length) {
     html += `<div class="alert-banner danger" style="margin-bottom:8px;border-left:4px solid ${userWatches.some(w => w.type === 'tornado') ? '#ff1744' : '#ff9800'}"><span class="alert-icon">${userWatches.some(w => w.type === 'tornado') ? '🌪️' : '⛈️'}</span><div class="alert-text"><span class="alert-title">You are in a ${userWatches.some(w => w.type === 'tornado') ? 'TORNADO' : 'SEVERE THUNDERSTORM'} WATCH</span><br>Conditions are favorable for severe weather in your area.</div></div>`;
@@ -621,7 +622,7 @@ function _renderSPCWatchSection(){
     const cls = isTor ? 'tor-watch' : 'svr-watch';
     const icon = isTor ? '🌪️' : '⛈️';
     const label = isTor ? 'Tornado Watch' : 'Severe Thunderstorm Watch';
-    const inArea = _isPointInSpcWatch(S.lat, S.lon, w);
+    const inArea = userInSpcWatch(w);
     let expStr = '';
     if (w.expTime) {
       const remain = w.expTime - Date.now();
@@ -797,9 +798,9 @@ function _renderHazardSummary(){
     items.push(droughtStatus);
     const spcW=_spcData.watches;
     const hookCount=(S.storms||[]).filter(s=>s._rotation).length;
-    if(!spcW)items.push({icon:'🔄',label:'Severe Wx',status:'Loading...',color:'#666',target:'hz-severe-wx'});
+    if(!spcW)items.push({icon:_spcData.watchesFailed?'⚠️':'🔄',label:'Severe Wx',status:_spcData.watchesFailed?"Couldn't load":'Loading...',color:'#666',target:'hz-severe-wx'});
     else{
-      const localWatches=spcW.filter(w=>_isPointInSpcWatch(S.lat,S.lon,w));
+      const localWatches=spcW.filter(w=>userInSpcWatch(w));
       const localTor=localWatches.filter(w=>w.type==='tornado').length;
       const localSvr=localWatches.filter(w=>w.type!=='tornado').length;
       if(!localWatches.length&&!hookCount){

@@ -2152,7 +2152,7 @@ function _hexRingCoords(ring){
   }
   return coords;
 }
-function drawRadarGrid(map,maxRadiusMi,zones){
+function drawRadarGrid(map,maxRadiusMi,zones,bricks){
   clearRadarGrid();
   if(!map||!S._showZones)return;
   const gridPane='radar-grid-pane';
@@ -2162,8 +2162,8 @@ function drawRadarGrid(map,maxRadiusMi,zones){
     map.getPane(gridPane).style.pointerEvents='none';
   }
   const gc=gridNeonColor();
-  const allLines=[];
-  for(const o of zones||hfNearZones(maxRadiusMi,null)){
+  const allLines=bricks?bkLines(bricks,maxRadiusMi,S.lat,S.lon):[];
+  if(!bricks)for(const o of zones||hfNearZones(maxRadiusMi,null)){
     const sz=o.flat/Math.sqrt(3);
     for(let ring=0;ring<=Math.ceil(o.to/o.flat/0.866)+1;ring++)for(const[q,r] of _hexRingCoords(ring)){
       const[cx,cy]=hfHexCenter(q,r,o.flat),d=Math.hypot(cx,cy);
@@ -2293,10 +2293,11 @@ function buildStormZones(map,rawPts){
     return;
   }
   const fine=hexFinePoints();
-  drawRadarGrid(map,maxR,hfNearZones(maxR,fine));
+  const bricks=gridBricks();
+  drawRadarGrid(map,maxR,hfNearZones(maxR,fine),bricks?(fine?'b':'c'):null);
   if(!S._radarOverlayVisible&&S.radarLayer&&map.hasLayer(S.radarLayer)&&_shouldAutoHideRadar()){try{map.removeLayer(S.radarLayer)}catch(e){}}
   const t0=performance.now();
-  const cells=hfNearBin(rawPts,fine,S.lat,S.lon,maxR);   // v8.44: 1 / 2 / 3-mi hexes by distance
+  const cells=(bricks?bkNearBin:hfNearBin)(rawPts,fine,S.lat,S.lon,maxR);   // v8.44: brick rings, or 1 / 2 / 3-mi hexes
   const paneName='zone-pane';
   if(!map.getPane(paneName)){
     map.createPane(paneName);
@@ -2321,7 +2322,7 @@ function buildStormZones(map,rawPts){
   const valS='color:#e0e0e0;font-weight:500;text-align:right;';
   for(const cell of sortedCells){
     const bin=dbzColor(cell.maxDbz);
-    const verts=hfHexVerts(cell.z,cell.q,cell.r,S.lat,S.lon);
+    const verts=hfVerts(cell,S.lat,S.lon);
     const avgDbz=Math.round(cell.sumDbz/cell.count);
     const maxDbz=Math.round(cell.maxDbz);
     const cat=stormCat(maxDbz);
@@ -2407,7 +2408,7 @@ function buildStormZones(map,rawPts){
         <div style="${rowS}"><span style="${lblS}">📍 Location:</span><span style="${valS}">${distVal} ${distUnit} ${degToDir(midBear)} (${Math.round(midBear)}°) of you</span></div>
       </div>
       ${statusHtml}
-      <div style="text-align:center;font-size:0.6em;color:#555;margin-top:4px">⬡ ${cell.count} return${cell.count>1?'s':''} · ${cell.flat}-mile hexagon · ${distVal} ${distUnit}</div>
+      <div style="text-align:center;font-size:0.6em;color:#555;margin-top:4px">${hfCellText(cell)} · ${cell.count} return${cell.count>1?'s':''} · ${distVal} ${distUnit}</div>
     </div>`;
     const borderWeight=isApproaching?1.5:0.5;
     const poly=L.polygon(verts,{
@@ -2443,7 +2444,7 @@ function buildStormZones(map,rawPts){
     },1000);
   }
   const ms=Math.round(performance.now()-t0);
-  console.log(`Hex grid: ${rawPts.length} pts → ${cells.size} cells (${fine?'1/2/3':'3'}mi hexes) in ${ms}ms`);
+  console.log(`Hex grid: ${rawPts.length} pts → ${cells.size} cells (${bricks?'bricks':'hexagons'}, ${fine?'full detail':'no detail read yet'}) in ${ms}ms`);
   if(typeof maybeFineHexes==='function')maybeFineHexes();
 }
 function _tickerWeatherPool(){

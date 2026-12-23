@@ -4,8 +4,12 @@
 //   hexagons     — S.hexRange (80–450 mi): 1-mi hexes to 15 mi, 2-mi to 30, 3-mi to 150,
 //                  6-mi to 300, 9-mi to 450, each holding the strongest echo inside it.
 // v8.44: the main scan reads every other pixel, which would leave holes in 1-mi
-// hexes, so a small full-detail read (S._fineHex) fills the closest 30 mi. It is
-// for drawing hexagons only. Without it, that area falls back to 3-mi hexes.
+// hexes, so a small full-detail read (S._fineHex) fills the closest miles. It is
+// for drawing only. Without it, that area falls back to larger shapes.
+// BRICK RINGS are the default shape (S.gridStyle, hexagons are the other choice):
+// rings around you cut into bricks. Rings nearer you have fewer bricks, so they
+// stay about 1 mi wide to 30 mi, then grow slowly. Near and far scans share one
+// ring table, and a brick belongs to one of them by its middle, so none overlap.
 // Past what the main scan covers, a separate coarse read (every 10 min) fills the
 // hexes. It never writes S._rawScanPts / S.storms, so no card, ETA, rain-end time
 // or alert can come from it.
@@ -24,6 +28,8 @@
 // are shaded as unknown. An empty far zone is never described as clear.
 const HF_ZONES=[{to:15,flat:1},{to:30,flat:2},{to:150,flat:3},{to:300,flat:6},{to:450,flat:9}];
 const HF_BASE=2,HF_FINE_MI=30;        // zone of the 3-mi hexes; how far the full-detail read reaches
+const BK_SIZES=[[0,1,1],[30,1,1],[60,2.2,1.9],[150,5,2.9],[300,10,5],[450,14,7],[500,15,7.5]]; // miles out, brick width, depth
+const BK_FINE_MI=60;                  // bricks inside this need the full-detail read
 const HF_MIN=80,HF_MAX=450;
 const HF_REFRESH_MS=10*60000,HF_STALE_MS=25*60000;
 const HF_SEE_MI=143;                 // 230 km: past this the lowest beam is ~3 mi up and overshoots rain
@@ -68,11 +74,92 @@ function hfHexVerts(zone,q,r,cLat,cLon){
   for(let i=0;i<6;i++){const a=Math.PI/3*i;v.push(hfToLL(zone,c[0]+s*Math.cos(a),c[1]+s*Math.sin(a),cLat,cLon))}
   return v;
 }
+// ── brick rings ──
+function bkSize(d){
+  let i=1;while(i<BK_SIZES.length-1&&d>BK_SIZES[i][0])i++;
+  const a=BK_SIZES[i-1],b=BK_SIZES[i],k=Math.max(0,Math.min(1,(d-a[0])/(b[0]-a[0])));
+  return[a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];
+}
+function _bkBuild(from,to,size,k0){
+  const e=[from];while(e[e.length-1]<to)e.push(e[e.length-1]+size(e[e.length-1])[1]);
+  const f=(to-from)/(e[e.length-1]-from),out=[];         // stretch a hair so the last ring ends exactly at `to`
+  for(let i=0;i<e.length-1;i++){
+    const r0=from+(e[i]-from)*f,r1=from+(e[i+1]-from)*f,mid=(r0+r1)/2,n=Math.max(6,Math.round(2*Math.PI*mid/size(mid)[0]));
+    out.push({r0,r1,mid,n,w:2*Math.PI/n,off:((k0+i)*2.399963)%(2*Math.PI)});
+  }
+  return out;
+}
+const _bk={};
+// 'b' = full detail to 60 mi; 'c' = larger bricks there, for when that read is missing.
+function bkRings(t){
+  if(!_bk.b){
+    const hub=r=>({r0:0,r1:r,mid:0,n:1,w:2*Math.PI,off:0}),outer=_bkBuild(BK_FINE_MI,500,bkSize,200);
+    _bk.b=[hub(0.6)].concat(_bkBuild(0.6,BK_FINE_MI,bkSize,1),outer);
+    _bk.c=[hub(1.2)].concat(_bkBuild(1.2,BK_FINE_MI,()=>[2.6,2],1),outer);
+  }
+  return _bk[t];
+}
+function bkAt(t,d,bear){
+  const R=bkRings(t);let a=0,b=R.length-1;if(d>=R[b].r1)return null;
+  while(a<b){const m=(a+b+1)>>1;if(R[m].r0<=d)a=m;else b=m-1}
+  const g=R[a],x=((bear*_HFD-g.off)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
+  return[a,Math.min(g.n-1,Math.floor(x/g.w))];
+}
+function bkMid(t,q,r){const g=bkRings(t)[q];return[g.mid,q?((g.off+(r+.5)*g.w)/_HFD)%360:0]}
+function bkVerts(t,q,r,cLat,cLon){
+  const g=bkRings(t)[q],v=[];
+  if(!q){for(let i=0;i<12;i++)v.push(hfDest(cLat,cLon,g.r1,i*30));return v}
+  const n=Math.max(1,Math.ceil(g.w/0.1)),a=i=>(g.off+(r+i/n)*g.w)/_HFD;   // extra corners only where the curve shows
+  for(let i=0;i<=n;i++)v.push(hfDest(cLat,cLon,g.r0,a(i)));
+  for(let i=n;i>=0;i--)v.push(hfDest(cLat,cLon,g.r1,a(i)));
+  return v;
+}
+// Grid lines: each ring, and the gaps between its bricks.
+function bkLines(t,maxR,cLat,cLon){
+  const out=[];
+  for(const g of bkRings(t)){
+    if(g.mid>maxR)break;
+    const c=[],n=Math.max(24,Math.min(120,Math.round(g.r1*3)));for(let i=0;i<=n;i++)c.push(hfDest(cLat,cLon,g.r1,i*360/n));out.push(c);
+    if(g.n>1)for(let j=0;j<g.n;j++){const b=(g.off+j*g.w)/_HFD;out.push([hfDest(cLat,cLon,g.r0,b),hfDest(cLat,cLon,g.r1,b)])}
+  }
+  return out;
+}
+function bkNearBin(raw,fine,cLat,cLon,maxR){
+  const cells=new Map(),t=fine?'b':'c',R=bkRings(t);
+  const add=(pts,lo,hi)=>{for(const p of pts){
+    const[d,b]=hfDistBear(cLat,cLon,p.lat,p.lng);if(d<lo||d>=hi)continue;
+    const h=bkAt(t,d,b);if(!h||R[h[0]].mid>maxR)continue;
+    const k=h[0]+','+h[1],c=cells.get(k);
+    if(c){if(p.dbz>c.maxDbz)c.maxDbz=p.dbz;c.sumDbz+=p.dbz;c.count++;continue}
+    const m=bkMid(t,h[0],h[1]);
+    cells.set(k,{z:t,q:h[0],r:h[1],maxDbz:p.dbz,sumDbz:p.dbz,count:1,dist:m[0],bearing:m[1]});
+  }};
+  if(fine)add(fine,0,BK_FINE_MI);
+  add(raw,fine?BK_FINE_MI:0,1e9);
+  return cells;
+}
+// ── either shape ──
+function hfVerts(c,cLat,cLon){return typeof c.z==='string'?bkVerts(c.z,c.q,c.r,cLat,cLon):hfHexVerts(c.z,c.q,c.r,cLat,cLon)}
+function hfCellText(c){
+  if(typeof c.z!=='string')return'⬡ '+HF_ZONES[c.z].flat+'-mile hexagon';
+  const g=bkRings(c.z)[c.q],n=x=>x<10?+x.toFixed(1):Math.round(x);
+  return'🧱 '+(c.q?n(g.mid*g.w)+' × '+n(g.r1-g.r0):n(g.r1*2)+' × '+n(g.r1*2))+'-mile brick';
+}
+function hfShapeText(r){
+  if(!gridBricks())return hfZoneText(r);
+  const s=bkSize(r).map(Math.round);return'About 1 mile wide out to 30 miles, then slowly growing to about '+s[0]+' × '+s[1]+' miles at '+r+' miles';
+}
 function hfZoneOf(d){for(let i=0;i<HF_ZONES.length;i++)if(d<=HF_ZONES[i].to)return i;return-1}
 function hfZoneText(r){return HF_ZONES.map((z,i)=>({z,from:i?HF_ZONES[i-1].to:0})).filter(o=>o.from<r).map(o=>o.from+'–'+Math.min(r,o.z.to)+' mi: '+o.z.flat+'-mile hexagons').join(' · ')}
 // One radar pixel into its hexagon.
-function hfBin(cells,lat,lon,dbz,cLat,cLon,inner,range){
-  const[d]=hfDistBear(cLat,cLon,lat,lon);
+function hfBin(cells,lat,lon,dbz,cLat,cLon,inner,range,bricks){
+  const[d,br]=hfDistBear(cLat,cLon,lat,lon);
+  if(bricks){
+    const h=bkAt('b',d,br);if(!h)return;const m=bkRings('b')[h[0]].mid;if(m<=inner||m>range)return;
+    const k=h[0]+','+h[1],c=cells.get(k);if(c){c.n++;c.sum+=dbz;if(dbz>c.dbz)c.dbz=dbz;return}
+    const o=bkMid('b',h[0],h[1]),ll=hfDest(cLat,cLon,o[0],o[1]);
+    cells.set(k,{z:'b',q:h[0],r:h[1],dbz,sum:dbz,n:1,lat:ll[0],lon:ll[1],dist:o[0],bear:o[1]});return;
+  }
   if(d<=inner||d>range)return;
   const z=hfZoneOf(d);if(z<0)return;
   const flat=HF_ZONES[z].flat,xy=hfToXY(z,lat,lon,cLat,cLon),h=hfHexAt(xy[0],xy[1],flat),k=z+':'+h[0]+','+h[1];
@@ -190,15 +277,24 @@ async function hfRead(o){
     }
     if(typeof radarTileCorrupt==='function'&&radarTileCorrupt(pts)){failed.push(t);return}
     if(o.points){for(const p of pts)if(hfDistBear(o.lat,o.lon,p.la,p.lo)[0]<=o.range)o.points.push({lat:p.la,lng:p.lo,dbz:p.dbz});return}
-    for(const p of pts)hfBin(cells,p.la,p.lo,p.dbz,o.lat,o.lon,o.inner,o.range);
+    for(const p of pts)hfBin(cells,p.la,p.lo,p.dbz,o.lat,o.lon,o.inner,o.range,o.bricks);
   };
   await Promise.all(Array.from({length:6},async()=>{while(queue.length){await one(queue.shift());await new Promise(r=>setTimeout(r,0))}}));
   for(const[k,c]of cells)if(c.n<2)cells.delete(k);   // one stray pixel is noise
   return{cells,failed,total:tiles.length};
 }
 // Hexes with no echo that radar could not have seen anyway.
-function hfUnknown(lat,lon,inner,range,cells,failed,sites){
+function hfUnknown(lat,lon,inner,range,cells,failed,sites,bricks){
   const out=[];
+  if(bricks){
+    if(!failed.length&&!sites)return out;
+    bkRings('b').forEach((g,q)=>{if(g.mid<=inner||g.mid>range)return;for(let r=0;r<g.n;r++){
+      if(cells.has(q+','+r))continue;
+      const m=bkMid('b',q,r),ll=hfDest(lat,lon,m[0],m[1]);
+      if(failed.some(t=>ll[0]<=t.no&&ll[0]>=t.so&&ll[1]>=t.w&&ll[1]<=t.e)||(sites&&!hfSeen(ll[0],ll[1],sites)))out.push({z:'b',q,r});
+    }});
+    return out;
+  }
   for(let z=0;z<HF_ZONES.length;z++){
     const a=Math.max(inner,z?HF_ZONES[z-1].to:0),b=Math.min(range,HF_ZONES[z].to),f=HF_ZONES[z].flat;if(a>=b)continue;
     if(z<=HF_BASE&&!failed.length&&!sites)continue;
@@ -215,10 +311,11 @@ function hfUnknown(lat,lon,inner,range,cells,failed,sites){
 
 // ── app state ───────────────────────────────────────────────────────────────
 function hexRangeMi(){const v=S.hexRange;return v>=HF_MIN&&v<=HF_MAX?v:HF_MAX}
+function gridBricks(){return typeof S==='undefined'||S.gridStyle!=='hex'}
 function hexFarOn(){return S.hexFarOn!==false}
 function _hfInner(){return Math.min(S.scanRadius||80,150)}
 function _hfWanted(){return hexFarOn()&&hexRangeMi()>_hfInner()}
-function _hfHere(){const f=S._hexFar;return!!(f&&S.lat!=null&&Math.abs(f.lat-S.lat)<0.01&&Math.abs(f.lon-S.lon)<0.01)}
+function _hfHere(){const f=S._hexFar;return!!(f&&f.bricks===gridBricks()&&S.lat!=null&&Math.abs(f.lat-S.lat)<0.01&&Math.abs(f.lon-S.lon)<0.01)}
 function _hfFresh(){return _hfHere()&&Date.now()-S._hexFar.at<HF_STALE_MS}
 // Where the near hexes stop. Until the far read has landed they cover the whole
 // scan, as before, so a failed far read leaves nothing blank.
@@ -234,24 +331,25 @@ function hexMotionAt(dist,bear,base){
   const p=hfDest(S.lat,S.lon,dist,bear),m=hfMotion(S._hexFar.field,base?hfUv(base):null,p[0],p[1],dist,Date.now());
   return m?hfMv(m):base;
 }
-// ── full-detail read of the closest 30 mi ──
+// ── full-detail read of the closest miles ──
+function _hfDetailMi(){return gridBricks()?BK_FINE_MI:HF_FINE_MI}
 function hexFinePoints(){
   if(S._lastScanWasHiRes)return S._rawScanPts;            // an HD scan already has the detail
   const f=S._fineHex;
-  if(!f||!f.pts||f.lat!==S.lat||f.lon!==S.lon)return null;
+  if(!f||!f.pts||f.mi<_hfDetailMi()||f.lat!==S.lat||f.lon!==S.lon)return null;
   // the previous read may stand in only for the moment the new one is loading
   return f.key===S.scanTime||(_hfFineBusy===S.scanTime&&Date.now()-f.at<15*60000)?f.pts:null;
 }
 let _hfFineBusy=0;
 async function maybeFineHexes(){
-  const key=S.scanTime,lat=S.lat,lon=S.lon;
-  if(!key||lat==null||S._lastScanWasHiRes||_hfFineBusy===key||(S._fineHex&&S._fineHex.key===key&&S._fineHex.lat===lat&&S._fineHex.lon===lon))return;
+  const key=S.scanTime,lat=S.lat,lon=S.lon,mi=_hfDetailMi();
+  if(!key||lat==null||S._lastScanWasHiRes||_hfFineBusy===key||(S._fineHex&&S._fineHex.key===key&&S._fineHex.mi>=mi&&S._fineHex.lat===lat&&S._fineHex.lon===lon))return;
   _hfFineBusy=key;
   let pts=null;const t0=performance.now();
   // the same radar source the main scan ended up on, so the two always agree
   const src=(S._lastLifecycleScanMeta&&S._lastLifecycleScanMeta.source)||S.radarSource;
   try{
-    const o={lat,lon,inner:0,range:HF_FINE_MI,minDbz:typeof _scanMinDbz==='function'?_scanMinDbz():25,points:[]};
+    const o={lat,lon,inner:0,range:mi,minDbz:typeof _scanMinDbz==='function'?_scanMinDbz():25,points:[]};
     const ep=src==='noaa'?noaaEndpoint():null,b=Math.floor(Date.now()/60000);
     if(src==='rainviewer'){const f=await _fetchRvScanFrames(false);if(f&&f.tilePath)Object.assign(o,{zoom:7,rv:true,url:(z,x,y)=>'https://tilecache.rainviewer.com'+f.tilePath+'/256/'+z+'/'+x+'/'+y+'/2/1_1.png'})}
     else if(ep)Object.assign(o,{zoom:8,url:(z,x,y)=>_noaaWmsUrl(ep,z,x,y)});
@@ -260,7 +358,7 @@ async function maybeFineHexes(){
   }catch(e){console.warn('[HexFine] failed',e)}
   if(_hfFineBusy===key)_hfFineBusy=0;
   if(S.lat!==lat||S.lon!==lon||S.scanTime!==key)return;
-  S._fineHex={key,lat,lon,at:Date.now(),pts};
+  S._fineHex={key,mi,lat,lon,at:Date.now(),pts};
   if(S.map&&S._showZones)try{buildStormZones(S.map,S._rawScanPts)}catch(e){}
 }
 let _hfBusy=false,_hfRetryAt=0;
@@ -272,27 +370,27 @@ async function maybeRunOuterScan(force){
   if(S.map)renderOuterScan(S.map);
   if(_hfBusy||(!force&&(Date.now()<_hfRetryAt||(S._hexFar&&Date.now()-S._hexFar.at<HF_REFRESH_MS))))return;
   _hfBusy=true;
-  const lat=S.lat,lon=S.lon,range=hexRangeMi(),inner=_hfInner(),t0=performance.now();
+  const lat=S.lat,lon=S.lon,range=hexRangeMi(),inner=_hfInner(),bricks=gridBricks(),t0=performance.now();
   try{
     const nex=S.radarSource!=='rainviewer'&&isUSLocation(lat,lon)&&!(typeof nexradBenched==='function'&&nexradBenched());
-    const o={lat,lon,inner,range,minDbz:typeof _scanMinDbz==='function'?_scanMinDbz():20};
+    const o={lat,lon,inner,range,bricks,minDbz:typeof _scanMinDbz==='function'?_scanMinDbz():20};
     const useNex=()=>{const b=Math.floor(Date.now()/300000);return Object.assign({},o,{zoom:7,rv:false,url:(z,x,y)=>'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/'+z+'/'+x+'/'+y+'.png?t='+b})};
     const useRv=async()=>{const f=await _fetchRvScanFrames(false);if(!f||!f.tilePath)return null;return Object.assign({},o,{zoom:6,rv:true,url:(z,x,y)=>'https://tilecache.rainviewer.com'+f.tilePath+'/256/'+z+'/'+x+'/'+y+'/2/1_1.png'})};
     let src=nex?'NEXRAD':'RainViewer',cfg=nex?useNex():await useRv(),r=cfg?await hfRead(cfg):null;
     if(nex&&r&&r.failed.length>r.total/2){const c2=await useRv(),r2=c2?await hfRead(c2):null;if(r2&&r2.failed.length<=r2.total/2){r=r2;src='RainViewer'}}
-    if(S.lat!==lat||S.lon!==lon)return;
+    if(S.lat!==lat||S.lon!==lon||gridBricks()!==bricks)return;
     if(!r||r.failed.length>r.total/2){_hfRetryAt=Date.now()+2*60000;console.log('[HexFar] radar unavailable; keeping the main scan only');return}
     // shading needs the US radar list; elsewhere only failed tiles are marked
     const sites=isUSLocation(lat,lon)?hfSites():null,useSites=sites&&hfSeen(lat,lon,sites)?sites:null;
     const old=S._hexFar&&_hfHere()?S._hexFar:null;
-    S._hexFar={lat,lon,range,inner,at:Date.now(),src,cells:r.cells,failed:r.failed.length,partial:r.failed.length>0,
-      unknown:hfUnknown(lat,lon,inner,range,r.cells,r.failed,useSites),field:old&&old.field,fieldAt:old&&old.fieldAt};
-    console.log('[HexFar] '+r.cells.size+' hexes '+inner+'–'+range+' mi · '+src+' · '+(r.total-r.failed.length)+'/'+r.total+' tiles · '+S._hexFar.unknown.length+' shaded · '+Math.round(performance.now()-t0)+' ms');
+    S._hexFar={lat,lon,range,inner,bricks,at:Date.now(),src,cells:r.cells,failed:r.failed.length,partial:r.failed.length>0,
+      unknown:hfUnknown(lat,lon,inner,range,r.cells,r.failed,useSites,bricks),field:old&&old.field,fieldAt:old&&old.fieldAt};
+    console.log('[HexFar] '+r.cells.size+(bricks?' bricks ':' hexes ')+inner+'–'+range+' mi · '+src+' · '+(r.total-r.failed.length)+'/'+r.total+' tiles · '+S._hexFar.unknown.length+' shaded · '+Math.round(performance.now()-t0)+' ms');
     _hfShow();
     hexFarWinds();
     if(!S._hexFar.field&&typeof maybeFetchPressureGrid==='function')maybeFetchPressureGrid();
   }catch(e){_hfRetryAt=Date.now()+2*60000;console.warn('[HexFar] failed',e)}
-  finally{_hfBusy=false;if(S.lat!=null&&(S.lat!==lat||S.lon!==lon||hexRangeMi()!==range||_hfInner()!==inner))setTimeout(()=>maybeRunOuterScan(true),500)}
+  finally{_hfBusy=false;if(S.lat!=null&&(S.lat!==lat||S.lon!==lon||hexRangeMi()!==range||_hfInner()!==inner||gridBricks()!==bricks))setTimeout(()=>maybeRunOuterScan(true),500)}
 }
 // Also called by fronts.js when a new grid lands.
 function hexFarWinds(){
@@ -324,20 +422,20 @@ function renderOuterScan(map){
   if(!map.getPane('hexfar-top')){const p=map.createPane('hexfar-top');p.style.zIndex=358;p.style.pointerEvents='none'}
   if(!map._hfCanvas)map._hfCanvas=L.canvas({pane:'hexfar-pane',padding:0.2});
   const lg=L.layerGroup(),base={pane:'hexfar-pane',renderer:map._hfCanvas,smoothFactor:0};
-  const add=(list,style)=>{if(list.length)L.polygon(list.map(c=>[hfHexVerts(c.z,c.q,c.r,f.lat,f.lon)]),Object.assign({},base,style)).addTo(lg)};
+  const add=(list,style)=>{if(list.length)L.polygon(list.map(c=>[hfVerts(c,f.lat,f.lon)]),Object.assign({},base,style)).addTo(lg)};
   // one layer per zone and colour keeps thousands of hexes light on a phone
-  for(let z=0;z<HF_ZONES.length;z++){
+  for(const z of f.bricks?['b']:HF_ZONES.map((_,i)=>i)){
     add(f.unknown.filter(c=>c.z===z),{color:'#94a3b8',weight:0,fillColor:'#64748b',fillOpacity:0.28,interactive:false});
     const by=new Map();
     for(const c of f.cells.values())if(c.z===z){const e=_hfColor(c.dbz);if(!by.has(e))by.set(e,[]);by.get(e).push(c)}
     for(const e of [...by.keys()].sort((a,b)=>a.min-b.min)){
       const l=by.get(e);
-      L.polygon(l.map(c=>[hfHexVerts(z,c.q,c.r,f.lat,f.lon)]),Object.assign({},base,{color:e.color,fillColor:e.color,fillOpacity:e.opacity,weight:0.5,opacity:0.5}))
+      L.polygon(l.map(c=>[hfVerts(c,f.lat,f.lon)]),Object.assign({},base,{color:e.color,fillColor:e.color,fillOpacity:e.opacity,weight:0.5,opacity:0.5}))
         .on('click',ev=>_hfPopup(map,ev.latlng)).addTo(lg);
     }
   }
   const unit=mi=>S.radarMetric?Math.round(mi*1.60934)+' km':mi+' mi';
-  for(const mi of new Set([...HF_ZONES.map(z=>z.to).filter(r=>r<f.range&&r>=f.inner),f.range])){
+  for(const mi of new Set([...[150,300].filter(r=>r<f.range&&r>=f.inner),f.range])){
     L.circle([f.lat,f.lon],{radius:mi*1609.34,color:'#00F8FF',opacity:0.45,fill:false,weight:1,dashArray:'8 5',interactive:false,pane:'hexfar-top'}).addTo(lg);
     L.marker(hfDest(f.lat,f.lon,mi,0),{interactive:false,pane:'hexfar-top',icon:L.divIcon({className:'',iconSize:[60,14],iconAnchor:[30,7],
       html:'<div style="color:#9ff;font-size:10px;font-weight:700;text-align:center;text-shadow:0 0 3px #000,0 0 3px #000">'+unit(mi)+'</div>'})}).addTo(lg);
@@ -353,8 +451,9 @@ function renderOuterScan(map){
 }
 function _hfPopup(map,ll){
   const f=S._hexFar;if(!f)return;
-  const d=hfDistBear(f.lat,f.lon,ll.lat,ll.lng)[0];let c=null;
-  for(let z=0;z<HF_ZONES.length&&!c;z++){const xy=hfToXY(z,ll.lat,ll.lng,f.lat,f.lon),h=hfHexAt(xy[0],xy[1],HF_ZONES[z].flat);c=f.cells.get(z+':'+h[0]+','+h[1])||null}
+  const[d,b]=hfDistBear(f.lat,f.lon,ll.lat,ll.lng);let c=null;
+  if(f.bricks){const h=bkAt('b',d,b);c=h&&f.cells.get(h[0]+','+h[1])||null}
+  else for(let z=0;z<HF_ZONES.length&&!c;z++){const xy=hfToXY(z,ll.lat,ll.lng,f.lat,f.lon),h=hfHexAt(xy[0],xy[1],HF_ZONES[z].flat);c=f.cells.get(z+':'+h[0]+','+h[1])||null}
   if(!c||d>f.range+9)return;
   const cat=stormCat(Math.round(c.dbz)),col=_hfColor(c.dbz).color,m=hfMotion(f.field,_hfHomeUv(),c.lat,c.lon,c.dist,Date.now()),mv=m&&hfMv(m);
   const dist=S.radarMetric?Math.round(c.dist*1.60934)+' km':Math.round(c.dist)+' mi',spd=mv&&(S.radarMetric?Math.round(mv.speed*1.60934)+' km/h':mv.speed+' mph');
@@ -363,11 +462,15 @@ function _hfPopup(map,ll){
     +'<div style="text-align:center;font-size:1.1em;font-weight:700;color:'+col+'">'+cat.label+'</div>'
     +row('Strongest',Math.round(c.dbz)+' dBZ')+row('Movement',mv?degToDir(mv.direction)+' ('+mv.direction+'°) @ '+spd:'--')
     +row('Location',dist+' '+degToDir(c.bear)+' of you')
-    +'<div style="font-size:.62em;color:#7f8c9b;margin-top:4px;text-align:center">'+HF_ZONES[c.z].flat+'-mile hexagon '+(mv?'· movement from winds aloft in that area':'· winds not loaded yet')+'</div></div>').openOn(map);
+    +'<div style="font-size:.62em;color:#7f8c9b;margin-top:4px;text-align:center">'+hfCellText(c)+' '+(mv?'· movement from winds aloft in that area':'· winds not loaded yet')+'</div></div>').openOn(map);
 }
 function setHexRange(v){
   const r=Math.max(HF_MIN,Math.min(HF_MAX,Math.round((parseInt(v,10)||HF_MAX)/10)*10));
   S.hexRange=r;try{localStorage.setItem('st_hexRange',String(r))}catch(e){}
+  _hfApply();
+}
+function setGridStyle(v){
+  S.gridStyle=v==='hex'?'hex':'bricks';try{localStorage.setItem('st_gridStyle',S.gridStyle)}catch(e){}
   _hfApply();
 }
 function toggleHexFar(){
@@ -377,21 +480,22 @@ function toggleHexFar(){
 function _hfApply(){
   hexFarSync();
   const f=S._hexFar;
-  if(f&&(!_hfWanted()||f.range!==hexRangeMi()||f.inner!==_hfInner()))S._hexFar=null;
+  if(f&&(!_hfWanted()||f.range!==hexRangeMi()||f.inner!==_hfInner()||f.bricks!==gridBricks()))S._hexFar=null;
   _clearOuterScan();_hfShow();_hfRetryAt=0;
   if(_hfWanted())maybeRunOuterScan(true);
 }
 function hexFarLabel(v){
   const e=document.getElementById('hex-range-label'),h=document.getElementById('hex-range-zones');
-  if(e)e.textContent=S.radarMetric?Math.round(v*1.60934)+' km':v+' mi';if(h)h.textContent=hfZoneText(+v);
+  if(e)e.textContent=S.radarMetric?Math.round(v*1.60934)+' km':v+' mi';if(h)h.textContent=hfShapeText(+v);
 }
 function hexFarSync(){
   const s=document.getElementById('settings-hex-range'),b=document.getElementById('settings-hexfar-toggle');
+  const g=document.getElementById('settings-grid-style');if(g)g.value=gridBricks()?'bricks':'hex';
   if(s){s.value=hexRangeMi();s.disabled=!hexFarOn();s.style.opacity=hexFarOn()?1:0.4}hexFarLabel(hexRangeMi());
   if(b){const on=hexFarOn();b.textContent=on?'ON':'OFF';b.style.background=on?'rgba(34,197,94,0.15)':'rgba(255,255,255,0.04)';b.style.borderColor=on?'#22c55e':'var(--border-subtle)';b.style.color=on?'#22c55e':'var(--text-muted)'}
 }
 if(typeof window!=='undefined'){
-  try{const v=parseInt(localStorage.getItem('st_hexRange'),10);S.hexRange=v>=HF_MIN&&v<=HF_MAX?v:HF_MAX;S.hexFarOn=localStorage.getItem('st_hexFar')!=='0'}catch(e){}
-  Object.assign(window,{hfNearZones,hfNearBin,hexFinePoints,maybeFineHexes,maybeRunOuterScan,_clearOuterScan,renderOuterScan,hexNearLimit,hexMotionAt,hexFarWinds,setHexRange,toggleHexFar,hexFarLabel,hexFarSync});
+  try{const v=parseInt(localStorage.getItem('st_hexRange'),10);S.hexRange=v>=HF_MIN&&v<=HF_MAX?v:HF_MAX;S.hexFarOn=localStorage.getItem('st_hexFar')!=='0';S.gridStyle=localStorage.getItem('st_gridStyle')==='hex'?'hex':'bricks'}catch(e){}
+  Object.assign(window,{gridBricks,setGridStyle,bkNearBin,bkLines,hfVerts,hfCellText,hfNearZones,hfNearBin,hexFinePoints,maybeFineHexes,maybeRunOuterScan,_clearOuterScan,renderOuterScan,hexNearLimit,hexMotionAt,hexFarWinds,setHexRange,toggleHexFar,hexFarLabel,hexFarSync});
 }
-if(typeof module!=='undefined')module.exports={HF_ZONES,hfNearZones,hfNearBin,hfDistBear,hfDest,hfToXY,hfToLL,hfHexAt,hfHexCenter,hfHexVerts,hfZoneOf,hfZoneText,hfBin,hfSteer,hfFieldFromGrid,hfWindAt,hfMotion,hfMv,hfUv,hfTiles,hfUnknown,hfSeen};
+if(typeof module!=='undefined')module.exports={bkSize,bkRings,bkAt,bkMid,bkVerts,bkLines,bkNearBin,hfVerts,hfCellText,HF_ZONES,hfNearZones,hfNearBin,hfDistBear,hfDest,hfToXY,hfToLL,hfHexAt,hfHexCenter,hfHexVerts,hfZoneOf,hfZoneText,hfBin,hfSteer,hfFieldFromGrid,hfWindAt,hfMotion,hfMv,hfUv,hfTiles,hfUnknown,hfSeen};

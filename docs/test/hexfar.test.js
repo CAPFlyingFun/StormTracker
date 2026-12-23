@@ -102,3 +102,45 @@ test('without the detail read, everything near stays 3-mile hexagons', () => {
   const c = [...H.hfNearBin(disc(60, 1.3), null, LAT, LON, 60).values()];
   assert.ok(c.every(k => k.z === 2)); assert.ok(c.some(k => k.dist === 0));
 });
+
+// ── brick rings ──
+const inPoly = (v, la, lo) => { let c = false; for (let i = 0, j = v.length - 1; i < v.length; j = i++) if ((v[i][0] > la) !== (v[j][0] > la) && lo < (v[j][1] - v[i][1]) * (la - v[i][0]) / (v[j][0] - v[i][0]) + v[i][1]) c = !c; return c };
+test('bricks are about 1 mile near you, never tiny, and grow slowly with distance', () => {
+  for (const g of H.bkRings('b').slice(1)) {
+    const w = g.mid * g.w, d = g.r1 - g.r0, [W, D] = H.bkSize(g.mid);
+    if (g.mid > 450) break;
+    near(w, W, W * 0.12 + 0.02, 'width at ' + g.mid); near(d, D, D * 0.12, 'depth at ' + g.mid); assert.ok(w > 0.9 && d > 0.9);
+  }
+  const n = H.bkRings('b').filter(g => g.mid <= 450).reduce((a, g) => a + g.n, 0); assert.ok(n < 28000, String(n));
+});
+test('bricks fit with no gaps or overlaps: every spot is in the brick drawn over it and not its neighbours', () => {
+  for (const t of ['b', 'c']) { const R = H.bkRings(t); R.slice(1).forEach((g, i) => near(g.r0, R[i].r1, 1e-9)) }
+  let x = 7; const rnd = () => (x = x * 16807 % 2147483647) / 2147483647; let edge = 0;
+  for (let i = 0; i < 1500; i++) {
+    const d = 449 * Math.sqrt(rnd()), b = rnd() * 360, p = at(d, b), db = H.hfDistBear(LAT, LON, p[0], p[1]), h = H.bkAt('b', db[0], db[1]), g = H.bkRings('b')[h[0]];
+    if (!inPoly(H.bkVerts('b', ...h, LAT, LON), p[0], p[1])) edge++;   // only slivers where a curved side is drawn straight
+    if (g.n > 2) for (const k of [1, g.n - 1]) if (inPoly(H.bkVerts('b', h[0], (h[1] + k) % g.n, LAT, LON), p[0], p[1])) edge++;
+  }
+  assert.ok(edge < 15, String(edge));
+});
+test('no empty bricks inside solid rain, on either radar, with or without the detail read', () => {
+  const full = (cells, t, to) => H.bkRings(t).forEach((g, q) => { if (g.r1 < to) for (let r = 0; r < g.n; r++) assert.ok(cells.has(q + ',' + r), t + ' ' + g.mid) });
+  for (const px of [0.7, 0.33]) full(H.bkNearBin(disc(110, 2 * px), disc(62, px), LAT, LON, 150), 'b', 108);
+  full(H.bkNearBin(disc(110, 1.4), null, LAT, LON, 150), 'c', 108);
+});
+test('near and far scans never both draw the same brick, and none is skipped between them', () => {
+  for (const inner of [80, 100, 150]) {
+    const p = disc(inner + 12, 1.3).filter(q => H.hfDistBear(LAT, LON, q.lat, q.lng)[0] > inner - 12), far = new Map();
+    for (const q of p) H.hfBin(far, q.lat, q.lng, q.dbz, LAT, LON, inner, 450, true);
+    const nr = H.bkNearBin(p.filter(q => H.hfDistBear(LAT, LON, q.lat, q.lng)[0] <= inner), [], LAT, LON, inner);
+    for (const k of nr.keys()) assert.ok(!far.has(k));
+    H.bkRings('b').forEach((g, i) => { if (g.r0 > inner - 8 && g.r1 < inner + 8) for (let r = 0; r < g.n; r++) assert.ok(nr.has(i + ',' + r) || far.has(i + ',' + r), inner + ' ' + g.mid) });
+  }
+});
+test('a brick keeps the strongest echo; unseen bricks are shaded', () => {
+  const m = new Map(), p = at(220, 250); for (const d of [22, 51, 37]) H.hfBin(m, p[0], p[1], d, LAT, LON, 150, 450, true);
+  const c = [...m.values()][0]; assert.equal(m.size, 1); assert.equal(c.dbz, 51); near(c.dist, 220, 4); near(c.bear, 250, 1.5);
+  assert.match(H.hfCellText(c), /-mile brick$/); assert.ok(H.hfVerts(c, LAT, LON).length >= 4);
+  const u = H.hfUnknown(LAT, LON, 150, 450, m, [], [[LAT, LON]], true);
+  assert.ok(u.length > 1000); assert.ok(!u.some(k => k.q === c.q && k.r === c.r));
+});

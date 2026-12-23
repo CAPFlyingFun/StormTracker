@@ -1,38 +1,35 @@
 {
- "target": "branch",
- "places": [
-  "Pensacola, FL"
- ],
- "zooms": [
-  200
- ],
- "tabs": [
-  "weather"
- ],
- "sizes": [
-  "phone"
- ],
- "fetchSave": true,
- "note": "v8.02 storms tab check",
- "velocity": false,
- "dumpMet": false,
- "logMatch": "SGQ|STORMS|Hex grid",
- "evalShots": [
-  {
-   "name": "h1-map",
-   "wait": 3000,
-   "js": "(async()=>{switchPage('radar');const W=ms=>new Promise(r=>setTimeout(r,ms));\nconst c=stormGroups().filter(g=>g.peak>=50&&g.cells.length>=8&&g.lat<31.2).sort((a,b)=>b.cells.length-a.cells.length)[0];\nif(!c){console.log('[SGQ] no storm to test');return}\nconst mv=getHybridMovement(c.top)||getSteeringMv(),d=destPoint(c.lat,c.lng,mv.direction,28),t0=S.scanTime;\nconsole.log('[SGQ] target '+JSON.stringify([c.peak,c.len,c.wid,mv.direction,mv.speed]));\nsetLoc(+d[0].toFixed(3),+d[1].toFixed(3),'Storm path test');\nfor(let i=0;i<70&&!(S.scanTime!==t0&&!S._fullScanActive&&S.storms.length&&Array.isArray(S._inboundShown));i++)await W(1000);\nrenderStorms();await W(4000);S.map.setView([S.lat,S.lon],9,{animate:false});await W(1000);{const a=stormGroups(),i=sgInbound(),t=performance.now();plotStormMarkers(S.map);const ms=Math.round(performance.now()-t),h=e=>(document.getElementById(e)||{}).textContent;console.log('[SGQ] '+JSON.stringify({pts:S.storms.length,storms:a.length,direct:(S._stormTiers&&S._stormTiers.direct||[]).length,inb:i.storms.length,rain:i.rain,hdr:h('header-storm-count'),nav:h('nav-storm-badge'),marks:document.querySelectorAll('.sg-icon').length,ms}));console.log('[SGQ] top '+JSON.stringify(sgRanked().slice(0,4).map(g=>[Math.round(g.peak),g.tier,g.len+'x'+g.wid,Math.round(g.near),g.members.length,g.arr?fmtClockShort(new Date(g.arr)):null])))}\nconst hot=stormGroups().filter(g=>g.tier==='direct'),pt=S._stormTiers.direct||[],ps=pt.map(p=>stormArrivalMs(p)).filter(x=>x);\nconsole.log('[SGQ] agree '+JSON.stringify({groupsDirect:hot.length,badge:sgInbound().storms.length,outlines:document.querySelectorAll('.leaflet-sg-line-pane path').length,firstPoint:ps.length?fmtClockShort(new Date(Math.min(...ps))):null,firstStorm:hot.some(g=>g.arr)?fmtClockShort(new Date(Math.min(...hot.map(g=>g.arr||Infinity)))):null}));})()"
-  },
-  {
-   "name": "h2-tap",
-   "wait": 2500,
-   "js": "(()=>{const g=sgRanked().find(g=>g.tier==='direct'&&!g.over)||sgRanked()[0];if(!g)return;const m=S.stormMarkers.find(x=>x._stormRef===g.rep&&x.getPopup&&x.getPopup());if(m)m.openPopup();const e=document.querySelector('.leaflet-popup-content');console.log('[SGQ] popup '+(e?e.innerText.replace(/\\s+/g,' '):'none'))})()"
-  },
-  {
-   "name": "h3-storms",
-   "wait": 3000,
-   "js": "(()=>{S.map.closePopup();switchPage('storms');const e=document.getElementById('sg-card');if(e)e.scrollIntoView({block:'start'})})()"
-  }
- ],
- "extraShots": []
+  "target": "branch",
+  "places": [
+    "Pensacola, FL"
+  ],
+  "zooms": [
+    200
+  ],
+  "tabs": [
+    "weather",
+    "storms"
+  ],
+  "sizes": [
+    "phone"
+  ],
+  "dumpScan": true,
+  "archive": true,
+  "fetch": [
+    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+    "https://api.weather.gov/stations/KPNS/observations/latest"
+  ],
+  "fetchSave": true,
+  "note": "v8.02 storms tab check",
+  "velocity": false,
+  "sonarCard": true,
+  "dumpMet": false,
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp|STal|STaw",
+  "evalShots": [
+    {
+      "name": "stcmp",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o));for(let i=0;i<20&&!(S.alerts&&S.alerts.length);i++)await W(500);\nconst al=(S.alerts||[]).map(a=>{const p=a.properties||a;return p.event+' to '+String(p.ends||p.expires||'').slice(5,16)});\nconsole.log('[STal] '+JSON.stringify({AL:al.slice(0,8),BAR:t((document.getElementById('threat-ticker-inner')||{}).innerText).slice(0,150)}));try{const h=await (await fetch('https://stormtracker-proxy.joshua-622.workers.dev/alert-watch',{signal:AbortSignal.timeout(8000)})).json();console.log('[STaw] '+JSON.stringify(h))}catch(e){console.log('[STaw] {\"err\":\"'+e.name+'\"}')}})()",
+      "wait": 9000
+    }
+  ]
 }

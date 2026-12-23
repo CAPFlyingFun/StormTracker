@@ -11,12 +11,12 @@ const png = paint => { const p = new PNG({ width: 256, height: 256 }); if (paint
 const RAIN = [255, 255, 0, 255], wet = png(RAIN), dry = png(null);
 async function run(iem, rv, fn) {
   const f = globalThis.fetch, w = console.warn, calls = { iem: 0, rv: 0, urls: [] }; console.warn = () => {};
-  const give = (h, n) => { const r = h(n); if (r === 'fail') throw new TypeError('fetch failed'); return new Response(r); };
+  const give = (h, n, u) => { const r = h(n, u); if (r === 'fail') throw new TypeError('fetch failed'); return new Response(r); };
   globalThis.fetch = async u => {
     u = String(u); calls.urls.push(u);
     if (u.includes('weather-maps.json')) return new Response(JSON.stringify({ radar: { past: [{ path: '/v2/radar/1' }] } }));
-    if (u.includes('mesonet')) return give(iem, ++calls.iem);
-    if (u.includes('tilecache')) return give(rv, ++calls.rv);
+    if (u.includes('mesonet')) return give(iem, ++calls.iem, u);
+    if (u.includes('tilecache')) return give(rv, ++calls.rv, u);
     return new Response('{}', { status: 500 });
   };
   try { return { out: await fn().catch(e => e), calls }; } finally { globalThis.fetch = f; console.warn = w; }
@@ -41,6 +41,15 @@ test('NEXRAD down: RainViewer is used, at a zoom it serves', async () => {
 test('one failed try per tile is retried without switching', async () => {
   const { out } = await run(n => (n % 2 ? 'fail' : wet), () => dry, () => dbzAtPoint(30.42, -87.21));
   assert.ok(out >= 30);
+});
+test('a picture with holes: RainViewer if complete, otherwise keep what we have', async () => {
+  const holes = () => { const seen = new Set(); return u => { const first = seen.size < 1 || seen.has(u); if (first) seen.add(u); return first; }; };
+  const ok = holes();
+  const a = await run((n, u) => (ok(u) ? wet : 'fail'), () => dry, scan);
+  assert.equal(a.out.source, 'RainViewer');
+  const ok2 = holes();
+  const b = await run((n, u) => (ok2(u) ? wet : 'fail'), fail, scan);
+  assert.equal(b.out.source, 'NEXRAD'); assert.ok(b.out.rawCount > 0);
 });
 test('both down: an error, never "no rain"', async () => {
   assert.ok((await run(fail, fail, scan)).out instanceof Error);

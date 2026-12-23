@@ -9,3 +9,4 @@ for (let i = 1; i <= 4; i++) {
   await new Promise(r => setTimeout(r, 7000));
 }
 process.exit(0);
+// second run: incomplete pictures

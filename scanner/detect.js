@@ -130,13 +130,22 @@ async function readRadar(source, origin, radiusMi, zoom, minDbz, step, maxTiles 
   const points = tiles.flatMap(t => t || []);
   if (failed === tiles.length || (failed && !points.length)) throw new Error(`${failed}/${tiles.length} tiles failed`);
   if (failed) console.warn(`  ${source}: ${failed}/${tiles.length} radar tiles failed`);
-  return { points, source };
+  return { points, source, missing: failed / tiles.length };
 }
 // Iowa State first in the US, RainViewer when it is down (and everywhere else)
 async function readRadarAny(origin, radiusMi, nexZoom, rvZoom, minDbz, step) {
   if (isUSLocation(origin.lat, origin.lon)) {
-    try { return await readRadar('NEXRAD', origin, radiusMi, nexZoom, minDbz, step); }
-    catch (e) { console.warn(`  NEXRAD unavailable (${e.message}) — using RainViewer`); }
+    let partial = null;
+    try {
+      partial = await readRadar('NEXRAD', origin, radiusMi, nexZoom, minDbz, step);
+      if (!partial.missing) return partial;
+    } catch (e) { console.warn(`  NEXRAD unavailable (${e.message}) — using RainViewer`); }
+    // A picture with holes could hide the storm: take RainViewer's if it is more
+    // complete, and keep the partial one only when it isn't.
+    if (partial) {
+      const rv = await readRadar('RainViewer', origin, radiusMi, rvZoom, minDbz, step).catch(() => null);
+      return rv && rv.missing < partial.missing ? rv : partial;
+    }
   }
   return readRadar('RainViewer', origin, radiusMi, rvZoom, minDbz, step);
 }

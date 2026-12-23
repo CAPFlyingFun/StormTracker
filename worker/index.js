@@ -7,6 +7,8 @@
 //               env.WARPULSE_SHARED_KEY (signs keyless /lightning requests —
 //                                        dashboard-added Aug 2026; any wrangler
 //                                        deploy binds it to the live version)
+//               env.VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / VAPID_SUBJECT (fast alert
+//                                        path; copied from Actions on each deploy)
 //
 // Public endpoints (called by the static PWA):
 //   POST /subscribe     { subscription, lat, lon, name, thresholds, code? } -> { ok, code }
@@ -14,6 +16,7 @@
 // Scanner endpoints (require header  x-scanner-secret: <SCANNER_SECRET>):
 //   GET  /subscriptions                                                     -> { subscribers:[...] }
 //   POST /mark-alert    { endpoint, lastAlert }                             -> { ok }
+//   POST /claim-alert   { endpoint, op: claim|done|release, items }         -> { ok, results }
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -26,6 +29,9 @@ const WX_DAILY_LIMIT = 10000;
 const WX_SAFE_BUDGET = Math.min(6500, WX_DAILY_LIMIT - 500);
 const WX_INFLIGHT = new Map();
 const WX_CLIENT_RATE = new Map();
+import { sendPush, vapidOf } from './webpush.js';
+import { nwsWindow, nwsIcon } from '../scanner/nws-format.js';
+
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -516,13 +522,104 @@ function watchedPoints(rows) {
   return [...out.values()].slice(0, MAX_WATCH_LOCS);
 }
 
+// ── Fast path (v8.47): the Worker sends a NEW priority alert itself ──────────
+// Waiting for GitHub to start a machine cost ~27 s. The regular scan still runs
+// right after, as the backup. Whoever sends must first claim the alert for that
+// device and place in alert_sent, so only one of the two can send it. A claim is
+// released when the push fails, and lapses after CLAIM_MS if its owner died.
+const CLAIM_MS = 20000;
+const MAX_FAST = 10; // per check; any others go out with the scan
+const SENT_KEEP_MS = 48 * 3600000;
+
+async function epHash(endpoint) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint)));
+  return [...d.slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function claimTable(env) {
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS alert_sent (k TEXT PRIMARY KEY, ep TEXT, m TEXT, idk TEXT, at INTEGER, ok INTEGER)').run();
+}
+// 'won' = yours to send · 'sent' = already delivered · 'busy' = being sent right now
+async function claimAlert(env, ep, m, idk, now) {
+  const row = await env.DB.prepare('INSERT INTO alert_sent (k, ep, m, idk, at, ok) VALUES (?, ?, ?, ?, ?, 0) ON CONFLICT(k) DO UPDATE SET at = excluded.at, idk = excluded.idk WHERE alert_sent.ok = 0 AND alert_sent.at <= excluded.at - ' + CLAIM_MS + ' RETURNING k')
+    .bind(ep + '|' + m, ep, m, idk, now).first();
+  if (row) return 'won';
+  const cur = await env.DB.prepare('SELECT ok FROM alert_sent WHERE k = ?').bind(ep + '|' + m).first();
+  return cur && cur.ok ? 'sent' : 'busy';
+}
+async function settleAlert(env, ep, m, ok, now) {
+  if (ok) await env.DB.prepare('UPDATE alert_sent SET ok = 1, at = ? WHERE k = ?').bind(now, ep + '|' + m).run();
+  else await env.DB.prepare('DELETE FROM alert_sent WHERE k = ? AND ok = 0').bind(ep + '|' + m).run();
+}
+// The scanner's dedupe map plus what the fast path sent, so the scan stays quiet about it
+function mergeSent(last, rows) {
+  const la = { ...last };
+  for (const r of rows || []) {
+    const ns = r.m.slice(0, r.m.indexOf('#') + 1);
+    for (const k of [r.m, r.idk, ns + '__fast']) if (!(la[k] >= r.at)) la[k] = r.at;
+  }
+  return la;
+}
+function fastMessage(list, name, tz, h24, tag) {
+  const tail = name ? ' · ' + name : '', p = list[0], ic = nwsIcon(p.event), win = nwsWindow(p, true, tz, h24), full = nwsWindow(p, false, tz, h24);
+  return {
+    title: `${ic} ${p.event}${win ? ' ' + win : ''}${list.length > 1 ? ` · ${list.length} alerts` : ''}${tail}`,
+    body: list.length > 1
+      ? list.slice(1).map(a => { const w = nwsWindow(a, true, tz, h24); return `${nwsIcon(a.event)} ${a.event}${w ? ' · ' + w : ''}`; }).join('\n')
+      : [p.headline || p.area || p.event, full ? `🕐 ${full}` : ''].filter(Boolean).join('\n'),
+    tag, url: 'https://capflyingfun.github.io/StormTracker/',
+  };
+}
+// fresh: Map of place hash -> new alerts there. Same settings rules as the scanner.
+async function fastPush(env, rows, fresh, now) {
+  if (!vapidOf(env) || !fresh.size) return 0;
+  await claimTable(env);
+  const jobs = [];
+  for (const r of rows || []) {
+    const th = safeParse(r.thresholds, {}) || {};
+    if (th.nws === false || (th.nws && typeof th.nws === 'object' && th.nws.on === false)) continue;
+    const last = safeParse(r.last_alert, {}) || {}, seenLoc = new Set();
+    const locs = Array.isArray(th.locs) && th.locs.length ? th.locs : [{ id: 'home', lat: r.lat, lon: r.lon, name: r.name }];
+    for (const l of locs) {
+      if (!l || typeof l.lat !== 'number' || typeof l.lon !== 'number') continue;
+      const id = String(l.id || `${l.lat.toFixed(3)},${l.lon.toFixed(3)}`).replace(/#/g, ''); // as in scan.js
+      if (seenLoc.has(id)) continue;
+      seenLoc.add(id);
+      if (seenLoc.size > 5) break;
+      const ns = id + '#';
+      const list = (fresh.get(_wxHash(l.lat.toFixed(2) + ',' + l.lon.toFixed(2))) || [])
+        .map(a => ({ ...a, m: ns + 'nws_v:' + (a.vkey || 'nws_' + a.id), idk: ns + 'nws_' + a.id }))
+        .filter(a => !last[a.m] && !last[a.idk]);
+      if (list.length) jobs.push({ r, id, name: l.name || r.name, list, th });
+    }
+  }
+  const sent = await Promise.all(jobs.slice(0, MAX_FAST).map(async j => {
+    const mine = [];
+    let ep = '', ok = false;
+    try {
+      ep = await epHash(j.r.endpoint);
+      for (const a of j.list) if (await claimAlert(env, ep, a.m, a.idk, now) === 'won') mine.push(a);
+      if (!mine.length) return 0;
+      mine.sort((a, b) => PRIORITY_EVENTS.indexOf(a.event) - PRIORITY_EVENTS.indexOf(b.event));
+      ok = await sendPush(env, j.r, fastMessage(mine, j.name, j.th.tz, j.th.h24, `stormtracker-${j.id}-${now}`)) === 'ok';
+    } catch (e) { console.warn('fast alert failed: ' + (e && e.name)); }
+    // keep going past one bad write: an unsettled claim just lapses
+    for (const a of mine) try { await settleAlert(env, ep, a.m, ok, now); } catch (e) { console.warn('claim not settled: ' + (e && e.name)); }
+    return ok ? 1 : 0;
+  }));
+  try { await env.DB.prepare('DELETE FROM alert_sent WHERE at < ?').bind(now - SENT_KEEP_MS).run(); } catch (e) {}
+  const n = sent.reduce((a, b) => a + b, 0);
+  console.log(`fast alerts sent: ${n} of ${jobs.length}`);
+  return n;
+}
+
 async function checkNewAlerts(env, now = Date.now()) {
-  const { results } = await env.DB.prepare('SELECT lat, lon, thresholds FROM subscriptions').all();
+  const { results } = await env.DB.prepare('SELECT * FROM subscriptions').all();
   const points = watchedPoints(results);
   const raw = await metaGet(env, 'nws_seen');
   const seen = safeParse(raw, null);
   const next = { ...(seen || {}) };
   let failed = 0, changed = seen == null, fresh = false;
+  const news = new Map();
   await Promise.all(points.map(async pt => {
     try {
       const r = await fetch(`https://api.weather.gov/alerts/active?point=${pt.lat.toFixed(4)},${pt.lon.toFixed(4)}`,
@@ -530,15 +627,23 @@ async function checkNewAlerts(env, now = Date.now()) {
       if (!r.ok) { failed++; return; }
       for (const f of (await r.json()).features || []) {
         const p = f.properties || {};
-        if (!PRIORITY_EVENTS.includes(p.event)) continue;
+        if (!PRIORITY_EVENTS.includes(p.event) || p.messageType === 'Cancel') continue;
         const k = pt.h + '|' + alertKeyOf(p);
         const until = (Date.parse(p.ends || p.expires || '') || now) + 3600000;
-        if (!(k in next)) { fresh = true; changed = true; next[k] = until; }
+        if (!(k in next)) {
+          fresh = true; changed = true; next[k] = until;
+          const v = alertKeyOf(p);
+          const a = { id: p.id || f.id, event: p.event, headline: p.headline || '', area: p.areaDesc || '', onset: p.onset || p.effective || null, ends: p.ends || p.expires || null, vkey: v === String(p.id || '') ? null : v };
+          news.set(pt.h, (news.get(pt.h) || []).concat(a));
+        }
         else if (until > next[k]) { next[k] = until; changed = true; }
       }
     } catch (e) { failed++; }
   }));
   for (const k of Object.keys(next)) if (next[k] < now) { delete next[k]; changed = true; }
+
+  let sent = 0;
+  if (seen != null && news.size) try { sent = await fastPush(env, results, news, now); } catch (e) { console.warn('fast path failed: ' + (e && e.name)); }
 
   let dispatched = false, waiting = false;
   if (fresh && seen != null) { // the very first run only records what is already active
@@ -557,15 +662,21 @@ async function checkNewAlerts(env, now = Date.now()) {
   // unrecorded so the next minute tries again.
   if (changed && !(fresh && seen != null && !dispatched)) await metaSet(env, 'nws_seen', JSON.stringify(next));
   const prev = safeParse(await metaGet(env, 'nws_watch'), {}) || {};
-  await metaSet(env, 'nws_watch', JSON.stringify({ at: now, ok: failed === 0, waiting, lastNew: dispatched ? now : (prev.lastNew || null) }));
+  await metaSet(env, 'nws_watch', JSON.stringify({ at: now, ok: failed === 0, waiting, lastNew: dispatched ? now : (prev.lastNew || null), lastFast: sent ? now : (prev.lastFast || null) }));
   return { dispatched, waiting, failed, points: points.length };
 }
 
 async function minuteTick(env) {
+  const t0 = Date.now();
   let r = null;
   if (env.DB) { try { r = await checkNewAlerts(env); } catch (e) { console.warn('alert check failed: ' + (e && e.name)); } }
-  if (r && r.dispatched) return;
-  await maybeTriggerScan(env);
+  if (!(r && r.dispatched)) await maybeTriggerScan(env);
+  // v8.47: a second alert check half a minute later (cron can't go below a minute).
+  // Few enough places only, to stay inside the 50-request limit per run.
+  const gap = env.ALERT_GAP_MS == null ? 30000 : Number(env.ALERT_GAP_MS), left = gap - (Date.now() - t0);
+  if (!r || !gap || left < 0 || r.points > 12) return;
+  await new Promise(res => setTimeout(res, left));
+  try { await checkNewAlerts(env); } catch (e) { console.warn('alert check failed: ' + (e && e.name)); }
 }
 
 // Health of the one-minute check, with nothing about who or where
@@ -577,6 +688,7 @@ async function serveAlertWatch(env) {
     running: !!w && now - w.at < 180000, ok: !!(w && w.ok),
     lastCheckSec: w ? Math.round((now - w.at) / 1000) : null,
     lastNewAlert: w && w.lastNew ? new Date(w.lastNew).toISOString() : null,
+    fastPush: !!vapidOf(env), lastFastPush: w && w.lastFast ? new Date(w.lastFast).toISOString() : null,
     scanEveryMin: parseInt((await metaGet(env, 'scan_cadence_min')) || '15', 10) || 15,
   });
 }
@@ -1306,7 +1418,7 @@ Rules:
       // avoid an enumeration / spam-someone-else's-device vector.)
       const endpoint = b.endpoint || '';
       if (!endpoint) return json({ error: 'endpoint required' }, 400);
-      const sub = await env.DB.prepare('SELECT endpoint FROM subscriptions WHERE endpoint = ?')
+      const sub = await env.DB.prepare('SELECT endpoint, p256dh, auth FROM subscriptions WHERE endpoint = ?')
         .bind(endpoint).first();
       if (!sub) return json({ error: 'not subscribed' }, 404);
       await env.DB.prepare('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)').run();
@@ -1317,13 +1429,21 @@ Rules:
       // gets delivered on the next scan, so the user loses nothing.
       const pendingRow = await env.DB.prepare('SELECT value FROM meta WHERE key = ?')
         .bind('test:' + endpoint).first();
-      const pendingTs = pendingRow ? (Number(pendingRow.value) || 0) : 0;
+      const pendingTs = Math.max(pendingRow ? (Number(pendingRow.value) || 0) : 0, Number(await metaGet(env, 'tested:' + endpoint)) || 0);
       if (pendingTs && now - pendingTs < 60000) {
         return json({ ok: true, queued: true, throttled: true });
       }
       await env.DB.prepare(
         "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
       ).bind('test:' + endpoint, String(now)).run();
+      // v8.47: send it from here, the same way a new warning goes out. If that
+      // fails, the flag stays and the scanner delivers it as before.
+      if (await sendPush(env, sub, { title: '✅ StormTracker test', body: 'Notifications are working. New tornado, severe thunderstorm and flash flood alerts arrive this same way. 🌩️', tag: 'stormtracker-test-' + now, url: 'https://capflyingfun.github.io/StormTracker/' }, { ttl: 600 }) === 'ok') {
+        // Kept only to throttle repeat taps; scans look for 'test:' keys
+        await metaSet(env, 'tested:' + endpoint, String(now));
+        await env.DB.prepare('DELETE FROM meta WHERE key = ?').bind('test:' + endpoint).run();
+        return json({ ok: true, queued: true, sent: true });
+      }
       // Global dispatch debounce: at most one scanner nudge per 45s no matter how
       // many distinct endpoints ask, so a botnet of subscriptions can't fan out
       // into a flood of GitHub workflow_dispatch calls. The flag is already set,
@@ -1357,6 +1477,14 @@ Rules:
         const ep = r.key.slice(5), ts = Number(r.value) || 0;
         if (ts && nowT - ts < TEST_TTL) tests.set(ep, ts);
       }
+      // What the fast path already sent, merged into each device's dedupe map
+      const sentBy = new Map();
+      try {
+        await claimTable(env);
+        const { results: rows } = await env.DB.prepare('SELECT ep, m, idk, at FROM alert_sent WHERE ok = 1').all();
+        for (const x of rows || []) sentBy.set(x.ep, (sentBy.get(x.ep) || []).concat(x));
+      } catch (e) { console.warn('sent list unavailable: ' + (e && e.name)); }
+      const hashes = new Map(await Promise.all((results || []).map(async r => [r.endpoint, await epHash(r.endpoint)])));
       const subscribers = (results || []).map(r => {
         const th = safeParse(r.thresholds, {});
         // NEVER expose a user's stored OpenAI key to the scanner. Replace it with
@@ -1373,11 +1501,29 @@ Rules:
           lat: r.lat, lon: r.lon, name: r.name,
           thresholds: th,
           code: r.code,
-          lastAlert: safeParse(r.last_alert, {}),
+          lastAlert: mergeSent(safeParse(r.last_alert, {}), sentBy.get(hashes.get(r.endpoint))),
           testRequested: tests.get(r.endpoint) || 0,
         };
       });
       return json({ subscribers });
+    }
+
+    // The scanner claims a new priority alert before sending it (see fastPush)
+    if (path === '/claim-alert' && request.method === 'POST') {
+      if (!env.SCANNER_SECRET || request.headers.get('x-scanner-secret') !== env.SCANNER_SECRET) return json({ error: 'unauthorized' }, 401);
+      if (!env.DB) return json({ error: 'D1 not configured' }, 500);
+      let b;
+      try { b = await request.json(); } catch { return json({ error: 'bad json' }, 400); }
+      const items = Array.isArray(b.items) ? b.items.filter(x => x && typeof x.m === 'string' && typeof x.idk === 'string').slice(0, 20) : [];
+      if (!b.endpoint || !items.length) return json({ error: 'endpoint and items required' }, 400);
+      await claimTable(env);
+      const ep = await epHash(b.endpoint), now = Date.now(), out = {};
+      for (const x of items) {
+        if (b.op === 'claim') out[x.m] = await claimAlert(env, ep, x.m, x.idk, now);
+        else if (b.op === 'done' || b.op === 'release') await settleAlert(env, ep, x.m, b.op === 'done', now);
+        else return json({ error: 'bad op' }, 400);
+      }
+      return json({ ok: true, results: out });
     }
 
     if (path === '/mark-alert' && request.method === 'POST') {

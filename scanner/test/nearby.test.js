@@ -37,8 +37,8 @@ test('the VTEC key survives updates, and a Tornado Watch ranks over a Flood Watc
 });
 test('a new priority watch skips the 45-minute hold; one already sent does not', () => {
   const src = readFileSync(new URL('../scan.js', import.meta.url), 'utf8');
-  const a = src.indexOf('const vk = i =>'), b = src.indexOf('const severeEsc');
-  const hard = (due, last) => new Function('dueItems', 'lastAlert', 'ns', 'isPriorityAlert', src.slice(a, b) + ';return hardEsc')(due, last, 'h#', e => e === 'Tornado Watch');
+  const a = src.indexOf('const vk = i =>'), b = src.indexOf('const claims =');
+  const hard = (due, last) => new Function('dueItems', 'lastAlert', 'ns', 'isPriorityAlert', src.slice(a, b) + ';return dueItems.some(newPriority)')(due, last, 'h#', e => e === 'Tornado Watch');
   const it = { kind: 'nws', cat: 'nws-watch', label: 'Tornado Watch', vkey: 'K1', cks: ['nws_a'] };
   assert.equal(hard([it], {}), true);
   assert.equal(hard([it], { 'h#nws_a': 1 }), false, 'sent before this update');

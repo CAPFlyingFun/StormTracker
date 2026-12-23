@@ -19,7 +19,7 @@ function setup({ subs = [{ lat: 30.42, lon: -87.21, thresholds: '{}' }], meta = 
       async run() { if (/^INSERT/.test(sql)) rows.set(a[0], a[1]); return {}; } };
     return q;
   } };
-  st.env = { DB, GH_DISPATCH_TOKEN: 't' };
+  st.env = { DB, GH_DISPATCH_TOKEN: 't', ALERT_GAP_MS: 0 };
   st.tick = async (min = 0) => {
     st.clock = NOW + min * 60000;
     const o = { f: globalThis.fetch, n: Date.now, l: console.log, w: console.warn };

@@ -24,6 +24,7 @@ on:
     branches: [main]
     paths:
       - "worker/**"
+      - "scanner/nws-format.js"
       - ".github/workflows/worker-deploy.yml"
   workflow_dispatch: {}
 
@@ -84,6 +85,24 @@ jobs:
           if [ -z "$PW" ]; then echo "::notice::PIRATE_WEATHER_API not set; /pirate stays off"; exit 0; fi
           printf '%s' "$PW" | npx --yes wrangler@3 secret put PIRATE_WEATHER_API >/dev/null
           echo "Pirate Weather key set on the Worker"
+
+      # Push-signing keys: the Worker sends new tornado / severe thunderstorm /
+      # flash flood alerts itself (v8.47). Same handling as above: never printed.
+      - name: Set push keys on the Worker
+        if: steps.check.outputs.skip == 'false'
+        working-directory: worker
+        env:
+          V1: ${{ secrets.VAPID_PUBLIC_KEY }}
+          V2: ${{ secrets.VAPID_PRIVATE_KEY }}
+          V3: ${{ secrets.VAPID_SUBJECT }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$V1" ] || [ -z "$V2" ]; then echo "::notice::VAPID keys not set; alerts go out with the scan only"; exit 0; fi
+          printf '%s' "$V1" | npx --yes wrangler@3 secret put VAPID_PUBLIC_KEY >/dev/null
+          printf '%s' "$V2" | npx --yes wrangler@3 secret put VAPID_PRIVATE_KEY >/dev/null
+          if [ -n "$V3" ]; then printf '%s' "$V3" | npx --yes wrangler@3 secret put VAPID_SUBJECT >/dev/null; fi
+          echo "Push keys set on the Worker"
 
       - name: Verify live routes
         if: steps.check.outputs.skip == 'false'

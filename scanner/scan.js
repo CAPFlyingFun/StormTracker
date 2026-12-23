@@ -300,6 +300,24 @@ async function markAlert(endpoint, lastAlert) {
   } catch (e) { console.warn('mark-alert failed:', e.message); }
 }
 
+// v8.47: the Worker's alert check may be sending the same new alert. Claim it
+// first; on any trouble send anyway — a repeat is better than a missed warning.
+async function claimAlerts(endpoint, op, items) {
+  try {
+    const r = await fetch(`${WORKER_URL}/claim-alert`, {
+      method: 'POST', signal: AbortSignal.timeout(6000),
+      headers: { 'Content-Type': 'application/json', 'x-scanner-secret': SCANNER_SECRET },
+      body: JSON.stringify({ endpoint, op, items }),
+    });
+    if (!r.ok) { console.warn(`  claim-alert HTTP ${r.status}`); return {}; }
+    return (await r.json()).results || {};
+  } catch (e) { console.warn('claim-alert failed:', e.message); return {}; }
+}
+// Which due items this scan may send, given the claim answers
+function afterClaim(due, results, keyOf) {
+  return due.filter(i => { const a = results[keyOf(i)]; return a !== 'sent' && a !== 'busy'; });
+}
+
 async function pruneDead(endpoint) {
   try {
     const r = await fetch(`${WORKER_URL}/mark-alert`, {
@@ -1092,12 +1110,25 @@ async function run() {
         curRoutine = [...new Set(routineItems.map(routineToken))];
         let prevRoutine = new Set();
         if (changesOn) { try { const raw = lastAlert[ns + '__edge']; if (typeof raw === 'string') prevRoutine = new Set(JSON.parse(raw)); } catch (e) {} }
-        routineAdded = changesOn ? routineItems.filter(it => !prevRoutine.has(routineToken(it))) : [];
+        routineAdded = changesOn ? routineItems.filter(it => !prevRoutine.has(routineToken(it)) && !(it.kind === 'nws' && !isDue(it))) : [];
         // In changes-only mode a send is triggered by a due life-safety item OR a
         // brand-new routine signature; otherwise by any item past its cooldown.
-        const dueItems = changesOn
+        let dueItems = changesOn
           ? ordered.filter(isLifeSafety).filter(isDue).concat(routineAdded)
           : ordered.filter(isDue);
+        const vk = i => ns + 'nws_v:' + (i.vkey || i.cks[0]);
+        const newPriority = i => i.kind === 'nws' && isPriorityAlert(i.label) && !lastAlert[vk(i)] && !i.cks.some(ck => lastAlert[ns + ck]);
+        const claims = dueItems.filter(newPriority).map(i => ({ m: vk(i), idk: ns + i.cks[0] }));
+        if (claims.length) {
+          const got = await claimAlerts(sub.endpoint, 'claim', claims);
+          const n = dueItems.length, kept = afterClaim(dueItems, got, vk);
+          // delivered by the fast path while this scan ran: remember that, stay quiet
+          dueItems.forEach(i => { if (got[vk(i)] === 'sent') { [vk(i), ns + '__fast', ...i.cks.map(ck => ns + ck)].forEach(k => { lastAlert[k] = now; }); st.dirty = true; } });
+          dueItems = kept;
+          if (kept.length < n) console.log(`  ${n - kept.length} already handled by the fast path`);
+        }
+        const mine = claims.filter(c => dueItems.some(i => vk(i) === c.m));
+        const isNew = new Set(mine.map(c => c.m));
         if (dueItems.length) {
           let title, body;
           const nameTail = sub.name ? ' · ' + sub.name : '';
@@ -1164,12 +1195,15 @@ async function run() {
           // v8.42: a NEW tornado / severe thunderstorm / flash flood watch goes out
           // at once too (Dec 23: a Tornado Watch could wait up to 45 min behind a
           // routine digest). Updates to one already sent are not new.
-          const vk = i => ns + 'nws_v:' + (i.vkey || i.cks[0]);
-          const newPriority = i => i.kind === 'nws' && isPriorityAlert(i.label) && !lastAlert[vk(i)] && !i.cks.some(ck => lastAlert[ns + ck]);
-          const hardEsc = dueItems.some(i => i.cat === 'nws-warn' || i.cat === 'trop' || newPriority(i));
+          const hardEsc = dueItems.some(i => i.cat === 'nws-warn' || i.cat === 'trop' || isNew.has(vk(i)));
           const severeEsc = dueItems.some(i => (i.cat === 'sc' && i.severe) || (i.cat === 'rc' && i.severe) || i.cat === 'ltg');
           const minGap = hardEsc ? 0 : (severeEsc ? PUSH_FLOOR_MS : DIGEST_FLOOR_MS);
-          if (sinceDigest < minGap) {
+          // v8.47: right after an instant alert, hold the rest for one push floor so it
+          // doesn't look like the same warning twice (not the full routine hold).
+          const afterFast = !hardEsc && now - (lastAlert[ns + '__fast'] || 0) < PUSH_FLOOR_MS;
+          if (afterFast) {
+            console.log(`  ⏸ ${lbl(key)}: just sent by the fast path, ${dueItems.length} due held`);
+          } else if (sinceDigest < minGap) {
             console.log(`  ⏸ ${lbl(key)}: digest floor (${Math.round(sinceDigest / 60000)}m < ${Math.round(minGap / 60000)}m), ${dueItems.length} due held`);
           } else {
             const urgency = ordered.some(i => i.urgency === 'high') ? 'high' : 'normal';
@@ -1191,6 +1225,7 @@ async function run() {
             // each accepted digest a distinct tag makes every alert a fresh banner.
             const payload = JSON.stringify({ title, body, tag: 'stormtracker-' + sub._locId + '-' + now, url: SITE_URL });
             const r = await trySend(sub, payload, { TTL: 1800, urgency });
+            if (mine.length) await claimAlerts(sub.endpoint, r === 'ok' ? 'done' : 'release', mine);
             if (r === 'ok') {
               sent++; st.dirty = true; didSend = true;
               lastAlert[digestKey] = now;

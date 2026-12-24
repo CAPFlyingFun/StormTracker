@@ -1,35 +1,28 @@
 {
-  "target": "branch",
-  "places": [
-    "Pensacola, FL"
-  ],
-  "zooms": [
-    200
-  ],
-  "tabs": [
-    "weather",
-    "storms"
-  ],
-  "sizes": [
-    "phone"
-  ],
-  "dumpScan": true,
-  "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
-  "fetchSave": true,
-  "note": "v8.02 storms tab check",
-  "velocity": false,
-  "sonarCard": true,
-  "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp|STal|STaw",
-  "evalShots": [
-    {
-      "name": "stcmp",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o));for(let i=0;i<20&&!(S.alerts&&S.alerts.length);i++)await W(500);\nconst al=(S.alerts||[]).map(a=>{const p=a.properties||a;return p.event+' to '+String(p.ends||p.expires||'').slice(5,16)});\nconsole.log('[STal] '+JSON.stringify({AL:al.slice(0,8),BAR:t((document.getElementById('threat-ticker-inner')||{}).innerText).slice(0,150)}));try{const h=await (await fetch('https://stormtracker-proxy.joshua-622.workers.dev/alert-watch',{signal:AbortSignal.timeout(8000)})).json();console.log('[STaw] '+JSON.stringify(h))}catch(e){console.log('[STaw] {\"err\":\"'+e.name+'\"}')}})()",
-      "wait": 9000
-    }
-  ]
+ "target": "branch",
+ "places": [
+  "Pensacola, FL"
+ ],
+ "zooms": [
+  200
+ ],
+ "tabs": [
+  "weather"
+ ],
+ "sizes": [
+  "phone"
+ ],
+ "fetchSave": true,
+ "note": "lodge sleet report",
+ "velocity": false,
+ "dumpMet": false,
+ "logMatch": "HBQ",
+ "evalShots": [
+  {
+   "name": "t1",
+   "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),P=(t,o)=>console.log('[HBQ] '+t+' '+(typeof o==='string'?o:JSON.stringify(o)));try{\nfor(let i=0;i<30&&!(S._ptypeObs&&S._pirate&&S._pirate.data&&S._rawScanPts);i++)await W(1000);await W(2000);\nconst c=S._lastWeatherData.current,p=S._pirate&&S._pirate.data&&S._pirate.data.currently||{};\nP('kind',precipKindNow());P('obs',(S._ptypeObs||[]).map(o=>({s:o.src,wx:o.wx,a:o.ageMin,mi:o.mi||o.dist})));\nconst d=c._directDewC!=null?+c._directDewC:+c.dew_point_2m;P('air',{t:c.temperature_2m,d,wb:wetBulbC(+c.temperature_2m,rhFromDew(+c.temperature_2m,d)),code:c.weather_code,elev:S._lastWeatherData.elevation,src:c._tempSource||c._src||null});\nP('pirate',{t:p.temperature,d:p.dewPoint,type:p.precipType,i:p.precipIntensity,sum:p.summary});\nconst al=S._aloftData&&S._aloftData.levels||S._aloftData;P('aloft',JSON.stringify(Array.isArray(al)?al.slice(0,5):al).slice(0,280));\nconst m=await(await fetch('https://api.open-meteo.com/v1/forecast?latitude='+S.lat.toFixed(2)+'&longitude='+S.lon.toFixed(2)+'&current=temperature_2m,dew_point_2m,wet_bulb_temperature_2m,snowfall,rain,weather_code&hourly=freezing_level_height,wet_bulb_temperature_2m,temperature_925hPa,temperature_850hPa,relative_humidity_850hPa,geopotential_height_850hPa,weather_code&timezone=UTC&forecast_days=1')).json();\nP('model',{el:m.elevation,cur:m.current});const h=m.hourly;for(const i of [18,19,20,21,22])P('h'+i,Object.keys(h).filter(k=>k!=='time').map(k=>k.replace('temperature','T')+':'+h[k][i]).join(' '));\nconst n=S._rawScanPts.filter(q=>haversine(S.lat,S.lon,q.lat,q.lng)<8);P('radar',{near:n.length,max:n.reduce((a,q)=>Math.max(a,q.dbz),0),strip:S._scopeStripTxt});\n}catch(e){P('ERR',String(e.stack).slice(0,220))}})()",
+   "wait": 1000
+  }
+ ],
+ "extraShots": []
 }

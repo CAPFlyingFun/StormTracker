@@ -1,35 +1,33 @@
 {
-  "target": "branch",
-  "places": [
-    "Pensacola, FL"
-  ],
-  "zooms": [
-    200
-  ],
-  "tabs": [
-    "weather",
-    "storms"
-  ],
-  "sizes": [
-    "phone"
-  ],
-  "dumpScan": true,
-  "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
-  "fetchSave": true,
-  "note": "v8.02 storms tab check",
-  "velocity": false,
-  "sonarCard": true,
-  "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp|STal|STaw",
-  "evalShots": [
-    {
-      "name": "stcmp",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o));for(let i=0;i<20&&!(S.alerts&&S.alerts.length);i++)await W(500);\nconst al=(S.alerts||[]).map(a=>{const p=a.properties||a;return p.event+' to '+String(p.ends||p.expires||'').slice(5,16)});\nconsole.log('[STal] '+JSON.stringify({AL:al.slice(0,8),BAR:t((document.getElementById('threat-ticker-inner')||{}).innerText).slice(0,150)}));try{const h=await (await fetch('https://stormtracker-proxy.joshua-622.workers.dev/alert-watch',{signal:AbortSignal.timeout(8000)})).json();console.log('[STaw] '+JSON.stringify(h))}catch(e){console.log('[STaw] {\"err\":\"'+e.name+'\"}')}})()",
-      "wait": 9000
-    }
-  ]
+ "target": "branch",
+ "places": [
+  "Pensacola, FL"
+ ],
+ "zooms": [
+  200
+ ],
+ "tabs": [
+  "weather"
+ ],
+ "sizes": [
+  "phone"
+ ],
+ "fetchSave": true,
+ "note": "rain motion method test",
+ "velocity": false,
+ "dumpMet": false,
+ "logMatch": "HBQ",
+ "evalShots": [
+  {
+   "name": "t0",
+   "wait": 500,
+   "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),P=(t,o)=>console.log('[HBQ] '+t+' '+(typeof o==='string'?o:JSON.stringify(o)));\nfor(let i=0;i<15&&!S._rawScanPts;i++)await W(1000);\nconst z=7,T=2,n=128,pad=x=>String(x).padStart(2,'0');\nconst PL=[[\"lodge\", 34.71, -83.52], [\"pcola\", 30.41, -87.21], [\"atl\", 33.75, -84.39], [\"char\", 35.23, -80.84]],HRS=[0, 2, 4];\nconst oldGrid=_lmGrid;\nconst box=(g,N,r)=>{const t=new Float32Array(N*N),o=new Float32Array(N*N);for(let y=0;y<N;y++){let s=0;for(let k=0;k<=r&&k<N;k++)s+=g[y*N+k];for(let x=0;x<N;x++){t[y*N+x]=s;if(x+r+1<N)s+=g[y*N+x+r+1];if(x-r>=0)s-=g[y*N+x-r]}}\nfor(let x=0;x<N;x++){let s=0;for(let k=0;k<=r&&k<N;k++)s+=t[k*N+x];for(let y=0;y<N;y++){o[y*N+x]=s;if(y+r+1<N)s+=t[(y+r+1)*N+x];if(y-r>=0)s-=t[(y-r)*N+x]}}const A=(2*r+1)**2;for(let i=0;i<N*N;i++)o[i]/=A;return o};\nconst hpGrid=(a,b,c,d,cfg)=>{const G=oldGrid(a,b,c,d,cfg);if(cfg&&cfg.hp){const raw=oldGrid(a,b,c,d,Object.assign({},cfg,{blur:0})).g;const w=box(raw,G.N,cfg.hp),s=(2*cfg.blur+1)**2;for(let i=0;i<w.length;i++)G.g[i]=G.g[i]/s-w[i]}return G};\n_lmGrid=hpGrid;_lmSpeedCap=()=>75;\nconst C={cur:{cfg:_LM_CORE},hp5:{cfg:{bin:2,blur:1,minDbz:30,R:180,hp:5}},hp5r:{cfg:{bin:2,blur:1,minDbz:30,R:100,hp:5}},hp8r:{cfg:{bin:2,blur:1,minDbz:30,R:100,hp:8}},hpL:{cfg:{bin:2,blur:1,minDbz:20,R:100,hp:5}}};\nconst kl=console.log;const now=Math.floor(Date.now()/300000)*300-600;const sum={};let cases=0;const rows=[];\nconst jobs=[];for(const [nm,la,lo] of PL)for(const h of HRS)jobs.push([nm,la,lo,now-h*3600]);\nconst one=async([nm,la,lo,t0])=>{\n const fx=(lo+180)/360*n,fy=(1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*n,tx0=Math.round(fx-1),ty0=Math.round(fy-1),cx=(fx-tx0)*256,cy=(fy-ty0)*256,mpp=_fmMetresPerPx(la,z)/1609.34;\n const ts=[];for(let k=-60;k<=30;k+=10)ts.push(t0-1800+k*60);\n const G={};await Promise.all(ts.map(async t=>{const d=new Date(t*1000);G[t]=await _fmFetchGridUncached('iem:'+d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+pad(d.getUTCHours())+pad(d.getUTCMinutes()),z,tx0,ty0,T)}));\n const b=t0-1800;if(ts.some(t=>!G[t]))return rows.push(nm+' '+new Date(b*1000).toISOString().slice(5,16)+' missing');\n const R=50/mpp,pts=[];for(let y=-R;y<=R;y+=2)for(let x=-R;x<=R;x+=2)if(x*x+y*y<=R*R)pts.push([cx+x,cy+y]);\n const at=(g,x,y)=>{x=Math.round(x);y=Math.round(y);return x<0||y<0||x>=g.W||y>=g.H?0:g.g[y*g.W+x]};\n const sc=(u,v)=>{let s=0,k=0;for(const L of [20,30])for(const thr of [20,30]){const a=G[b],c=G[b+L*60],h=L/60,dx=u*h/mpp,dy=-v*h/mpp;let hit=0,un=0;for(const p of pts){const A=at(a,p[0]-dx,p[1]-dy)>=thr,B=at(c,p[0],p[1])>=thr;if(A&&B)hit++;if(A||B)un++}if(un>=40){s+=hit/un;k++}}return k?s/k:null};\n if(sc(0,0)==null)return rows.push(nm+' '+new Date(b*1000).toISOString().slice(5,16)+' no rain');\n const sn={};for(const t of ts)if(t<=b)sn[t]=_lmfSnap(G[t],tx0,ty0,z,t*1000,la,lo,20);\n const o={still:[0,0]};let B=[-1];for(let u=-20;u<=70;u+=10)for(let v=-40;v<=70;v+=10){const s=sc(u,v);if(s>B[0])B=[s,u,v]}o.best=[B[1],B[2]];\n for(const k in C){const rs=[];for(let e=0;e<=40;e+=10){const q=sn[b-e*60],p=sn[b-e*60-1200];if(!p||!q)continue;const r=_lmMeasure(p,q,'frames',Object.assign({noStore:true,maxRatio:3},C[k].cfg));if(r&&r.ok&&r.speed>=5){r.speedRaw=r.speed;rs.push(r)}await W(0)}\n  if(rs.length<2){o[k]=null;continue}const m=_lmMedianVector(rs);if(m.agree<.5){o[k]=null;continue}o[k]=[m.speed*Math.sin(m.direction*Math.PI/180),m.speed*Math.cos(m.direction*Math.PI/180)]}\n cases++;const lab=k=>{const v=o[k];if(!v){(sum[k]=sum[k]||{s:0,n:0,x:0}).x++;return k+' none'}const s=sc(v[0],v[1]);const q=sum[k]=sum[k]||{s:0,n:0,x:0};q.s+=s;q.n++;return k+' '+Math.round((Math.atan2(v[0],v[1])*180/Math.PI+360)%360)+'/'+Math.round(Math.hypot(...v))+'='+s.toFixed(2)};\n rows.push(nm+' '+new Date(b*1000).toISOString().slice(5,16)+' '+['best','cur','hp5','hp5r','hp8r','hpL','still'].map(lab).join(' | '))};\nconst q=jobs.slice();await Promise.all([0,1].map(async()=>{while(q.length){const j=q.shift();try{await one(j)}catch(e){rows.push(j[0]+' err '+e.message)}}}));\nrows.sort().forEach(r=>P('m',r));P('sum',Object.keys(sum).map(k=>k+' '+(sum[k].s/Math.max(1,sum[k].n)).toFixed(3)+' n'+sum[k].n+' none'+sum[k].x).join(' | ')+' cases '+cases)})()\n"
+  },
+  {
+   "name": "t1",
+   "wait": 500,
+   "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),P=(t,o)=>console.log('[HBQ] '+t+' '+(typeof o==='string'?o:JSON.stringify(o)));\nfor(let i=0;i<15&&!S._rawScanPts;i++)await W(1000);\nconst z=7,T=2,n=128,pad=x=>String(x).padStart(2,'0');\nconst PL=[[\"lodge\", 34.71, -83.52], [\"pcola\", 30.41, -87.21], [\"atl\", 33.75, -84.39], [\"char\", 35.23, -80.84]],HRS=[6, 9, 13];\nconst oldGrid=_lmGrid;\nconst box=(g,N,r)=>{const t=new Float32Array(N*N),o=new Float32Array(N*N);for(let y=0;y<N;y++){let s=0;for(let k=0;k<=r&&k<N;k++)s+=g[y*N+k];for(let x=0;x<N;x++){t[y*N+x]=s;if(x+r+1<N)s+=g[y*N+x+r+1];if(x-r>=0)s-=g[y*N+x-r]}}\nfor(let x=0;x<N;x++){let s=0;for(let k=0;k<=r&&k<N;k++)s+=t[k*N+x];for(let y=0;y<N;y++){o[y*N+x]=s;if(y+r+1<N)s+=t[(y+r+1)*N+x];if(y-r>=0)s-=t[(y-r)*N+x]}}const A=(2*r+1)**2;for(let i=0;i<N*N;i++)o[i]/=A;return o};\nconst hpGrid=(a,b,c,d,cfg)=>{const G=oldGrid(a,b,c,d,cfg);if(cfg&&cfg.hp){const raw=oldGrid(a,b,c,d,Object.assign({},cfg,{blur:0})).g;const w=box(raw,G.N,cfg.hp),s=(2*cfg.blur+1)**2;for(let i=0;i<w.length;i++)G.g[i]=G.g[i]/s-w[i]}return G};\n_lmGrid=hpGrid;_lmSpeedCap=()=>75;\nconst C={cur:{cfg:_LM_CORE},hp5:{cfg:{bin:2,blur:1,minDbz:30,R:180,hp:5}},hp5r:{cfg:{bin:2,blur:1,minDbz:30,R:100,hp:5}},hp8r:{cfg:{bin:2,blur:1,minDbz:30,R:100,hp:8}},hpL:{cfg:{bin:2,blur:1,minDbz:20,R:100,hp:5}}};\nconst kl=console.log;const now=Math.floor(Date.now()/300000)*300-600;const sum={};let cases=0;const rows=[];\nconst jobs=[];for(const [nm,la,lo] of PL)for(const h of HRS)jobs.push([nm,la,lo,now-h*3600]);\nconst one=async([nm,la,lo,t0])=>{\n const fx=(lo+180)/360*n,fy=(1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*n,tx0=Math.round(fx-1),ty0=Math.round(fy-1),cx=(fx-tx0)*256,cy=(fy-ty0)*256,mpp=_fmMetresPerPx(la,z)/1609.34;\n const ts=[];for(let k=-60;k<=30;k+=10)ts.push(t0-1800+k*60);\n const G={};await Promise.all(ts.map(async t=>{const d=new Date(t*1000);G[t]=await _fmFetchGridUncached('iem:'+d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+pad(d.getUTCHours())+pad(d.getUTCMinutes()),z,tx0,ty0,T)}));\n const b=t0-1800;if(ts.some(t=>!G[t]))return rows.push(nm+' '+new Date(b*1000).toISOString().slice(5,16)+' missing');\n const R=50/mpp,pts=[];for(let y=-R;y<=R;y+=2)for(let x=-R;x<=R;x+=2)if(x*x+y*y<=R*R)pts.push([cx+x,cy+y]);\n const at=(g,x,y)=>{x=Math.round(x);y=Math.round(y);return x<0||y<0||x>=g.W||y>=g.H?0:g.g[y*g.W+x]};\n const sc=(u,v)=>{let s=0,k=0;for(const L of [20,30])for(const thr of [20,30]){const a=G[b],c=G[b+L*60],h=L/60,dx=u*h/mpp,dy=-v*h/mpp;let hit=0,un=0;for(const p of pts){const A=at(a,p[0]-dx,p[1]-dy)>=thr,B=at(c,p[0],p[1])>=thr;if(A&&B)hit++;if(A||B)un++}if(un>=40){s+=hit/un;k++}}return k?s/k:null};\n if(sc(0,0)==null)return rows.push(nm+' '+new Date(b*1000).toISOString().slice(5,16)+' no rain');\n const sn={};for(const t of ts)if(t<=b)sn[t]=_lmfSnap(G[t],tx0,ty0,z,t*1000,la,lo,20);\n const o={still:[0,0]};let B=[-1];for(let u=-20;u<=70;u+=10)for(let v=-40;v<=70;v+=10){const s=sc(u,v);if(s>B[0])B=[s,u,v]}o.best=[B[1],B[2]];\n for(const k in C){const rs=[];for(let e=0;e<=40;e+=10){const q=sn[b-e*60],p=sn[b-e*60-1200];if(!p||!q)continue;const r=_lmMeasure(p,q,'frames',Object.assign({noStore:true,maxRatio:3},C[k].cfg));if(r&&r.ok&&r.speed>=5){r.speedRaw=r.speed;rs.push(r)}await W(0)}\n  if(rs.length<2){o[k]=null;continue}const m=_lmMedianVector(rs);if(m.agree<.5){o[k]=null;continue}o[k]=[m.speed*Math.sin(m.direction*Math.PI/180),m.speed*Math.cos(m.direction*Math.PI/180)]}\n cases++;const lab=k=>{const v=o[k];if(!v){(sum[k]=sum[k]||{s:0,n:0,x:0}).x++;return k+' none'}const s=sc(v[0],v[1]);const q=sum[k]=sum[k]||{s:0,n:0,x:0};q.s+=s;q.n++;return k+' '+Math.round((Math.atan2(v[0],v[1])*180/Math.PI+360)%360)+'/'+Math.round(Math.hypot(...v))+'='+s.toFixed(2)};\n rows.push(nm+' '+new Date(b*1000).toISOString().slice(5,16)+' '+['best','cur','hp5','hp5r','hp8r','hpL','still'].map(lab).join(' | '))};\nconst q=jobs.slice();await Promise.all([0,1].map(async()=>{while(q.length){const j=q.shift();try{await one(j)}catch(e){rows.push(j[0]+' err '+e.message)}}}));\nrows.sort().forEach(r=>P('m',r));P('sum',Object.keys(sum).map(k=>k+' '+(sum[k].s/Math.max(1,sum[k].n)).toFixed(3)+' n'+sum[k].n+' none'+sum[k].x).join(' | ')+' cases '+cases)})()\n"
+  }
+ ],
+ "extraShots": []
 }

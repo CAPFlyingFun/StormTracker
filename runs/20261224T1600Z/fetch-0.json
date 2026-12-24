@@ -1,0 +1,1087 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.ee8d24bf1e0ee942a784815d783c0845102a3b8b.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -77.7,
+                            41.48
+                        ],
+                        [
+                            -77.71,
+                            41.91
+                        ],
+                        [
+                            -77.7,
+                            42
+                        ],
+                        [
+                            -76.93,
+                            42
+                        ],
+                        [
+                            -76.9,
+                            41.81
+                        ],
+                        [
+                            -76.9,
+                            41.77
+                        ],
+                        [
+                            -77.63,
+                            41.48
+                        ],
+                        [
+                            -77.7,
+                            41.48
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.ee8d24bf1e0ee942a784815d783c0845102a3b8b.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.ee8d24bf1e0ee942a784815d783c0845102a3b8b.001.1",
+                "areaDesc": "Potter; Tioga; Northern Lycoming",
+                "geocode": {
+                    "SAME": [
+                        "042105",
+                        "042117",
+                        "042081"
+                    ],
+                    "UGC": [
+                        "PAZ006",
+                        "PAZ037",
+                        "PAZ041"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/PAZ006",
+                    "https://api.weather.gov/zones/forecast/PAZ037",
+                    "https://api.weather.gov/zones/forecast/PAZ041"
+                ],
+                "references": [],
+                "sent": "2026-12-24T10:49:00-05:00",
+                "effective": "2026-12-24T10:49:00-05:00",
+                "onset": "2026-12-24T10:49:00-05:00",
+                "expires": "2026-12-24T11:45:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS State College PA",
+                "headline": "Special Weather Statement issued December 24 at 10:49AM EST by NWS State College PA",
+                "description": "At 1049 AM EST, Doppler radar was tracking a line of showers\nextending from 15 miles north of Westfield to over Leetonia, moving\nnortheast at 50 mph.\n\nHAZARD...Wind gusts up to 50 mph.\n\nSOURCE...Radar indicated.\n\nIMPACT...Gusty winds could knock down tree limbs and blow around\nunsecured objects.\n\nLocations impacted include...\nMansfield, Wellsboro, Morris, Elkland, Galeton, Westfield, Gaines,\nCovington, Millerton, Keeneyville, Leonard Harrison State Park,\nLeetonia, Harrison Valley, Tioga, Knoxville, Roseville, Osceola,\nTioga Junction and Mansfield University.\n\nThis includes Interstate 99 between mile markers 174 and 196.\n\nThis includes the following highways...\nRoute 6 between west of Galeton and the Bradford county line.\nRoute 15 between Blossburg and Lawrenceville.",
+                "instruction": "Seek shelter inside a building.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSCTP"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KCTP 241549"
+                    ],
+                    "NWSheadline": [
+                        "A LINE OF SHOWERS WILL IMPACT NORTHWESTERN LYCOMING...TIOGA AND EASTERN POTTER COUNTIES UNTIL 1145 AM EST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-24T15:48:00-00:00...storm...239DEG...45KT...42.14,-77.53 41.99,-77.47 41.62,-77.53"
+                    ],
+                    "maxWindGust": [
+                        "50 MPH"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.5d6d21d9efac3705a102f89ca108cbed6c487a65.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -82.22,
+                            29.45
+                        ],
+                        [
+                            -82.22,
+                            29.46
+                        ],
+                        [
+                            -82.2,
+                            29.46
+                        ],
+                        [
+                            -82.21,
+                            29.48
+                        ],
+                        [
+                            -82.56,
+                            29.48
+                        ],
+                        [
+                            -82.56,
+                            29.54
+                        ],
+                        [
+                            -82.6,
+                            29.54
+                        ],
+                        [
+                            -82.2,
+                            30.19
+                        ],
+                        [
+                            -81.78,
+                            30.2
+                        ],
+                        [
+                            -81.86,
+                            29.52
+                        ],
+                        [
+                            -82.01,
+                            29.5
+                        ],
+                        [
+                            -82.06,
+                            29.47
+                        ],
+                        [
+                            -82.22,
+                            29.45
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.5d6d21d9efac3705a102f89ca108cbed6c487a65.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.5d6d21d9efac3705a102f89ca108cbed6c487a65.001.1",
+                "areaDesc": "Baker; Union; Bradford; Eastern Alachua; Western Clay; Western Alachua; Western Putnam; Western Duval",
+                "geocode": {
+                    "SAME": [
+                        "012003",
+                        "012125",
+                        "012007",
+                        "012001",
+                        "012019",
+                        "012107",
+                        "012031"
+                    ],
+                    "UGC": [
+                        "FLZ023",
+                        "FLZ030",
+                        "FLZ031",
+                        "FLZ136",
+                        "FLZ232",
+                        "FLZ236",
+                        "FLZ237",
+                        "FLZ425"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/FLZ023",
+                    "https://api.weather.gov/zones/forecast/FLZ030",
+                    "https://api.weather.gov/zones/forecast/FLZ031",
+                    "https://api.weather.gov/zones/forecast/FLZ136",
+                    "https://api.weather.gov/zones/forecast/FLZ232",
+                    "https://api.weather.gov/zones/forecast/FLZ236",
+                    "https://api.weather.gov/zones/forecast/FLZ237",
+                    "https://api.weather.gov/zones/forecast/FLZ425"
+                ],
+                "references": [],
+                "sent": "2026-12-24T10:30:00-05:00",
+                "effective": "2026-12-24T10:30:00-05:00",
+                "onset": "2026-12-24T10:30:00-05:00",
+                "expires": "2026-12-24T11:15:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Jacksonville FL",
+                "headline": "Special Weather Statement issued December 24 at 10:30AM EST by NWS Jacksonville FL",
+                "description": "At 1030 AM EST, Doppler radar was tracking a line of strong\nthunderstorms extending from near New River to over East Bronson,\nmoving northeast at 20 mph.\n\nHAZARD...Landspouts and wind gusts up to 40 mph.\n\nSOURCE...Radar indicated.\n\nIMPACT...Minor damage to outdoor objects is possible. Gusty winds\ncould knock down tree limbs and blow around unsecured\nobjects.\n\nLocations impacted include...\nGainesville, Starke, Interlachen, Keystone Heights, Raiford,\nMelrose, Middleburg, Alachua and Hawthorne.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.\n\nTorrential rainfall is also occurring with these storms and may lead\nto flash flooding. Do not drive your vehicle through flooded\nroadways.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSJAX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS82 KJAX 241530"
+                    ],
+                    "NWSheadline": [
+                        "A LINE OF STRONG THUNDERSTORMS WILL IMPACT SOUTHWESTERN DUVAL... CLAY...BRADFORD...SOUTHEASTERN BAKER...ALACHUA...NORTHWESTERN PUTNAM AND EASTERN UNION COUNTIES UNTIL 1115 AM EST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-24T15:30:00-00:00...storm...247DEG...16KT...29.99,-82.23 29.47,-82.58"
+                    ],
+                    "maxWindGust": [
+                        "40 MPH"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c7ce16bb8cf3b52590dfce40e4eb48a91ba397a8.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c7ce16bb8cf3b52590dfce40e4eb48a91ba397a8.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.c7ce16bb8cf3b52590dfce40e4eb48a91ba397a8.001.1",
+                "areaDesc": "White Mountains and High Terrain South of the Yukon River",
+                "geocode": {
+                    "SAME": [
+                        "002290"
+                    ],
+                    "UGC": [
+                        "AKZ834"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ834"
+                ],
+                "references": [],
+                "sent": "2026-12-24T06:25:00-09:00",
+                "effective": "2026-12-24T06:25:00-09:00",
+                "onset": "2026-12-24T06:25:00-09:00",
+                "expires": "2026-12-24T15:00:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Fairbanks AK",
+                "headline": "Special Weather Statement issued December 24 at 6:25AM AKST by NWS Fairbanks AK",
+                "description": "As a front lifts north across the Interior today, snow and gusty\nwinds will work over higher elevations north of Fairbanks. The\nstrongest winds are expected along the Steese Highway from\nTwelvemile Summit to Eagle Summit, where southwest gusts up to\naround 40 mph are expected through this afternoon. At around 6 AM,\nsustained winds at Eagle Summit were observed around 20 to 30\nmph. Travel could be difficult. Areas of blowing snow could\nsignificantly reduce visibility to around 1/2 mile or less. Slow\ndown and use caution while traveling. Visit 511.alaska.gov or call\n5 1 1 for the latest road conditions.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAFG"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK83 PAFG 241525"
+                    ],
+                    "NWSheadline": [
+                        "SNOW, GUSTY WINDS, AND BLOWING SNOW ALONG THE STEESE, ELLIOTT, AND DALTON HIGHWAY CORRIDORS TODAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c1ed7208d46b42d78e22e78597ecccc08f8c24e9.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c1ed7208d46b42d78e22e78597ecccc08f8c24e9.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.c1ed7208d46b42d78e22e78597ecccc08f8c24e9.001.1",
+                "areaDesc": "District of Columbia; Frederick; Carroll; Northern Baltimore; Cecil; Southern Baltimore; Prince Georges; Anne Arundel; Charles; St. Marys; Calvert; Northwest Montgomery; Central and Southeast Montgomery; Northwest Howard; Central and Southeast Howard; Northwest Harford; Southeast Harford; Fairfax; Arlington/Falls Church/Alexandria; Stafford; King George; Northern Fauquier; Southern Fauquier; Western Loudoun; Eastern Loudoun; Northwest Prince William; Central and Southeast Prince William/Manassas/Manassas Park",
+                "geocode": {
+                    "SAME": [
+                        "011001",
+                        "024021",
+                        "024013",
+                        "024005",
+                        "024015",
+                        "024510",
+                        "024033",
+                        "024003",
+                        "024017",
+                        "024037",
+                        "024009",
+                        "024031",
+                        "024027",
+                        "024025",
+                        "051059",
+                        "051600",
+                        "051013",
+                        "051510",
+                        "051610",
+                        "051179",
+                        "051099",
+                        "051061",
+                        "051107",
+                        "051153",
+                        "051683",
+                        "051685"
+                    ],
+                    "UGC": [
+                        "DCZ001",
+                        "MDZ004",
+                        "MDZ005",
+                        "MDZ006",
+                        "MDZ008",
+                        "MDZ011",
+                        "MDZ013",
+                        "MDZ014",
+                        "MDZ016",
+                        "MDZ017",
+                        "MDZ018",
+                        "MDZ503",
+                        "MDZ504",
+                        "MDZ505",
+                        "MDZ506",
+                        "MDZ507",
+                        "MDZ508",
+                        "VAZ053",
+                        "VAZ054",
+                        "VAZ055",
+                        "VAZ057",
+                        "VAZ501",
+                        "VAZ502",
+                        "VAZ505",
+                        "VAZ506",
+                        "VAZ526",
+                        "VAZ527"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/DCZ001",
+                    "https://api.weather.gov/zones/forecast/MDZ004",
+                    "https://api.weather.gov/zones/forecast/MDZ005",
+                    "https://api.weather.gov/zones/forecast/MDZ006",
+                    "https://api.weather.gov/zones/forecast/MDZ008",
+                    "https://api.weather.gov/zones/forecast/MDZ011",
+                    "https://api.weather.gov/zones/forecast/MDZ013",
+                    "https://api.weather.gov/zones/forecast/MDZ014",
+                    "https://api.weather.gov/zones/forecast/MDZ016",
+                    "https://api.weather.gov/zones/forecast/MDZ017",
+                    "https://api.weather.gov/zones/forecast/MDZ018",
+                    "https://api.weather.gov/zones/forecast/MDZ503",
+                    "https://api.weather.gov/zones/forecast/MDZ504",
+                    "https://api.weather.gov/zones/forecast/MDZ505",
+                    "https://api.weather.gov/zones/forecast/MDZ506",
+                    "https://api.weather.gov/zones/forecast/MDZ507",
+                    "https://api.weather.gov/zones/forecast/MDZ508",
+                    "https://api.weather.gov/zones/forecast/VAZ053",
+                    "https://api.weather.gov/zones/forecast/VAZ054",
+                    "https://api.weather.gov/zones/forecast/VAZ055",
+                    "https://api.weather.gov/zones/forecast/VAZ057",
+                    "https://api.weather.gov/zones/forecast/VAZ501",
+                    "https://api.weather.gov/zones/forecast/VAZ502",
+                    "https://api.weather.gov/zones/forecast/VAZ505",
+                    "https://api.weather.gov/zones/forecast/VAZ506",
+                    "https://api.weather.gov/zones/forecast/VAZ526",
+                    "https://api.weather.gov/zones/forecast/VAZ527"
+                ],
+                "references": [],
+                "sent": "2026-12-24T09:39:00-05:00",
+                "effective": "2026-12-24T09:39:00-05:00",
+                "onset": "2026-12-24T09:39:00-05:00",
+                "expires": "2026-12-24T20:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Baltimore MD/Washington DC",
+                "headline": "Special Weather Statement issued December 24 at 9:39AM EST by NWS Baltimore MD/Washington DC",
+                "description": "There is a potential for hazardous traveling conditions late this\nevening into Christmas (Friday) morning due to the potential of\nwinter weather. Rain this evening will end as a period of snow\nbetween 11 PM and 4 AM late tonight into Christmas morning. A\nbrief period of moderate-to-heavy snow will likely bring some\naccumulation, primarily to grassy surfaces.\n\nSnowfall accumulations are most likely to be around a coating to\nan inch for most areas with localized amounts around 1 to 2\ninches in the far northern and western suburbs across central\nMaryland and extreme northern Virginia. Road surfaces near and\neast of Interstate 95 may briefly become slushy by dawn Christmas\nDay. Across the far northern and western suburbs, temperatures\nwill fall into the upper 20s to near 30 degrees, and this may lead\nto icy spots and snow covered surfaces into dawn on Christmas Day.\n\nTemperatures will rise above freezing by 10 AM Christmas, and any\nsnow or ice will melt on all surfaces.\n\nIf traveling after 11 PM tonight through 10 AM Christmas Day, be\naware of the POSSIBILITY of travel disruptions. Plan ahead by\nallowing for extra travel time.\n\nStay tuned for updates on this potential winter weather episode.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSLWX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KLWX 241439"
+                    ],
+                    "NWSheadline": [
+                        "POTENTIAL WINTER TRAVEL HAZARD FOR THE WASHINGTON AND BALTIMORE METROPOLITAN AREAS, AS WELL AS CENTRAL AND SOUTHERN MARYLAND AND NORTHERN VIRGINIA LATE TONIGHT INTO CHRISTMAS MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c1ed7208d46b42d78e22e78597ecccc08f8c24e9.002.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c1ed7208d46b42d78e22e78597ecccc08f8c24e9.002.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.c1ed7208d46b42d78e22e78597ecccc08f8c24e9.002.1",
+                "areaDesc": "Washington; Shenandoah; Frederick; Page; Warren; Clarke; Rappahannock; Culpeper; Morgan; Berkeley; Jefferson",
+                "geocode": {
+                    "SAME": [
+                        "024043",
+                        "051171",
+                        "051069",
+                        "051840",
+                        "051139",
+                        "051187",
+                        "051043",
+                        "051157",
+                        "051047",
+                        "054065",
+                        "054003",
+                        "054037"
+                    ],
+                    "UGC": [
+                        "MDZ003",
+                        "VAZ027",
+                        "VAZ028",
+                        "VAZ029",
+                        "VAZ030",
+                        "VAZ031",
+                        "VAZ040",
+                        "VAZ051",
+                        "WVZ051",
+                        "WVZ052",
+                        "WVZ053"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MDZ003",
+                    "https://api.weather.gov/zones/forecast/VAZ027",
+                    "https://api.weather.gov/zones/forecast/VAZ028",
+                    "https://api.weather.gov/zones/forecast/VAZ029",
+                    "https://api.weather.gov/zones/forecast/VAZ030",
+                    "https://api.weather.gov/zones/forecast/VAZ031",
+                    "https://api.weather.gov/zones/forecast/VAZ040",
+                    "https://api.weather.gov/zones/forecast/VAZ051",
+                    "https://api.weather.gov/zones/forecast/WVZ051",
+                    "https://api.weather.gov/zones/forecast/WVZ052",
+                    "https://api.weather.gov/zones/forecast/WVZ053"
+                ],
+                "references": [],
+                "sent": "2026-12-24T09:39:00-05:00",
+                "effective": "2026-12-24T09:39:00-05:00",
+                "onset": "2026-12-24T09:39:00-05:00",
+                "expires": "2026-12-24T20:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Baltimore MD/Washington DC",
+                "headline": "Special Weather Statement issued December 24 at 9:39AM EST by NWS Baltimore MD/Washington DC",
+                "description": "There is a potential for hazardous traveling conditions late this\nevening into Christmas (Friday) morning due to the potential of\nwinter weather. Rain this evening will likely end as a period of\nsnow between 9 PM tonight and 2 AM Christmas morning. The\npotential of a brief period of moderate-to-heavy snow will likely\nbring some accumulation, primarily to grassy surfaces.\n\nSnowfall accumulations are most likely to be around a coating to\nan inch for most areas, but localized amounts around 1 to 2 inches\nare possible. Temperatures will fall into the upper 20s to near\n30 degrees, and this may lead to icy spots and snow covered\nsurfaces into dawn on Christmas Day.\n\nTemperatures will rise above freezing by 11 AM Christmas, and any\nsnow or ice will melt on all surfaces.\n\nIf travelling after 9 PM tonight through 11 AM Christmas Day, be\naware of the POSSIBILITY of travel disruptions. Plan ahead by\nallowing for extra travel time.\n\nStay tuned for updates on this potential winter weather episode.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSLWX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KLWX 241439"
+                    ],
+                    "NWSheadline": [
+                        "POTENTIAL WINTER TRAVEL HAZARD FOR PORTIONS OF THE EASTERN WEST VIRGINIA PANHANDLE, WESTERN AND CENTRAL MARYLAND, AND THE NORTHERN SHENANDOAH VALLEY LATE THIS EVENING INTO CHRISTMAS MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c1ed7208d46b42d78e22e78597ecccc08f8c24e9.003.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c1ed7208d46b42d78e22e78597ecccc08f8c24e9.003.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.c1ed7208d46b42d78e22e78597ecccc08f8c24e9.003.1",
+                "areaDesc": "Northern Virginia Blue Ridge; Central Virginia Blue Ridge",
+                "geocode": {
+                    "SAME": [
+                        "051079",
+                        "051113",
+                        "051139",
+                        "051157",
+                        "051165",
+                        "051187",
+                        "051003",
+                        "051015",
+                        "051009",
+                        "051125",
+                        "051163"
+                    ],
+                    "UGC": [
+                        "VAZ507",
+                        "VAZ508"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/VAZ507",
+                    "https://api.weather.gov/zones/forecast/VAZ508"
+                ],
+                "references": [],
+                "sent": "2026-12-24T09:39:00-05:00",
+                "effective": "2026-12-24T09:39:00-05:00",
+                "onset": "2026-12-24T09:39:00-05:00",
+                "expires": "2026-12-24T20:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Baltimore MD/Washington DC",
+                "headline": "Special Weather Statement issued December 24 at 9:39AM EST by NWS Baltimore MD/Washington DC",
+                "description": "There is a potential for hazardous traveling conditions late this\nevening into Christmas (Friday) morning due to the potential of\nwinter weather. Rain this evening will likely end as a period of\nsnow between 9 PM tonight and 2 AM Christmas morning. A brief\nperiod of moderate-to-heavy snow will bring some accumulation.\n\nSnowfall accumulations are most likely to be around an inch with\nlocalized amounts around 2 to 3 inches on the higher peaks of the\nnorthern Virginia Blue Ridge. Temperatures will fall into the\nupper 20s to near 30 degrees, and this may lead to icy spots and\nsnow covered surfaces into dawn on Christmas Day.\n\nTemperatures will rise above freezing by 11 AM Christmas, and any\nsnow or ice will melt on all surfaces.\n\nIf travelling after 9 PM tonight through 11 AM Christmas Day, be\naware of the POSSIBILITY of travel disruptions. Plan ahead by\nallowing for extra travel time.\n\nStay tuned for updates on this potential winter weather episode.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSLWX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KLWX 241439"
+                    ],
+                    "NWSheadline": [
+                        "POTENTIAL WINTER TRAVEL HAZARD FOR THE VIRGINIA BLUE RIDGE LATE THIS EVENING INTO CHRISTMAS MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.077cd23293ba28199396c4faf773ec9ed6c4f819.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.077cd23293ba28199396c4faf773ec9ed6c4f819.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.077cd23293ba28199396c4faf773ec9ed6c4f819.001.1",
+                "areaDesc": "Carroll; Warren; Tippecanoe; Clinton; Howard; Fountain; Montgomery; Boone; Tipton; Hamilton; Madison; Delaware; Randolph; Vermillion; Parke; Putnam; Hendricks; Marion; Hancock; Henry; Vigo; Clay; Owen; Morgan; Johnson; Shelby; Rush; Sullivan; Greene; Monroe; Brown; Bartholomew; Decatur; Knox; Daviess; Martin; Lawrence; Jackson; Jennings",
+                "geocode": {
+                    "SAME": [
+                        "018015",
+                        "018171",
+                        "018157",
+                        "018023",
+                        "018067",
+                        "018045",
+                        "018107",
+                        "018011",
+                        "018159",
+                        "018057",
+                        "018095",
+                        "018035",
+                        "018135",
+                        "018165",
+                        "018121",
+                        "018133",
+                        "018063",
+                        "018097",
+                        "018059",
+                        "018065",
+                        "018167",
+                        "018021",
+                        "018119",
+                        "018109",
+                        "018081",
+                        "018145",
+                        "018139",
+                        "018153",
+                        "018055",
+                        "018105",
+                        "018013",
+                        "018005",
+                        "018031",
+                        "018083",
+                        "018027",
+                        "018101",
+                        "018093",
+                        "018071",
+                        "018079"
+                    ],
+                    "UGC": [
+                        "INZ021",
+                        "INZ028",
+                        "INZ029",
+                        "INZ030",
+                        "INZ031",
+                        "INZ035",
+                        "INZ036",
+                        "INZ037",
+                        "INZ038",
+                        "INZ039",
+                        "INZ040",
+                        "INZ041",
+                        "INZ042",
+                        "INZ043",
+                        "INZ044",
+                        "INZ045",
+                        "INZ046",
+                        "INZ047",
+                        "INZ048",
+                        "INZ049",
+                        "INZ051",
+                        "INZ052",
+                        "INZ053",
+                        "INZ054",
+                        "INZ055",
+                        "INZ056",
+                        "INZ057",
+                        "INZ060",
+                        "INZ061",
+                        "INZ062",
+                        "INZ063",
+                        "INZ064",
+                        "INZ065",
+                        "INZ067",
+                        "INZ068",
+                        "INZ069",
+                        "INZ070",
+                        "INZ071",
+                        "INZ072"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/INZ021",
+                    "https://api.weather.gov/zones/forecast/INZ028",
+                    "https://api.weather.gov/zones/forecast/INZ029",
+                    "https://api.weather.gov/zones/forecast/INZ030",
+                    "https://api.weather.gov/zones/forecast/INZ031",
+                    "https://api.weather.gov/zones/forecast/INZ035",
+                    "https://api.weather.gov/zones/forecast/INZ036",
+                    "https://api.weather.gov/zones/forecast/INZ037",
+                    "https://api.weather.gov/zones/forecast/INZ038",
+                    "https://api.weather.gov/zones/forecast/INZ039",
+                    "https://api.weather.gov/zones/forecast/INZ040",
+                    "https://api.weather.gov/zones/forecast/INZ041",
+                    "https://api.weather.gov/zones/forecast/INZ042",
+                    "https://api.weather.gov/zones/forecast/INZ043",
+                    "https://api.weather.gov/zones/forecast/INZ044",
+                    "https://api.weather.gov/zones/forecast/INZ045",
+                    "https://api.weather.gov/zones/forecast/INZ046",
+                    "https://api.weather.gov/zones/forecast/INZ047",
+                    "https://api.weather.gov/zones/forecast/INZ048",
+                    "https://api.weather.gov/zones/forecast/INZ049",
+                    "https://api.weather.gov/zones/forecast/INZ051",
+                    "https://api.weather.gov/zones/forecast/INZ052",
+                    "https://api.weather.gov/zones/forecast/INZ053",
+                    "https://api.weather.gov/zones/forecast/INZ054",
+                    "https://api.weather.gov/zones/forecast/INZ055",
+                    "https://api.weather.gov/zones/forecast/INZ056",
+                    "https://api.weather.gov/zones/forecast/INZ057",
+                    "https://api.weather.gov/zones/forecast/INZ060",
+                    "https://api.weather.gov/zones/forecast/INZ061",
+                    "https://api.weather.gov/zones/forecast/INZ062",
+                    "https://api.weather.gov/zones/forecast/INZ063",
+                    "https://api.weather.gov/zones/forecast/INZ064",
+                    "https://api.weather.gov/zones/forecast/INZ065",
+                    "https://api.weather.gov/zones/forecast/INZ067",
+                    "https://api.weather.gov/zones/forecast/INZ068",
+                    "https://api.weather.gov/zones/forecast/INZ069",
+                    "https://api.weather.gov/zones/forecast/INZ070",
+                    "https://api.weather.gov/zones/forecast/INZ071",
+                    "https://api.weather.gov/zones/forecast/INZ072"
+                ],
+                "references": [],
+                "sent": "2026-12-24T05:14:00-05:00",
+                "effective": "2026-12-24T05:14:00-05:00",
+                "onset": "2026-12-24T05:14:00-05:00",
+                "expires": "2026-12-24T14:15:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Indianapolis IN",
+                "headline": "Special Weather Statement issued December 24 at 5:14AM EST by NWS Indianapolis IN",
+                "description": "Scattered snow showers have developed early this morning across\nmuch of the state of Indiana, which may produce light\naccumulations of up to an inch, with isolated higher amounts\npossible through this afternoon.\n\nSnow squalls will be also be possible, which can cause significant\nand dangerous impacts to transportation, which may be further\ncomplicated by ongoing holiday travel. The highest risk for snow\nsqualls will be during the midday to early evening hours.\n\nSnow squalls are brief but intense bursts of snowfall that lead\nto a drastic reduction in visibility over short distances, rapid\naccumulations, slick roadways, and are frequently accompanied by\nstrong wind gusts. At their most intense, they can be similar to\nblizzard conditions, but are much more localized and shorter in\nduration. Chain reaction traffic accidents are the primary threat\nduring snow squall conditions.\n\nIf traveling across the area today, check conditions along your\nroute before leaving, and be prepared for rapidly varying travel\nconditions. If encountering worsening road conditions, reduce\nspeed, use low beam headlights, or consider pulling off the road\nfor a time to allow the squall to pass.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSIND"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KIND 241014"
+                    ],
+                    "NWSheadline": [
+                        "THREAT FOR SNOW SQUALLS TODAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d61b9892191864558e929b644a2ba7918a2585ef.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d61b9892191864558e929b644a2ba7918a2585ef.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.d61b9892191864558e929b644a2ba7918a2585ef.001.1",
+                "areaDesc": "Carroll; Warren; Tippecanoe; Clinton; Howard; Fountain; Montgomery; Boone; Tipton; Hamilton; Madison; Delaware; Randolph; Vermillion; Parke; Putnam; Hendricks; Marion; Hancock; Henry; Vigo; Clay; Owen; Morgan; Johnson; Shelby; Rush; Sullivan; Greene; Monroe; Brown; Bartholomew; Decatur; Knox; Daviess; Martin; Lawrence; Jackson; Jennings",
+                "geocode": {
+                    "SAME": [
+                        "018015",
+                        "018171",
+                        "018157",
+                        "018023",
+                        "018067",
+                        "018045",
+                        "018107",
+                        "018011",
+                        "018159",
+                        "018057",
+                        "018095",
+                        "018035",
+                        "018135",
+                        "018165",
+                        "018121",
+                        "018133",
+                        "018063",
+                        "018097",
+                        "018059",
+                        "018065",
+                        "018167",
+                        "018021",
+                        "018119",
+                        "018109",
+                        "018081",
+                        "018145",
+                        "018139",
+                        "018153",
+                        "018055",
+                        "018105",
+                        "018013",
+                        "018005",
+                        "018031",
+                        "018083",
+                        "018027",
+                        "018101",
+                        "018093",
+                        "018071",
+                        "018079"
+                    ],
+                    "UGC": [
+                        "INZ021",
+                        "INZ028",
+                        "INZ029",
+                        "INZ030",
+                        "INZ031",
+                        "INZ035",
+                        "INZ036",
+                        "INZ037",
+                        "INZ038",
+                        "INZ039",
+                        "INZ040",
+                        "INZ041",
+                        "INZ042",
+                        "INZ043",
+                        "INZ044",
+                        "INZ045",
+                        "INZ046",
+                        "INZ047",
+                        "INZ048",
+                        "INZ049",
+                        "INZ051",
+                        "INZ052",
+                        "INZ053",
+                        "INZ054",
+                        "INZ055",
+                        "INZ056",
+                        "INZ057",
+                        "INZ060",
+                        "INZ061",
+                        "INZ062",
+                        "INZ063",
+                        "INZ064",
+                        "INZ065",
+                        "INZ067",
+                        "INZ068",
+                        "INZ069",
+                        "INZ070",
+                        "INZ071",
+                        "INZ072"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/INZ021",
+                    "https://api.weather.gov/zones/forecast/INZ028",
+                    "https://api.weather.gov/zones/forecast/INZ029",
+                    "https://api.weather.gov/zones/forecast/INZ030",
+                    "https://api.weather.gov/zones/forecast/INZ031",
+                    "https://api.weather.gov/zones/forecast/INZ035",
+                    "https://api.weather.gov/zones/forecast/INZ036",
+                    "https://api.weather.gov/zones/forecast/INZ037",
+                    "https://api.weather.gov/zones/forecast/INZ038",
+                    "https://api.weather.gov/zones/forecast/INZ039",
+                    "https://api.weather.gov/zones/forecast/INZ040",
+                    "https://api.weather.gov/zones/forecast/INZ041",
+                    "https://api.weather.gov/zones/forecast/INZ042",
+                    "https://api.weather.gov/zones/forecast/INZ043",
+                    "https://api.weather.gov/zones/forecast/INZ044",
+                    "https://api.weather.gov/zones/forecast/INZ045",
+                    "https://api.weather.gov/zones/forecast/INZ046",
+                    "https://api.weather.gov/zones/forecast/INZ047",
+                    "https://api.weather.gov/zones/forecast/INZ048",
+                    "https://api.weather.gov/zones/forecast/INZ049",
+                    "https://api.weather.gov/zones/forecast/INZ051",
+                    "https://api.weather.gov/zones/forecast/INZ052",
+                    "https://api.weather.gov/zones/forecast/INZ053",
+                    "https://api.weather.gov/zones/forecast/INZ054",
+                    "https://api.weather.gov/zones/forecast/INZ055",
+                    "https://api.weather.gov/zones/forecast/INZ056",
+                    "https://api.weather.gov/zones/forecast/INZ057",
+                    "https://api.weather.gov/zones/forecast/INZ060",
+                    "https://api.weather.gov/zones/forecast/INZ061",
+                    "https://api.weather.gov/zones/forecast/INZ062",
+                    "https://api.weather.gov/zones/forecast/INZ063",
+                    "https://api.weather.gov/zones/forecast/INZ064",
+                    "https://api.weather.gov/zones/forecast/INZ065",
+                    "https://api.weather.gov/zones/forecast/INZ067",
+                    "https://api.weather.gov/zones/forecast/INZ068",
+                    "https://api.weather.gov/zones/forecast/INZ069",
+                    "https://api.weather.gov/zones/forecast/INZ070",
+                    "https://api.weather.gov/zones/forecast/INZ071",
+                    "https://api.weather.gov/zones/forecast/INZ072"
+                ],
+                "references": [],
+                "sent": "2026-12-23T16:04:00-05:00",
+                "effective": "2026-12-23T16:04:00-05:00",
+                "onset": "2026-12-23T16:04:00-05:00",
+                "expires": "2026-12-24T22:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Indianapolis IN",
+                "headline": "Special Weather Statement issued December 23 at 4:04PM EST by NWS Indianapolis IN",
+                "description": "Scattered snow showers are expected Thursday across much of the\nstate of Indiana, which may produce light accumulations of up to\nan inch, with isolated higher amounts possible.\n\nSnow squalls will be also be possible, which can cause significant\nand dangerous impacts to transportation, which may be further\ncomplicated by ongoing holiday travel. The highest risk for snow\nsqualls will be during the midday to early evening hours.\n\nSnow squalls are brief but intense bursts of snowfall that lead\nto a drastic reduction in visibility over short distances, rapid\naccumulations, slick roadways, and are frequently accompanied by\nstrong wind gusts. At their most intense, they can be similar to\nblizzard conditions, but are much more localized and shorter in\nduration. Chain reaction traffic accidents are the primary threat\nduring snow squall conditions.\n\nIf traveling across the area Thursday, check conditions along your\nroute before leaving, and be prepared for rapidly varying travel\nconditions. If encountering worsening road conditions, reduce\nspeed, use low beam headlights, or consider pulling off the road\nfor a time to allow the squall to pass.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSIND"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KIND 232104"
+                    ],
+                    "NWSheadline": [
+                        "THREAT FOR SNOW SQUALLS THURSDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-24T15:59:12+00:00"
+}

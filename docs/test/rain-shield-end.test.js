@@ -68,3 +68,16 @@ test('v8.57: a streak too thin to stay on course ends early rather than promisin
   const r = ctx(strip(60, [], 1.5), measured)._rcShieldAhead(720);
   assert.ok(r.endMin > 45 && r.endMin < 120, JSON.stringify(r));     // 3 mi wide, 60 mi long
 });
+
+test('v8.57: a normal scan with points 2.6 miles apart gives the same end as a close one', () => {
+  const kx = 69.17 * Math.cos(30.42 * Math.PI / 180), th = 243 * Math.PI / 180;
+  const area = sp => { const o = []; for (let y = -80; y <= 80; y += sp) for (let x = -80; x <= 80; x += sp) { const up = x * Math.sin(th) + y * Math.cos(th); if (up >= -5 && up <= 60) o.push({ lat: 30.42 + y / 69, lng: -87.22 + x / kx, dbz: 35 }); } return o; };
+  const end = sp => ctx(area(sp), { direction: 63, speed: 40, source: 'radar' })._rcShieldAhead(720).endMin;
+  assert.ok(Math.abs(end(2.6) - end(1)) <= 8, end(2.6) + ' vs ' + end(1));
+});
+
+test('v8.57: the rain\'s own motion joins the paths and its speed counts', () => {
+  const c = ctx(strip(60), measured); c.rainMotionNow = () => ({ direction: 63, speed: 40 });
+  const r = c._rcShieldAhead(720);
+  assert.ok(Math.abs(r.endMin - 92) <= 8, JSON.stringify(r));
+});

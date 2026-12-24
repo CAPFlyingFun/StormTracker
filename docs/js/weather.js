@@ -802,13 +802,28 @@ function _heroBandFromZone(zone){
 // and the rain passes at the FASTER of the rain-area (LINE) and cell-steering
 // speeds: median error 20 min, 21 of 35 within 30 min, and no bias between
 // hi-res and normal scans (16 vs 24 min). App tuning.
-// v8.57 (replay of today's lodge radar and the Dec 13 and 23 storms, 25 spots each):
-// at a 15 dBZ rain setting the 30 dBZ cut above ended the rain too early, so rain
-// upstream now counts from the same level the user calls rain (never under 20 dBZ,
-// where light echo fades). The answer is the MEDIAN of five paths fanned +/-8 degrees
-// around the motion, each +/-1 mi wide, so one hole or a small change in the
-// measured direction no longer moves the end time by an hour. App tuning.
-const _RCS_HALF_MI=1,_RCS_GAP_MIN=10,_RCS_GAP_MIN_MI=5,_RCS_MIN_DBZ=20,_RCS_FAN_DEG=[-8,-4,0,4,8];
+// v8.57 (replay of three storms, Dec 13, 23 and 24, 25 spots each): the 30 dBZ cut
+// above ended rain too early for anyone with a lower rain setting, so rain upstream
+// counts from the level the user calls rain (never under 20 dBZ, where light echo
+// fades). The answer is the MEDIAN of paths fanned +/-8 degrees around BOTH measured
+// motions (the rain area, LINE, and the rain itself, which arrivals already follow),
+// so one hole or a small change in direction no longer moves the end by an hour.
+// Paths widen when the scan's points are far apart (2.6 mi in a normal scan).
+// Average miss at 15 dBZ on Dec 24: 30 -> 15 min. Rain lasting many hours still
+// reads short: new rain keeps forming upstream. App tuning.
+const _RCS_HALF_MI=1,_RCS_HALF_MAX_MI=2.5,_RCS_GAP_MIN=10,_RCS_GAP_MIN_MI=5,_RCS_MIN_DBZ=20,_RCS_FAN_DEG=[-8,-4,0,4,8];
+// half-width of each path: at least a mile, wider when the scan's points are sparse
+function _rcsHalfMi(near){
+  const d=[],step=Math.max(1,Math.floor(near.length/40));
+  for(let i=0;i<near.length;i+=step){
+    let m=Infinity;
+    for(let j=0;j<near.length;j++){const q=Math.hypot(near[i][0]-near[j][0],near[i][1]-near[j][1]);if(q>0.2&&q<m)m=q}
+    if(m<Infinity)d.push(m);
+  }
+  if(!d.length)return _RCS_HALF_MI;
+  d.sort((a,b)=>a-b);
+  return Math.min(_RCS_HALF_MAX_MI,Math.max(_RCS_HALF_MI,d[d.length>>1]*0.77));
+}
 function _rcShieldAhead(span){
   try{
     const lm=typeof lineMotionBest==='function'?lineMotionBest():null;
@@ -816,7 +831,9 @@ function _rcShieldAhead(span){
     const pts=S._rawScanPts;if(!pts||!pts.length||S.lat==null)return null;
     const floor=Math.max(_RCS_MIN_DBZ,typeof getRainFloorDbz==='function'?getRainFloorDbz():25);
     const st=typeof steeringNow==='function'?steeringNow():null;
-    const speed=Math.max(lm.speed,st&&st.speed>0?st.speed:0);
+    const rm=typeof rainMotionNow==='function'?rainMotionNow():null;
+    const speed=Math.max(lm.speed,st&&st.speed>0?st.speed:0,rm&&rm.speed>0?rm.speed:0);
+    const dirs=rm&&rm.speed>=3?[lm.direction,rm.direction]:[lm.direction];
     const kx=69.17*Math.cos(S.lat*Math.PI/180),ky=69.0;
     const maxMi=speed*span/60,N=Math.ceil(maxMi)+2;
     const near=[];
@@ -824,13 +841,14 @@ function _rcShieldAhead(span){
       if(!(p.dbz>=floor))continue;
       near.push([(p.lng-S.lon)*kx,(p.lat-S.lat)*ky,p.dbz]);
     }
+    const half=_rcsHalfMi(near);
     const gapMi=Math.max(_RCS_GAP_MIN_MI,speed*_RCS_GAP_MIN/60);
-    const paths=_RCS_FAN_DEG.map(off=>{
-      const th=(lm.direction+off)*Math.PI/180,ux=Math.sin(th),uy=Math.cos(th),bins=new Float32Array(N);
+    const paths=dirs.flatMap(d=>_RCS_FAN_DEG.map(o=>d+o)).map(dir=>{
+      const th=dir*Math.PI/180,ux=Math.sin(th),uy=Math.cos(th),bins=new Float32Array(N);
       for(const [dx,dy,dbz] of near){
         const up=-(dx*ux+dy*uy);                     // miles upstream of you
         if(up<-1||up>=N-1)continue;
-        if(Math.abs(dx*uy-dy*ux)>_RCS_HALF_MI)continue;
+        if(Math.abs(dx*uy-dy*ux)>half)continue;
         const k=Math.max(0,Math.floor(up));
         if(dbz>bins[k])bins[k]=dbz;
       }

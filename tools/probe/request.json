@@ -1,35 +1,29 @@
 {
-  "target": "branch",
-  "places": [
-    "Pensacola, FL"
-  ],
-  "zooms": [
-    200
-  ],
-  "tabs": [
-    "weather",
-    "storms"
-  ],
-  "sizes": [
-    "phone"
-  ],
-  "dumpScan": true,
-  "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
-  "fetchSave": true,
-  "note": "v8.02 storms tab check",
-  "velocity": false,
-  "sonarCard": true,
-  "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp|STal|STaw",
-  "evalShots": [
-    {
-      "name": "stcmp",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o));for(let i=0;i<20&&!(S.alerts&&S.alerts.length);i++)await W(500);\nconst al=(S.alerts||[]).map(a=>{const p=a.properties||a;return p.event+' to '+String(p.ends||p.expires||'').slice(5,16)});\nconsole.log('[STal] '+JSON.stringify({AL:al.slice(0,8),BAR:t((document.getElementById('threat-ticker-inner')||{}).innerText).slice(0,150)}));try{const h=await (await fetch('https://stormtracker-proxy.joshua-622.workers.dev/alert-watch',{signal:AbortSignal.timeout(8000)})).json();console.log('[STaw] '+JSON.stringify(h))}catch(e){console.log('[STaw] {\"err\":\"'+e.name+'\"}')}})()",
-      "wait": 9000
-    }
-  ]
+ "target": "branch",
+ "places": [
+  "Pensacola, FL"
+ ],
+ "zooms": [
+  200
+ ],
+ "tabs": [
+  "weather"
+ ],
+ "sizes": [
+  "phone"
+ ],
+ "fetchSave": true,
+ "note": "v8.57 rain end time",
+ "velocity": false,
+ "dumpMet": false,
+ "logMatch": "HBQ",
+ "evalShots": [
+  {
+   "name": "t1",
+   "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),P=(t,o)=>console.log('[HBQ] '+t+' '+(typeof o==='string'?o:JSON.stringify(o)));try{\nfor(let i=0;i<40&&!(S._rawScanPts&&S._rawScanPts.length&&_LM.result&&_LM.echo);i++)await W(1000);await W(3000);\nconst oldEnd=(()=>{const _RCS_HALF_MI=3,_RCS_GAP_MIN=10,_RCS_GAP_MIN_MI=5,_RCS_MIN_DBZ=30;\nfunction _rcShieldAhead(span){\n  try{\n    const lm=typeof lineMotionBest==='function'?lineMotionBest():null;\n    if(!lm||!(lm.speed>=3)||(lm.source!=='radar'&&lm.source!=='nws'))return null;\n    const pts=S._rawScanPts;if(!pts||!pts.length||S.lat==null)return null;\n    const floor=Math.max(_RCS_MIN_DBZ,typeof getRainFloorDbz==='function'?getRainFloorDbz():25);\n    const st=typeof steeringNow==='function'?steeringNow():null;\n    const speed=Math.max(lm.speed,st&&st.speed>0?st.speed:0);\n    const kx=69.17*Math.cos(S.lat*Math.PI/180),ky=69.0;\n    const th=lm.direction*Math.PI/180,ux=Math.sin(th),uy=Math.cos(th);\n    const maxMi=speed*span/60,N=Math.ceil(maxMi)+2,bins=new Float32Array(N);\n    for(const p of pts){\n      if(!(p.dbz>=floor))continue;\n      const dx=(p.lng-S.lon)*kx,dy=(p.lat-S.lat)*ky;\n      const up=-(dx*ux+dy*uy);                       // miles upstream of you\n      if(up<-1||up>=N-1)continue;\n      if(Math.abs(dx*uy-dy*ux)>_RCS_HALF_MI)continue;\n      const k=Math.max(0,Math.floor(up));\n      if(p.dbz>bins[k])bins[k]=p.dbz;\n    }\n    const gapMi=Math.max(_RCS_GAP_MIN_MI,speed*_RCS_GAP_MIN/60);\n    let last=-1,gap=0;\n    for(let k=0;k<N;k++){\n      if(bins[k]>0){last=k;gap=0}\n      else if(++gap>=gapMi)break;\n    }\n    if(last<0)return null;\n    const lengthMi=last+1,endMin=lengthMi/speed*60;\n    return{endMin,lengthMi,speed,source:lm.source,\n      dbzAt:t=>{const k=Math.floor(speed*t/60);let m=0;for(let j=Math.max(0,k-1);j<=Math.min(N-1,k+1);j++)if(bins[j]>m)m=bins[j];return m||floor}};\n  }catch(e){return null}\n}\nreturn _rcShieldAhead})();\nconst real=getRainFloorDbz;\nfor(const f of [15,25]){getRainFloorDbz=()=>f;window.getRainFloorDbz=getRainFloorDbz;const t0=performance.now(),n=_rcShieldAhead(720),ms=performance.now()-t0,o=oldEnd(720),k=q=>q&&{end:fmtClock(new Date(Date.now()+q.endMin*6e4)),min:Math.round(q.endMin),mi:Math.round(q.lengthMi),mph:Math.round(q.speed)};P('floor'+f,{now:fmtClock(new Date()),old:k(o),new:k(n),ms:Math.round(ms)})}\ngetRainFloorDbz=()=>15;window.getRainFloorDbz=getRainFloorDbz;\nconst kx=69.17*Math.cos(S.lat*Math.PI/180),q=S._rawScanPts.map(p=>[(p.lng-S.lon)*kx,(p.lat-S.lat)*69,p.dbz]);P('scan',{n:q.length,half:+_rcsHalfMi(q.filter(x=>x[2]>=20)).toFixed(2),line:lineMotionBest(),rain:rainMotionNow()});\nrefreshRainClock(true);await W(2500);P('strip',S._scopeStripTxt||'none');const c=document.getElementById('sonar-card')||document.querySelector('[data-sec=sonar]');if(c)c.scrollIntoView({block:'start'});}catch(e){P('ERR',String(e.stack).slice(0,220))}})()",
+   "wait": 1500
+  }
+ ],
+ "extraShots": [],
+ "sonarCard": true
 }

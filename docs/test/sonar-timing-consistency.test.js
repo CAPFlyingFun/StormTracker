@@ -58,11 +58,12 @@ test('the cell keeps the headline when it really is first', () => {
   assert.match(out, /CELL CENTER ETA/);
 });
 
-test('a large cell vs rain-area speed difference is stated neutrally (v7.98)', () => {
+test('a large storm vs line/front speed difference is stated neutrally (v7.98)', () => {
   const d = { ready: true, windows: [cellWindow] };
   const c = ctx({ d, steer: () => ({ speed: 28, source: 'aloft' }), line: () => ({ speed: 5, source: 'radar' }) });
   const out = c._scopeBriefUncertainty();
-  assert.match(out, /Storm cells are steered at about 28 mph, while radar shows the rain area as a whole moving 5 mph\. Individual cells can move faster or slower than the rain area\./);
+  assert.match(out, /Storms are traveling at about 28 mph, while the line\/front is moving at 5 mph\. Both can be right/);
+  assert.doesNotMatch(out, /rain area/i);
   assert.doesNotMatch(out, /later|earlier/);
   const close = ctx({ d, steer: () => ({ speed: 25, source: 'aloft' }), line: () => ({ speed: 31, source: 'radar' }) });
   assert.equal(close._scopeBriefUncertainty(), '');

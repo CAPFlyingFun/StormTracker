@@ -4708,7 +4708,8 @@ function _scopeBriefUncertainty(){
   const st=!d.forecast&&d.windows&&d.windows.length&&typeof getSteeringMv==='function'?getSteeringMv():null;
   const lm=st&&st.source==='aloft'&&typeof lineMotionBest==='function'?lineMotionBest():null;
   if(lm&&(lm.source==='radar'||lm.source==='nws')&&st.speed>=5&&lm.speed>=5&&(st.speed/lm.speed>=1.6||lm.speed/st.speed>=1.6))
-    warnings.push('Storm cells are steered at about '+Math.round(st.speed)+' mph, while '+(lm.source==='nws'?'the NWS reports the line':'radar shows the rain area as a whole')+' moving '+Math.round(lm.speed)+' mph. Individual cells can move faster or slower than the rain area.');
+    // v8.55 (owner): "line/front", the same thing the LINE reading shows, not "rain area"
+    warnings.push('Storms are traveling at about '+Math.round(st.speed)+' mph, while the line/front is moving at '+Math.round(lm.speed)+' mph'+(lm.source==='nws'?' (NWS)':'')+'. Both can be right: storms move along the line at their own speed.');
   return _scopeBriefItem('Data limitations',warnings.join(' '),'caution');
 }
 function _scopeTechnicalAnalysis(la,fe,foot,moved){

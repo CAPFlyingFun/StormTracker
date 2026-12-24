@@ -1,0 +1,1589 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.2754a5a56888eed5fcbf18d3d30825c6ef7b123b.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -76.95,
+                            34.6
+                        ],
+                        [
+                            -76.22,
+                            34.54
+                        ],
+                        [
+                            -76.24,
+                            34.38
+                        ],
+                        [
+                            -76.26,
+                            34.39
+                        ],
+                        [
+                            -76.36,
+                            34.3
+                        ],
+                        [
+                            -76.46,
+                            34.25
+                        ],
+                        [
+                            -76.56,
+                            34.25
+                        ],
+                        [
+                            -76.62,
+                            34.26
+                        ],
+                        [
+                            -76.84,
+                            34.36
+                        ],
+                        [
+                            -77.02,
+                            34.32
+                        ],
+                        [
+                            -76.95,
+                            34.6
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.2754a5a56888eed5fcbf18d3d30825c6ef7b123b.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.2754a5a56888eed5fcbf18d3d30825c6ef7b123b.001.1",
+                "areaDesc": "S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM; Waters from Ocracoke Inlet to Cape Lookout NC from 20 to 60 NM",
+                "geocode": {
+                    "SAME": [
+                        "075156",
+                        "075158",
+                        "075186"
+                    ],
+                    "UGC": [
+                        "AMZ156",
+                        "AMZ158",
+                        "AMZ186"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AMZ156",
+                    "https://api.weather.gov/zones/forecast/AMZ158",
+                    "https://api.weather.gov/zones/forecast/AMZ186"
+                ],
+                "references": [],
+                "sent": "2026-12-24T04:15:00-05:00",
+                "effective": "2026-12-24T04:15:00-05:00",
+                "onset": "2026-12-24T04:15:00-05:00",
+                "expires": "2026-12-24T05:00:00-05:00",
+                "ends": "2026-12-24T05:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Likely",
+                "urgency": "Immediate",
+                "event": "Special Marine Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Newport/Morehead City NC",
+                "headline": "Special Marine Warning issued December 24 at 4:15AM EST until December 24 at 5:00AM EST by NWS Newport/Morehead City NC",
+                "description": "SMWMHX\n\nThe National Weather Service in Newport has issued a\n\n* Special Marine Warning for...\nS of Cape Lookout NC to Surf City NC out to 20 NM...\nS of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM...\nWaters from Ocracoke Inlet to Cape Lookout NC from 20 to 60 NM...\n\n* Until 500 AM EST.\n\n* At 415 AM EST, strong thunderstorms were located along a line\nextending from 19 nm southeast of 14 Buoy to 12 nm south of Big Ten\nFathom to 18 nm south of Ar345, moving north at 30 knots.\n\nHAZARD...Wind gusts to nearly 50 knots.\n\nSOURCE...Radar.\n\nIMPACT...Small craft could be damaged in briefly higher winds and\nsuddenly higher waves.\n\n* Locations impacted include...\nNorthwest Places, Ar285, Ar330, Atlas Tanker, 14 Buoy, R-8 Buoy,\nThe Knuckle Buoy, Big Ten Fathom, and Ar345.",
+                "instruction": "Thunderstorms can produce sudden waterspouts. Waterspouts can easily\noverturn boats and create locally hazardous seas. Seek safe harbor\nimmediately.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SMWMHX"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS52 KMHX 240915"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-24T09:15:00-00:00...storm...200DEG...31KT...34.15,-76.07 34.18,-76.63 34.22,-76.93"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KMHX.MA.W.0425.261224T0915Z-261224T1000Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-24T05:00:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SMW"
+                    ],
+                    "NationalWeatherService": [
+                        "MAW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.3c3d1bcd98296cb1eb049be34776f0ad5fd755d4.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -80.97,
+                            38.85
+                        ],
+                        [
+                            -80.89,
+                            38.29
+                        ],
+                        [
+                            -81.39,
+                            38.06
+                        ],
+                        [
+                            -81.42,
+                            38.46
+                        ],
+                        [
+                            -80.97,
+                            38.85
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.3c3d1bcd98296cb1eb049be34776f0ad5fd755d4.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.3c3d1bcd98296cb1eb049be34776f0ad5fd755d4.001.1",
+                "areaDesc": "Kanawha; Roane; Calhoun; Clay; Braxton; Gilmer; Northwest Fayette; Northwest Nicholas",
+                "geocode": {
+                    "SAME": [
+                        "054039",
+                        "054087",
+                        "054013",
+                        "054015",
+                        "054007",
+                        "054021",
+                        "054019",
+                        "054067"
+                    ],
+                    "UGC": [
+                        "WVZ015",
+                        "WVZ016",
+                        "WVZ018",
+                        "WVZ027",
+                        "WVZ028",
+                        "WVZ029",
+                        "WVZ517",
+                        "WVZ519"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WVZ015",
+                    "https://api.weather.gov/zones/forecast/WVZ016",
+                    "https://api.weather.gov/zones/forecast/WVZ018",
+                    "https://api.weather.gov/zones/forecast/WVZ027",
+                    "https://api.weather.gov/zones/forecast/WVZ028",
+                    "https://api.weather.gov/zones/forecast/WVZ029",
+                    "https://api.weather.gov/zones/forecast/WVZ517",
+                    "https://api.weather.gov/zones/forecast/WVZ519"
+                ],
+                "references": [],
+                "sent": "2026-12-24T04:12:00-05:00",
+                "effective": "2026-12-24T04:12:00-05:00",
+                "onset": "2026-12-24T04:12:00-05:00",
+                "expires": "2026-12-24T04:45:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Charleston WV",
+                "headline": "Special Weather Statement issued December 24 at 4:12AM EST by NWS Charleston WV",
+                "description": "At 411 AM EST, Doppler radar was tracking gusty showers along a line\nextending from near Clendenin to Montgomery. Movement was northeast\nat 50 mph.\n\nHAZARD...Wind gusts up to 40 mph.\n\nSOURCE...Radar indicated.\n\nIMPACT...Gusty winds could knock down tree limbs and blow around\nunsecured objects.\n\nLocations impacted include...\nClay, Montgomery, Clendenin, Smithers, Gauley Bridge, Pratt, Glen,\nBig Otter, Wallback, Amma, Powellton, Harrison, Handley, Nebo, Shock,\nProcious, Swiss, Indore, Left Hand, and Drennan.\n\nThis includes the following highways...\nInterstate 79 between mile markers 22 and 46.\nWest Virginia Turnpike between mile markers 70 and 74.",
+                "instruction": "If outdoors, consider seeking shelter inside a building.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSRLX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KRLX 240912"
+                    ],
+                    "NWSheadline": [
+                        "GUSTY SHOWERS WILL IMPACT SOUTHEASTERN CALHOUN...WEST CENTRAL NICHOLAS...EASTERN KANAWHA...SOUTHWESTERN GILMER...WEST CENTRAL BRAXTON...SOUTHEASTERN ROANE...CLAY AND NORTHWESTERN FAYETTE COUNTIES THROUGH 445 AM EST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-24T09:11:00-00:00...storm...232DEG...43KT...38.44,-81.35 38.18,-81.33"
+                    ],
+                    "maxWindGust": [
+                        "40 MPH"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.4b1a5a9fb8d243999bd1e9d069b20b579064d96c.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.4b1a5a9fb8d243999bd1e9d069b20b579064d96c.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.4b1a5a9fb8d243999bd1e9d069b20b579064d96c.001.1",
+                "areaDesc": "Northern Lea County; Central Lea County; Gaines; Dawson; Borden; Scurry; Andrews; Martin; Howard; Mitchell; Glasscock",
+                "geocode": {
+                    "SAME": [
+                        "035025",
+                        "048165",
+                        "048115",
+                        "048033",
+                        "048415",
+                        "048003",
+                        "048317",
+                        "048227",
+                        "048335",
+                        "048173"
+                    ],
+                    "UGC": [
+                        "NMZ029",
+                        "NMZ033",
+                        "TXZ045",
+                        "TXZ046",
+                        "TXZ047",
+                        "TXZ048",
+                        "TXZ050",
+                        "TXZ051",
+                        "TXZ052",
+                        "TXZ053",
+                        "TXZ063"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/NMZ029",
+                    "https://api.weather.gov/zones/forecast/NMZ033",
+                    "https://api.weather.gov/zones/forecast/TXZ045",
+                    "https://api.weather.gov/zones/forecast/TXZ046",
+                    "https://api.weather.gov/zones/forecast/TXZ047",
+                    "https://api.weather.gov/zones/forecast/TXZ048",
+                    "https://api.weather.gov/zones/forecast/TXZ050",
+                    "https://api.weather.gov/zones/forecast/TXZ051",
+                    "https://api.weather.gov/zones/forecast/TXZ052",
+                    "https://api.weather.gov/zones/forecast/TXZ053",
+                    "https://api.weather.gov/zones/forecast/TXZ063"
+                ],
+                "references": [],
+                "sent": "2026-12-24T03:11:00-06:00",
+                "effective": "2026-12-24T03:11:00-06:00",
+                "onset": "2026-12-24T03:11:00-06:00",
+                "expires": "2026-12-24T06:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Midland/Odessa TX",
+                "headline": "Special Weather Statement issued December 24 at 3:11AM CST by NWS Midland/Odessa TX",
+                "description": "Light to moderate snow showers associated with a passing upper\nlevel system will impact portions of the eastern and northeastern\nPermian Basin through 4:30 AM CST. This batch of snow showers has\na history of producing snowfall accumulation where reduced\nvisibilities and localized slick spots have occurred. Areas\nelsewhere that have received snowfall may have a few slick spots\non roadways due to below freezing temperatures. Motorists should\ntravel with caution and be on the lookout for locally slick\nroadways during the morning commute.\n\n11",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSMAF"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS84 KMAF 240911"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.88598a284c9c46cc49952e6b9ff99aeb73cc4546.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -81.43,
+                            40.83
+                        ],
+                        [
+                            -81.46,
+                            40.98
+                        ],
+                        [
+                            -81,
+                            41
+                        ],
+                        [
+                            -80.98,
+                            40.9
+                        ],
+                        [
+                            -81.09,
+                            40.9
+                        ],
+                        [
+                            -81.09,
+                            40.73
+                        ],
+                        [
+                            -81.2,
+                            40.73
+                        ],
+                        [
+                            -81.2,
+                            40.72
+                        ],
+                        [
+                            -81.24,
+                            40.72
+                        ],
+                        [
+                            -81.24,
+                            40.65
+                        ],
+                        [
+                            -81.41,
+                            40.65
+                        ],
+                        [
+                            -81.43,
+                            40.83
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.88598a284c9c46cc49952e6b9ff99aeb73cc4546.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.88598a284c9c46cc49952e6b9ff99aeb73cc4546.001.1",
+                "areaDesc": "Summit; Portage; Stark; Mahoning",
+                "geocode": {
+                    "SAME": [
+                        "039153",
+                        "039133",
+                        "039151",
+                        "039099"
+                    ],
+                    "UGC": [
+                        "OHZ021",
+                        "OHZ022",
+                        "OHZ032",
+                        "OHZ033"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/OHZ021",
+                    "https://api.weather.gov/zones/forecast/OHZ022",
+                    "https://api.weather.gov/zones/forecast/OHZ032",
+                    "https://api.weather.gov/zones/forecast/OHZ033"
+                ],
+                "references": [],
+                "sent": "2026-12-24T04:07:00-05:00",
+                "effective": "2026-12-24T04:07:00-05:00",
+                "onset": "2026-12-24T04:07:00-05:00",
+                "expires": "2026-12-24T04:45:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Cleveland OH",
+                "headline": "Special Weather Statement issued December 24 at 4:07AM EST by NWS Cleveland OH",
+                "description": "At 407 AM EST, Doppler radar was tracking a line of showers extending\nfrom near Hartville to 8 miles south of Waynesburg, moving east at 30\nmph.\n\nHAZARD...Wind gusts up to 40 mph.\n\nSOURCE...Radar indicated.\n\nIMPACT...Gusty winds could knock down tree limbs and blow around\nunsecured objects.\n\nLocations impacted include...\nCanton, Green, Alliance, North Canton, Louisville, Sebring,\nMinerva, Hartville, Waynesburg, East Sparta, East Canton, Beloit,\nMeyers Lake, Limaville, Maximo, Robertsville, Greentown, Uniontown\nand Maple Ridge.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSCLE"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KCLE 240907"
+                    ],
+                    "NWSheadline": [
+                        "A LINE OF SHOWERS WILL IMPACT SOUTHEASTERN PORTAGE...SOUTHWESTERN MAHONING...SOUTHEASTERN SUMMIT AND STARK COUNTIES UNTIL 445 AM EST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-24T09:06:00-00:00...storm...253DEG...26KT...41.02,-81.33 40.86,-81.31 40.55,-81.27"
+                    ],
+                    "maxWindGust": [
+                        "40 MPH"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.7c257361e990886e12fec6cda681e371de463365.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -80.75,
+                            40.16
+                        ],
+                        [
+                            -80.8,
+                            40.18
+                        ],
+                        [
+                            -80.56,
+                            40.77
+                        ],
+                        [
+                            -80.15,
+                            40.72
+                        ],
+                        [
+                            -80.15,
+                            40.67
+                        ],
+                        [
+                            -80.14,
+                            40.67
+                        ],
+                        [
+                            -80.6,
+                            40.09
+                        ],
+                        [
+                            -80.71,
+                            40.14
+                        ],
+                        [
+                            -80.7,
+                            40.16
+                        ],
+                        [
+                            -80.75,
+                            40.16
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.7c257361e990886e12fec6cda681e371de463365.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.7c257361e990886e12fec6cda681e371de463365.001.1",
+                "areaDesc": "Columbiana, OH; Jefferson, OH; Allegheny, PA; Beaver, PA; Washington, PA; Brooke, WV; Hancock, WV; Ohio, WV",
+                "geocode": {
+                    "SAME": [
+                        "039029",
+                        "039081",
+                        "042003",
+                        "042007",
+                        "042125",
+                        "054009",
+                        "054029",
+                        "054069"
+                    ],
+                    "UGC": [
+                        "OHC029",
+                        "OHC081",
+                        "PAC003",
+                        "PAC007",
+                        "PAC125",
+                        "WVC009",
+                        "WVC029",
+                        "WVC069"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/OHC029",
+                    "https://api.weather.gov/zones/county/OHC081",
+                    "https://api.weather.gov/zones/county/PAC003",
+                    "https://api.weather.gov/zones/county/PAC007",
+                    "https://api.weather.gov/zones/county/PAC125",
+                    "https://api.weather.gov/zones/county/WVC009",
+                    "https://api.weather.gov/zones/county/WVC029",
+                    "https://api.weather.gov/zones/county/WVC069"
+                ],
+                "references": [],
+                "sent": "2026-12-24T04:04:00-05:00",
+                "effective": "2026-12-24T04:04:00-05:00",
+                "onset": "2026-12-24T04:04:00-05:00",
+                "expires": "2026-12-24T04:45:00-05:00",
+                "ends": "2026-12-24T04:45:00-05:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Pittsburgh PA",
+                "headline": "Severe Thunderstorm Warning issued December 24 at 4:04AM EST until December 24 at 4:45AM EST by NWS Pittsburgh PA",
+                "description": "SVRPBZ\n\nThe National Weather Service in Pittsburgh has issued a\n\n* Severe Thunderstorm Warning for...\nSoutheastern Columbiana County in east central Ohio...\nEastern Jefferson OH County in east central Ohio...\nNorthwestern Allegheny County in southwestern Pennsylvania...\nNorthwestern Washington County in southwestern Pennsylvania...\nBeaver County in western Pennsylvania...\nBrooke County in northern West Virginia...\nHancock County in northern West Virginia...\nOhio County in northern West Virginia...\n\n* Until 445 AM EST.\n\n* At 404 AM EST, a severe thunderstorm was located over Wellsburg,\nmoving northeast at 70 mph.\n\nHAZARD...60 mph wind gusts and small hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Expect damage to roofs, siding, and trees.\n\n* Locations impacted include...\nWeirton, Steubenville, East Liverpool, Aliquippa, Monaca,\nWellsburg, West Liberty, Avella, Clearview, Economy, Ambridge, New\nBrighton, Toronto, Beaver, Calcutta, Baden, Wintersville, Rochester\nand Ohioville.",
+                "instruction": "Seek shelter inside a well-built structure and stay away from\nwindows. This storm is capable of producing damaging winds.\n\nWind damage with this storm will occur before any rain or lightning.\nDo not wait for the sound of thunder before taking cover. Seek\nshelter immediately inside a sturdy structure and stay away from\nwindows.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVRPBZ"
+                    ],
+                    "WMOidentifier": [
+                        "WUUS51 KPBZ 240904"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-24T09:04:00-00:00...storm...207DEG...61KT...40.26,-80.65"
+                    ],
+                    "windThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxWindGust": [
+                        "60 MPH"
+                    ],
+                    "hailThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KPBZ.SV.W.0381.261224T0904Z-261224T0945Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-24T04:45:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVR"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.ba11c6448be867eafc20f8235efbc592466b7c30.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.ba11c6448be867eafc20f8235efbc592466b7c30.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.ba11c6448be867eafc20f8235efbc592466b7c30.001.1",
+                "areaDesc": "Hale; Floyd; Lubbock; Crosby",
+                "geocode": {
+                    "SAME": [
+                        "048189",
+                        "048153",
+                        "048303",
+                        "048107"
+                    ],
+                    "UGC": [
+                        "TXZ029",
+                        "TXZ030",
+                        "TXZ035",
+                        "TXZ036"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/TXZ029",
+                    "https://api.weather.gov/zones/forecast/TXZ030",
+                    "https://api.weather.gov/zones/forecast/TXZ035",
+                    "https://api.weather.gov/zones/forecast/TXZ036"
+                ],
+                "references": [],
+                "sent": "2026-12-24T03:03:00-06:00",
+                "effective": "2026-12-24T03:03:00-06:00",
+                "onset": "2026-12-24T03:03:00-06:00",
+                "expires": "2026-12-24T04:15:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Lubbock TX",
+                "headline": "Special Weather Statement issued December 24 at 3:03AM CST by NWS Lubbock TX",
+                "description": "A northwest to southeast oriented snow band is moving across\neastern South Plains into the Rolling Plains. This band is\nproducing light snow resulting in light accumulation and reduced\nvisibilities. Use caution if traveling.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSLUB"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS84 KLUB 240903"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.5e05e12441fb39998b6bfed210191bf1cd5c4ac4.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -81.64,
+                            41.33
+                        ],
+                        [
+                            -81.63,
+                            41.55
+                        ],
+                        [
+                            -81.5,
+                            41.62
+                        ],
+                        [
+                            -81.35,
+                            41.73
+                        ],
+                        [
+                            -81.36,
+                            41.72
+                        ],
+                        [
+                            -81.28,
+                            41.76
+                        ],
+                        [
+                            -81.22,
+                            41.77
+                        ],
+                        [
+                            -81.11,
+                            41.82
+                        ],
+                        [
+                            -81.1,
+                            41.66
+                        ],
+                        [
+                            -81.1,
+                            41.71
+                        ],
+                        [
+                            -81,
+                            41.72
+                        ],
+                        [
+                            -81,
+                            40.99
+                        ],
+                        [
+                            -81.09,
+                            40.99
+                        ],
+                        [
+                            -81.09,
+                            40.92
+                        ],
+                        [
+                            -81.62,
+                            40.94
+                        ],
+                        [
+                            -81.64,
+                            41.33
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.5e05e12441fb39998b6bfed210191bf1cd5c4ac4.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.5e05e12441fb39998b6bfed210191bf1cd5c4ac4.001.1",
+                "areaDesc": "Cuyahoga; Lake; Geauga; Summit; Portage; Stark",
+                "geocode": {
+                    "SAME": [
+                        "039035",
+                        "039085",
+                        "039055",
+                        "039153",
+                        "039133",
+                        "039151"
+                    ],
+                    "UGC": [
+                        "OHZ011",
+                        "OHZ012",
+                        "OHZ013",
+                        "OHZ021",
+                        "OHZ022",
+                        "OHZ032"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/OHZ011",
+                    "https://api.weather.gov/zones/forecast/OHZ012",
+                    "https://api.weather.gov/zones/forecast/OHZ013",
+                    "https://api.weather.gov/zones/forecast/OHZ021",
+                    "https://api.weather.gov/zones/forecast/OHZ022",
+                    "https://api.weather.gov/zones/forecast/OHZ032"
+                ],
+                "references": [],
+                "sent": "2026-12-24T03:53:00-05:00",
+                "effective": "2026-12-24T03:53:00-05:00",
+                "onset": "2026-12-24T03:53:00-05:00",
+                "expires": "2026-12-24T05:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Cleveland OH",
+                "headline": "Special Weather Statement issued December 24 at 3:53AM EST by NWS Cleveland OH",
+                "description": "At 353 AM EST, Doppler radar was tracking a line of showers extending\nfrom over Euclid to near Akron, or extending from near Willowick to\nnear Akron, moving east at 25 mph.\n\nHAZARD...Wind gusts up to 50 mph.\n\nSOURCE...Radar indicated.\n\nIMPACT...Gusty winds could knock down tree limbs and blow around\nunsecured objects.\n\nLocations impacted include...\nCleveland, Akron, Painesville, Willowick, Ravenna, Chardon,\nFairport Harbor, Cuyahoga Falls, Euclid, Mentor, Cleveland Heights,\nKent, Barberton, Green, Solon, Alliance, Willoughby, Hudson,\nTwinsburg and Eastlake.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSCLE"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KCLE 240853"
+                    ],
+                    "NWSheadline": [
+                        "A LINE OF SHOWERS WILL IMPACT EASTERN CUYAHOGA...PORTAGE... GEAUGA...LAKE...SUMMIT AND NORTHEASTERN STARK COUNTIES UNTIL 5 AM EST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-24T08:53:00-00:00...storm...265DEG...19KT...41.59,-81.5 41.34,-81.51 41.03,-81.49"
+                    ],
+                    "maxWindGust": [
+                        "50 MPH"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.e9d5e66f76d5650ce302865024543f9c4d172429.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -81.76,
+                            41.48
+                        ],
+                        [
+                            -81.69,
+                            42
+                        ],
+                        [
+                            -81.25,
+                            42.21
+                        ],
+                        [
+                            -80.58,
+                            42.31
+                        ],
+                        [
+                            -80.56,
+                            41.95
+                        ],
+                        [
+                            -80.75,
+                            41.9
+                        ],
+                        [
+                            -80.78,
+                            41.87
+                        ],
+                        [
+                            -81.01,
+                            41.84
+                        ],
+                        [
+                            -81.27,
+                            41.74
+                        ],
+                        [
+                            -81.53,
+                            41.6
+                        ],
+                        [
+                            -81.71,
+                            41.47
+                        ],
+                        [
+                            -81.76,
+                            41.48
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.e9d5e66f76d5650ce302865024543f9c4d172429.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.e9d5e66f76d5650ce302865024543f9c4d172429.001.1",
+                "areaDesc": "Avon Point to Willowick OH; Willowick to Geneva-on-the Lake OH; Geneva-on-the-Lake to Conneaut OH; Avon Point to Willowick OH beyond 5 nm off shoreline to US-Canadian border; Willowick to Geneva-on-the-Lake OH beyond 5NM off shoreline to US-Canadian border; Geneva-on-the-Lake to Conneaut OH beyond 5 nm off shoreline to US-Canadian border",
+                "geocode": {
+                    "SAME": [
+                        "096146",
+                        "096147",
+                        "096148",
+                        "096166",
+                        "096167",
+                        "096168"
+                    ],
+                    "UGC": [
+                        "LEZ146",
+                        "LEZ147",
+                        "LEZ148",
+                        "LEZ166",
+                        "LEZ167",
+                        "LEZ168"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/LEZ146",
+                    "https://api.weather.gov/zones/forecast/LEZ147",
+                    "https://api.weather.gov/zones/forecast/LEZ148",
+                    "https://api.weather.gov/zones/forecast/LEZ166",
+                    "https://api.weather.gov/zones/forecast/LEZ167",
+                    "https://api.weather.gov/zones/forecast/LEZ168"
+                ],
+                "references": [],
+                "sent": "2026-12-24T03:51:00-05:00",
+                "effective": "2026-12-24T03:51:00-05:00",
+                "onset": "2026-12-24T03:51:00-05:00",
+                "expires": "2026-12-24T05:45:00-05:00",
+                "ends": "2026-12-24T05:45:00-05:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Likely",
+                "urgency": "Immediate",
+                "event": "Special Marine Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Cleveland OH",
+                "headline": "Special Marine Warning issued December 24 at 3:51AM EST until December 24 at 5:45AM EST by NWS Cleveland OH",
+                "description": "SMWCLE\n\nThe National Weather Service in Cleveland has issued a\n\n* Special Marine Warning for...\nAvon Point to Willowick OH...\nWillowick to Geneva-on-the Lake OH...\nGeneva-on-the-Lake to Conneaut OH...\nAvon Point to Willowick OH beyond 5 nm off shoreline to US-Canadian\nborder...\nWillowick to Geneva-on-the-Lake OH beyond 5NM off shoreline to\nUS-Canadian border...\nGeneva-on-the-Lake to Conneaut OH beyond 5 nm off shoreline to\nUS-Canadian border...\n\n* Until 545 AM EST.\n\n* At 351 AM EST, strong thunderstorms were located along a line from\n17 NM northwest of Fairport Harbor to 8 NM east of Cleveland,\nmoving northeast at 25 knots.\n\nHAZARD...Wind gusts to nearly 50 knots.\n\nSOURCE...Radar indicated.\n\nIMPACT...Small craft could be damaged in briefly higher winds and\nsuddenly higher waves.\n\n* Locations impacted include...\nFairport Harbor, Geneva-On-The-Lake, Ashtabula, Willowick, Conneaut\nand Cleveland.",
+                "instruction": "Move to safe harbor until hazardous weather passes.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SMWCLE"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS51 KCLE 240851"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-24T08:50:00-00:00...storm...228DEG...25KT...42.0,-81.42 41.7,-81.48 41.42,-81.51"
+                    ],
+                    "maxWindGust": [
+                        "50 knots"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KCLE.MA.W.0144.261224T0851Z-261224T1045Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-24T05:45:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SMW"
+                    ],
+                    "NationalWeatherService": [
+                        "MAW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.5fb3861b19f17ca5c6317934923b03c332a830f5.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -77.93,
+                            36.15
+                        ],
+                        [
+                            -77.71,
+                            36.49
+                        ],
+                        [
+                            -77.65,
+                            36.48
+                        ],
+                        [
+                            -77.55,
+                            36.41
+                        ],
+                        [
+                            -77.55,
+                            36.37
+                        ],
+                        [
+                            -77.59,
+                            36.34
+                        ],
+                        [
+                            -77.57,
+                            36.31
+                        ],
+                        [
+                            -77.44,
+                            36.32
+                        ],
+                        [
+                            -77.38,
+                            36.25
+                        ],
+                        [
+                            -77.38,
+                            36.21
+                        ],
+                        [
+                            -77.27,
+                            36.16
+                        ],
+                        [
+                            -77.23,
+                            36.1
+                        ],
+                        [
+                            -77.31,
+                            36.09
+                        ],
+                        [
+                            -77.41,
+                            36
+                        ],
+                        [
+                            -77.34,
+                            35.91
+                        ],
+                        [
+                            -77.35,
+                            35.85
+                        ],
+                        [
+                            -77.47,
+                            35.8
+                        ],
+                        [
+                            -77.76,
+                            35.61
+                        ],
+                        [
+                            -77.88,
+                            35.75
+                        ],
+                        [
+                            -77.93,
+                            35.89
+                        ],
+                        [
+                            -77.93,
+                            36.15
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.5fb3861b19f17ca5c6317934923b03c332a830f5.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.5fb3861b19f17ca5c6317934923b03c332a830f5.001.1",
+                "areaDesc": "Halifax; Nash; Edgecombe; Wilson",
+                "geocode": {
+                    "SAME": [
+                        "037083",
+                        "037127",
+                        "037065",
+                        "037195"
+                    ],
+                    "UGC": [
+                        "NCZ011",
+                        "NCZ027",
+                        "NCZ028",
+                        "NCZ043"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/NCZ011",
+                    "https://api.weather.gov/zones/forecast/NCZ027",
+                    "https://api.weather.gov/zones/forecast/NCZ028",
+                    "https://api.weather.gov/zones/forecast/NCZ043"
+                ],
+                "references": [],
+                "sent": "2026-12-24T03:45:00-05:00",
+                "effective": "2026-12-24T03:45:00-05:00",
+                "onset": "2026-12-24T03:45:00-05:00",
+                "expires": "2026-12-24T04:30:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Raleigh NC",
+                "headline": "Special Weather Statement issued December 24 at 3:45AM EST by NWS Raleigh NC",
+                "description": "At 345 AM EST, Doppler radar was tracking multiple clusters of strong\nthunderstorms near Wilson, Nashville and Whitakers, moving northeast\nat 50 mph.\n\nHAZARD...Wind gusts up to 50 mph.\n\nSOURCE...Radar indicated.\n\nIMPACT...Gusty winds could knock down tree limbs and blow around\nunsecured objects.\n\nLocations impacted include...\nRocky Mount, Roanoke Rapids, Tarboro, Halifax, Scotland Neck, Elm\nCity, Dortches, Red Oak, Enfield, Princeville, Sharpsburg, Weldon,\nPinetops, Whitakers, Macclesfield, Saratoga, Hobgood, Conetoe and\nSpeed.",
+                "instruction": "This storm may intensify, so be certain to monitor local radio\nstations and available television stations for additional information\nand possible warnings from the National Weather Service.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSRAH"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS82 KRAH 240845"
+                    ],
+                    "NWSheadline": [
+                        "AN AREA OF STRONG THUNDERSTORMS WILL IMPACT HALIFAX...EASTERN WILSON...EDGECOMBE AND NORTHEASTERN NASH COUNTIES UNTIL 430 AM EST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-24T08:44:00-00:00...storm...220DEG...45KT...36.07,-77.73"
+                    ],
+                    "maxWindGust": [
+                        "50 MPH"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f29f2a03777619c4de27f495b04c63d0fdd3230c.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -76.59,
+                            33.64
+                        ],
+                        [
+                            -77.24,
+                            34.21
+                        ],
+                        [
+                            -77.04,
+                            34.31
+                        ],
+                        [
+                            -76.84,
+                            34.36
+                        ],
+                        [
+                            -76.6,
+                            34.25
+                        ],
+                        [
+                            -76.42,
+                            34.27
+                        ],
+                        [
+                            -76.3,
+                            34.35
+                        ],
+                        [
+                            -76.1,
+                            34.6
+                        ],
+                        [
+                            -75.45,
+                            34.15
+                        ],
+                        [
+                            -75.64,
+                            33.91
+                        ],
+                        [
+                            -75.77,
+                            33.79
+                        ],
+                        [
+                            -76.24,
+                            33.61
+                        ],
+                        [
+                            -76.59,
+                            33.64
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f29f2a03777619c4de27f495b04c63d0fdd3230c.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.f29f2a03777619c4de27f495b04c63d0fdd3230c.001.1",
+                "areaDesc": "Waters from Ocracoke Inlet to Cape Lookout NC from 20 to 60 NM; Waters from Cape Lookout  to Surf City NC from 20 to 60 NM",
+                "geocode": {
+                    "SAME": [
+                        "075186",
+                        "075188"
+                    ],
+                    "UGC": [
+                        "AMZ186",
+                        "AMZ188"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AMZ186",
+                    "https://api.weather.gov/zones/forecast/AMZ188"
+                ],
+                "references": [],
+                "sent": "2026-12-24T03:28:00-05:00",
+                "effective": "2026-12-24T03:28:00-05:00",
+                "onset": "2026-12-24T03:28:00-05:00",
+                "expires": "2026-12-24T04:30:00-05:00",
+                "ends": "2026-12-24T04:30:00-05:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Likely",
+                "urgency": "Immediate",
+                "event": "Special Marine Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Newport/Morehead City NC",
+                "headline": "Special Marine Warning issued December 24 at 3:28AM EST until December 24 at 4:30AM EST by NWS Newport/Morehead City NC",
+                "description": "SMWMHX\n\nThe National Weather Service in Newport has issued a\n\n* Special Marine Warning for...\nWaters from Cape Lookout  to Surf City NC from 20 to 60 NM...\nWaters from Ocracoke Inlet to Cape Lookout NC from 20 to 60 NM...\n\n* Until 430 AM EST.\n\n* At 327 AM EST, a severe thunderstorm capable of producing\nwaterspouts was located 32 nm east of Wr4, moving northeast at 35\nknots.\n\nHAZARD...Waterspouts and wind gusts in excess of 50 knots.\n\nSOURCE...Radar.\n\nIMPACT...Waterspouts can easily overturn boats and create locally\nhazardous seas. Boats could suffer significant structural\ndamage in high winds. Small craft could capsize in\nsuddenly higher waves.\n\n* The severe thunderstorm will remain over mainly open waters.",
+                "instruction": "Move to safe harbor immediately as gusty winds and high waves are\nexpected.\n\nThunderstorms can produce sudden waterspouts. Waterspouts can easily\noverturn boats and create locally hazardous seas. Seek safe harbor\nimmediately.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SMWMHX"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS52 KMHX 240828"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-24T08:27:00-00:00...storm...208DEG...34KT...33.84,-76.84"
+                    ],
+                    "waterspoutDetection": [
+                        "POSSIBLE"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KMHX.MA.W.0424.261224T0828Z-261224T0930Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-24T04:30:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SMW"
+                    ],
+                    "NationalWeatherService": [
+                        "MAW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d61b9892191864558e929b644a2ba7918a2585ef.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d61b9892191864558e929b644a2ba7918a2585ef.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.d61b9892191864558e929b644a2ba7918a2585ef.001.1",
+                "areaDesc": "Carroll; Warren; Tippecanoe; Clinton; Howard; Fountain; Montgomery; Boone; Tipton; Hamilton; Madison; Delaware; Randolph; Vermillion; Parke; Putnam; Hendricks; Marion; Hancock; Henry; Vigo; Clay; Owen; Morgan; Johnson; Shelby; Rush; Sullivan; Greene; Monroe; Brown; Bartholomew; Decatur; Knox; Daviess; Martin; Lawrence; Jackson; Jennings",
+                "geocode": {
+                    "SAME": [
+                        "018015",
+                        "018171",
+                        "018157",
+                        "018023",
+                        "018067",
+                        "018045",
+                        "018107",
+                        "018011",
+                        "018159",
+                        "018057",
+                        "018095",
+                        "018035",
+                        "018135",
+                        "018165",
+                        "018121",
+                        "018133",
+                        "018063",
+                        "018097",
+                        "018059",
+                        "018065",
+                        "018167",
+                        "018021",
+                        "018119",
+                        "018109",
+                        "018081",
+                        "018145",
+                        "018139",
+                        "018153",
+                        "018055",
+                        "018105",
+                        "018013",
+                        "018005",
+                        "018031",
+                        "018083",
+                        "018027",
+                        "018101",
+                        "018093",
+                        "018071",
+                        "018079"
+                    ],
+                    "UGC": [
+                        "INZ021",
+                        "INZ028",
+                        "INZ029",
+                        "INZ030",
+                        "INZ031",
+                        "INZ035",
+                        "INZ036",
+                        "INZ037",
+                        "INZ038",
+                        "INZ039",
+                        "INZ040",
+                        "INZ041",
+                        "INZ042",
+                        "INZ043",
+                        "INZ044",
+                        "INZ045",
+                        "INZ046",
+                        "INZ047",
+                        "INZ048",
+                        "INZ049",
+                        "INZ051",
+                        "INZ052",
+                        "INZ053",
+                        "INZ054",
+                        "INZ055",
+                        "INZ056",
+                        "INZ057",
+                        "INZ060",
+                        "INZ061",
+                        "INZ062",
+                        "INZ063",
+                        "INZ064",
+                        "INZ065",
+                        "INZ067",
+                        "INZ068",
+                        "INZ069",
+                        "INZ070",
+                        "INZ071",
+                        "INZ072"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/INZ021",
+                    "https://api.weather.gov/zones/forecast/INZ028",
+                    "https://api.weather.gov/zones/forecast/INZ029",
+                    "https://api.weather.gov/zones/forecast/INZ030",
+                    "https://api.weather.gov/zones/forecast/INZ031",
+                    "https://api.weather.gov/zones/forecast/INZ035",
+                    "https://api.weather.gov/zones/forecast/INZ036",
+                    "https://api.weather.gov/zones/forecast/INZ037",
+                    "https://api.weather.gov/zones/forecast/INZ038",
+                    "https://api.weather.gov/zones/forecast/INZ039",
+                    "https://api.weather.gov/zones/forecast/INZ040",
+                    "https://api.weather.gov/zones/forecast/INZ041",
+                    "https://api.weather.gov/zones/forecast/INZ042",
+                    "https://api.weather.gov/zones/forecast/INZ043",
+                    "https://api.weather.gov/zones/forecast/INZ044",
+                    "https://api.weather.gov/zones/forecast/INZ045",
+                    "https://api.weather.gov/zones/forecast/INZ046",
+                    "https://api.weather.gov/zones/forecast/INZ047",
+                    "https://api.weather.gov/zones/forecast/INZ048",
+                    "https://api.weather.gov/zones/forecast/INZ049",
+                    "https://api.weather.gov/zones/forecast/INZ051",
+                    "https://api.weather.gov/zones/forecast/INZ052",
+                    "https://api.weather.gov/zones/forecast/INZ053",
+                    "https://api.weather.gov/zones/forecast/INZ054",
+                    "https://api.weather.gov/zones/forecast/INZ055",
+                    "https://api.weather.gov/zones/forecast/INZ056",
+                    "https://api.weather.gov/zones/forecast/INZ057",
+                    "https://api.weather.gov/zones/forecast/INZ060",
+                    "https://api.weather.gov/zones/forecast/INZ061",
+                    "https://api.weather.gov/zones/forecast/INZ062",
+                    "https://api.weather.gov/zones/forecast/INZ063",
+                    "https://api.weather.gov/zones/forecast/INZ064",
+                    "https://api.weather.gov/zones/forecast/INZ065",
+                    "https://api.weather.gov/zones/forecast/INZ067",
+                    "https://api.weather.gov/zones/forecast/INZ068",
+                    "https://api.weather.gov/zones/forecast/INZ069",
+                    "https://api.weather.gov/zones/forecast/INZ070",
+                    "https://api.weather.gov/zones/forecast/INZ071",
+                    "https://api.weather.gov/zones/forecast/INZ072"
+                ],
+                "references": [],
+                "sent": "2026-12-23T16:04:00-05:00",
+                "effective": "2026-12-23T16:04:00-05:00",
+                "onset": "2026-12-23T16:04:00-05:00",
+                "expires": "2026-12-24T22:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Indianapolis IN",
+                "headline": "Special Weather Statement issued December 23 at 4:04PM EST by NWS Indianapolis IN",
+                "description": "Scattered snow showers are expected Thursday across much of the\nstate of Indiana, which may produce light accumulations of up to\nan inch, with isolated higher amounts possible.\n\nSnow squalls will be also be possible, which can cause significant\nand dangerous impacts to transportation, which may be further\ncomplicated by ongoing holiday travel. The highest risk for snow\nsqualls will be during the midday to early evening hours.\n\nSnow squalls are brief but intense bursts of snowfall that lead\nto a drastic reduction in visibility over short distances, rapid\naccumulations, slick roadways, and are frequently accompanied by\nstrong wind gusts. At their most intense, they can be similar to\nblizzard conditions, but are much more localized and shorter in\nduration. Chain reaction traffic accidents are the primary threat\nduring snow squall conditions.\n\nIf traveling across the area Thursday, check conditions along your\nroute before leaving, and be prepared for rapidly varying travel\nconditions. If encountering worsening road conditions, reduce\nspeed, use low beam headlights, or consider pulling off the road\nfor a time to allow the squall to pass.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSIND"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KIND 232104"
+                    ],
+                    "NWSheadline": [
+                        "THREAT FOR SNOW SQUALLS THURSDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-24T09:17:43+00:00"
+}

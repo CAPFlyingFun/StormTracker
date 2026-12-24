@@ -2629,7 +2629,7 @@ function closeInboundCell(storms,briefOf){
 // (lodge, Dec 23: headline 6:06, bar 6:18). Null when the headline has no tracked cell.
 function tickerFirstCellMs(){
   const d=S._rainClockData,w=d&&d.ready&&!d.stale&&!d.forecast&&d.radarReady!==false&&d.windows&&d.windows[0];
-  if(!w||!(w.startMin>0)||typeof _rcWindowOrigin!=='function')return null;
+  if(!w||d.rainingNow||typeof _rcWindowOrigin!=='function')return null;
   const o=_rcWindowOrigin(w);
   return o&&!o.forecast&&o.centerMin>0?Date.now()+o.centerMin*60000:null;
 }

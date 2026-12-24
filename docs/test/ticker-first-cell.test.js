@@ -15,7 +15,8 @@ test('quotes the first cell to arrive, as the headline does', () => {
 });
 test('falls back when raining now, stale, forecast only, or nothing is tracked', () => {
   const w = { startMin: 5, endMin: 8, cells: [near] };
-  assert.equal(ms({ ready: true, windows: [{ ...w, startMin: -2 }] }), null);
+  assert.equal(ms({ ready: true, rainingNow: true, windows: [{ ...w, startMin: -2 }] }), null);
+  assert.equal(ms({ ready: true, windows: [{ ...w, startMin: 0 }] }), 7, 'rain due any minute still quotes that cell');
   assert.equal(ms({ ready: true, stale: true, windows: [w] }), null);
   assert.equal(ms({ ready: true, windows: [{ ...w, cells: [{ ...near, forecast: true }] }] }), null);
   assert.equal(ms({ ready: true, windows: [] }), null);

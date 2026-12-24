@@ -4513,7 +4513,10 @@ function _rcHoldHeadline(newMs,from){
 }
 function _scopeNowWindow(d){
   if(!d||!d.windows)return null;
-  const w0=d.windows.find(w=>w.startMin<=0&&w.endMin>=0)||null;if(!w0)return null;
+  return _scopeJoinGaps(d,d.windows.find(w=>w.startMin<=0&&w.endMin>=0)||null);
+}
+function _scopeJoinGaps(d,w0){
+  if(!w0)return null;
   // v8.51: a gap of a few minutes is not the end of the rain — the next-hour row
   // already reads it that way (owner, Dec 23: "ends 20:57" beside "dry 21:04")
   const RAIN_GAP_MIN=4;   // PW_SEQ_MIN in pirate.js
@@ -4994,7 +4997,7 @@ function _scopeSummaryCells(){
     }else{arrVal='Ongoing';arrSub=nw?'no let-up on the dial':'rain overhead'}
   }
   else if(d.windows&&d.windows.length){
-    const w0=d.windows[0];
+    const w0=d.forecast?d.windows[0]:_scopeJoinGaps(d,d.windows[0]);
     const _a=_clock(w0.startMin),_b=_clock(w0.endMin);
     const _ap=_a.slice(-3),_bp=_b.slice(-3);
     // drop the redundant meridiem on the start when both ends share it

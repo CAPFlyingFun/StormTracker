@@ -59,4 +59,7 @@ test('v8.51: a gap of a few minutes is not the end of the rain; a longer one is'
   assert.equal(k._scopeNowWindow({ windows: [now, soon, later] }).endMin, 9);
   assert.equal(k._scopeNowWindow({ windows: [now, later] }), now);
   assert.equal(k._scopeNowWindow({ windows: [later] }), null);
+  // lodge, Dec 23 21:09: the tile said 9:09-9:12 while the row ran to 9:31
+  const a = { startMin: 1, endMin: 3 }, b = { startMin: 5, endMin: 22 };
+  assert.equal(k._scopeJoinGaps({ windows: [a, b, { startMin: 62, endMin: 70 }] }, a).endMin, 22);
 });

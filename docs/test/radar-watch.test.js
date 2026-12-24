@@ -9,7 +9,7 @@ function ctx(over = {}) {
   const now = Date.now(), st = { scans: 0, t: Math.floor(now / 1000) - 300, slow: 90000 };
   const c = vm.createContext({ Date, Math, console: { log() {} }, document: { hidden: false }, localStorage: { v: {}, getItem(k) { return k in this.v ? this.v[k] : null; }, setItem(k, x) { this.v[k] = x; } },
     S: Object.assign({ lat: 34, lon: -83, radarSource: 'nexrad', lastScanMs: now }, over), isUSLocation: () => true, _getOverheadPollMs: () => st.slow,
-    _fmNexradFrames: async () => [{ time: st.t, path: 'iem:x', type: 'past' }], _fetchRvScanFrames: async () => ({ frames: [{ time: st.t, path: '/v2/radar/x' }, { time: st.t + 600, path: '/v2/radar/nowcast_1' }] }),
+    _fmIemListCache: {}, _fmNexradFrames: async () => [{ time: st.t, path: 'iem:x', type: 'past' }], _fetchRvScanFrames: async () => ({ frames: [{ time: st.t, path: '/v2/radar/x' }, { time: st.t + 600, path: '/v2/radar/nowcast_1' }] }),
     scanRadarForStorms: async () => { st.scans++; c.S.lastScanMs = Date.now(); } });
   vm.runInContext(s.slice(a, b), c);
   const look = () => { c.S._rwAt = 0; return c.checkNewRadar(); };
@@ -39,4 +39,12 @@ test('looks at most about once a minute', async () => {
 });
 test('a radar scan does not restart the weather refresh timer', () => {
   assert.match(s, /if\(!S\.travelMode&&!S\._autoRefreshTimer\)scheduleAutoRefresh\(\);/);
+});
+test('a picture listed just after the opening scan is not skipped', async () => {
+  const { c, st, look } = ctx(); st.t = Math.floor(c.S.lastScanMs / 1000) - 30;
+  await look(); assert.equal(st.scans, 1); await look(); assert.equal(st.scans, 1);
+});
+test('each look asks for a fresh list', async () => {
+  const { c, look } = ctx(); c._fmIemListCache['20|5'] = { at: Date.now() };
+  await look(); assert.equal(c._fmIemListCache['20|5'], undefined);
 });

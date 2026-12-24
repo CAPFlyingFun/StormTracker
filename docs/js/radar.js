@@ -3091,6 +3091,7 @@ const _RW_MS=60000;
 function isRadarWatchOn(){try{return localStorage.getItem('st_radarWatch')!=='0'}catch(e){return true}}
 async function _radarNewestTime(){
   const us=S.radarSource!=='rainviewer'&&isUSLocation(S.lat,S.lon);
+  if(us)delete _fmIemListCache['20|5'];   // its 60-s cache would make every other look a repeat
   const fr=us?await _fmNexradFrames(20,5):((await _fetchRvScanFrames(true))||{}).frames;
   const past=(fr||[]).filter(f=>f&&f.time&&f.type!=='nowcast'&&!/nowcast/.test(f.path||''));
   return past.length?{key:(us?'us':'rv')+'|'+S.lat+','+S.lon,t:past[past.length-1].time}:null;
@@ -3103,8 +3104,9 @@ async function checkNewRadar(){
   try{
     const n=await _radarNewestTime();if(!n)return false;
     const seen=S._rwSeen;S._rwSeen=n;
-    // first look at this place: the opening scan has it, unless that scan is older than the picture
-    const isNew=seen&&seen.key===n.key?n.t>seen.t:S.lastScanMs<n.t*1000;
+    // first look at this place: the opening scan has it, unless that scan ran before the
+    // picture was out (listed about a minute after its own time, measured Dec 24)
+    const isNew=seen&&seen.key===n.key?n.t>seen.t:S.lastScanMs<n.t*1000+90000;
     if(!isNew)return false;
     if(S._fullScanActive||S._radarAnimPlaying||document.hidden){S._rwSeen=seen;return false}
     console.log('[RadarWatch] new picture '+new Date(n.t*1000).toISOString().slice(11,16)+'Z, scanning');

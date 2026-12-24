@@ -25,6 +25,6 @@ test('falls back when raining now, stale, forecast only, or nothing is tracked',
 test('the bar uses it, and labels the strength as the peak of everything inbound', () => {
   const t = cut(radar, 'function updateThreatTicker(', 'let _tickerCdTimer');
   assert.match(t, /const _first=tickerFirstCellMs\(\)/);
-  assert.match(t, /first cell ETA/);
+  assert.match(t, /first cell center ETA/);
   assert.doesNotMatch(t, /moving toward you \(\$\{maxDbz\}/);
 });

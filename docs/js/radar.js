@@ -2882,7 +2882,7 @@ function updateThreatTicker(){
   // the top cell is a direct hit; a nearby pass shows a fixed possible time with
   // a "may shift" nudge; beyond 6 mi, no ETA fragment at all.
   const _lTier=(typeof _xtrkTier==='function')?_xtrkTier(closest.eta.perpMissMi):null;
-  const _lEta=_first!=null?`first cell ETA ⏱️${cdSpan} (~${arrStr})`
+  const _lEta=_first!=null?`first cell center ETA ⏱️${cdSpan} (~${arrStr})`
     :(_lTier&&_lTier.eta==='live')?`ETA ⏱️${cdSpan} (~${arrStr})`
     :(_lTier&&_lTier.eta==='fixed')?`possible ETA ~${arrStr} (may shift)`:'';
   const _lEtaDot=_lEta?` ${_lEta.charAt(0).toUpperCase()+_lEta.slice(1)}.`:'';

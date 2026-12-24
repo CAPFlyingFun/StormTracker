@@ -1,35 +1,28 @@
 {
-  "target": "branch",
-  "places": [
-    "Pensacola, FL"
-  ],
-  "zooms": [
-    200
-  ],
-  "tabs": [
-    "weather",
-    "storms"
-  ],
-  "sizes": [
-    "phone"
-  ],
-  "dumpScan": true,
-  "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
-  "fetchSave": true,
-  "note": "v8.02 storms tab check",
-  "velocity": false,
-  "sonarCard": true,
-  "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp|STal|STaw",
-  "evalShots": [
-    {
-      "name": "stcmp",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o));for(let i=0;i<20&&!(S.alerts&&S.alerts.length);i++)await W(500);\nconst al=(S.alerts||[]).map(a=>{const p=a.properties||a;return p.event+' to '+String(p.ends||p.expires||'').slice(5,16)});\nconsole.log('[STal] '+JSON.stringify({AL:al.slice(0,8),BAR:t((document.getElementById('threat-ticker-inner')||{}).innerText).slice(0,150)}));try{const h=await (await fetch('https://stormtracker-proxy.joshua-622.workers.dev/alert-watch',{signal:AbortSignal.timeout(8000)})).json();console.log('[STaw] '+JSON.stringify(h))}catch(e){console.log('[STaw] {\"err\":\"'+e.name+'\"}')}})()",
-      "wait": 9000
-    }
-  ]
+ "target": "branch",
+ "places": [
+  "Pensacola, FL"
+ ],
+ "zooms": [
+  200
+ ],
+ "tabs": [
+  "weather"
+ ],
+ "sizes": [
+  "phone"
+ ],
+ "fetchSave": true,
+ "note": "v8.50 arrival times after moves",
+ "velocity": false,
+ "dumpMet": false,
+ "logMatch": "HBQ",
+ "evalShots": [
+  {
+   "name": "t1",
+   "wait": 1500,
+   "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));\nconst find=(skip)=>{const k=[S.lat,S.lon],L=[];for(let a=-1.6;a<=1.6;a+=0.1)for(let b=-1.6;b<=1.6;b+=0.1){S.lat=k[0]+a;S.lon=k[1]+b;const nr=S._rawScanPts.reduce((m,p)=>Math.min(m,Math.hypot((p.lat-S.lat)*69,(p.lng-S.lon)*59)),99);if(nr<5||nr>30)continue;const e=lineArrivalEstimate(),t=e&&e.arrival&&e.arrival.etaMin;if(t==null||t<8||t>58)continue;L.push({p:[S.lat,S.lon],s:Math.abs(t-20)+Math.hypot(a,b)*4})}S.lat=k[0];S.lon=k[1];return L.sort((x,y)=>x.s-y.s)[skip]};\n\nconst org=S._rainClockData;const diag=tag=>{const el=S.scanTime?(Date.now()-S.scanTime)/60000:0,ag=radarAgeMin();const bad=S.storms.filter(s=>s._eta&&s._eta.eta!=null).map(s=>{const c=(S._stormETAs||{})[stormKey(s)];return{d:Math.round(s.distance),eta:Math.round(s._eta.eta),cache:c?Math.round((c-Date.now())/60000):null,want:Math.round(s._eta.eta-el-ag)}}).filter(x=>x.cache!=null&&Math.abs(x.cache-x.want)>4);const w=S._rainClockData&&S._rainClockData.windows&&S._rainClockData.windows[0];console.log('[HBQ] diag '+tag+' '+JSON.stringify({storms:S.storms.length,bad:bad.length,ex:bad.slice(0,3),flag:!!S._etaRescanInProgress,el:+el.toFixed(1),ag:+ag.toFixed(1),w0:w&&[w.startMin,w.endMin,(w.cells||[]).slice(0,4).map(c=>[Math.round(c.dist),Math.round(c.centerMin),!!c.forecast])],strip:(S._scopeStripTxt||'').slice(0,80)}))};\ndiag('start');\nfor(let k=0;k<3;k++){const b={p:[[31.3,-86.2],[30.9,-86.6],[31.8,-85.6]][k]};const t0=S.scanTime;setLoc(+b.p[0].toFixed(3),+b.p[1].toFixed(3),'Test spot');await W(700);diag(k+'-early');for(let i=0;i<25&&!(S.scanTime!==t0&&!S._fullScanActive);i++)await W(1000);await W(3000);diag(k+'-done')}\n{const t0=S.scanTime;scanRadarForStorms();for(let i=0;i<25&&!(S.scanTime!==t0&&!S._fullScanActive);i++)await W(1000);await W(3000);diag('rescan')}\nS.alerts=[];window.outlookTickerMsgs=()=>[];updateThreatTicker();const ti=document.getElementById('threat-ticker-inner');console.log('[HBQ] agree '+JSON.stringify({strip:(S._scopeStripTxt||'').slice(0,120),bar:ti.innerText.replace(/\\s+/g,' ').slice(0,200)}));\nti.style.animation='none';ti.style.transform='none';ti.style.paddingLeft='8px';const h=[...document.querySelectorAll('#page-weather *')].filter(x=>/RADAR RAIN\\s*WINDOW/i.test(x.innerText||'')&&!x.querySelector('div div div div')).pop();if(h)h.scrollIntoView({block:'center'});await W(700)})()"
+  }
+ ],
+ "extraShots": []
 }

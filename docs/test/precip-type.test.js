@@ -106,13 +106,14 @@ test('v8.58: snow coded in warm air is a faulty sensor and is dropped; real cold
 
 test('v8.58: the lodge on Dec 24 gets a sleet note while the wording stays rain', () => {
   const time = [-1, 0, 1].map(h => new Date(Date.now() + h * 3600000).toISOString());
-  const base = (o = {}) => ({ _ptypeObs: o.obs || [], _hourlyData: { time, freezing_level_height: [1380, o.fl ?? 990, 850] },
+  const base = (o = {}) => ({ _ptypeObs: o.obs || [], _hourlyData: { time, freezing_level_height: [1380, o.fl ?? 990, o.next ?? 850] },
     _lastWeatherData: { elevation: o.el === undefined ? 447 : o.el, current: { temperature_2m: o.t ?? 6.25, _directDewC: o.d ?? 1 } },
     _rainClockData: { ready: true, rainingNow: false, windows: o.w || [{ startMin: 11, endMin: 30 }] } });
   const hint = o => withS(base(o), P.mixHint);
   assert.match(hint(), /Sleet or wet snow could mix in: the freezing level is only about 1,800 ft above you/);
   assert.equal(withS(base(), P.precipKindNow).kind, 'rain');
-  assert.equal(hint({ fl: 2250 }), '', 'freezing level high');
+  assert.equal(hint({ fl: 2250, next: 2100 }), '', 'freezing level high');
+  assert.match(hint({ fl: 1260, next: 910, el: 435, t: 6.55 }), /is dropping to about 1,600 ft above you within the hour/, 'the live lodge numbers');
   assert.equal(hint({ t: 12, d: 9 }), '', 'warm air');
   assert.equal(hint({ w: [] }), '', 'nothing due');
   assert.equal(hint({ el: null }), '', 'unknown ground height');

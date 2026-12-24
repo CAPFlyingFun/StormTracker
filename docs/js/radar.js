@@ -688,7 +688,7 @@ function toggleRadarSource(map){
   if(typeof armRadarWatchdog==='function')armRadarWatchdog(S.lat,S.lon);
   clearStormCone();
   clearStormZones();
-  S.storms=[];if(typeof bumpStormScanId==='function')bumpStormScanId();S._topStorms=[];S._topStormAnalysis={inbound:[],overhead:[],nearby:[],allWithEta:[]};S._rawScanPts=[];S._sonarClusteredPts=[];S._approachData=null;S._arrowCells=[];
+  if(typeof clearStormArrivals==='function')clearStormArrivals();S.storms=[];if(typeof bumpStormScanId==='function')bumpStormScanId();S._topStorms=[];S._topStormAnalysis={inbound:[],overhead:[],nearby:[],allWithEta:[]};S._rawScanPts=[];S._sonarClusteredPts=[];S._approachData=null;S._arrowCells=[];
   S.stormMarkers.forEach(m=>map.removeLayer(m));
   S.stormMarkers=[];
   renderStorms();updateStormBadges();
@@ -1501,6 +1501,7 @@ async function commitScanResults(rawPoints,opts){
   // count, cones) still form only from echoes at the storm floor and up
   const _cellPts=opts.stormMinDbz!=null?rawPoints.filter(p=>p.dbz>=opts.stormMinDbz):rawPoints;
   S.storms=spacingFilter(_cellPts,!!opts.hiRes).sort((a,b)=>a.distance-b.distance);
+  if(typeof clearStormArrivals==='function')clearStormArrivals();
   if(typeof bumpStormScanId==='function')bumpStormScanId();
   if(opts.fullDetect){
     console.log('[SCAN] after spacingFilter: '+S.storms.length+' storms');

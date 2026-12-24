@@ -2026,6 +2026,14 @@ function _getSteeringMvBase(){
 // cell can no longer show 9:14 on one surface and 9:16 on another. Radar-age and
 // time-since-scan corrected, and pinned per storm key so a live countdown does
 // not jump on every redraw.
+// v8.50: arrival times are saved by map position, so they must go when new storms land
+// (rain now at that spot is different rain) and when you move (the times were for the
+// old place). The old tiers go too: _rcLocalCell would write their times back while the
+// next scan runs ("IN 4 MIN · CELL 95 MI SW").
+function clearStormArrivals(moved){
+  S._stormETAs={};S._stormTiers=null;
+  if(moved){S._rainClockData=null;S._scopeStripTxt=''}
+}
 function stormArrivalMs(s){
   const e=s&&s._eta;if(!e||e.eta==null)return null;
   if(!S._stormETAs)S._stormETAs={};

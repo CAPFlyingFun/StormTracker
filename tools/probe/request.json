@@ -1,28 +1,35 @@
 {
- "target": "branch",
- "places": [
-  "Pensacola, FL"
- ],
- "zooms": [
-  200
- ],
- "tabs": [
-  "weather"
- ],
- "sizes": [
-  "phone"
- ],
- "fetchSave": true,
- "note": "lodge rain motion replay",
- "velocity": false,
- "dumpMet": false,
- "logMatch": "HBQ",
- "evalShots": [
-  {
-   "name": "t1",
-   "wait": 800,
-   "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),P=(t,o)=>console.log('[HBQ] '+t+' '+(typeof o==='string'?o:JSON.stringify(o)));\nfor(let i=0;i<20&&!S._rawScanPts;i++)await W(1000);\nconst la=S.lat,lo=S.lon,z=7,T=2,n=128,fx=(lo+180)/360*n,fy=(1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*n;\nconst tx0=Math.round(fx-1),ty0=Math.round(fy-1),cx=(fx-tx0)*256,cy=(fy-ty0)*256,mpp=_fmMetresPerPx(la,z)/1609.34;\nconst fr=(await _fmNexradFrames(125,5)).slice(-25);const G=[];\nawait Promise.all(fr.map(async(f,i)=>{G[i]=await _fmFetchGridUncached(f.path,z,tx0,ty0,T)}));\nconst hm=t=>new Date(t*1000).toISOString().slice(11,16);P('frames',{n:fr.length,ok:G.filter(g=>g&&g.tiles===4).length,a:hm(fr[0].time),b:hm(fr[fr.length-1].time),mpp:+mpp.toFixed(3)});\nconst at=(g,x,y)=>{x=Math.round(x);y=Math.round(y);return x<0||y<0||x>=g.W||y>=g.H?0:g.g[y*g.W+x]};\nconst mxR=(g,x,y,mi)=>{const r=mi/mpp;let m=0;for(let j=-Math.ceil(r);j<=r;j++)for(let i=-Math.ceil(r);i<=r;i++)if(i*i+j*j<=r*r)m=Math.max(m,at(g,x+i,y+j));return m};\nlet L=fr.map((f,i)=>G[i]?hm(f.time)+' '+at(G[i],cx,cy)+'/'+mxR(G[i],cx,cy,1.5):'');for(let j=0;j<L.length;j+=9)P('over',L.slice(j,j+9).join(' '));\nconst R=50/mpp,pts=[];for(let y=-R;y<=R;y+=2)for(let x=-R;x<=R;x+=2)if(x*x+y*y<=R*R)pts.push([cx+x,cy+y]);\nconst score=(i,j,u,v,thr)=>{const h=(fr[j].time-fr[i].time)/3600,dx=u*h/mpp,dy=-v*h/mpp;let hit=0,un=0;for(const p of pts){const a=at(G[i],p[0]-dx,p[1]-dy)>=thr,b=at(G[j],p[0],p[1])>=thr;if(a&&b)hit++;if(a||b)un++}return un?hit/un:null};\nconst UV=[];for(let u=-10;u<=70;u+=5)for(let v=-25;v<=65;v+=5)UV.push([u,v]);\nconst lab=(u,v)=>Math.round((Math.atan2(u,v)*180/Math.PI+360)%360)+'d/'+Math.round(Math.hypot(u,v));\nconst vec=(d,s)=>[s*Math.sin(d*Math.PI/180),s*Math.cos(d*Math.PI/180)];\nconst N=fr.length;\nfor(const [nm,lo2,hi] of [['hour1',0,12],['hour2',12,N-1]])for(const thr of [20,30])for(const st of [2,4,6]){\n const pr=[];for(let i=lo2;i+st<=hi;i+=2)if(G[i]&&G[i+st])pr.push([i,i+st]);if(!pr.length)continue;\n const m=(u,v)=>{let s=0,k=0;for(const [i,j] of pr){const c=score(i,j,u,v,thr);if(c!=null){s+=c;k++}}return k?s/k:0};\n let b=[-1];for(const [u,v] of UV){const s=m(u,v);if(s>b[0])b=[s,u,v]}await W(0);\n P(nm,{thr,lead:st*5,n:pr.length,best:lab(b[1],b[2]),bs:+b[0].toFixed(2),line:+m(...vec(83,17)).toFixed(2),cell:+m(...vec(38,55)).toFixed(2),still:+m(0,0).toFixed(2)})}\nconst A={line:vec(83,17),cell:vec(38,55)};\nfor(const k in A){const o=[];for(let i=8;i<N;i+=2){if(!G[i])continue;let f=null;for(let t=0;t<=60;t+=2){if(mxR(G[i],cx-A[k][0]*t/60/mpp,cy+A[k][1]*t/60/mpp,1)>=30){f=t;break}}o.push(hm(fr[i].time)+'>'+(f==null?'-':hm(fr[i].time+f*60)))}P('arr30 '+k,o.join(' '))}\nconst run=async t=>{_fmGridCache.clear();_LM.result=null;const kl=console.log,o=[];console.log=(...a)=>{const s=a.join(' ');if(/LineMotion. frames/.test(s))o.push(s);kl(...a)};try{await lineMotionFromFrames(la,lo)}finally{console.log=kl}P('LM '+t,(o.pop()||'').slice(0,215))};\nawait run('new');nexradToDbz(255,0,0,255);const keep=_nexLut;_nexLut=new Map();await run('old');_nexLut=keep;\nP('ticker',{strip:(S._scopeStripTxt||'').slice(0,150)})})()\n"
-  }
- ],
- "extraShots": []
+  "target": "branch",
+  "places": [
+    "Pensacola, FL"
+  ],
+  "zooms": [
+    200
+  ],
+  "tabs": [
+    "weather",
+    "storms"
+  ],
+  "sizes": [
+    "phone"
+  ],
+  "dumpScan": true,
+  "archive": true,
+  "fetch": [
+    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+    "https://api.weather.gov/stations/KPNS/observations/latest"
+  ],
+  "fetchSave": true,
+  "note": "v8.02 storms tab check",
+  "velocity": false,
+  "sonarCard": true,
+  "dumpMet": false,
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp|STal|STaw",
+  "evalShots": [
+    {
+      "name": "stcmp",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o));for(let i=0;i<20&&!(S.alerts&&S.alerts.length);i++)await W(500);\nconst al=(S.alerts||[]).map(a=>{const p=a.properties||a;return p.event+' to '+String(p.ends||p.expires||'').slice(5,16)});\nconsole.log('[STal] '+JSON.stringify({AL:al.slice(0,8),BAR:t((document.getElementById('threat-ticker-inner')||{}).innerText).slice(0,150)}));try{const h=await (await fetch('https://stormtracker-proxy.joshua-622.workers.dev/alert-watch',{signal:AbortSignal.timeout(8000)})).json();console.log('[STaw] '+JSON.stringify(h))}catch(e){console.log('[STaw] {\"err\":\"'+e.name+'\"}')}})()",
+      "wait": 9000
+    }
+  ]
 }

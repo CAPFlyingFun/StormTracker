@@ -44,10 +44,13 @@ test('radar vs model: agree, model misses, model early, both dry', () => {
   assert.match(r.text, /25 min earlier/);
   assert.equal(c.pwCompare(z(61), Array(61).fill(0.05)).kind, 'radar-dry');
 });
-test('both wet now, model ends 20 min earlier', () => {
+test('both wet now: each source says when its own rain stops', () => {
   const r = c.pwCompare([...Array(40).fill(40), ...z(21)], [...Array(20).fill(0.05), ...z(41)]);
   assert.equal(r.kind, 'timing');
-  assert.match(r.text, /20 min earlier than radar/);
+  assert.match(r.text, /Radar ends it in about 40 min; the model ends it in about 20 min\./);
+  // the owner's lodge, Dec 23 20:55: radar has gaps, the model pauses for one minute at 38
+  const rad = [...Array(3).fill(20), ...z(3), ...Array(4).fill(25), ...z(9), ...Array(14).fill(28), ...z(28)], mod = Array(61).fill(0.03); mod[38] = 0;
+  assert.equal(c.pwCompare(rad, mod).text, 'Both show rain now. Radar has a break in about 10 min; the model keeps it going all hour.');
 });
 test('model rate to radar strength: today\'s 0.03 in/h is light rain (~21 dBZ), drizzle is sprinkles', () => {
   const src2 = fs.readFileSync(new URL('../js/pirate.js', import.meta.url), 'utf8');

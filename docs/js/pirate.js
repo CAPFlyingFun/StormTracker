@@ -44,9 +44,9 @@ function pwRateLabel(inPerHr){
   if(v<PW_WET)return 'Dry';
   if(v<0.004)return 'Trace drizzle';
   if(v<0.01)return 'Drizzle';
-  if(v<0.04)return 'Light';
-  if(v<0.16)return 'Moderate';
-  if(v<0.6)return 'Heavy';
+  if(v<0.1)return 'Light';   // v8.51: the usual cutoffs — light under 0.10 in/h, heavy over 0.30
+  if(v<0.3)return 'Moderate';
+  if(v<0.9)return 'Heavy';
   return 'Very heavy';
 }
 // Short line for the card from the minute data, used when the summary is missing.
@@ -73,8 +73,12 @@ function pwCompare(radarDbz,modelIn){
   if(!rAny&&mAny)return{kind:'radar-dry',text:'The model expects rain that radar does not see yet. It may form nearby, or the model may be early.'};
   const rs=rw.indexOf(true),ms=mw.indexOf(true);
   if(rs===0&&ms===0){
-    const re=rw.indexOf(false),me=mw.indexOf(false);
-    if(re>0&&me>0&&Math.abs(re-me)>=5)return{kind:'timing',text:'Both show rain now. The model ends it '+Math.abs(me-re)+' min '+(me<re?'earlier':'later')+' than radar.'};
+    // v8.51: a gap under 4 min (PW_SEQ_MIN) is not an end; when rain comes back later it is a break
+    const stop=a=>{let i=0;for(;;){const s=a.indexOf(false,i);if(s<0)return null;let e=a.indexOf(true,s);if(e<0)return{at:s,back:false};if(e-s>=4)return{at:s,back:true};i=e}};
+    const r=stop(rw),m=stop(mw),say=x=>(x.back?'has a break':'ends it')+' in about '+x.at+' min';
+    if(r&&!m)return{kind:'timing',text:'Both show rain now. Radar '+say(r)+'; the model keeps it going all hour.'};
+    if(!r&&m)return{kind:'timing',text:'Both show rain now. Radar keeps it going all hour; the model '+say(m)+'.'};
+    if(r&&m&&Math.abs(r.at-m.at)>=5)return{kind:'timing',text:'Both show rain now. Radar '+say(r)+'; the model '+say(m)+'.'};
     return{kind:'agree',text:'Radar and model both show rain now.'};
   }
   const d=ms-rs;
@@ -108,9 +112,9 @@ function pwRateToDbz(inPerHr){
 const PW_LEVELS=[
   {name:'Dry',dbz:0,rate:0},
   {name:'Light',dbz:20,rate:0.004},
-  {name:'Moderate',dbz:30,rate:0.04},
-  {name:'Heavy',dbz:40,rate:0.16},
-  {name:'Very heavy',dbz:45,rate:0.6}];
+  {name:'Moderate',dbz:30,rate:0.1},
+  {name:'Heavy',dbz:40,rate:0.3},
+  {name:'Very heavy',dbz:45,rate:0.9}];
 const PW_SEQ_MIN=4,PW_SEQ_PEAK_MIN=2,PW_SEQ_MAX=6; // minutes a step must last; a peak may be shorter; most steps shown
 // v8.49: radar rain starts at the user's own rain floor, as the Radar rain window does
 function pwWetDbz(){try{const f=typeof getRainFloorDbz==='function'?Number(getRainFloorDbz()):NaN;return f>0?Math.min(f,PW_LEVELS[2].dbz):PW_RADAR_WET}catch(e){return PW_RADAR_WET}}

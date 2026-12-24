@@ -1162,7 +1162,7 @@ async function _nwsForecastOnce(ptTimeout,fcTimeout){
       wind:p.windSpeed,windDir:p.windDirection,
       short:p.shortForecast,detail:p.detailedForecast,
       precip:textPop!=null?textPop:(apiPop||0),
-      isDaytime:p.isDaytime,icon:p.icon
+      isDaytime:p.isDaytime,icon:p.icon,start:p.startTime||''
     };
   });
 }
@@ -4513,7 +4513,14 @@ function _rcHoldHeadline(newMs,from){
 }
 function _scopeNowWindow(d){
   if(!d||!d.windows)return null;
-  return d.windows.find(w=>w.startMin<=0&&w.endMin>=0)||null;
+  const w0=d.windows.find(w=>w.startMin<=0&&w.endMin>=0)||null;if(!w0)return null;
+  // v8.51: a gap of a few minutes is not the end of the rain — the next-hour row
+  // already reads it that way (owner, Dec 23: "ends 20:57" beside "dry 21:04")
+  const RAIN_GAP_MIN=4;   // PW_SEQ_MIN in pirate.js
+  let end=w0.endMin,peak=w0.peakDbz;
+  for(const w of d.windows.slice().sort((a,b)=>a.startMin-b.startMin))
+    if(w!==w0&&w.endMin>end&&w.startMin-end<=RAIN_GAP_MIN){end=w.endMin;peak=Math.max(peak||0,w.peakDbz||0)}
+  return end===w0.endMin?w0:{...w0,endMin:end,peakDbz:peak};
 }
 // v6.88: the "answer" line, promoted out of the mirrored Rain Clock headline
 // into a compact dashboard strip directly under the dial — the thing people
@@ -5211,7 +5218,7 @@ function _scopeBriefNextArrival(la,fe){
   const nw=d.rainingNow?_scopeNowWindow(d):null;
   let best=null;
   if(!d.forecast)for(const w of d.windows||[]){
-    if(w===nw||!(w.startMin>0))continue;
+    if(w===nw||!(w.startMin>0)||(nw&&w.endMin<=nw.endMin))continue;
     const org=_rcWindowOrigin(w),t=w.startMin;   // v8.49: rain start, not cell center
     if(!best||t<best.etaMin)best={kind:'cell',etaMin:t,org,centerMin:org&&!org.forecast?org.centerMin:null};
   }

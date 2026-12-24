@@ -42,6 +42,17 @@
     if(f&&f.daily&&Math.abs(f.lat-S.lat)<0.05&&Math.abs(f.lon-S.lon)<0.05)return f.daily;
     return S._lastWeatherData&&S._lastWeatherData.daily||null;
   }
+  // v8.51: today's high is never below, nor the low above, a temperature already
+  // measured here today (owner, Dec 23: high 58 while it was 59)
+  function todayHiLoC(hi,lo){
+    const c=S._lastWeatherData&&S._lastWeatherData.current,o=c&&c._obsInfo,t=c?Number(c.temperature_2m):NaN;
+    const key=_todayKey()+'|'+Number(S.lat).toFixed(2)+','+Number(S.lon).toFixed(2);
+    let m=S._seenToday;if(!m||m.key!==key)m=S._seenToday={key,hi:null,lo:null};
+    if(o&&!(o.modelFields||[]).includes('temp')&&c.temperature_2m!=null&&Number.isFinite(t)){
+      if(m.hi==null||t>m.hi)m.hi=t;if(m.lo==null||t<m.lo)m.lo=t;
+    }
+    return {hi:hi==null?null:m.hi==null?hi:Math.max(hi,m.hi),lo:lo==null?null:m.lo==null?lo:Math.min(lo,m.lo)};
+  }
   function fc16Days(){
     const d=_daily();if(!d||!Array.isArray(d.time))return[];
     let t0=d.time.indexOf(_todayKey());if(t0<0)t0=0;
@@ -52,13 +63,16 @@
       let day=null,night=null;
       if(k<FC16_NWS_DAYS&&P.length){
         if(k===0){const j=P.findIndex(x=>x.isDaytime);day=j===0?P[0]:null;night=day?P[1]||null:(P[0]&&!P[0].isDaytime?P[0]:null)}
-        else{const j=P.findIndex(x=>x.isDaytime&&String(x.name).startsWith(_FULL[dn]));if(j>=0){day=P[j];night=P[j+1]&&!P[j+1].isDaytime?P[j+1]:null}}
+        else{// v8.51: by date first — NWS names holidays, not weekdays ("Christmas Day")
+          let j=P.findIndex(x=>x.isDaytime&&String(x.start||'').slice(0,10)===d.time[i]);
+          if(j<0)j=P.findIndex(x=>x.isDaytime&&String(x.name).startsWith(_FULL[dn]));if(j>=0){day=P[j];night=P[j+1]&&!P[j+1].isDaytime?P[j+1]:null}}
       }
       const ref=day||night,nc=ref?nwsWmoCode(ref.short):null,nws=!!ref&&k<FC16_NWS_DAYS;
       const ppM=d.precipitation_probability_max?d.precipitation_probability_max[i]:null;
       const ppN=nws?Math.max(day?Number(day.precip)||0:0,night?Number(night.precip)||0:0):null;
+      const seen=k===0?todayHiLoC(d.temperature_2m_max?d.temperature_2m_max[i]:null,d.temperature_2m_min?d.temperature_2m_min[i]:null):null;
       out.push({k,date:d.time[i],lab:k===0?'Today':dn,md:(dt.getMonth()+1)+'/'+dt.getDate(),
-        hiC:d.temperature_2m_max?d.temperature_2m_max[i]:null,loC:d.temperature_2m_min?d.temperature_2m_min[i]:null,
+        hiC:seen?seen.hi:d.temperature_2m_max?d.temperature_2m_max[i]:null,loC:seen?seen.lo:d.temperature_2m_min?d.temperature_2m_min[i]:null,
         pp:nws?ppN:(ppM!=null?Math.round(ppM):null),code:nc!=null&&nws?nc:(d.weather_code?d.weather_code[i]:null),
         far:k>=FC16_NWS_DAYS,src:nws?'NWS':(k>=FC16_NWS_DAYS?'trend':'model'),day,night});
     }
@@ -154,5 +168,5 @@ ${days.length>FC16_NWS_DAYS?'<div class="fc16-note">Days 1–7: NWS forecast · 
     }catch(e){console.log('[Forecast16] using the 7-day forecast: '+(e&&e.message||e))}
     finally{_busy=false}
   }
-  Object.assign(window,{fc16Days,fc16Html,fc16RenderAll,fc16Tap,fc16Fetch,nwsWmoCode});
+  Object.assign(window,{todayHiLoC,fc16Days,fc16Html,fc16RenderAll,fc16Tap,fc16Fetch,nwsWmoCode});
 })();

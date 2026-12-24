@@ -81,7 +81,7 @@ function stnReadings(){
   const _fi=typeof feelsInfo==='function'?feelsInfo(w.temperature_2m,w._directDewC!=null?w._directDewC:w.dew_point_2m,w.wind_speed_10m,w.relative_humidity_2m):null;
   return{
     temp:w.temperature_2m,feels:_fi?_fi.c:w.apparent_temperature,feelsLbl:_fi?(_fi.kind==='chill'?'Wind chill':_fi.kind==='heat'?'Heat index':'Feels'):'Feels',dew:_stnDew(w),hum:w.relative_humidity_2m,code:w.weather_code,isDay:w.is_day===1,
-    hi:d.temperature_2m_max?d.temperature_2m_max[di]:null,lo:d.temperature_2m_min?d.temperature_2m_min[di]:null,
+    ...(()=>{const h=d.temperature_2m_max?d.temperature_2m_max[di]:null,l=d.temperature_2m_min?d.temperature_2m_min[di]:null;return typeof todayHiLoC==='function'?todayHiLoC(h,l):{hi:h,lo:l}})(),
     kmh,gust,dir,windSrc:ob?ob.src:'Model',
     pres:w.pressure_msl,baro,
     rainToday:pw&&Number.isFinite(pw.currentDayLiquid)?pw.currentDayLiquid:null,

@@ -52,3 +52,11 @@ test('"more rain around" is when the rain starts, the same as the rain window (1
   assert.match(k._scopeStatusStrip({ behind: { leadDbz: 20, leadMin: 1, dbz: 42, etaMin: 34 } }, null), /possible around T27\. .*possible around T34\./, 'both times are shown');
   assert.equal(k._scopeBriefNextArrival(null, null).etaMin, 27);
 });
+test('v8.51: a gap of a few minutes is not the end of the rain; a longer one is', () => {
+  const k = vm.createContext({ Math });
+  vm.runInContext(cut(weather, 'function _scopeNowWindow(', 'function _scopeStatusStrip(').split('\n// v6.88')[0], k);
+  const now = { startMin: -5, endMin: 2, peakDbz: 18 }, soon = { startMin: 6, endMin: 9, peakDbz: 25 }, later = { startMin: 19, endMin: 32, peakDbz: 32 };
+  assert.equal(k._scopeNowWindow({ windows: [now, soon, later] }).endMin, 9);
+  assert.equal(k._scopeNowWindow({ windows: [now, later] }), now);
+  assert.equal(k._scopeNowWindow({ windows: [later] }), null);
+});

@@ -59,3 +59,21 @@ test('16 days: NWS icon/rain chance for days 1-7, trend after, today first', () 
   assert.equal(d[15].far, true);
   assert.equal(Math.round(d[0].hiC * 9 / 5 + 32), 68);
 });
+
+test('v8.51: a holiday name still gets the NWS forecast, matched by date', () => {
+  const t = new Date(), days = [0, 1, 2].map(i => { const d = new Date(t); d.setDate(t.getDate() + i); return key(d); });
+  const S = { lat: 34.6, lon: -83.5, tempUnit: 0, _nwsPeriods: [
+    { name: 'Tonight', isDaytime: false, short: 'Rain', precip: 70, start: days[0] + 'T18:00:00-05:00' },
+    { name: 'Christmas Day', isDaytime: true, short: 'Sunny', precip: 0, start: days[1] + 'T06:00:00-05:00' }],
+    _lastWeatherData: { daily: { time: days, weather_code: [3, 3, 3], temperature_2m_max: [14, 7, 9], temperature_2m_min: [8, -1, 0] }, current: { temperature_2m: 15, _obsInfo: { src: 'KAJR' } } } };
+  const d = load(S).fc16Days();
+  assert.equal(d[1].src, 'NWS'); assert.equal(d[1].code, 0);
+  assert.equal(d[0].hiC, 15, "today's high is not below the measured temperature");
+  S._lastWeatherData.current.temperature_2m = 12;
+  assert.equal(load(S).fc16Days()[0].hiC, 15, 'and it stays after cooling off');
+  assert.equal(d[1].hiC, 7, 'other days are untouched');
+});
+test('v8.51: a model temperature never moves today\'s high', () => {
+  const day = key(new Date()), S = { lat: 1, lon: 1, _lastWeatherData: { daily: { time: [day], temperature_2m_max: [14], temperature_2m_min: [8] }, current: { temperature_2m: 19 } } };
+  assert.equal(load(S).fc16Days()[0].hiC, 14);
+});

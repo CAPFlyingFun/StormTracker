@@ -69,7 +69,7 @@ function _shareLoadLib(){
   };
   _share.lib=new Promise((res,rej)=>{
     if(window.htmlToImage)return res(window.htmlToImage);
-    const src='js/vendor/html-to-image.js?v=948';
+    const src='js/vendor/html-to-image.js?v=949';
     load(src,res,()=>setTimeout(()=>load(src+'&retry=1',res,e=>{_share.lib=null;rej(e)}),1500));
   });
   return _share.lib;
@@ -288,11 +288,28 @@ async function _shareCaptureTab(lib,tab,o,reps){
   return shots;
 }
 
+// v8.51: the official alerts in effect go on every picture — the alert bar is not
+// part of any tab, so a shared picture used to leave out a Flood Watch.
+function shareAlertLines(alerts,unknown,now){
+  const t=now||Date.now(),seen=new Set(),out=[];
+  const list=typeof sortAlertsForTicker==='function'?sortAlertsForTicker(alerts||[],t):(alerts||[]);
+  for(const a of list){
+    const p=a.properties||a,ev=String(p.event||'').trim(),end=new Date(p.ends||p.expires||NaN);
+    if(!ev||end.getTime()<=t||seen.has(ev))continue;seen.add(ev);
+    const day=!isNaN(end)&&end.toDateString()!==new Date(t).toDateString()?end.toLocaleDateString([],{weekday:'short'})+' ':'';
+    out.push({text:ev+(isNaN(end)?'':' · until '+day+(typeof fmtClock==='function'?fmtClock(end):end.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))),
+      color:/warning/i.test(ev)?'#ff6b6b':/watch/i.test(ev)?'#fbbf24':'#7dd3fc'});
+  }
+  if(unknown)out.unshift({text:"Official alerts couldn't be loaded — check weather.gov",color:'#fbbf24'});
+  const MAX=5;return out.length>MAX?[...out.slice(0,MAX-1),{text:'+'+(out.length-MAX+1)+' more official alerts',color:'#c9d6ea'}]:out;
+}
 function _shareCompose(shots,o){
   const pr=2,pad=10*pr,gap=8*pr;
   const W=Math.max(360*pr,...shots.map(c=>c.width))+pad*2;
+  let unk=false;try{unk=typeof nwsAlertsUnknown==='function'&&nwsAlertsUnknown()}catch(e){}
+  const al=shareAlertLines(S.alerts,unk),alH=al.length?(al.length*20+14)*pr:0;
   const titleH=o.title?64*pr:0,footH=26*pr;
-  let H=titleH+pad+shots.reduce((a,c)=>a+c.height+gap,0)+footH;
+  let H=titleH+(alH?pad+alH:0)+pad+shots.reduce((a,c)=>a+c.height+gap,0)+footH;
   // iPhone canvases top out near 16.7 million pixels.
   const k=Math.min(1,Math.sqrt(16e6/(W*H)));
   const cv=document.createElement('canvas');cv.width=Math.round(W*k);cv.height=Math.round(H*k);
@@ -309,6 +326,13 @@ function _shareCompose(shots,o){
     g.fillText((loc?loc+' · ':'')+when,pad,40*pr,W-pad*2);
   }
   let y=titleH+pad;
+  if(alH){
+    g.fillStyle='rgba(251,191,36,0.10)';g.strokeStyle='rgba(251,191,36,0.55)';g.lineWidth=pr;
+    g.fillRect(pad,y,W-pad*2,alH);g.strokeRect(pad,y,W-pad*2,alH);
+    g.font=font(700,12.5);g.textBaseline='middle';
+    al.forEach((a,i)=>{g.fillStyle=a.color;g.fillText('⚠️ '+a.text,pad+10*pr,y+(7+10+i*20)*pr,W-pad*2-20*pr)});
+    y+=alH+pad;
+  }
   for(const c of shots){g.drawImage(c,Math.round((W-c.width)/2),y);y+=c.height+gap}
   g.fillStyle='rgba(201,214,234,0.55)';g.font=font(500,10.5);g.textBaseline='middle';
   g.fillText('capflyingfun.github.io/StormTracker',pad,H-footH/2);

@@ -32,3 +32,15 @@ test('a street name without a house number is hidden too', () => {
   const reps = c.shareRedactions('West Main Street, Pensacola, Florida', 30.41, -87.21, 'hide');
   assert.equal(c.shareRedactText('near West Main Street', reps), 'near •••');
 });
+
+test('v8.51: the picture names the official alerts in effect', () => {
+  const k = vm.createContext({ Date, Set, String, isNaN, fmtClock: d => String(d.getHours()).padStart(2, '0') + ':00' });
+  vm.runInContext(share.slice(share.indexOf('function shareAlertLines('), share.indexOf('function _shareCompose(')), k);
+  const now = new Date(2026, 11, 23, 20, 55).getTime(), al = (event, h) => ({ properties: { event, ends: new Date(now + h * 3600000).toISOString() } });
+  const L = k.shareAlertLines([al('Flood Watch', 16.1), al('Flood Watch', 3), al('Wind Advisory', -1)], false, now).map(x => x.text);
+  assert.equal(L.length, 1); assert.match(L[0], /^Flood Watch · until Thu 13:00$/);
+  assert.equal(k.shareAlertLines([], false, now).length, 0);
+  assert.match(k.shareAlertLines([], true, now)[0].text, /couldn't be loaded/);
+  const many = k.shareAlertLines(['A', 'B', 'C', 'D', 'E', 'F', 'G'].map(e => al(e, 2)), false, now);
+  assert.equal(many.length, 5); assert.match(many[4].text, /\+3 more/);
+});

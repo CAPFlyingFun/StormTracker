@@ -1,28 +1,35 @@
 {
- "target": "branch",
- "places": [
-  "Pensacola, FL"
- ],
- "zooms": [
-  200
- ],
- "tabs": [
-  "weather"
- ],
- "sizes": [
-  "phone"
- ],
- "fetchSave": true,
- "note": "rain or snow by freezing level",
- "velocity": false,
- "dumpMet": false,
- "logMatch": "HBQ",
- "evalShots": [
-  {
-   "name": "t1",
-   "js": "(async()=>{const P=(t,o)=>console.log('[HBQ] '+t+' '+(typeof o==='string'?o:JSON.stringify(o)));try{\nconst ST={AJR:[34.5,-83.557,442],GVL:[34.273,-83.83,389],TOC:[34.593,-83.296,304],AND:[34.495,-82.709,238],AVL:[35.436,-82.542,653],GSP:[34.896,-82.219,290],AHN:[33.948,-83.327,244],'1A5':[35.222,-83.419,616]};\nconst rows=[];const err=[];\nconst ids=Object.keys(ST);const om=async(y,e)=>{const m=new Map();const u='https://historical-forecast-api.open-meteo.com/v1/forecast?latitude='+ids.map(i=>ST[i][0])+'&longitude='+ids.map(i=>ST[i][1])+'&elevation='+ids.map(i=>ST[i][2])+'&start_date='+y+'-11-15&end_date='+e+'&hourly=freezing_level_height&timezone=UTC';const b=await(await fetch(u)).json();if(!Array.isArray(b))throw new Error('om '+JSON.stringify(b).slice(0,90));b.forEach((q,i)=>q.hourly.time.forEach((t,j)=>m.set(ids[i]+t,q.hourly.freezing_level_height[j])));return m};\nfor(const y of [2026,2025,2024,2023,2022]){try{\n const cur=y===2026,e=cur?'2026-12-24':(y+1)+'-03-31';\n const u='https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?'+ids.map(i=>'station='+i).join('&')+'&data=tmpc&data=dwpc&data=wxcodes&year1='+y+'&month1=11&day1=15&year2='+(cur?y:y+1)+'&month2='+(cur?12:3)+'&day2='+(cur?25:31)+'&tz=Etc/UTC&format=onlycomma&latlon=no&missing=M&trace=T&direct=no&report_type=3&report_type=4';\n const [a,F]=await Promise.all([fetch(u).then(async r=>{const t=await r.text();if(!r.ok)throw new Error('iem '+r.status+' '+t.slice(0,60));return t}),om(y,e)]);\n const L=a.split('\\n');const seen=new Set();let wx=0,nf=0;for(const l of L.slice(1)){const c=l.split(',');if(c.length<5||c[4]==='M'||c[2]==='M'||c[3]==='M')continue;wx++;const id=c[0],k=kindFromWx(c[4].trim());if(!k||!ST[id])continue;\n  const h=c[1].slice(0,13),key=id+h+k;if(seen.has(key))continue;seen.add(key);const f=F.get(id+h.replace(' ','T')+':00');if(f==null){nf++;continue}\n  const t=+c[2],d=+c[3];rows.push({w:c[4].trim(),t,wb:wetBulbC(t,rhFromDew(t,d)),ag:f-ST[id][2],k,id})}\n P('y'+y,{lines:L.length,wx,nofl:nf,rows:rows.length,head:L[1]&&L[1].slice(0,60)});\n}catch(x){err.push(y+':'+String(x.message).slice(0,110))}}\nP('n',{rows:rows.length,err:err.length,e:err.slice(0,3),kinds:rows.reduce((a,r)=>(a[r.k]=(a[r.k]||0)+1,a),{})});\nconst by={};for(const r of rows){const o=by[r.id]=by[r.id]||{n:0,warm:0,warmFz:0,w:{}};o.n++;if(r.t>=8){o.warm++;if(r.k!=='rain'){o.warmFz++;o.w[r.w]=(o.w[r.w]||0)+1}}}\nfor(const i in by){const o=by[i];P('st '+i,{n:o.n,warm:o.warm,fz:o.warmFz,w:Object.entries(o.w).sort((x,y)=>y[1]-x[1]).slice(0,3)})}\nconst good=rows.filter(r=>by[r.id].warmFz/Math.max(1,by[r.id].warm)<0.005);\nconst f=q=>{const n=q.length,z=q.filter(r=>r.k!=='rain').length;return z+'/'+n+(n?'='+Math.round(z/n*100)+'%':'')};\nP('good',{n:good.length,ids:[...new Set(good.map(r=>r.id))]});\nconst AG=[[-9999,0],[0,150],[150,300],[300,450],[450,600],[600,900],[900,9999]];\nfor(const [a,b] of [[-9,0],[0,1],[1,2],[2,3],[3,4],[4,5]])P('wb'+a+'..'+b,AG.map(([x,y])=>x+'m '+f(good.filter(r=>r.wb>a&&r.wb<=b&&r.ag>x&&r.ag<=y))).join(' | ')+' || all '+f(good.filter(r=>r.wb>a&&r.wb<=b)));\nP('today',good.filter(r=>r.wb>1&&r.wb<=4&&r.ag<=600&&r.k!=='rain').slice(0,8).map(r=>r.id+' '+r.t+'/'+r.wb.toFixed(1)+' '+Math.round(r.ag)+'m '+r.w).join('; '));\n}catch(e){P('ERR',String(e.stack).slice(0,250))}})()\n",
-   "wait": 500
-  }
- ],
- "extraShots": []
+  "target": "branch",
+  "places": [
+    "Pensacola, FL"
+  ],
+  "zooms": [
+    200
+  ],
+  "tabs": [
+    "weather",
+    "storms"
+  ],
+  "sizes": [
+    "phone"
+  ],
+  "dumpScan": true,
+  "archive": true,
+  "fetch": [
+    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+    "https://api.weather.gov/stations/KPNS/observations/latest"
+  ],
+  "fetchSave": true,
+  "note": "v8.02 storms tab check",
+  "velocity": false,
+  "sonarCard": true,
+  "dumpMet": false,
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp|STal|STaw",
+  "evalShots": [
+    {
+      "name": "stcmp",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o));for(let i=0;i<20&&!(S.alerts&&S.alerts.length);i++)await W(500);\nconst al=(S.alerts||[]).map(a=>{const p=a.properties||a;return p.event+' to '+String(p.ends||p.expires||'').slice(5,16)});\nconsole.log('[STal] '+JSON.stringify({AL:al.slice(0,8),BAR:t((document.getElementById('threat-ticker-inner')||{}).innerText).slice(0,150)}));try{const h=await (await fetch('https://stormtracker-proxy.joshua-622.workers.dev/alert-watch',{signal:AbortSignal.timeout(8000)})).json();console.log('[STaw] '+JSON.stringify(h))}catch(e){console.log('[STaw] {\"err\":\"'+e.name+'\"}')}})()",
+      "wait": 9000
+    }
+  ]
 }

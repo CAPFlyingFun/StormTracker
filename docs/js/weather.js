@@ -925,6 +925,8 @@ function _applyStationBlend(omData,nwsCur,awcCur,isPartial,_usedMet){
       cloudPct:awcCur.cloudPct,
       humidity:null,visMeter:awcCur.visMeter,wxString:awcCur.wxString||'',station:awcCur.icao});
   }
+  // v8.58: a station coding snow in warm air has a faulty sensor; drop its weather text
+  for(const x of sources)if(x.station&&x.wxString&&typeof wxCredible==='function'&&!wxCredible(_wxWords(x.wxString),x.temp)){console.log('[ptype] ignored '+x.station+' '+x.wxString+' at '+Number(x.temp).toFixed(1)+' °C');x.wxString=''}
   // v8.25: every nearby station's present weather, for precipKindNow() (ptype.js)
   S._ptypeObs=sources.filter(x=>x.station&&x.wxString&&!(x.dist>OBS_MAX_MI)).map(x=>({src:x.station,wx:_wxWords(x.wxString),ageMin:x.ageMin}));
   if(sources.length){
@@ -5431,7 +5433,9 @@ function _syncStormScope(){
       const status=_scopeStatusStrip(la,fe);const details=_scopeWatchLine(la,fe);
       // v8.13: card layout puts the Next Hour block between the readouts and the brief
       const _cards=typeof wxCardsOn==='function'&&wxCardsOn();
-      const head=status+_scopeSummaryCells()+_scopeLegend()+(_cards?'':details);
+      const _mh=typeof mixHint==='function'?mixHint():'';
+      const _mhHtml=_mh?'<div class="mix-hint" style="font-size:0.74em;color:#a5d8ff;margin:6px 8px;text-align:center;line-height:1.35">'+_mh+'</div>':'';
+      const head=status+_mhHtml+_scopeSummaryCells()+_scopeLegend()+(_cards?'':details);
       // v6.86: tap-through text view. Tapping the radar flips between the
       // compact summary and the Rain Clock's plain-language arrival details
       // (the same phrases the RC's TEXT view shows) — no settings hunting.

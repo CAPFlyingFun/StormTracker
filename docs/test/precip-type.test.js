@@ -93,3 +93,28 @@ test('snow counts from 15 dBZ only when precipitation is actually falling or due
   // Z = 75 S^2 at 15 dBZ -> about 0.6 mm/h melted snow
   assert.ok(Math.abs(Math.sqrt(Math.pow(10, 1.5) / 75) - 0.65) < 0.05);
 });
+
+test('v8.58: snow coded in warm air is a faulty sensor and is dropped; real cold snow stays', () => {
+  assert.equal(P.wxCredible('Light Snow', 12), false);
+  assert.equal(P.wxCredible('-SN', 8), false);
+  assert.equal(P.wxCredible('-SN', 6.5), true);
+  assert.equal(P.wxCredible('-RA', 12), true);
+  assert.equal(P.wxCredible('Light Snow', null), true, 'no temperature: keep the report');
+  const w = fs.readFileSync(new URL('../js/weather.js', import.meta.url), 'utf8');
+  assert.ok(w.indexOf('!wxCredible(') < w.indexOf('S._ptypeObs=sources'), 'dropped before the report is used');
+});
+
+test('v8.58: the lodge on Dec 24 gets a sleet note while the wording stays rain', () => {
+  const time = [-1, 0, 1].map(h => new Date(Date.now() + h * 3600000).toISOString());
+  const base = (o = {}) => ({ _ptypeObs: o.obs || [], _hourlyData: { time, freezing_level_height: [1380, o.fl ?? 990, 850] },
+    _lastWeatherData: { elevation: o.el === undefined ? 447 : o.el, current: { temperature_2m: o.t ?? 6.25, _directDewC: o.d ?? 1 } },
+    _rainClockData: { ready: true, rainingNow: false, windows: o.w || [{ startMin: 11, endMin: 30 }] } });
+  const hint = o => withS(base(o), P.mixHint);
+  assert.match(hint(), /Sleet or wet snow could mix in: the freezing level is only about 1,800 ft above you/);
+  assert.equal(withS(base(), P.precipKindNow).kind, 'rain');
+  assert.equal(hint({ fl: 2250 }), '', 'freezing level high');
+  assert.equal(hint({ t: 12, d: 9 }), '', 'warm air');
+  assert.equal(hint({ w: [] }), '', 'nothing due');
+  assert.equal(hint({ el: null }), '', 'unknown ground height');
+  assert.equal(hint({ obs: [{ src: 'KAJR', wx: 'Light Snow', ageMin: 3 }] }), '', 'a station already says snow');
+});

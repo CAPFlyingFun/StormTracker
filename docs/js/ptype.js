@@ -56,6 +56,35 @@
     if((c>=51&&c<=55)||(c>=61&&c<=65)||(c>=80&&c<=82)||c>=95)return 'rain';
     return null;
   }
+  // v8.58: an airport's snow report in warm air is a faulty sensor. In fall 2026
+  // KAJR (the airport nearest the lodge) coded snow in 20 of its 198 precipitation
+  // reports at 8 °C (46 °F) or warmer; six of seven other airports nearby never did.
+  const PT_FALSE_SNOW_C=8;
+  function wxCredible(wx,tC){return !(kindFromWx(wx)==='snow'&&tC!=null&&Number.isFinite(Number(tC))&&Number(tC)>=PT_FALSE_SNOW_C)}
+  // v8.58: sleet or wet snow can reach the ground with the air in the low 40s °F
+  // when the freezing level is close overhead (lodge, Dec 24 2026: 43 °F, wet-bulb
+  // 38 °F, freezing level ~1,800 ft up). Airports mostly report plain rain in such
+  // air, so the wording stays "rain" and this only adds a note that it can mix in.
+  // The three limits are APP TUNING.
+  const PT_HINT_WB_C=4,PT_HINT_AGL_M=600,PT_HINT_AHEAD_MIN=120;
+  function mixHint(){
+    try{
+      const S_=typeof S!=='undefined'?S:{},wd=S_._lastWeatherData||{},c=wd.current||{},rc=S_._rainClockData;
+      const due=rc&&rc.ready&&!rc.stale&&(rc.rainingNow||(rc.windows||[]).some(w=>w.startMin<=PT_HINT_AHEAD_MIN&&w.endMin>=0));
+      if(!due||precipKindNow().kind!=='rain')return '';
+      const t=c.temperature_2m==null?NaN:Number(c.temperature_2m),dew=c._directDewC!=null?Number(c._directDewC):(c.dew_point_2m!=null?Number(c.dew_point_2m):NaN);
+      const rh=Number.isFinite(dew)?rhFromDew(t,dew):(c.relative_humidity_2m==null?NaN:Number(c.relative_humidity_2m)),wb=wetBulbC(t,rh);
+      if(wb==null||wb>PT_HINT_WB_C)return '';
+      const h=S_._hourlyData,el=wd.elevation==null?NaN:Number(wd.elevation);
+      if(!h||!Array.isArray(h.time)||!Array.isArray(h.freezing_level_height)||!Number.isFinite(el))return '';
+      let bi=-1,bd=3600001;h.time.forEach((x,i)=>{const d=Math.abs(new Date(x).getTime()-Date.now());if(d<bd){bd=d;bi=i}});
+      const fl=bi>=0?h.freezing_level_height[bi]:null;if(fl==null||!Number.isFinite(Number(fl)))return '';
+      const agl=Number(fl)-el;if(agl>PT_HINT_AGL_M)return '';
+      const ft=Math.round(agl*3.281/100)*100;
+      const where=ft<200?'at about ground level':'only about '+(typeof fmtAlt==='function'?fmtAlt(ft):ft.toLocaleString('en-US')+' ft')+' above you';
+      return '❄️ Sleet or wet snow could mix in: the freezing level is '+where+'.';
+    }catch(e){return ''}
+  }
   // The type of precipitation falling now near the user.
   function precipKindNow(){
     const S_=typeof S!=='undefined'?S:{};
@@ -131,7 +160,7 @@
       for(let j=i;j>=0&&j<i+2&&j<h.time.length;j++)if(kindFromCode(h.weather_code&&h.weather_code[j])!=null)soon=true}}catch(e){}
     return modelPrecip||soon?PT_SNOW_FLOOR_DBZ:null;
   }
-  const api={wetBulbC,rhFromDew,kindFromWx,kindFromCode,precipKindNow,ptypeText,ptypeApply,snowFloorDbz,PT_SNOW_FLOOR_DBZ};
+  const api={wetBulbC,rhFromDew,kindFromWx,kindFromCode,precipKindNow,ptypeText,ptypeApply,snowFloorDbz,wxCredible,mixHint,PT_SNOW_FLOOR_DBZ};
   if(typeof window!=='undefined')Object.assign(window,api);
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })();

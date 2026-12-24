@@ -1,35 +1,28 @@
 {
-  "target": "branch",
-  "places": [
-    "Pensacola, FL"
-  ],
-  "zooms": [
-    200
-  ],
-  "tabs": [
-    "weather",
-    "storms"
-  ],
-  "sizes": [
-    "phone"
-  ],
-  "dumpScan": true,
-  "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
-  "fetchSave": true,
-  "note": "v8.02 storms tab check",
-  "velocity": false,
-  "sonarCard": true,
-  "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp|STal|STaw",
-  "evalShots": [
-    {
-      "name": "stcmp",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o));for(let i=0;i<20&&!(S.alerts&&S.alerts.length);i++)await W(500);\nconst al=(S.alerts||[]).map(a=>{const p=a.properties||a;return p.event+' to '+String(p.ends||p.expires||'').slice(5,16)});\nconsole.log('[STal] '+JSON.stringify({AL:al.slice(0,8),BAR:t((document.getElementById('threat-ticker-inner')||{}).innerText).slice(0,150)}));try{const h=await (await fetch('https://stormtracker-proxy.joshua-622.workers.dev/alert-watch',{signal:AbortSignal.timeout(8000)})).json();console.log('[STaw] '+JSON.stringify(h))}catch(e){console.log('[STaw] {\"err\":\"'+e.name+'\"}')}})()",
-      "wait": 9000
-    }
-  ]
+ "target": "branch",
+ "places": [
+  "Pensacola, FL"
+ ],
+ "zooms": [
+  200
+ ],
+ "tabs": [
+  "weather"
+ ],
+ "sizes": [
+  "phone"
+ ],
+ "fetchSave": true,
+ "note": "single radar replay at the lodge",
+ "velocity": false,
+ "dumpMet": false,
+ "logMatch": "HBQ",
+ "evalShots": [
+  {
+   "name": "t1",
+   "wait": 500,
+   "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),P=(t,o)=>console.log('[HBQ] '+t+' '+(typeof o==='string'?o:JSON.stringify(o)));\nconst la=S.lat,lo=S.lon,z=9,n=2**z,fx=(lo+180)/360*n,fy=(1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*n;\nconst p2=x=>String(x).padStart(2,'0');P('nearest',findNearestRadar(la,lo));\nnexradToDbz(255,0,0,255);\nconst px=async(url)=>{const cache={},out=[];const jobs=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)jobs.push((async()=>{const X=Math.floor(fx)+dx,Y=Math.floor(fy)+dy;const im=await _hfPixels(url(z,X,Y),false).catch(()=>null);if(!im)return 0;for(let y=0;y<256;y+=1)for(let x=0;x<256;x+=1){const mi=Math.hypot(X+(x+.5)/256-fx,Y+(y+.5)/256-fy)/n*24901*Math.cos(la*Math.PI/180);if(mi<=6){const i=(y*256+x)*4;out.push([mi,im.data[i],im.data[i+1],im.data[i+2],im.data[i+3]])}}return 1})());const ok=(await Promise.all(jobs)).reduce((a,b)=>a+b,0);return ok?out:null};\nconst unk={};const row=(o,f)=>{if(!o)return'x';const v=o.map(q=>{if(f===nexradToDbz&&q[4]>20){const k=(q[1]<<16)|(q[2]<<8)|q[3];if(!_nexLut.has(k))unk[k]=(unk[k]||0)+1}return[q[0],f(q[1],q[2],q[3],q[4])]});const mx=R=>Math.max(0,...v.filter(q=>q[0]<=R).map(q=>q[1]));const c=v.filter(q=>q[0]<=1.5);return mx(.5)+'/'+mx(1.5)+'/'+mx(5)+'/'+Math.round(c.filter(q=>q[1]>=15).length/Math.max(1,c.length)*100)};\nconst end=new Date(),st=new Date(end-150*60000);\nconst siteDo=async s=>{for(const pr of ['N0B','N0Q']){let sc=[];try{const r=await fetch('https://mesonet.agron.iastate.edu/json/radar.py?operation=list&radar='+s+'&product='+pr+'&start='+_velFmt(st)+'&end='+_velFmt(end));sc=(await r.json()).scans||[]}catch(e){P(s,'list '+e.message)}\n if(!sc.length){P(s,pr+' none');continue}\n const keep=[];let last=0;for(const x of sc){const t=Date.parse(x.ts);if(t-last>=9.5*60000||t>end-45*60000){keep.push(x);last=t}}\n const o=[];const q=keep.slice();await Promise.all([0,1,2,3].map(async()=>{while(q.length){const x=q.shift();const v=await px((z,X,Y)=>'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::'+s+'-'+pr+'-'+_velTileTs(x.ts)+'/'+z+'/'+X+'/'+Y+'.png');o.push(x.ts.slice(11,16)+' '+row(v,nexradToDbz))}}));o.sort();\n for(let i=0;i<o.length;i+=9)P(s+' '+pr,o.slice(i,i+9).join(' | '));return}};\nawait Promise.all(['GSP','FFC','MRX'].map(siteDo));\nconst cf=((await _fmNexradFrames(150,10))||[]);const co=await Promise.all(cf.map(async f=>hm(f.time)+' '+row(await px((z,X,Y)=>_fmTileUrl(f.path,z,X,Y)),nexradToDbz)));for(let i=0;i<co.length;i+=9)P('MOSAIC',co.slice(i,i+9).join(' | '));\nfunction hm(t){return new Date(t*1000).toISOString().slice(11,16)}\ntry{const rv=await _fetchRvScanFrames(true);const z7=7,n7=128,gx=(lo+180)/360*n7,gy=(1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*n7;const o=await Promise.all(rv.frames.filter(f=>!/nowcast/.test(f.path)).map(async f=>{const im=await _hfPixels(_fmTileUrl(f.path,7,Math.floor(gx),Math.floor(gy)),false).catch(()=>null);if(!im)return hm(f.time)+' x';const v=[];for(let y=0;y<256;y++)for(let x=0;x<256;x++){const mi=Math.hypot(Math.floor(gx)+(x+.5)/256-gx,Math.floor(gy)+(y+.5)/256-gy)/n7*24901*Math.cos(la*Math.PI/180);if(mi<=6){const i=(y*256+x)*4;v.push([mi,im.data[i],im.data[i+1],im.data[i+2],im.data[i+3]])}}return hm(f.time)+' '+row(v,rvToDbz)}));for(let i=0;i<o.length;i+=9)P('RV',o.slice(i,i+9).join(' | '))}catch(e){P('RV',e.message)}\nP('unknown colors',Object.entries(unk).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,c])=>(+k).toString(16)+'x'+c).join(' ')||'none')})()\n"
+  }
+ ],
+ "extraShots": []
 }

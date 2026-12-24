@@ -1764,9 +1764,9 @@ async function scanRadarHiRes(map,fromHome){
     const srcLabel=radarSrcLabel(result.fellBackTo||S.radarSource);
     showViewScanCircle(map,cLat,cLng,HIRES_RADIUS,S.storms.length);
     if(S.map&&S._showPathArrows)setTimeout(()=>buildPathArrows(S.map),150);
-    map.setView([cLat,cLng],11,{animate:true,duration:0.5});
+    if(!S._quietScan)map.setView([cLat,cLng],11,{animate:true,duration:0.5});
     hideScanOverlay('done',_hReqId);
-    toast(`Hi-Res: ${S.storms.length.toLocaleString()} cells in ${HIRES_RADIUS} mi (${srcLabel})`);
+    if(!S._quietScan)toast(`Hi-Res: ${S.storms.length.toLocaleString()} cells in ${HIRES_RADIUS} mi (${srcLabel})`);
     scheduleAutoScan();
     setTimeout(()=>{checkStormCellAlerts()},600);
     if(!S._windCache||(Date.now()-S._windCache.ts)>32*60000){

@@ -29,8 +29,9 @@ function setup({ devices = 1, th = {}, alerts = [], push = () => 201, env = {}, 
   const DB = { prepare(sql) { let a = []; const q = { bind(...x) { a = x; return q; }, async first() { return db.prepare(sql).get(...a) || null; }, async all() { return { results: db.prepare(sql).all(...a) }; }, async run() { const r = db.prepare(sql).run(...a); return { meta: { changes: r.changes } }; } }; return q; } };
   st.env = { DB, GH_DISPATCH_TOKEN: 't', SCANNER_SECRET: 's', VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey, VAPID_SUBJECT: 'mailto:a@b.c', ALERT_GAP_MS: gap, ...env };
   const wrap = async fn => {
-    const o = { f: globalThis.fetch, n: Date.now, l: console.log, w: console.warn };
-    if (!gap) Date.now = () => st.clock;
+    const o = { f: globalThis.fetch, D: globalThis.Date, l: console.log, w: console.warn };
+    // freeze new Date() too: with only Date.now frozen, the wording ("until Wed") changed the day after
+    if (!gap) globalThis.Date = class extends o.D { constructor(...a) { a.length ? super(...a) : super(st.clock); } static now() { return st.clock; } };
     console.log = console.warn = (...x) => st.logs.push(x.join(' '));
     globalThis.fetch = async (url, opt) => {
       url = String(url);
@@ -43,7 +44,7 @@ function setup({ devices = 1, th = {}, alerts = [], push = () => 201, env = {}, 
       }
       st.nws++; return new Response(JSON.stringify({ features: st.alerts }));
     };
-    try { return await fn(); } finally { globalThis.fetch = o.f; Date.now = o.n; console.log = o.l; console.warn = o.w; }
+    try { return await fn(); } finally { globalThis.fetch = o.f; globalThis.Date = o.D; console.log = o.l; console.warn = o.w; }
   };
   st.tick = (min = 0) => { st.clock = NOW + min * 60000; return wrap(async () => { let p; await worker.scheduled({}, st.env, { waitUntil: x => { p = x; } }); await p; }); };
   st.wrap = wrap;

@@ -29,6 +29,10 @@ const _LM_MIN_DT_MIN=20,_LM_MAX_DT_MIN=75,_LM_SCAN_MIN_DT=15,_LM_SCAN_MAX_DT=30,
 // A rain area's envelope can run ahead of the mean wind (new cells forming on
 // its leading edge), but not at ~2x it. App tuning, not measured biology:
 const _LM_CAP_MULT=1.5,_LM_CAP_ADD=10,_LM_HARD_MAX_MPH=75,_LM_DEFAULT_IN_MI=200;
+// v8.56: with measured winds the limit follows them, up to 100 mph. A flat 75
+// blanked the LINE at the lodge on Dec 24: the rain ran 77-80 mph under 70 mph
+// storm-level winds. 75 stays the limit when there are no winds to compare with.
+const _LM_WIND_MAX_MPH=100;
 // v7.98 (Dec 13 line-motion lab, owner's call: RainViewer by default, works
 // worldwide). The envelope compared 45-50 min apart read 4-11 mph while cells
 // ran ENE ~40 mph: over that long a gap the cores change shape and only the
@@ -71,7 +75,7 @@ function _lmSpeedCap(){
     // itself the (often too fast) estimate being sanity-checked
     if(cv){ref=Math.max(ref,cv.mean&&cv.mean.speed||0)}}catch(e){}
   try{const st=(typeof steeringNow==='function')?steeringNow():null;if(st)ref=Math.max(ref,st.speed||0)}catch(e){}
-  return ref>0?Math.min(_LM_HARD_MAX_MPH,_LM_CAP_MULT*ref+_LM_CAP_ADD):_LM_HARD_MAX_MPH;
+  return ref>0?Math.min(_LM_WIND_MAX_MPH,_LM_CAP_MULT*ref+_LM_CAP_ADD):_LM_HARD_MAX_MPH;
 }
 function _lmCorrelate(A,B,maxShift){
   const N=A.N,a=A.g,b=B.g;let ma=0,mb=0;
@@ -102,7 +106,7 @@ function _lmMeasure(P,snap,source,cfg){
   // frame (RainViewer, Dec 20: 173 bins in one frame, 0 in the next), not motion
   if(cfg&&cfg.maxRatio&&Math.max(A.n,B.n)>cfg.maxRatio*Math.min(A.n,B.n)){console.log('[LineMotion] '+source+': rain jumped '+A.n+'→'+B.n+' bins, pair skipped');return null}
   if(A.nIn<_LM_MIN_BINS||B.nIn<_LM_MIN_BINS){console.log('[LineMotion] '+source+': too little rain within '+inMi+' mi ('+A.nIn+'/'+B.nIn+' bins)');return null}
-  const m=Math.ceil(_LM_MAX_MPH*dtMin/60/BIN);
+  const m=Math.ceil(Math.max(_LM_MAX_MPH,_lmSpeedCap()+5)*dtMin/60/BIN);   // look as far as the limit allows
   const c=_lmCorrelate(A,B,m);
   const ex=c.dx*BIN,ny=c.dy*BIN,mph=Math.hypot(ex,ny)/(dtMin/60);
   const dir=(Math.atan2(ex,ny)*180/Math.PI+360)%360;
@@ -268,7 +272,7 @@ async function _lmEchoFromFrames(past,z,tx0,ty0,T,lat,lon,newest,srcName){
       await new Promise(ok=>setTimeout(ok,0));
     }
     const e=all.length?_fmAggregate(all):null;
-    _LM.echo=e&&e.confidence>=_LM_ECHO_MIN_CONF&&e.speed>=3&&e.speed<=_LM_HARD_MAX_MPH?{direction:e.direction,speed:e.speed,confidence:e.confidence,blocks:e.blocks,vt:newest*1000,refLat:lat,refLon:lon}:null;
+    _LM.echo=e&&e.confidence>=_LM_ECHO_MIN_CONF&&e.speed>=3&&e.speed<=_lmSpeedCap()?{direction:e.direction,speed:e.speed,confidence:e.confidence,blocks:e.blocks,vt:newest*1000,refLat:lat,refLon:lon}:null;
     console.log('[LineMotion] rain itself ('+srcName+'): '+(e?e.direction+'°/'+e.speed+'mph from '+e.blocks+' blocks, confidence '+e.confidence:'not measured')+(_LM.echo?'':' (not used)'));
   }catch(err){_LM.echo=null;console.log('[LineMotion] rain motion failed: '+(err&&err.message))}
   return _LM.echo;

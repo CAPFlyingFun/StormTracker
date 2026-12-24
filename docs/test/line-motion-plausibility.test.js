@@ -158,3 +158,20 @@ test('empty wind corners distinguish loading from failure', () => {
   assert.equal(reason({ lbl: 'cells' }, { aloft: null, err: 'timeout' }), 'Winds unavailable');
   assert.equal(reason({ lbl: 'surface' }), 'Not reported');
 });
+
+// v8.56 (lodge, Dec 24): real 80 mph rain under 70 mph winds was blanked by a flat 75 mph limit
+test('an 80 mph band under 70 mph winds is measured', () => {
+  const c = load({ windMph: 70 });
+  const b = at => band({ distMi: 60, moveMph: 80, at, dtMin: 20 });
+  const core = vm.runInContext('_LM_CORE', c);   // the grid the live app uses for 20-min pairs
+  const out = c._lmMeasure(b(0), b(1), 'frames', core);
+  assert.ok(out && out.ok, `accepted (speed ${out && out.speed}, cap ${out && out.capMph})`);
+  assert.ok(Math.abs(out.speed - 80) <= 8, `speed ${out.speed}`);
+});
+test('80 mph under 44 mph winds is still rejected, and no winds keeps the 75 mph limit', () => {
+  const c = load({ windMph: 44 });
+  const b = at => band({ distMi: 60, moveMph: 82, at, dtMin: 20 });
+  assert.equal(c._lmMeasure(b(0), b(1), 'frames').ok, false);
+  assert.equal(load({ windMph: 0 })._lmSpeedCap(), 75);
+  assert.equal(load({ windMph: 90 })._lmSpeedCap(), 100);
+});

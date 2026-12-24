@@ -382,6 +382,14 @@ try {
         <div class="text-xxs-muted">Silently updates your position each time StormTracker opens — great for home screen shortcuts</div>
       </div>
       <div class="setting-sep">
+        <div class="setting-heading">📡 New Radar Check</div>
+        <div class="flex-between" style="margin-bottom:6px">
+          <span class="text-xxs-muted">Look for a new radar picture every minute</span>
+          <button id="settings-radarwatch-toggle" onclick="toggleRadarWatch()" style="font-size:0.75em;padding:4px 12px;border-radius:6px;cursor:pointer;font-weight:600;border:1px solid var(--border-subtle);background:rgba(255,255,255,0.04);color:var(--text-muted)">OFF</button>
+        </div>
+        <div class="text-xxs-muted">While the app is open, updates storms and arrival times as soon as a new picture is out (about every 5 minutes in the US). Pauses on slow / Data Saver connections. Turn off to save mobile data.</div>
+      </div>
+      <div class="setting-sep">
         <div class="setting-heading">🌧️ Live Overhead Rain Check</div>
         <div class="flex-between" style="margin-bottom:6px">
           <span class="text-xxs-muted">Poll a few small radar tiles every 90s</span>

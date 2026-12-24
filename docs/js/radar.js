@@ -742,7 +742,9 @@ function hideScanOverlay(outcome,requestId){
     const storms=document.getElementById('scan-dot3-t');if(storms)storms.textContent='Not plotted';
   }
   S._scanOverlayReqId=null;
-  if(!S.travelMode)scheduleAutoRefresh();
+  // v8.55: a scan must not restart the weather timer. It did, so with a scan every
+  // 10-15 min the 60-min weather refresh never came round while the app stayed open.
+  if(!S.travelMode&&!S._autoRefreshTimer)scheduleAutoRefresh();
 }
 function startScanRefreshTimer(){
   if(S._scanRefreshTimer)clearInterval(S._scanRefreshTimer);
@@ -3081,6 +3083,46 @@ function startOverheadPoll(){
       c.addEventListener('change',S._overheadPollNetListener);
     }
   }catch(e){}
+}
+// v8.55 (owner): look for a new radar picture every minute while the app is on
+// screen. The look is one small list; the full scan runs only when the list shows
+// a newer picture (NEXRAD about every 5 min, RainViewer about every 10).
+const _RW_MS=60000;
+function isRadarWatchOn(){try{return localStorage.getItem('st_radarWatch')!=='0'}catch(e){return true}}
+async function _radarNewestTime(){
+  const us=S.radarSource!=='rainviewer'&&isUSLocation(S.lat,S.lon);
+  const fr=us?await _fmNexradFrames(20,5):((await _fetchRvScanFrames(true))||{}).frames;
+  const past=(fr||[]).filter(f=>f&&f.time&&f.type!=='nowcast'&&!/nowcast/.test(f.path||''));
+  return past.length?{key:(us?'us':'rv')+'|'+S.lat+','+S.lon,t:past[past.length-1].time}:null;
+}
+async function checkNewRadar(){
+  if(!isRadarWatchOn()||document.hidden||S.lat==null||S._rwBusy||S._fullScanActive||S._radarAnimPlaying||S.travelMode)return false;
+  if(_getOverheadPollMs()>=180000)return false;      // slow link or Data Saver: the regular 10-30 min scans still run
+  if(!S.lastScanMs||Date.now()-(S._rwAt||0)<_RW_MS-5000)return false;
+  S._rwBusy=true;S._rwAt=Date.now();
+  try{
+    const n=await _radarNewestTime();if(!n)return false;
+    const seen=S._rwSeen;S._rwSeen=n;
+    // first look at this place: the opening scan has it, unless that scan is older than the picture
+    const isNew=seen&&seen.key===n.key?n.t>seen.t:S.lastScanMs<n.t*1000;
+    if(!isNew)return false;
+    if(S._fullScanActive||S._radarAnimPlaying||document.hidden){S._rwSeen=seen;return false}
+    console.log('[RadarWatch] new picture '+new Date(n.t*1000).toISOString().slice(11,16)+'Z, scanning');
+    S._quietScan=true;
+    try{if(S._lastScanWasHiRes&&S.map)await scanRadarHiRes(S.map,true);else await scanRadarForStorms()}finally{S._quietScan=false}
+    return true;
+  }catch(e){console.log('[RadarWatch] '+(e&&e.message));return false}
+  finally{S._rwBusy=false}
+}
+if(typeof window!=='undefined'&&typeof document!=='undefined'&&typeof setInterval==='function'){
+  setInterval(checkNewRadar,_RW_MS);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(checkNewRadar,1500)});
+}
+function toggleRadarWatch(){
+  const on=!isRadarWatchOn();try{localStorage.setItem('st_radarWatch',on?'1':'0')}catch(e){}
+  if(typeof toast==='function')toast(on?'\u{1F4E1} Checking for new radar every minute':'\u{1F4E1} Every-minute radar check off');
+  if(on){S._rwAt=0;checkNewRadar()}
+  if(typeof syncSettingsPanel==='function')syncSettingsPanel();
 }
 function toggleOverheadPoll(){
   const cur=isOverheadPollEnabled();

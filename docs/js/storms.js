@@ -2580,7 +2580,7 @@ async function scanRadarForStorms(){
     // it can't affect the inner scan / storm cards / ETA above.
     if(typeof maybeRunOuterScan==='function')maybeRunOuterScan();
     hideScanOverlay('done',reqId);
-    toast(`${S.storms.length} cell${S.storms.length!==1?'s':''} found (${srcLabel})`);
+    if(!S._quietScan)toast(`${S.storms.length} cell${S.storms.length!==1?'s':''} found (${srcLabel})`);
     if(typeof _bootStepDone==='function')_bootStepDone('scan',`Radar scan: ${S.storms.length} cell${S.storms.length!==1?'s':''}`);
     if(S.map&&S._showPathArrows)setTimeout(()=>buildPathArrows(S.map),150);
     scheduleAutoScan();

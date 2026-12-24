@@ -588,6 +588,14 @@ function syncSettingsPanel(){
   const srSel=document.getElementById('settings-scan-range');
   if(srSel){srSel.value=String(S.scanRadius||80);}
   if(typeof hexFarSync==='function')hexFarSync();
+  const rwBtn=document.getElementById('settings-radarwatch-toggle');
+  if(rwBtn){
+    const on=typeof isRadarWatchOn==='function'?isRadarWatchOn():true;
+    rwBtn.textContent=on?'ON':'OFF';
+    rwBtn.style.background=on?'rgba(34,197,94,0.15)':'rgba(255,255,255,0.04)';
+    rwBtn.style.borderColor=on?'#22c55e':'var(--border-subtle)';
+    rwBtn.style.color=on?'#22c55e':'var(--text-muted)';
+  }
   const ohBtn=document.getElementById('settings-overhead-toggle');
   if(ohBtn){
     const ohOn=typeof isOverheadPollEnabled==='function'?isOverheadPollEnabled():true;

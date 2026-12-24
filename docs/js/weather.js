@@ -4810,6 +4810,14 @@ function _scopeBehindTxt(la,clock){
   const l=_scopeEtaRainLabel({peakDbz:Math.min(b.dbz,45)});
   return l.charAt(0).toUpperCase()+l.slice(1)+' possible '+(b.etaMin-b.leadMin<=10?'close behind':'around '+clock(b.etaMin))+'.';
 }
+// v8.55: rain within 5 mi and a lowest beam 5,000+ ft up: say radar can miss
+// light rain here, instead of implying it is dry. App tuning.
+const _BEAM_NOTE_FT=5000,_BEAM_NOTE_MI=5;
+function _beamMissTxt(nearMi){
+  if(nearMi==null||!(nearMi<=_BEAM_NOTE_MI)||typeof radarBeamFt!=='function'||(typeof isUSLocation==='function'&&!isUSLocation(S.lat,S.lon)))return '';
+  const ft=radarBeamFt(S.lat,S.lon);if(!(ft>=_BEAM_NOTE_FT))return '';
+  return ' It may already be raining: radar looks about '+(S.radarMetric?(Math.round(ft/3280.84*10)/10)+' km':(Math.round(ft/500)*500).toLocaleString('en-US')+' ft')+' up here and can miss low rain.';
+}
 function _scopeStatusStrip(_la,_feLine){
   S._scopeLineApproaching=false;
   const d=S._rainClockData;
@@ -4867,7 +4875,7 @@ function _scopeStatusStrip(_la,_feLine){
     // v7.66: radar rain within a few miles beats any far-off arrival time
     const _rel=_rcNearestRelation(d.nearest);
     icon='🌧';main='RAIN NEARBY';warm=true;
-    rest=(_rel?_scopeRelationShort(_rel)+'.':'Nearby echo motion is not resolved.')+_nextBand()+(_bh?' '+_bh:'');
+    rest=(_rel?_scopeRelationShort(_rel)+'.':'Nearby echo motion is not resolved.')+_nextBand()+(_bh?' '+_bh:'')+_beamMissTxt(_nearMi);
   }else if(_lc&&(!_w0||_lc.etaMin<_w0.startMin-10)){
     // v7.66: a close cell on a near pass arrives before the band on the dial
     // An arrival time only when the track runs over you (within ~3 mi, a cell's
@@ -5367,6 +5375,7 @@ function _wxSyncBrief(ms,info,html){
 function _syncStormScope(){
   const rc=document.getElementById('rain-clock');
   const ms=document.getElementById('mini-sonar-card');
+  if(typeof fc16RenderAll==='function')try{fc16RenderAll()}catch(e){}   // Today tile: "Raining now"
   if(!rc||!ms)return;
   const la=typeof lineArrivalEstimate==='function'?lineArrivalEstimate():null;
   const fe=(!la||!la.arrival)&&typeof lineFrontEta==='function'?lineFrontEta():null;

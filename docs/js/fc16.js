@@ -78,6 +78,8 @@
     }
     return out;
   }
+  // v8.55: late in the day the NWS chance is for tonight; 30% looks wrong in the rain
+  function _rainNow(){const d=S._rainClockData;return !!(d&&d.ready&&!d.stale&&d.radarReady!==false&&d.rainingNow)}
   function _css(){
     if(document.getElementById('fc16-css'))return;
     const s=document.createElement('style');s.id='fc16-css';
@@ -126,7 +128,7 @@
       const icon=x.code!=null&&typeof wmoIcon==='function'?wmoIcon(x.code,true):'';
       return `${j===FC16_NWS_DAYS?'<div class="fc16-cut" aria-hidden="true"></div>':''}<div class="fc16-d${x.far?' far':''}${j===sel?' sel':''}" onclick="event.stopPropagation();fc16Tap(${j})">
 <div class="fc16-l">${x.lab}</div><div class="fc16-md">${x.md}</div><div class="fc16-ic">${icon}</div>
-<div class="fc16-pp">${x.pp!=null?'💧'+x.pp+'%':''}</div>
+<div class="fc16-pp">${x.k===0&&_rainNow()?'Raining now':x.pp!=null?'💧'+x.pp+'%':''}</div>
 <div class="fc16-bar" style="height:${H+58}px"><div class="fc16-hi" style="top:${y}px">${hi!=null?hi+'°':'--'}</div><div class="fc16-b" style="top:${y+22}px;height:${h}px"></div><div class="fc16-lo" style="top:${y+26+h}px">${lo!=null?lo+'°':'--'}</div></div>
 <div class="fc16-src">${x.src}</div></div>`;
     }).join('');

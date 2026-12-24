@@ -295,6 +295,16 @@ const RADAR_SITES=[
     {id:'LZK',lat:34.836,lon:-92.262},{id:'SRX',lat:35.290,lon:-94.362},
     {id:'KJK',lat:30.632,lon:-91.220}
   ];
+// v8.55: how high the nearest NEXRAD's lowest beam (0.5 degrees) passes over a place,
+// in feet above the radar, by the standard 4/3-earth formula. Rain that forms below
+// it is invisible to radar (lodge, Dec 23: moderate rain while the map showed none).
+function radarBeamFt(lat,lon){
+  if(!Number.isFinite(lat)||!Number.isFinite(lon))return null;
+  let km=Infinity;const r=Math.PI/180;
+  for(const s of RADAR_SITES){const x=(s.lon-lon)*r*Math.cos((s.lat+lat)/2*r),y=(s.lat-lat)*r;km=Math.min(km,6371*Math.hypot(x,y))}
+  if(!(km<300))return null;
+  return Math.round((km*Math.sin(0.5*r)+km*km/(2*6371*4/3))*3280.84);
+}
 function findNearestRadar(lat,lon){
   const sites=RADAR_SITES;
   let best=sites[0],bestD=Infinity;

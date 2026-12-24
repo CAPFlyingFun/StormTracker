@@ -341,7 +341,9 @@ async function lineMotionFromFrames(lat,lon){
   if(rs.length<Math.min(_LMF_MIN_PAIRS,pairs.length)){console.log('[LineMotion] frames: '+rs.length+'/'+pairs.length+' pairs usable');return null}
   const moving=rs.filter(r=>r.speed>=_LMF_MIN_MOVE_MPH);
   if(moving.length<Math.min(_LMF_MIN_PAIRS,rs.length)){console.log('[LineMotion] frames ('+srcName+'): no clear movement ('+rs.map(r=>r.direction+'°/'+r.speed+'@'+r.bins+'b').join(', ')+'), not measured');return null}
-  rs=moving;
+  const settled=_lmSettlePairs(moving,rainMotionNow());
+  if(settled!==moving)console.log('[LineMotion] pairs disagree ('+moving.map(r=>r.direction+'°/'+r.speed).join(', ')+'); kept '+settled.map(r=>r.direction+'°/'+r.speed).join(', ')+' to match the rain itself');
+  rs=settled;
   const mv=_lmMedianVector(rs),last=rs[0];
   if(rs.length>=2&&mv.agree<_LMF_MIN_AGREE){console.log('[LineMotion] frames ('+srcName+'): pairs disagree on direction (agreement '+mv.agree+': '+rs.map(r=>r.direction+'°/'+r.speed+'@'+r.bins+'b').join(', ')+'), not measured');return null}
   const out={direction:mv.direction,speed:mv.speed,r:mv.r,dtMin:_LMF_PAIR_MIN,vt:newest*1000,pairs:rs.length,
@@ -350,6 +352,24 @@ async function lineMotionFromFrames(lat,lon){
   _LM.result=out;
   console.log('[LineMotion] frames ('+srcName+'): '+out.direction+'°/'+out.speed+'mph median of '+rs.length+' x '+_LMF_PAIR_MIN+'-min pairs ('+rs.map(r=>r.direction+'°/'+r.speed+'@'+r.bins+'b').join(', ')+')');
   return out;
+}
+// v8.59: when the pairs badly disagree, some have followed the rain and some have
+// followed the rain AREA growing, shrinking or leaving the frame, which reads as
+// nearly stopped. Their median is neither (home, Dec 24: pairs of 10, 17, 75, 82 and
+// 93 mph gave 11 mph while the rain itself ran 72). Keep the pairs that match the
+// rain's own measured motion; with none, use that motion. Of 93 saved runs with
+// a rain reading, 10 disagreed this much. Pairs that agree with each other are never changed,
+// even far from the rain's own motion (a wide area really can drift slowly).
+// The three limits are app tuning from those runs.
+const _LMF_SPLIT=0.6,_LMF_SPLIT_CONF=0.4,_LMF_SPLIT_NEAR=0.4;
+function _lmSettlePairs(rs,echo){
+  if(rs.length<2||!echo||!(echo.confidence>=_LMF_SPLIT_CONF)||!(echo.speed>0))return rs;
+  const xy=(d,sp)=>[sp*Math.sin(d*Math.PI/180),sp*Math.cos(d*Math.PI/180)],gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const v=rs.map(r=>xy(r.direction,r.speed)),mv=_lmMedianVector(rs),m=xy(mv.direction,mv.speed);
+  const top=Math.max(...rs.map(r=>r.speed));
+  if(!(top>0)||Math.max(...v.map(q=>gap(q,m)))/top<_LMF_SPLIT)return rs;
+  const e=xy(echo.direction,echo.speed),near=rs.filter((r,i)=>gap(v[i],e)<=_LMF_SPLIT_NEAR*echo.speed);
+  return near.length?near:[Object.assign({},rs[0],{direction:echo.direction,speed:echo.speed,speedRaw:echo.speed})];
 }
 function _lmNearby(lat,lon,otherLat,otherLon){
   if(![lat,lon,otherLat,otherLon].every(Number.isFinite))return false;
@@ -375,4 +395,4 @@ function lineMotionReset(lat,lon){
   if(r&&(!_lmNearby(lat,lon,r.refLat,r.refLon)||Date.now()-r.vt>_LM_STALE_MS))_LM.result=null;
   if(!_lmNearby(lat,lon,_LM.fLat,_LM.fLon))_LM.fLastAt=0;
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={_lmEchoFromFrames,rainMotionNow,_lmIemFrames,lineMotionOnScan,lineMotionNow,lineMotionReset,_LM,_lmMeasure,_lmSpeedCap,_lmMedianVector,_LM_CORE,_lmStationaryLines};
+if(typeof module!=='undefined'&&module.exports)module.exports={_lmSettlePairs,_lmEchoFromFrames,rainMotionNow,_lmIemFrames,lineMotionOnScan,lineMotionNow,lineMotionReset,_LM,_lmMeasure,_lmSpeedCap,_lmMedianVector,_LM_CORE,_lmStationaryLines};

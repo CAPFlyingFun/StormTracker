@@ -1,28 +1,35 @@
 {
- "target": "branch",
- "places": [
-  "Pensacola, FL"
- ],
- "zooms": [
-  200
- ],
- "tabs": [
-  "weather"
- ],
- "sizes": [
-  "phone"
- ],
- "fetchSave": true,
- "note": "v8.55 what starts the scan",
- "velocity": false,
- "dumpMet": false,
- "logMatch": "HBQ",
- "evalShots": [
-  {
-   "name": "t1",
-   "wait": 500,
-   "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),hm=()=>new Date().toISOString().slice(11,19);const P=o=>console.log('[HBQ] '+JSON.stringify(o));for(let i=0;i<30&&(!S.lastScanMs||S._fullScanActive);i++)await W(1000);await W(3000);const who=()=>(new Error().stack||'').split('\\n').slice(3,7).map(x=>(x.match(/at (?:async )?([\\w.$]+)/)||[])[1]+(x.match(/:\\d+(?=:\\d+\\)?$)/)||'')).join('<');const s0=scanRadarForStorms;scanRadarForStorms=async()=>{P({scan:hm(),quiet:!!S._quietScan,by:who()});await s0();P({done:hm(),quiet:!!S._quietScan})};const t0=toast;toast=(...a)=>{P({toast:String(a[0]).slice(0,50),at:hm(),quiet:!!S._quietScan,by:who()});return t0(...a)};await checkNewRadar();S._rwAt=0;if(S._rwSeen)S._rwSeen={...S._rwSeen,t:S._rwSeen.t-300};P({forced:hm(),seen:!!S._rwSeen});const r=await checkNewRadar();P({ran:r});S._rwAt=0;P({again:await checkNewRadar()});await W(45000);P({end:hm()})})()"
-  }
- ],
- "extraShots": []
+  "target": "branch",
+  "places": [
+    "Pensacola, FL"
+  ],
+  "zooms": [
+    200
+  ],
+  "tabs": [
+    "weather",
+    "storms"
+  ],
+  "sizes": [
+    "phone"
+  ],
+  "dumpScan": true,
+  "archive": true,
+  "fetch": [
+    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+    "https://api.weather.gov/stations/KPNS/observations/latest"
+  ],
+  "fetchSave": true,
+  "note": "v8.02 storms tab check",
+  "velocity": false,
+  "sonarCard": true,
+  "dumpMet": false,
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp|STal|STaw",
+  "evalShots": [
+    {
+      "name": "stcmp",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o));for(let i=0;i<20&&!(S.alerts&&S.alerts.length);i++)await W(500);\nconst al=(S.alerts||[]).map(a=>{const p=a.properties||a;return p.event+' to '+String(p.ends||p.expires||'').slice(5,16)});\nconsole.log('[STal] '+JSON.stringify({AL:al.slice(0,8),BAR:t((document.getElementById('threat-ticker-inner')||{}).innerText).slice(0,150)}));try{const h=await (await fetch('https://stormtracker-proxy.joshua-622.workers.dev/alert-watch',{signal:AbortSignal.timeout(8000)})).json();console.log('[STaw] '+JSON.stringify(h))}catch(e){console.log('[STaw] {\"err\":\"'+e.name+'\"}')}})()",
+      "wait": 9000
+    }
+  ]
 }

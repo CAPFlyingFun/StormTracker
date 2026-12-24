@@ -179,6 +179,7 @@ test('line echo projection reports threshold, corridor and radar-age correction'
     degToDir: () => 'W',
     haversine: () => 10,
   });
+  vm.runInContext(storms.match(/^const _HB_MI=.*$/m)[0], c);
   vm.runInContext(storms.slice(a, b), c);
   const estimate = c.lineArrivalEstimate();
   assert.equal(estimate.estimateKind, 'echo-path');

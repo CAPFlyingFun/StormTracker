@@ -111,8 +111,31 @@ const NEXRAD_PAL=[
   {dbz:55,r:175,g:0,b:150},
   {dbz:60,r:230,g:100,b:230}
 ];
+// v8.52: the exact NEXRAD (IEM N0Q) shades, 0.5 dBZ apart. The short list above
+// had gaps: yellow-green (35-40 dBZ) and white/pink (60+) read as no rain at all,
+// gold as 35, orange as 42, red as 45 (owner, Dec 23: "I see yellow, but it's not
+// registering as yellow"). Values checked against IEM's 5-dBZ map of the same
+// minute: the area above each of 25/30/35/40/45/50/55 agrees within one shade.
+// [strength of the first shade, then shades getting weaker by 0.5]
+const NEXRAD_RAMP=[
+  [54.5,'177,0,0 184,0,0 191,0,0 198,0,0 205,0,0 213,0,0 227,0,0 234,0,0 241,0,0 248,0,0 255,0,0 255,128,0 255,133,0 255,138,0 255,143,0 255,148,0 255,153,0 255,162,0 255,167,0 255,172,0 255,177,0 255,182,0 255,187,0 255,192,0 255,196,0 255,201,0 255,206,0 255,211,0 255,216,0 255,226,0 234,210,4 214,199,4 193,189,5 173,178,5 152,168,6 132,157,6 111,146,7 91,136,7 70,125,8 50,115,8'],
+  [59,'113,0,0 120,0,0 127,0,0 134,0,0 141,0,0 148,0,0 155,0,0 163,0,0 170,0,0'],
+  [34.5,'9,94,9 8,98,10 8,102,11 9,107,11 9,111,12 9,115,12 10,119,13 10,128,14'],
+  [30,'11,132,14 11,136,15 12,145,16 12,149,16 12,153,17 13,158,17 13,162,18 13,166,18 14,171,19 14,175,19 14,179,20 15,183,20 15,188,21 16,196,22 16,200,22 16,205,23 17,209,23 17,213,24 53,214,91 60,214,109 67,214,126 75,214,144 82,214,162 89,214,179 104,214,215 111,214,232 106,208,228 103,201,224 101,194,220 98,187,216 96,180,212 94,173,207 91,166,203 89,159,199 86,153,195 81,139,187 79,132,182 77,125,178 74,118,174 72,111,170 69,104,166 67,97,162 67,94,159 65,91,158 71,97,160 75,100,161 79,103,162 87,109,164 91,112,166 95,115,167 99,118,168']
+];
+let _nexLut=null;
+function nexradRampDbz(r,g,b){
+  if(!_nexLut){
+    _nexLut=new Map();
+    for(const[top,list]of NEXRAD_RAMP)list.split(' ').forEach((c,i)=>{const p=c.split(',');_nexLut.set(p[0]<<16|p[1]<<8|p[2],Math.max(5,Math.floor(top-i*0.5)))});
+    for(let w=255;w>=190;w--)_nexLut.set(255<<16|w<<8|255,60+Math.floor((255-w)/22));   // white to pink: 60 dBZ and up
+  }
+  const v=_nexLut.get(r<<16|g<<8|b);
+  return v===undefined?null:v;
+}
 function nexradToDbz(r,g,b,a){
   if(a<30)return 0;
+  const exact=nexradRampDbz(r,g,b);if(exact!==null)return exact;   // else a scaled or foreign shade: nearest below
   if(r+g+b<40)return 0;
   if(r>220&&g>220&&b>220)return 0;
   let best=0,bestD=1e9;
@@ -300,7 +323,7 @@ if (typeof module !== 'undefined' && module.exports) {
     haversine, bearingDeg, degToDir, watchDirHint,
     lonToTileX, latToTileY,
     DBZ_SCALE, pixelToDbz,
-    NEXRAD_PAL, nexradToDbz,
+    NEXRAD_PAL, NEXRAD_RAMP, nexradRampDbz, nexradToDbz,
     RV_UB, rvToDbz,
     STORM_MIN_DBZ, OVERHEAD_MI, MOTION_MIN_MPH, isClutterCells, radarTileCorrupt,
     ALERT_BAND_DEFS, BAND_CADENCE_OPTS, bandForDbz, XTRK_DIRECT_MI,

@@ -250,6 +250,34 @@ const _LMF_MIN_MOVE_MPH=5;
 async function _lmIemFrames(){
   return typeof _fmNexradFrames==='function'?_fmNexradFrames(_LMF_SPAN_MIN+15,10):null;
 }
+// v8.54: how the RAIN ITSELF moves, for arrival times. LINE lines up the whole
+// rain area, so a wide area that hardly moves hides faster rain inside it (lodge,
+// Dec 23: LINE 80°/17 mph while the rain ran 50°/50 mph, and rain arrived early).
+// motion.js's block matching on the same frames (already downloaded for LINE)
+// forecast 20-30 min ahead better in 32 replayed cases at 4 places: average
+// overlap 0.41, LINE 0.38, best possible 0.45, no movement 0.28.
+const _LM_ECHO_KEEP_MS=30*60000,_LM_ECHO_MIN_CONF=0.2;
+async function _lmEchoFromFrames(past,z,tx0,ty0,T,lat,lon,newest,srcName){
+  if(typeof _fmBlockMatch!=='function'||typeof _fmAggregate!=='function')return null;
+  try{
+    const use=past.slice(-_FM_MAX_FRAMES),gs=[];let all=[];
+    for(const f of use)gs.push(await _fmFetchGrid(f.path,z,tx0,ty0,T));
+    for(let i=0;i+1<use.length;i++){
+      const h=(use[i+1].time-use[i].time)/3600;if(!gs[i]||!gs[i+1]||!(h>0)||h>0.5)continue;
+      all=all.concat(_fmVectorsFor(_fmBlockMatch(gs[i].g,gs[i+1].g,gs[i].W,gs[i].H),lat,z,h));
+      await new Promise(ok=>setTimeout(ok,0));
+    }
+    const e=all.length?_fmAggregate(all):null;
+    _LM.echo=e&&e.confidence>=_LM_ECHO_MIN_CONF&&e.speed>=3&&e.speed<=_LM_HARD_MAX_MPH?{direction:e.direction,speed:e.speed,confidence:e.confidence,blocks:e.blocks,vt:newest*1000,refLat:lat,refLon:lon}:null;
+    console.log('[LineMotion] rain itself ('+srcName+'): '+(e?e.direction+'°/'+e.speed+'mph from '+e.blocks+' blocks, confidence '+e.confidence:'not measured')+(_LM.echo?'':' (not used)'));
+  }catch(err){_LM.echo=null;console.log('[LineMotion] rain motion failed: '+(err&&err.message))}
+  return _LM.echo;
+}
+function rainMotionNow(){
+  const r=_LM.echo;if(!r||Date.now()-r.vt>_LM_ECHO_KEEP_MS)return null;
+  if(typeof S!=='undefined'&&S.lat!=null&&!_lmNearby(r.refLat,r.refLon,S.lat,S.lon))return null;
+  return r;
+}
 async function lineMotionFromFrames(lat,lon){
   if(typeof _fmFetchGrid!=='function')return null;
   let past=null,srcName='RainViewer';
@@ -291,6 +319,7 @@ async function lineMotionFromFrames(lat,lon){
       }
     }
   }catch(e){console.log('[LineMotion] stationary check failed: '+e.message)}
+  await _lmEchoFromFrames(past,z,tx0,ty0,T,lat,lon,newest,srcName);
   const tiers=[_LM_CORE,_LM_LIGHT];
   let rs=[],used=_LM_CORE;
   for(const cfg of tiers){
@@ -342,4 +371,4 @@ function lineMotionReset(lat,lon){
   if(r&&(!_lmNearby(lat,lon,r.refLat,r.refLon)||Date.now()-r.vt>_LM_STALE_MS))_LM.result=null;
   if(!_lmNearby(lat,lon,_LM.fLat,_LM.fLon))_LM.fLastAt=0;
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={_lmIemFrames,lineMotionOnScan,lineMotionNow,lineMotionReset,_LM,_lmMeasure,_lmSpeedCap,_lmMedianVector,_LM_CORE,_lmStationaryLines};
+if(typeof module!=='undefined'&&module.exports)module.exports={_lmEchoFromFrames,rainMotionNow,_lmIemFrames,lineMotionOnScan,lineMotionNow,lineMotionReset,_LM,_lmMeasure,_lmSpeedCap,_lmMedianVector,_LM_CORE,_lmStationaryLines};

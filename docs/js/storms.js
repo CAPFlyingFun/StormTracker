@@ -4760,8 +4760,16 @@ function heavierBehind(pts,speed,ageMin,overDbz){
   return {leadDbz:lead,leadMin:eta,dbz:b.map(p=>p.dbz).sort((x,y)=>y-x)[1],etaMin:Math.max(0,b.reduce((m,p)=>Math.min(m,p.t),Infinity))};
 }
 const _LA_HIT_MI=3,_LA_MAX_H=6,_LA_MIN_DBZ=20;
+// v8.54: arrivals follow the rain itself, not the whole area's slower drift.
+// Nearby NWS line motion is still blended in; LINE is the fallback.
+function rainMotionBest(){
+  const m=typeof rainMotionNow==='function'?rainMotionNow():null;
+  if(!m)return lineMotionBest();
+  const nb=nwsMotionBlend(m,_nwsNearby(true));
+  return{direction:nb?nb.direction:m.direction,speed:nb?nb.speed:m.speed,source:'radar',measuredBy:'echo',nws:nb||null};
+}
 function lineArrivalEstimate(){
-  const lm=lineMotionBest();
+  const lm=rainMotionBest();
   const pts=S._rawScanPts;
   if(!lm||!(lm.speed>=3)||!pts||!pts.length||S.lat==null)return null;
   const lat0=S.lat,lon0=S.lon,kx=69.17*Math.cos(lat0*Math.PI/180),ky=69.0;

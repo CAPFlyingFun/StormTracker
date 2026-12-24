@@ -169,7 +169,33 @@ const RV_UB=[
   {dbz:40,r:0x2f,g:0x6f,b:0xff},{dbz:45,r:0x1f,g:0x5f,b:0xff},
   {dbz:50,r:0x0f,g:0x4f,b:0xff},{dbz:55,r:0x00,g:0x3f,b:0xff}
 ];
+// v8.53: RainViewer's own published table for this scheme (Universal Blue, one
+// shade per dBZ; owner sent it Dec 23). The rules in rvToDbz below ran low: 40-42
+// came out as 39, 30 as 28, 34 as 31, and faint beige (about 0 dBZ) as 12.
+const RV_RAIN_HEX='636159 66635a 69665c 6c685d 6f6b5f 726e61 757062 787364 7c7565 7f7867 827b69 857d6a 88806c 8b826d 8e856f 928871 9e9375 aa9e79 b6a97e c2b482 cec087 d2c48b d6c88f dacc93 ded097 88ddee 6cd1eb 51c5e8 36bae5 1baee2 00a3e0 009ad5 0091ca 0088bf 007fb4 0077aa 0070a3 00699c 006295 005b8e 005588 005180 004e78 004a70 004768 ffee00 ffe000 ffd200 ffc500 ffb700 ffaa00 ff9f00 ff9500 ff8b00 ff8100 ff4400 f23600 e62800 d91b00 cd0d00 c10000 a80000 8f0000 760000 5d0000 ffaaff ff9fff ff95ff ff8bff ff81ff ff77ff ff6cff ff62ff ff58ff ff4eff ffffff'.split(' ');   // -10 to 65 dBZ
+const RV_SNOW_HEX='ceffff cdffff ccffff cbffff cbffff caffff c9ffff c8ffff c7ffff c7ffff c6ffff c5ffff c4ffff c3ffff c3ffff c2ffff c1ffff c0ffff bfffff bfffff b8f8ff b2f2ff abebff a5e5ff 9fdfff 98d8ff 92d2ff 8bcbff 85c5ff 7fbfff 78b8ff 72b2ff 6babff 65a5ff 5f9fff 5b9bff 5898ff 5595ff 5292ff 4f8fff 4b8bff 4888ff 4585ff 4282ff 3f7fff 3b7bff 3878ff 3575ff 3272ff 2f6fff 2b6bff 2868ff 2565ff 2262ff 1f5fff 1b5bff 1858ff 1555ff 1252ff 0f4fff 0c4bff 0948ff 0645ff 0242ff 003fff 003bff 0038ff 0035ff 0032ff 002fff 002bff 0028ff 0025ff 0022ff 001fff 001bff 0018ff 0015ff 0012ff 000fff 000cff 0009ff 0006ff 0002ff 0000ff'.split(' ');   // -9 to 75 dBZ
+const RV_RAIN_A='14 19 1e 24 29 2e 34 39 3e 44 49 4e 54 59 5e 64 6e 78 82 8c 96 a0 aa b4 be'.split(' ');   // see-through shades: opacity, -10 to 14 dBZ
+const RV_SNOW_A='0c 19 26 33 3f 4c 59 66 72 7f 8c 99 a5 b2 bf cc d8 e5 f2'.split(' ');   // -9 to 9 dBZ
+let _rvLut=null;
+function rvTableDbz(r,g,b,a){
+  if(!_rvLut){
+    _rvLut={full:new Map(),rain:new Map(),snow:new Map()};
+    RV_SNOW_HEX.forEach((h,i)=>{if(i>=19)_rvLut.full.set(parseInt(h,16),i-9)});
+    RV_RAIN_HEX.forEach((h,i)=>{if(i>=25)_rvLut.full.set(parseInt(h,16),i-10)});
+    _rvLut.full.set(0x00ff00,75);
+    RV_RAIN_A.forEach((h,i)=>_rvLut.rain.set(parseInt(h,16),[i-10,parseInt(RV_RAIN_HEX[i],16)]));
+    RV_SNOW_A.forEach((h,i)=>_rvLut.snow.set(parseInt(h,16),[i-9,parseInt(RV_SNOW_HEX[i],16)]));
+  }
+  let v;
+  if(a===255)v=_rvLut.full.get(r<<16|g<<8|b);
+  else{   // opacity names the shade; the colour only has to be close (browsers round see-through pixels)
+    const e=_rvLut[r>g?'rain':'snow'].get(a);
+    if(e&&Math.abs((e[1]>>16)-r)<=8&&Math.abs((e[1]>>8&255)-g)<=8&&Math.abs((e[1]&255)-b)<=8)v=e[0];
+  }
+  return v===undefined?null:v<5?0:v;   // under 5 dBZ is not rain, same as NEXRAD
+}
 function rvToDbz(r,g,b,a){
+  if(a>0){const t=rvTableDbz(r,g,b,a);if(t!==null)return t}   // else a blended shade: the older rules
   if(a<20)return 0;
   let raw=0;
   if(r<10&&g>200&&b<10)raw=75;
@@ -324,7 +350,7 @@ if (typeof module !== 'undefined' && module.exports) {
     lonToTileX, latToTileY,
     DBZ_SCALE, pixelToDbz,
     NEXRAD_PAL, NEXRAD_RAMP, nexradRampDbz, nexradToDbz,
-    RV_UB, rvToDbz,
+    RV_UB, RV_RAIN_HEX, RV_SNOW_HEX, rvTableDbz, rvToDbz,
     STORM_MIN_DBZ, OVERHEAD_MI, MOTION_MIN_MPH, isClutterCells, radarTileCorrupt,
     ALERT_BAND_DEFS, BAND_CADENCE_OPTS, bandForDbz, XTRK_DIRECT_MI,
     dedupeNwsAlerts

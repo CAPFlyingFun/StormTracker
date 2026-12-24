@@ -1,35 +1,33 @@
 {
-  "target": "branch",
-  "places": [
-    "Pensacola, FL"
-  ],
-  "zooms": [
-    200
-  ],
-  "tabs": [
-    "weather",
-    "storms"
-  ],
-  "sizes": [
-    "phone"
-  ],
-  "dumpScan": true,
-  "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
-  "fetchSave": true,
-  "note": "v8.02 storms tab check",
-  "velocity": false,
-  "sonarCard": true,
-  "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp|STal|STaw",
-  "evalShots": [
-    {
-      "name": "stcmp",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o));for(let i=0;i<20&&!(S.alerts&&S.alerts.length);i++)await W(500);\nconst al=(S.alerts||[]).map(a=>{const p=a.properties||a;return p.event+' to '+String(p.ends||p.expires||'').slice(5,16)});\nconsole.log('[STal] '+JSON.stringify({AL:al.slice(0,8),BAR:t((document.getElementById('threat-ticker-inner')||{}).innerText).slice(0,150)}));try{const h=await (await fetch('https://stormtracker-proxy.joshua-622.workers.dev/alert-watch',{signal:AbortSignal.timeout(8000)})).json();console.log('[STaw] '+JSON.stringify(h))}catch(e){console.log('[STaw] {\"err\":\"'+e.name+'\"}')}})()",
-      "wait": 9000
-    }
-  ]
+ "target": "branch",
+ "places": [
+  "Pensacola, FL"
+ ],
+ "zooms": [
+  200
+ ],
+ "tabs": [
+  "weather"
+ ],
+ "sizes": [
+  "phone"
+ ],
+ "fetchSave": true,
+ "note": "v8.53 RainViewer before and after",
+ "velocity": false,
+ "dumpMet": false,
+ "logMatch": "HBQ",
+ "evalShots": [
+  {
+   "name": "t1",
+   "wait": 1200,
+   "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const cnt=()=>{const f=hexFinePoints();const c=[...bkNearBin(S._rawScanPts,f,S.lat,S.lon,60).values()].filter(x=>x.dist<=60);const h={};c.forEach(x=>{const b=Math.floor(x.maxDbz/5)*5;h[b]=(h[b]||0)+1});const q={};(f||[]).forEach(p=>{const b=Math.floor(p.dbz/5)*5;q[b]=(q[b]||0)+1});return{bricks:h,px:q,storms:(S.storms||[]).length,peak:Math.max(...(f||[]).map(p=>p.dbz))}};\nconst redo=async()=>{S._fineHex=null;S._hexFineBusy=null;await maybeFineHexes();await W(2500)};switchPage('radar');for(let i=0;i<25&&!(S.map&&hexFinePoints());i++)await W(1000);S._showZones=true;\nconst f=hexFinePoints()||[];const c=[...bkNearBin(S._rawScanPts,f,S.lat,S.lon,60).values()].filter(x=>x.dist<=58&&x.maxDbz>=38&&x.dist>12);let best=null,bn=-1;c.forEach(x=>{const p=destPt(S.lat,S.lon,x.dist,x.bearing);const n=c.filter(y=>{const q=destPt(S.lat,S.lon,y.dist,y.bearing);return Math.hypot(q[0]-p[0],q[1]-p[1])<0.2}).length;if(n>bn){bn=n;best=p}});S.radarSource='rainviewer';S._lastLifecycleScanMeta=Object.assign({},S._lastLifecycleScanMeta,{source:'rainviewer'});try{showRadarLayer(S.map)}catch(e){}window._bp=best||[S.lat,S.lon];S.map.setView(_bp,10,{animate:false});window._keepT=rvTableDbz;rvTableDbz=()=>null;await redo();S.map.setView(_bp,10,{animate:false});console.log('[HBQ] before '+S.radarSource+' '+JSON.stringify(cnt()));await W(1500)})()"
+  },
+  {
+   "name": "t2",
+   "wait": 1200,
+   "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const cnt=()=>{const f=hexFinePoints();const c=[...bkNearBin(S._rawScanPts,f,S.lat,S.lon,60).values()].filter(x=>x.dist<=60);const h={};c.forEach(x=>{const b=Math.floor(x.maxDbz/5)*5;h[b]=(h[b]||0)+1});const q={};(f||[]).forEach(p=>{const b=Math.floor(p.dbz/5)*5;q[b]=(q[b]||0)+1});return{bricks:h,px:q,storms:(S.storms||[]).length,peak:Math.max(...(f||[]).map(p=>p.dbz))}};\nconst redo=async()=>{S._fineHex=null;S._hexFineBusy=null;await maybeFineHexes();await W(2500)};rvTableDbz=window._keepT;await redo();S.map.setView(_bp,10,{animate:false});console.log('[HBQ] after '+JSON.stringify(cnt()));await W(1500)})()"
+  }
+ ],
+ "extraShots": []
 }

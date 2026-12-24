@@ -1,0 +1,119 @@
+📡
+RADAR SONAR
+＋
+ー
+⚙
+Open Radar →
+CELLS
+67 mph
+To: NE (45°)
+From: SW (225°)
+LINE
+79 mph
+To: NNE (32°)
+From: SSW (212°)
+Radar
+UPPER
+111 mph
+To: NNE (32°)
+From: SSW (212°)
+SURFACE
+12 mph
+Gusts 23 mph
+To: E (85°)
+From: W (265°)
+Measured · KAJR · 8 mi
+🌧
+CELL CENTER ETA 12:57 PM
+· IN 1H56 · CELL 136 MI SW (225°)
+NEAREST RAIN
+28 mi
+NE (51°) · Moving away (estimated)
+RADAR RAIN WINDOW
+12:55–1:21 PM
+26 min · dBZ ≥25 · tracked cells
+WATCH
+SW (225°)
+210°–240°
+dBZ
+LIGHT
+HEAVY
+FORECAST
+☔ NEXT HOUR · MINUTE BY MINUTE
+Model peak drizzle · 0.005 in/h
+Dry
+Now
+→
+Light
+11:20 AM
+→
+Dry
+11:22 AM
+Model: Dry until around 11:20 AM, then light rain, ending around 11:22 AM. Radar shows no rain reaching you yet.
+⚠ The model expects rain that radar does not see yet. It may form nearby, or the model may be early.
+RADAR
+MODEL
+Now
+10m
+20m
+30m
+40m
+50m
+60m
+Radar: measured, moved along tracked storm motion · Model: Pirate Weather minute forecast, 1 min ago
+Trend
+Rain to the SW (225°), your watch direction: increasing radar intensity and coverage over the last 60 min.
+Technical Analysis & Data Sources
+👀 Watch directions
+
+Primary · SW (225°). Rain detected 110 mi WSW (240°). History: increasing radar intensity and coverage over 60 min within 200 mi. Watch this direction for possible new storm development. Radar-measured echo field motion is NNE (32°) at 79 mph.
+
+Extended watch area
+
+Rain detected 49 mi WNW (293°). History: little change in radar intensity and coverage over 60 min within 200 mi.
+
+Regional radar trend
+
+Little change in radar intensity and coverage over 60 min (NEXRAD mosaic). Not an individual storm trend.
+
+Watch sector analysis
+
+Primary ±15°; extended ±70° excluding the primary sector. Same bearing across all compared frames. Sampled radius 200 mi, limited by mosaic coverage. Monitoring sectors are not impact probabilities.
+
+Historical regional radar
+
+7 complete NEXRAD mosaic frames over 60 minutes. Fixed map area; echoes moving into or out of coverage may affect the trend.
+
+9:55 AM · peak 58 dBZ · ≥30 dBZ 10415 pixels | 10:05 AM · peak 59 dBZ · ≥30 dBZ 10349 pixels | 10:15 AM · peak 57 dBZ · ≥30 dBZ 10743 pixels | 10:25 AM · peak 59 dBZ · ≥30 dBZ 10941 pixels | 10:35 AM · peak 57 dBZ · ≥30 dBZ 11138 pixels | 10:45 AM · peak 56 dBZ · ≥30 dBZ 11159 pixels | 10:55 AM · peak 56 dBZ · ≥30 dBZ 11703 pixels
+
+Storm trend diagnostics
+
+1 comparable radar observation over 0 min. Radar: nexrad. Confidence: not rated. Diagnostic reason: Need three comparable radar scans. Safeguards: at least 3 comparable radar scans across 15 min, a recent radar frame, and fresh observed lightning with agreeing trends.
+
+Storm-relative airflow sampling
+
+Open-Meteo 10 m surface winds, grid ~78 mi; model data 1 min old, downloaded 1 min ago, valid 11:00 AM; relative to radar storm motion. 25 mi: insufficient resolution (grid ~78 mi spacing). 50 mi: insufficient resolution (grid ~78 mi spacing). Regional context near 78 mi: partly inward; ahead 63 mi inward 67.7 mph, behind 107 mi outward 75.2 mph, left 66 mi inward 31.2 mph, right 106 mi outward 52.8 mph.
+
+Movement sources and confidence
+
+Gradient wind 45 mph · CELLS: winds-aloft steering · Open-Meteo · under 1m old · radar motion unavailable: matched tracks need at least three scans before motion confidence is assigned · LINE: NEXRAD mosaic cores ≥30 dBZ · median of 6 frame pairs 20 min apart · UPPER: 500 hPa wind · same Open-Meteo · under 1m old · SURFACE: measured at KAJR · fetched 1m ago · Input overlap: these estimates share the winds-aloft profile; agreement is not independent confirmation.
+
+Radar timing method
+
+Tracked-cell window threshold: ≥25 dBZ. Echo-path, connected-band and tracked-cell timing use different geometry; they may differ.
+
+Radar sampling
+
+NEXRAD · data age 5 min · rain threshold ≥25 dBZ · sampling step 2 px · scan radius 200 mi.
+
+Forecast source and validity
+
+NWS forecast grid · data under 1 minute old · downloaded under 1 minute ago · valid Dec 24 2:00 AM – Dec 31 11:00 AM · model run time not supplied
+
+Rain-band motion and geometry
+
+The nearest echo (28 mi): wind-profile steering suggests moving away. An echo ≥20 dBZ within 3 mi of the projected line-motion path reaches you around 1:22 PM from the SW (218°), at light–moderate rain intensity. This is a point projection using radar-measured line motion at 80 mph; adjusted earlier by about 5 min for radar age; it does not confirm a connected band. New echoes can form or existing ones can weaken or shift.
+
+3649 zones · Peak 51 dBZ · 200mi radius
+⚡ Radar-estimated lightning — no observed strikes in 15 min
+Tap a cell for its pass · Tap open radar for arrival details

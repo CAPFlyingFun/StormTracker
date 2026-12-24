@@ -802,7 +802,13 @@ function _heroBandFromZone(zone){
 // and the rain passes at the FASTER of the rain-area (LINE) and cell-steering
 // speeds: median error 20 min, 21 of 35 within 30 min, and no bias between
 // hi-res and normal scans (16 vs 24 min). App tuning.
-const _RCS_HALF_MI=3,_RCS_GAP_MIN=10,_RCS_GAP_MIN_MI=5,_RCS_MIN_DBZ=30;
+// v8.57 (replay of today's lodge radar and the Dec 13 and 23 storms, 25 spots each):
+// at a 15 dBZ rain setting the 30 dBZ cut above ended the rain too early, so rain
+// upstream now counts from the same level the user calls rain (never under 20 dBZ,
+// where light echo fades). The answer is the MEDIAN of five paths fanned +/-8 degrees
+// around the motion, each +/-1 mi wide, so one hole or a small change in the
+// measured direction no longer moves the end time by an hour. App tuning.
+const _RCS_HALF_MI=1,_RCS_GAP_MIN=10,_RCS_GAP_MIN_MI=5,_RCS_MIN_DBZ=20,_RCS_FAN_DEG=[-8,-4,0,4,8];
 function _rcShieldAhead(span){
   try{
     const lm=typeof lineMotionBest==='function'?lineMotionBest():null;
@@ -812,23 +818,30 @@ function _rcShieldAhead(span){
     const st=typeof steeringNow==='function'?steeringNow():null;
     const speed=Math.max(lm.speed,st&&st.speed>0?st.speed:0);
     const kx=69.17*Math.cos(S.lat*Math.PI/180),ky=69.0;
-    const th=lm.direction*Math.PI/180,ux=Math.sin(th),uy=Math.cos(th);
-    const maxMi=speed*span/60,N=Math.ceil(maxMi)+2,bins=new Float32Array(N);
+    const maxMi=speed*span/60,N=Math.ceil(maxMi)+2;
+    const near=[];
     for(const p of pts){
       if(!(p.dbz>=floor))continue;
-      const dx=(p.lng-S.lon)*kx,dy=(p.lat-S.lat)*ky;
-      const up=-(dx*ux+dy*uy);                       // miles upstream of you
-      if(up<-1||up>=N-1)continue;
-      if(Math.abs(dx*uy-dy*ux)>_RCS_HALF_MI)continue;
-      const k=Math.max(0,Math.floor(up));
-      if(p.dbz>bins[k])bins[k]=p.dbz;
+      near.push([(p.lng-S.lon)*kx,(p.lat-S.lat)*ky,p.dbz]);
     }
     const gapMi=Math.max(_RCS_GAP_MIN_MI,speed*_RCS_GAP_MIN/60);
-    let last=-1,gap=0;
-    for(let k=0;k<N;k++){
-      if(bins[k]>0){last=k;gap=0}
-      else if(++gap>=gapMi)break;
-    }
+    const paths=_RCS_FAN_DEG.map(off=>{
+      const th=(lm.direction+off)*Math.PI/180,ux=Math.sin(th),uy=Math.cos(th),bins=new Float32Array(N);
+      for(const [dx,dy,dbz] of near){
+        const up=-(dx*ux+dy*uy);                     // miles upstream of you
+        if(up<-1||up>=N-1)continue;
+        if(Math.abs(dx*uy-dy*ux)>_RCS_HALF_MI)continue;
+        const k=Math.max(0,Math.floor(up));
+        if(dbz>bins[k])bins[k]=dbz;
+      }
+      let last=-1,gap=0;
+      for(let k=0;k<N;k++){
+        if(bins[k]>0){last=k;gap=0}
+        else if(++gap>=gapMi)break;
+      }
+      return{last,bins};
+    }).sort((a,b)=>a.last-b.last);
+    const {last,bins}=paths[paths.length>>1];
     if(last<0)return null;
     const lengthMi=last+1,endMin=lengthMi/speed*60;
     return{endMin,lengthMi,speed,source:lm.source,

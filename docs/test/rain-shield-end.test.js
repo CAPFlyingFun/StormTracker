@@ -12,11 +12,11 @@ function ctx(pts, line, steer = null) {
   return c;
 }
 // rain from 0 to `len` mi upstream (motion toward 63°, so upstream is 243°), with optional holes
-function strip(len, holes = []) {
+function strip(len, holes = [], half = 12) {
   const kx = 69.17 * Math.cos(30.42 * Math.PI / 180), ky = 69, th = 243 * Math.PI / 180, pts = [];
-  for (let d = 0; d <= len; d += 2) {
+  for (let d = 0; d <= len; d += 1) {
     if (holes.some(([s, e]) => d >= s && d <= e)) continue;
-    for (const off of [-1.5, 0, 1.5]) {
+    for (let off = -half; off <= half; off += 1.5) {
       const x = Math.sin(th) * d + Math.cos(th) * off, y = Math.cos(th) * d - Math.sin(th) * off;
       pts.push({ lat: 30.42 + y / ky, lng: -87.22 + x / kx, dbz: 35 });
     }
@@ -41,10 +41,30 @@ test('only a measured rain-area motion is used, never the wind guess', () => {
   assert.equal(ctx(strip(60), null)._rcShieldAhead(720), null);
 });
 
-test('v8.01: light fringes do not extend it, and the faster of rain-area and cell speed is used', () => {
-  const pts = strip(60);
-  for (const p of pts) p.dbz = 27;                                   // light rain only
-  assert.equal(ctx(pts, measured)._rcShieldAhead(720), null, 'under 30 dBZ upstream is not "more rain"');
+test('v8.57: upstream rain counts from the user\'s own rain level, never under 20 dBZ', () => {
+  const run = (dbz, floor) => { const pts = strip(60); for (const p of pts) p.dbz = dbz; const c = ctx(pts, measured); c.getRainFloorDbz = () => floor; return c._rcShieldAhead(720); };
+  assert.ok(run(22, 15).endMin > 150, 'light rain counts at a 15 dBZ setting');
+  assert.equal(run(22, 25), null, 'but not at the default 25');
+  assert.equal(run(17, 15), null, 'faint echo under 20 never does');
+});
+
+test('v8.01: the faster of rain-area and cell speed is used', () => {
   const r = ctx(strip(60), measured, { speed: 40 })._rcShieldAhead(720);
   assert.ok(Math.abs(r.endMin - 92) <= 6, JSON.stringify(r));        // 61 mi at 40 mph
+});
+
+test('v8.57: a few degrees of change in the measured direction barely moves the end', () => {
+  // an 8-mile-wide band, 60 mi long, along 243 degrees upstream
+  const kx = 69.17 * Math.cos(30.42 * Math.PI / 180), ky = 69, th = 243 * Math.PI / 180, pts = [];
+  for (let d = 0; d <= 60; d++) for (let off = -4; off <= 4; off++) {
+    const x = Math.sin(th) * d + Math.cos(th) * off, y = Math.cos(th) * d - Math.sin(th) * off;
+    pts.push({ lat: 30.42 + y / ky, lng: -87.22 + x / kx, dbz: 35 });
+  }
+  const end = dir => ctx(pts, { direction: dir, speed: 40, source: 'radar' })._rcShieldAhead(720).endMin;
+  for (const d of [60, 62, 64, 66]) assert.ok(Math.abs(end(d) - end(63)) <= 10, d + ': ' + end(d) + ' vs ' + end(63));
+});
+
+test('v8.57: a streak too thin to stay on course ends early rather than promising hours', () => {
+  const r = ctx(strip(60, [], 1.5), measured)._rcShieldAhead(720);
+  assert.ok(r.endMin > 45 && r.endMin < 120, JSON.stringify(r));     // 3 mi wide, 60 mi long
 });

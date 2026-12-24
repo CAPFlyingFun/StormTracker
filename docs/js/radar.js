@@ -2623,6 +2623,15 @@ function closeInboundCell(storms,briefOf){
   out.sort((x,y)=>(x.eta===y.eta?0:x.eta-y.eta)||y.storm.dbz-x.storm.dbz);
   return out[0]||null;
 }
+// v8.50: the light-rain bar quotes the cell the headline does — the first one whose
+// rain reaches you — not the first Direct-tier cell among the strongest twelve
+// (lodge, Dec 23: headline 6:06, bar 6:18). Null when the headline has no tracked cell.
+function tickerFirstCellMs(){
+  const d=S._rainClockData,w=d&&d.ready&&!d.stale&&!d.forecast&&d.radarReady!==false&&d.windows&&d.windows[0];
+  if(!w||!(w.startMin>0)||typeof _rcWindowOrigin!=='function')return null;
+  const o=_rcWindowOrigin(w);
+  return o&&!o.forecast&&o.centerMin>0?Date.now()+o.centerMin*60000:null;
+}
 function _tickerCellLine(c){
   const s=c.storm,b=c.brief,metric=S.radarMetric;
   const dist=metric?Math.round(s.distance*1.60934)+' km':Math.round(s.distance)+' mi';
@@ -2863,7 +2872,8 @@ function updateThreatTicker(){
   const _arr=t=>(typeof stormArrivalMs==='function'?stormArrivalMs(t.storm):null)||Infinity;
   const _direct=allApproaching.filter(t=>{const k=(typeof _xtrkTier==='function')?_xtrkTier(t.eta.perpMissMi):null;return k&&k.eta==='live'}).sort((a,b)=>_arr(a)-_arr(b));
   const closest=_direct[0]||allApproaching[0];
-  const{cdSpan,arrStr}=fmtEtaLive(closest.eta.eta,closest.storm);
+  const _first=tickerFirstCellMs();
+  const{cdSpan,arrStr}=_first!=null?{cdSpan:`<span class="ticker-cd" data-target="${Math.round(_first)}"></span>`,arrStr:fmtClockShort(new Date(_first))}:fmtEtaLive(closest.eta.eta,closest.storm);
   const _mTop=_stormMv(closest.storm);const fromDir=_mTop.dir;const spd=_mTop.spd;
   const maxDbz=Math.max(...allApproaching.map(a=>a.storm.dbz));
   const label=maxDbz>=30?'moderate rain':'light rain';
@@ -2871,7 +2881,8 @@ function updateThreatTicker(){
   // the top cell is a direct hit; a nearby pass shows a fixed possible time with
   // a "may shift" nudge; beyond 6 mi, no ETA fragment at all.
   const _lTier=(typeof _xtrkTier==='function')?_xtrkTier(closest.eta.perpMissMi):null;
-  const _lEta=(_lTier&&_lTier.eta==='live')?`ETA ⏱️${cdSpan} (~${arrStr})`
+  const _lEta=_first!=null?`first cell ETA ⏱️${cdSpan} (~${arrStr})`
+    :(_lTier&&_lTier.eta==='live')?`ETA ⏱️${cdSpan} (~${arrStr})`
     :(_lTier&&_lTier.eta==='fixed')?`possible ETA ~${arrStr} (may shift)`:'';
   const _lEtaDot=_lEta?` ${_lEta.charAt(0).toUpperCase()+_lEta.slice(1)}.`:'';
   // v8.45: counts are whole storms; lighter rain gets no number
@@ -2879,12 +2890,12 @@ function updateThreatTicker(){
   const lightMsgs=[
     `🌧️ ${_who} heading your way from the ${fromDir} at ${spd} ${spdUnit}. Strongest ${maxDbz} dBZ.${_lEtaDot} Might want to grab an umbrella! ☂️`,
     `🌦️ Light precipitation approaching — ${_who.toLowerCase()} inbound (${maxDbz} dBZ max).${_lEtaDot} Nothing severe, but stay dry! 💧`,
-    `☔ Heads up! ${_who} moving toward you (${maxDbz} dBZ).${_lEtaDot} Not dangerous, just wet. 🌂`
+    `☔ Heads up! ${_who} moving toward you (up to ${maxDbz} dBZ).${_lEtaDot} Not dangerous, just wet. 🌂`
   ];
   // v8.40: under a watch/warning, no "nothing severe / not dangerous" — name it instead
   const _hz=activeHazardAlert(S.alerts)||_unk;
   const msg=(_hz
-    ?`🌧️ ${_who} moving toward you (${maxDbz} dBZ).${_lEtaDot}`
+    ?`🌧️ ${_who} moving toward you (up to ${maxDbz} dBZ).${_lEtaDot}`
     :lightMsgs[Math.floor(Date.now()/60000)%lightMsgs.length])+_tierBreakdownStr;
   showTicker(`<span style="color:#7dd3fc">${msg}</span>`,'#7dd3fc','rgba(125,211,252,0.2)','linear-gradient(90deg,rgba(0,8,25,0.95),rgba(5,15,35,0.95),rgba(0,8,25,0.95))');
   _startTickerCountdown();

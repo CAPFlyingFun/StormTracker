@@ -1034,12 +1034,12 @@ async function run() {
           const tier = nwsTierOf(a.event);
           const cd = nwsCooldownMs(tier, nwsCfg, a.ends);
           if (cd == null) continue; // tier disabled (e.g. advisories off)
-          const ic = nwsIcon(a.event);
+          const dt = a.detail || {}, ic = dt.icon || nwsIcon(a.event), about = dt.topic ? dt.topic + ' · ' : '';
           const shortWin = nwsWindow(a, true, tz, h24);
           const fullWin = nwsWindow(a, false, tz, h24);
-          const display = `${ic} ${a.event}${shortWin ? ` · ${shortWin}` : ''}`;
-          const body = [a.headline || a.area || a.event, fullWin ? `🕐 ${fullWin}` : ''].filter(Boolean).join('\n');
-          items.push({ kind: 'nws', cat: 'nws-' + tier, urgency: tier === 'adv' ? 'normal' : 'high', cooldownMs: cd, cks: ['nws_' + a.id], sig: 'nws:' + a.id, vkey: a.vkey, display, label: a.event, icon: ic, win: shortWin, titleSingle: `${ic} ${a.event}`, body });
+          const display = `${ic} ${about}${a.event}${shortWin ? ` · ${shortWin}` : ''}`;
+          const body = [dt.text || a.headline || a.area || a.event, fullWin ? `🕐 ${fullWin}` : ''].filter(Boolean).join('\n');
+          items.push({ kind: 'nws', cat: 'nws-' + tier, urgency: tier === 'adv' ? 'normal' : 'high', cooldownMs: cd, cks: ['nws_' + a.id], sig: 'nws:' + a.id, vkey: a.vkey, display, label: a.event, icon: ic, win: shortWin, titleSingle: `${ic} ${about}${a.event}`, body, fact: display + (dt.text ? ' — ' + dt.text : '') });
         }
       }
 
@@ -1214,8 +1214,10 @@ async function run() {
             // up that user's key and makes the call; on any failure the
             // deterministic `body` is left untouched.
             const aiCfg = aiCfgOf(sub.thresholds);
-            if (aiCfg.on && aiCfg.hasKey) {
-              const aiText = await aiDigestBody(ordered.map(i => i.display).filter(Boolean), sub.name || '', aiCfg.tone, sub.endpoint);
+            // An official alert on its own keeps the NWS's words: rewritten, a black ice
+            // statement became "Severe weather warning … seek shelter" (Dec 24 2026).
+            if (aiCfg.on && aiCfg.hasKey && !(ordered.length === 1 && ordered[0].kind === 'nws')) {
+              const aiText = await aiDigestBody(ordered.map(i => i.fact || i.display).filter(Boolean), sub.name || '', aiCfg.tone, sub.endpoint);
               if (aiText) body = aiText;
             }
             // UNIQUE tag per send. A fixed per-location tag let iOS silently COALESCE:

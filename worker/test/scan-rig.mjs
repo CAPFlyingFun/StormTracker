@@ -26,4 +26,4 @@ globalThis.fetch = async (url, opt = {}) => {
 };
 if (E.mode === 'tick') { await tick(); process.exit(0); }
 const webpush = createRequire(new URL('../../scanner/package.json', import.meta.url))('web-push');
-webpush.sendNotification = async (s, payload) => { log('scan', JSON.parse(payload).title); return { statusCode: 201 }; };
+webpush.sendNotification = async (s, payload) => { log('scan', JSON.parse(payload).title + (E.full ? '\t' + JSON.parse(payload).body.replace(/\n/g, ' / ') : '')); return { statusCode: 201 }; };

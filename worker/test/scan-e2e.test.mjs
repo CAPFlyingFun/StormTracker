@@ -62,3 +62,10 @@ test('trip alerts', opts, async t => {
     }),
   ]);
 });
+
+test('a lone statement is sent with its topic and the NWS words', opts, async () => {
+  const { ICE } = await import('./nws-detail.test.mjs');
+  const a = { properties: { id: 'urn:sws', event: 'Special Weather Statement', headline: 'Special Weather Statement issued by NWS', messageType: 'Alert', ends: new Date(Date.now() + 3600e3).toISOString(), description: ICE } };
+  const w = world({ ai: { on: true, key: 'k', provider: 'openai' } }); await w.go('scan', { alerts: [a], full: true });
+  const t = readFileSync(join(w.db, '..', 'out'), 'utf8'); assert.match(t, /🧊 Black ice · Special Weather Statement · Home/); assert.match(t, /black ice, particularly bridges/); assert.doesNotMatch(t, /shelter|severe/i);
+});

@@ -74,7 +74,7 @@ const WX_DEFS = [
 
 // Great-circle distance in miles (units irrelevant — only used to pick the
 // nearest METAR station).
-import { nwsWindow, nwsIcon } from './nws-format.js';
+import { nwsWindow, nwsIcon, nwsDetail } from './nws-format.js';
 import { vtecKey } from './nearby.js';
 import { haversine, dedupeNwsAlerts } from './detect.js';   // v6.57 (QW6): was a local duplicate of the shared implementation (radar-shared.js)
 
@@ -249,11 +249,15 @@ async function fetchNws(lat, lon) {
       onset: p.onset || p.effective || null,
       ends: p.ends || p.expires || null,
       vkey: vtecKey(p),
+      detail: nwsDetail(p),
     };
   }).filter(a => a.id);
   // Collapse same-event products to one (shared with the app — radar-shared.js)
   // so a pair of consecutive-day warnings is ONE digest line, not two.
-  return dedupeNwsAlerts(mapped);
+  // Two statements share a name but can be about different things (black ice and
+  // fog), so those are only collapsed within one topic.
+  const topics = [...new Set(mapped.map(a => a.detail.topic))];
+  return topics.flatMap(t => dedupeNwsAlerts(mapped.filter(a => a.detail.topic === t)));
 }
 
 export { fetchConditions, evalWx, fetchNws, nwsIcon, nwsWindow };

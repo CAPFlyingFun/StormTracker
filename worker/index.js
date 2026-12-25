@@ -30,7 +30,7 @@ const WX_SAFE_BUDGET = Math.min(6500, WX_DAILY_LIMIT - 500);
 const WX_INFLIGHT = new Map();
 const WX_CLIENT_RATE = new Map();
 import { sendPush, vapidOf } from './webpush.js';
-import { nwsWindow, nwsIcon, activeLocs, MAX_LOCS } from '../scanner/nws-format.js';
+import { nwsWindow, nwsIcon, nwsDetail, activeLocs, MAX_LOCS } from '../scanner/nws-format.js';
 
 
 function json(body, status = 200) {
@@ -565,7 +565,7 @@ function fastMessage(list, name, tz, h24, tag) {
     title: `${ic} ${p.event}${win ? ' ' + win : ''}${list.length > 1 ? ` · ${list.length} alerts` : ''}${tail}`,
     body: list.length > 1
       ? list.slice(1).map(a => { const w = nwsWindow(a, true, tz, h24); return `${nwsIcon(a.event)} ${a.event}${w ? ' · ' + w : ''}`; }).join('\n')
-      : [p.headline || p.area || p.event, full ? `🕐 ${full}` : ''].filter(Boolean).join('\n'),
+      : [(p.detail && p.detail.text) || p.headline || p.area || p.event, full ? `🕐 ${full}` : ''].filter(Boolean).join('\n'),
     tag, url: 'https://capflyingfun.github.io/StormTracker/',
   };
 }
@@ -647,7 +647,7 @@ async function checkNewAlerts(env, now = Date.now()) {
         if (!(k in next)) {
           fresh = true; changed = true; next[k] = until;
           const v = alertKeyOf(p);
-          const a = { id: p.id || f.id, event: p.event, headline: p.headline || '', area: p.areaDesc || '', onset: p.onset || p.effective || null, ends: p.ends || p.expires || null, vkey: v === String(p.id || '') ? null : v };
+          const a = { id: p.id || f.id, event: p.event, headline: p.headline || '', area: p.areaDesc || '', detail: nwsDetail(p), onset: p.onset || p.effective || null, ends: p.ends || p.expires || null, vkey: v === String(p.id || '') ? null : v };
           news.set(pt.h, (news.get(pt.h) || []).concat(a));
         }
         else if (until > next[k]) { next[k] = until; changed = true; }
@@ -1354,13 +1354,15 @@ export default {
       if (!lines.length) return json({ error: 'no lines' }, 400);
       const place = String(b.place || '').slice(0, 80);
       const tone = ({ professional: 'professional', friendly: 'warm and friendly', humorous: 'lightly humorous but still clear' })[String(b.tone || '').toLowerCase()] || 'professional';
-      const facts = lines.join('\n').slice(0, 1200);
+      const facts = lines.join('\n').slice(0, 2400);
       const sys = `You write ONE weather push-notification body for a storm-tracking app. Rewrite the FACTS below into a single ${tone} message a person reads at a glance on a phone lock screen.
 Rules:
 - Plain text only. No markdown, no surrounding quotes. You may keep emoji that appear in the facts if they help.
 - Keep it SHORT: at most 240 characters, ideally 2-3 short lines.
 - Lead with the most dangerous/urgent item (tornado or severe warning, lightning, inbound storm) first.
 - NEVER invent facts, numbers, distances, directions, or times that are not in the facts. Never drop a life-safety warning.
+- Call an official alert by its own name. Never turn a statement, advisory or watch into a "warning", never call something "severe" unless the facts do, and say what it is about (black ice, dense fog, hail) when the facts say so.
+- Give no safety advice, such as "seek shelter", unless the facts contain it.
 - No greeting and no sign-off. Skip generic "stay safe" filler unless the tone clearly calls for a brief nudge.`;
       const userMsg = `Location: ${place || 'your area'}\nFacts:\n${facts}`;
       try {

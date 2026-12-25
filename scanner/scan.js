@@ -34,7 +34,7 @@ import { fetchConditions, evalWx, fetchNws, nwsIcon, nwsWindow } from './alerts.
 import { strongCellNear, stormAlertNear, isPriorityAlert, alertRank } from './nearby.js';
 import { fetchTropical, evalTropical } from './tropical.js';
 import { buildRainClock, formatRainClockPush, rainClockSignature, rainClockKeys } from './rainclock.js';
-import { isClutterCells, ALERT_BAND_DEFS, BAND_CADENCE_OPTS, bandForDbz, XTRK_DIRECT_MI } from './detect.js';   // v6.56 clutter screen; v6.58 shared bands + X-TRK
+import { falseEchoSky, falseEchoField, FE_RADIUS_MI, isClutterCells, ALERT_BAND_DEFS, BAND_CADENCE_OPTS, bandForDbz, XTRK_DIRECT_MI } from './detect.js';   // v6.56 clutter screen; v6.58 shared bands + X-TRK
 
 const WORKER_URL = (process.env.WORKER_URL || '').replace(/\/$/, '');
 const SCANNER_SECRET = process.env.SCANNER_SECRET || '';
@@ -758,10 +758,10 @@ async function run() {
     const radius = LTG_RADIUS;
 
     // 1. Radar storm cells.
-    let cells = [], mv = null, groupDegraded = false;
+    let cells = [], raw = null, mv = null, groupDegraded = false, conditions = null;
     try {
       const scan = await scanLocation(o.lat, o.lon, radius);
-      cells = scan.cells || [];
+      cells = scan.cells || []; raw = scan.raw || [];
       // v6.56: clutter screen (shared 3-branch predicate — parity with the
       // app's isClutterOnly). A scan of nothing but weak scattered echoes is
       // ground clutter/AP, not rain; it must not feed alerts or the rain clock.
@@ -769,6 +769,23 @@ async function run() {
       mv = scan.mv || null;
       console.log(`[${lbl(key)}] ${scan.source}: ${cells.length} cells (raw ${scan.rawCount || 0}), steering ${mv ? mv.speed + 'mph@' + mv.direction : 'n/a'}`);
     } catch (e) { groupDegraded = true; console.warn(`  radar ${lbl(key)} failed: ${e.message}`); }
+
+    // 1b. Conditions, read here since v8.66 because they also settle the false-echo test:
+    // for a weather-setting alert, or when there are weak echoes that need checking.
+    const wantWx = members.some(m => m.thresholds && m.thresholds.wx &&
+      Object.values(m.thresholds.wx).some(c => c && c.on));
+    const wantOver = members.some(m => { const b = bandsFor(m); return b.rovOn || b.drizOn; });
+    const weak = !!raw && falseEchoField(raw, o.lat, o.lon);
+    if (wantWx || (weak && (cells.length || wantOver))) {
+      try { conditions = await fetchConditions(o.lat, o.lon); }
+      catch (e) { console.warn(`  conditions ${lbl(key)} failed: ${e.message}`); }
+    }
+    // Clear, calm, dry and only weak scattered specks: the radar is seeing the ground.
+    const clearSky = weak && !!conditions && falseEchoSky(conditions._stations, conditions._dry, false);
+    if (clearSky && cells.length) {
+      const n = cells.length; cells = cells.filter(c => c.distance > FE_RADIUS_MI);
+      if (cells.length < n) console.log(`  clear, calm sky: ${n - cells.length} weak echoes read as false`);
+    }
 
     // Adaptive scan cadence (lenient, group-level — err toward scanning MORE when
     // weather is near): an inbound cell → red (5 min); any real echo inside the
@@ -779,15 +796,6 @@ async function run() {
       const rainNear = cells.some(c => c.dbz >= 25 && c.distance <= radius);
       // v8.42: 48+ dBZ within 50 mi also keeps the 5-minute scans going
       maxThreat = Math.max(maxThreat, inbound || strongCellNear(cells) ? 2 : (rainNear ? 1 : 0));
-    }
-
-    // 2. Open-Meteo conditions — only if someone here has an enabled wx alert.
-    let conditions = null;
-    const wantWx = members.some(m => m.thresholds && m.thresholds.wx &&
-      Object.values(m.thresholds.wx).some(c => c && c.on));
-    if (wantWx) {
-      try { conditions = await fetchConditions(o.lat, o.lon); }
-      catch (e) { console.warn(`  conditions ${lbl(key)} failed: ${e.message}`); }
     }
 
     // 3. NWS active warnings — unless everyone here opted out.
@@ -815,6 +823,8 @@ async function run() {
       try { overheadDbz = await dbzAtPoint(o.lat, o.lon); console.log(`  overhead: ${overheadDbz} dBZ`); }
       catch (e) { console.warn(`  overhead ${lbl(key)} failed: ${e.message}`); }
     }
+    // v8.66: Dec 25, 11 dBZ over home under a clear, calm sky went out as drizzle
+    if (clearSky && overheadDbz > 0 && overheadDbz < 40) { console.log('  clear, calm sky: overhead echo read as false'); overheadDbz = 0; }
     // Rain directly overhead also warrants at least the yellow (mid) cadence.
     if (overheadDbz != null && overheadDbz >= 20) maxThreat = Math.max(maxThreat, 1);
 

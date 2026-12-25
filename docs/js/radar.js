@@ -698,7 +698,7 @@ function toggleRadarSource(map){
   if(typeof armRadarWatchdog==='function')armRadarWatchdog(S.lat,S.lon);
   clearStormCone();
   clearStormZones();
-  if(typeof clearStormArrivals==='function')clearStormArrivals();S.storms=[];if(typeof bumpStormScanId==='function')bumpStormScanId();S._topStorms=[];S._topStormAnalysis={inbound:[],overhead:[],nearby:[],allWithEta:[]};S._rawScanPts=[];S._sonarClusteredPts=[];S._approachData=null;S._arrowCells=[];
+  if(typeof clearStormArrivals==='function')clearStormArrivals();S.storms=[];if(typeof bumpStormScanId==='function')bumpStormScanId();S._topStorms=[];S._topStormAnalysis={inbound:[],overhead:[],nearby:[],allWithEta:[]};S._rawScanPts=[];S._scanAll=[];S._falseEcho=null;S._sonarClusteredPts=[];S._approachData=null;S._arrowCells=[];
   S.stormMarkers.forEach(m=>map.removeLayer(m));
   S.stormMarkers=[];
   renderStorms();updateStormBadges();
@@ -1467,6 +1467,49 @@ async function runRadarScan(opts){
 //                   new points into S._rawScanPts inside the radius and
 //                   refresh hero card + rain clock ONLY (no storm rebuild).
 // Returns true when committed (false only when abortCheck failed).
+// v8.66: weak scattered echoes under a clear, calm sky are the ground, not rain
+// (falseEchoSky / falseEchoField, radar-shared.js; the alert scanner uses the same
+// two). S._scanAll keeps every echo, so a later report or stronger echoes bring them
+// straight back; S._rawScanPts is what the cards, arrivals and zones read.
+function _falseEchoSkyNow(){
+  const o=S._skyObs;if(!o||S.lat==null||haversine(o.lat,o.lon,S.lat,S.lon)>5)return false;
+  const held=(Date.now()-o.at)/60000,list=o.list.map(s=>({...s,ageMin:s.ageMin==null?null:s.ageMin+held}));
+  const h=S._hourlyData;let dry=null;
+  if(h&&Array.isArray(h.time)){
+    const i=h.time.findIndex(t=>new Date(t).getTime()>Date.now()-3600000);
+    if(i>=0){let n=0;dry=true;for(let j=i;j<i+4&&j<h.time.length;j++,n++){
+      const r=h.precipitation&&h.precipitation[j],pr=h.precipitation_probability&&h.precipitation_probability[j];
+      if(r==null||r>0||pr==null||pr>20)dry=false}
+      if(n<3)dry=null}
+  }
+  const c=S.weather||{};if(c.precipitation>0)dry=false;
+  const ltg=!!(S._ltgStrikes&&(S._ltgStrikes.flashes||[]).some(f=>haversine(S.lat,S.lon,f.lat,f.lon)<=FE_RADIUS_MI));
+  return falseEchoSky(list,dry,ltg);
+}
+function _screenFalseEchoes(all){
+  S._scanAll=all;S._falseEcho=null;S._falseEchoShown=false;
+  if(S.lat==null||!all.length||!_falseEchoSkyNow()||!falseEchoField(all,S.lat,S.lon))return all;
+  const kept=all.filter(p=>haversine(S.lat,S.lon,p.lat,p.lng)>FE_RADIUS_MI),n=all.length-kept.length;
+  if(!n)return all;
+  if(S.showClutter){S._falseEchoShown=true;return all}
+  const st=S._skyObs.list.find(s=>s.cloudPct!=null&&s.dist<=30);
+  S._falseEcho={n,station:st?st.src:''};
+  console.log('[FalseEcho] '+n+' weak echoes within '+FE_RADIUS_MI+' mi under a clear, calm sky'+(st?' ('+st.src+')':'')+': hidden');
+  return kept;
+}
+function falseEchoNote(){
+  const f=S._falseEcho;if(!f)return'';
+  return 'Weak radar specks within '+(S.radarMetric?Math.round(FE_RADIUS_MI*1.609)+' km':FE_RADIUS_MI+' mi')+' are likely false echoes: '+(f.station?f.station+' reports':'stations report')+' clear, calm weather.';
+}
+// Weather often lands after the scan: judge the last scan again with it.
+function recheckFalseEchoes(){
+  if(!S._scanAll||!S._scanAll.length||!S._lastCommitOpts||S._fullScanActive||S.lat==null)return;
+  const o=S._lastCommitOpts;if(o.lat!==S.lat||o.lon!==S.lon)return;
+  const was=S._falseEcho?S._falseEcho.n:0,shown=S._falseEchoShown,all=S._scanAll;
+  _screenFalseEchoes(all);
+  if((S._falseEcho?S._falseEcho.n:0)===was&&S._falseEchoShown===shown)return;
+  commitScanResults(all,{...o.opts,rescreen:true,radarAgeMs:(S._radarAgeMs||0)+Math.max(0,Date.now()-(S.scanTime||Date.now()))}).catch(e=>console.warn('[FalseEcho]',e.message));
+}
 async function commitScanResults(rawPoints,opts){
   opts=opts||{};
   // v6.72: KEEP-LAST-GOOD. When a large share of tiles failed at the NETWORK
@@ -1495,13 +1538,16 @@ async function commitScanResults(rawPoints,opts){
   // --- overhead-poll splice mode ---
   if(opts.spliceRadiusMi!=null){
     const c=opts.center;
-    const kept=(S._rawScanPts||[]).filter(p=>haversine(c.lat,c.lon,p.lat,p.lng)>opts.spliceRadiusMi);
-    S._rawScanPts=kept.concat(rawPoints);
+    const kept=(S._scanAll||S._rawScanPts||[]).filter(p=>haversine(c.lat,c.lon,p.lat,p.lng)>opts.spliceRadiusMi);
+    S._rawScanPts=_screenFalseEchoes(kept.concat(rawPoints));
     if(typeof refreshHeroFromZone==='function')refreshHeroFromZone();
     if(typeof refreshRainClock==='function')refreshRainClock(true);
     return true;
   }
   // --- full commit ---
+  if(!opts.rescreen){const {abortCheck,plotLabel,sonarZoomReset,map,failedTiles,totalTiles,...keep}=opts;S._lastCommitOpts={lat:S.lat,lon:S.lon,opts:keep}}
+  const _was=opts.rescreen?{t:S.scanTime,ms:S.lastScanMs,cov:S._lastRadarCoverage}:null;   // judged again, not scanned again
+  rawPoints=_screenFalseEchoes(rawPoints);
   S._rawScanPts=rawPoints;
   if(opts.sonarZoomReset){_sonarZoomMi=15;localStorage.setItem('st_sonarZoom',15);S._sonarTotalSwept=0;S._sonarSweepAngle=0;_syncSonarZoomBtns();}
   // NOTE: _clusterSonarPoints fires refreshRainClock(true) internally
@@ -1523,6 +1569,7 @@ async function commitScanResults(rawPoints,opts){
   S.scanTime=Date.now();S.lastScanMs=Date.now();S._lastScanWasHiRes=!!opts.hiRes;
   if(typeof fetchWarningMotions==='function')fetchWarningMotions().catch(()=>{});   // v7.97: NWS line motion for LINE
   S._lastRadarCoverage={lat:S.lat,lon:S.lon,at:S.scanTime,failed:Number(opts.failedTiles)||0,total:Number(opts.totalTiles)||0};
+  if(_was){S.scanTime=_was.t;S.lastScanMs=_was.ms;S._lastRadarCoverage=_was.cov}
   S._radarAgeMs=(opts.radarAgeMs!=null)?opts.radarAgeMs:((typeof computeRadarAgeMs==='function')?computeRadarAgeMs(!!opts.useNexrad):RADAR_LATENCY_MS);
   const actualSource=String(opts.actualSource||(opts.useNexrad?S.radarSource:'rainviewer')||'unknown').toLowerCase();
   const failed=Number(opts.failedTiles)||0,total=Number(opts.totalTiles)||0;
@@ -1536,11 +1583,11 @@ async function commitScanResults(rawPoints,opts){
     configKey:[actualSource,opts.radiusMi||S.scanRadius||0,!!opts.hiRes,opts.step||S._scanStep||2,opts.zoom||'default'].join('|')
   };
   // v7.55: feed the measured LINE motion (linemotion.js), dated by radar valid time
-  if(typeof lineMotionOnScan==='function'&&S.lat!=null){try{lineMotionOnScan(rawPoints,{vt:Date.now()-(S._radarAgeMs||0),
+  if(!_was&&typeof lineMotionOnScan==='function'&&S.lat!=null){try{lineMotionOnScan(rawPoints,{vt:Date.now()-(S._radarAgeMs||0),
     src:actualSource,hiRes:!!opts.hiRes,refLat:S.lat,refLon:S.lon})}catch(e){console.warn('[LineMotion]',e.message)}}
   if(typeof maybeLineMotionFromFrames==='function')try{maybeLineMotionFromFrames()}catch(e){}
   computeTopStorms();
-  recordScanSnapshot();
+  if(!_was)recordScanSnapshot();
   if(opts.plotLabel)scanStep(3,opts.plotLabel(S.storms.length));
   await new Promise(r=>setTimeout(r,300));
   if(opts.abortCheck&&!opts.abortCheck())return false;
@@ -1904,6 +1951,7 @@ function getVisibleStormList(){
 }
 function toggleClutter(){
   S.showClutter=!S.showClutter;
+  if(S._falseEcho||S._falseEchoShown)recheckFalseEchoes();   // v8.66: bring them back, or hide them again
   const btn=document.getElementById('clutter-toggle');
   if(btn){
     btn.style.background=S.showClutter?'rgba(250,204,21,0.3)':'rgba(0,0,0,0.5)';
@@ -1922,7 +1970,7 @@ function toggleClutter(){
 function updateClutterButton(){
   const btn=document.getElementById('clutter-toggle');
   if(!btn)return;
-  const clutter=isClutterOnly();
+  const clutter=isClutterOnly()||!!S._falseEcho||!!S._falseEchoShown;
   btn.style.display=clutter?'flex':'none';
   if(clutter){
     btn.style.background=S.showClutter?'rgba(250,204,21,0.3)':'rgba(0,0,0,0.5)';

@@ -43,6 +43,7 @@ export const STORM_MIN_DBZ = shared.STORM_MIN_DBZ;
 export const OVERHEAD_MI = shared.OVERHEAD_MI;
 export const MOTION_MIN_MPH = shared.MOTION_MIN_MPH;
 export const isClutterCells = shared.isClutterCells;
+export const { falseEchoSky, falseEchoField, FE_RADIUS_MI } = shared;   // v8.66
 export const ALERT_BAND_DEFS = shared.ALERT_BAND_DEFS;
 export const BAND_CADENCE_OPTS = shared.BAND_CADENCE_OPTS;
 export const bandForDbz = shared.bandForDbz;
@@ -360,5 +361,5 @@ export async function scanLocation(lat, lon, radius = 80) {
     const eta = calcETA(c, mv);
     c.etaMin = eta.etaMin; c.approaching = eta.approaching; c.closingSpeed = eta.closingSpeed;
   }
-  return { cells, mv, source, rawCount: raw.length };
+  return { cells, mv, source, rawCount: raw.length, raw };
 }

@@ -701,7 +701,7 @@ function showHdScanDialog(){
     S._locReqId=(S._locReqId||0)+1; // HD target is a real location change: invalidate any in-flight winds-aloft gate
     S.radarSource=(typeof defaultRadarSource==='function')?defaultRadarSource(lat,lon):(isUSLocation(lat,lon)?'nexrad':'rainviewer');   // v7.51: honours the US override
     if(typeof armRadarWatchdog==='function')armRadarWatchdog(lat,lon);   // v7.23
-    if(typeof clearStormArrivals==='function')clearStormArrivals(true);S.storms=[];if(typeof bumpStormScanId==='function')bumpStormScanId();S._topStorms=[];S._topStormAnalysis={inbound:[],overhead:[],nearby:[],allWithEta:[]};S._rawScanPts=[];S._sonarClusteredPts=[];S._sonarTotalSwept=0;S._sonarSweepAngle=0;S._approachData=null;S._arrowCells=[];S._airportDataCache=null;clearStormZones();S._scopeBandPass=null;if(typeof lineMotionReset==='function')lineMotionReset(lat,lon);   // v6.57 (QW9): stale-city airport list cleared on location change
+    if(typeof clearStormArrivals==='function')clearStormArrivals(true);S.storms=[];if(typeof bumpStormScanId==='function')bumpStormScanId();S._topStorms=[];S._topStormAnalysis={inbound:[],overhead:[],nearby:[],allWithEta:[]};S._rawScanPts=[];S._scanAll=[];S._falseEcho=null;S._sonarClusteredPts=[];S._sonarTotalSwept=0;S._sonarSweepAngle=0;S._approachData=null;S._arrowCells=[];S._airportDataCache=null;clearStormZones();S._scopeBandPass=null;if(typeof lineMotionReset==='function')lineMotionReset(lat,lon);   // v6.57 (QW9): stale-city airport list cleared on location change
     try{localStorage.setItem('st_loc',JSON.stringify({lat,lon,name}))}catch(e){}
     if(S._userMarker)S._userMarker.setLatLng([lat,lon]);
     if(S._rangeCircle)S._rangeCircle.setLatLng([lat,lon]);
@@ -753,7 +753,7 @@ function setLoc(lat,lon,name,opts){
     S.stormMarkers.forEach(m=>{try{S.map.removeLayer(m)}catch(e){}});S.stormMarkers=[];
     clearStormCone();
   }
-  if(typeof clearStormArrivals==='function')clearStormArrivals(true);S.storms=[];S._topStorms=[];S._topStormAnalysis={inbound:[],overhead:[],nearby:[],allWithEta:[]};S._rawScanPts=[];S._sonarClusteredPts=[];S._sonarTotalSwept=0;S._sonarSweepAngle=0;S._approachData=null;S._arrowCells=[];S._airportDataCache=null;clearStormZones();S._scopeBandPass=null;if(typeof lineMotionReset==='function')lineMotionReset(lat,lon);   // v6.57 (QW9): stale-city airport list cleared on location change
+  if(typeof clearStormArrivals==='function')clearStormArrivals(true);S.storms=[];S._topStorms=[];S._topStormAnalysis={inbound:[],overhead:[],nearby:[],allWithEta:[]};S._rawScanPts=[];S._scanAll=[];S._falseEcho=null;S._sonarClusteredPts=[];S._sonarTotalSwept=0;S._sonarSweepAngle=0;S._approachData=null;S._arrowCells=[];S._airportDataCache=null;clearStormZones();S._scopeBandPass=null;if(typeof lineMotionReset==='function')lineMotionReset(lat,lon);   // v6.57 (QW9): stale-city airport list cleared on location change
   const _tickerBar=document.getElementById('threat-ticker');if(_tickerBar)_tickerBar.style.display='none';
   const _locChanged=S._prevLat!=null&&(Math.abs(S._prevLat-lat)>0.01||Math.abs(S._prevLon-lon)>0.01);
   S._prevLat=lat;S._prevLon=lon;

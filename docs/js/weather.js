@@ -929,6 +929,8 @@ function _applyStationBlend(omData,nwsCur,awcCur,isPartial,_usedMet){
   for(const x of sources)if(x.station&&x.wxString&&typeof wxCredible==='function'&&!wxCredible(_wxWords(x.wxString),x.temp)){console.log('[ptype] ignored '+x.station+' '+x.wxString+' at '+Number(x.temp).toFixed(1)+' °C');x.wxString=''}
   // v8.25: every nearby station's present weather, for precipKindNow() (ptype.js)
   S._ptypeObs=sources.filter(x=>x.station&&x.wxString&&!(x.dist>OBS_MAX_MI)).map(x=>({src:x.station,wx:_wxWords(x.wxString),ageMin:x.ageMin}));
+  // v8.66: what each station says of the sky, for the false-echo test (radar.js)
+  S._skyObs={lat:S.lat,lon:S.lon,at:Date.now(),list:sources.filter(x=>x.station).map(x=>({src:x.station,cloudPct:x.cloudPct,windKmh:x.windKmh,gustKmh:x.gustKmh,wx:x.wxString,ageMin:x.ageMin,dist:x.dist}))};
   if(sources.length){
     const blend=blendSources(sources);
     if(blend.temp!=null)omData.current.temperature_2m=blend.temp;
@@ -1416,6 +1418,7 @@ function renderWeather(data){
   const dewC=_dewSource==null?null:(tempC==null?_dewSource:Math.min(tempC,_dewSource));
   const hourly=data.hourly||{},daily=data.daily||{};
   S._hourlyData=hourly;
+  if(typeof recheckFalseEchoes==='function')setTimeout(recheckFalseEchoes,0);   // v8.66: weather can arrive after the scan
   const baro=getBaroPrediction(c,hourly);
   S._baroTrendMb=baro.trendMb;S._baroTrend=baro.trend;
   const trendArrow=baro.trend==='rising'?'↑':baro.trend==='falling'?'↓':'→';
@@ -4982,6 +4985,7 @@ function _scopeStatusStrip(_la,_feLine){
     }else if(_la&&_la.pass){
       bits.push(`Rain echoes are projected to pass ${_passDistance(_la.pass.distanceMi??_la.pass.mi)} ${_dirWithDegrees(_la.pass.bearing,_la.pass.dir)} of you.`);
     }
+    if(typeof falseEchoNote==='function'){const _fe=falseEchoNote();if(_fe)bits.push(_fe)}   // v8.66
     rest=bits.join(' ');
     grouped=true;
     icon=lineEtaActive?'🌦':d.radarReady===false?'📡':(d.fcFirstMin!=null)?'🌤':'☀️';

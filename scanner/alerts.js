@@ -78,6 +78,14 @@ import { nwsWindow, nwsIcon, nwsDetail } from './nws-format.js';
 import { vtecKey } from './nearby.js';
 import { haversine, dedupeNwsAlerts } from './detect.js';   // v6.57 (QW6): was a local duplicate of the shared implementation (radar-shared.js)
 
+// v8.66: the sky part of a station report, for the false-echo test (radar-shared.js).
+// Cloud words as in _metarCloudPct (weather.js); anything unknown stays null.
+const SKY_PCT = { SKC: 0, CLR: 0, NCD: 0, NSC: 0, CAVOK: 0, FEW: 18, SCT: 44, BKN: 75, OVC: 100, VV: 100 };
+function skyOf(layers, key, wx, atMs) {
+  const v = (Array.isArray(layers) ? layers : []).map(l => SKY_PCT[String((l && l[key]) || '').toUpperCase()]).filter(x => x != null);
+  return { cloudPct: v.length ? Math.max(...v) : null, wx: wx || '', ageMin: atMs > 0 ? Math.max(0, (Date.now() - atMs) / 60000) : null };
+}
+
 // Nearest NWS station latest observation (US only; null elsewhere or on error).
 // Mirrors fetchNWSCurrent() in docs/js/weather.js. NWS returns SI units already
 // (windSpeed/windGust in km/h, temperature in °C, visibility in meters), so the
@@ -99,7 +107,9 @@ async function fetchNwsStation(lat, lon) {
   const oj = await ob.json();
   const p = oj.properties || {};
   if (!p.temperature || p.temperature.value == null) return null;
+  const at = nearest.geometry && nearest.geometry.coordinates;
   return {
+    ...skyOf(p.cloudLayers, 'amount', p.textDescription, Date.parse(p.timestamp || '')), dist: at ? haversine(lat, lon, at[1], at[0]) : null,
     temp: p.temperature.value,
     dewp: p.dewpoint ? p.dewpoint.value : null,
     windKmh: p.windSpeed ? p.windSpeed.value : null,
@@ -133,6 +143,7 @@ async function fetchAwcNearest(lat, lon) {
     ? (String(nearest.visib).includes('+') ? 16093 : (Number(nearest.visib) > 100 ? Number(nearest.visib) : Number(nearest.visib) * 1609.34))
     : null;
   return {
+    ...skyOf(nearest.clouds, 'cover', nearest.wxString, Number(nearest.obsTime) * 1000), dist: bd,
     temp: nearest.temp,
     dewp: nearest.dewp != null ? nearest.dewp : null,
     windKmh: nearest.wspd != null ? nearest.wspd * 1.852 : null,
@@ -148,7 +159,7 @@ async function fetchAwcNearest(lat, lon) {
 async function fetchConditions(lat, lon) {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}`
     + `&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_gusts_10m,uv_index`
-    + `&hourly=pressure_msl,visibility&past_hours=4&forecast_hours=1`
+    + `&hourly=pressure_msl,visibility,precipitation,precipitation_probability&past_hours=4&forecast_hours=4`
     + `&wind_speed_unit=kmh&temperature_unit=celsius&precipitation_unit=mm&timezone=UTC`;
   const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(12000) });
   if (!r.ok) throw new Error(`open-meteo HTTP ${r.status}`);
@@ -166,7 +177,11 @@ async function fetchConditions(lat, lon) {
     _baroTrendMb: null,
   };
   // 3hr pressure trend: latest non-null minus the value 3 hours earlier.
-  const pres = h.pressure_msl || [];
+  const pres = (h.pressure_msl || []).slice(0, 5);   // the past 4 hours and this one
+  // v8.66: known and dry from now through the next 3 hours?
+  const wet = (h.precipitation || []).slice(4), prob = (h.precipitation_probability || []).slice(4);
+  out._dry = c.precipitation === 0 && wet.length >= 3 && wet.every(x => x === 0) && prob.length >= 3 && prob.every(x => x != null && x <= 20);
+  out._stations = [];
   let nowIdx = -1;
   for (let i = pres.length - 1; i >= 0; i--) { if (pres[i] != null) { nowIdx = i; break; } }
   if (nowIdx >= 3 && pres[nowIdx - 3] != null) {
@@ -195,6 +210,7 @@ async function fetchConditions(lat, lon) {
     const srcs = [{ temp: out.temperature_2m, dewp: null, windKmh: out.wind_speed_10m, gustKmh: out.wind_gusts_10m, visMeter: null }];
     if (nws) srcs.push(nws);
     if (awc) srcs.push(awc);
+    out._stations = [nws, awc].filter(Boolean);
     if (srcs.length > 1) {
       const avg = f => { const v = srcs.map(s => s[f]).filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
       const first = f => { for (const s of srcs) if (s[f] != null) return s[f]; return null; };

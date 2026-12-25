@@ -298,6 +298,41 @@ function isClutterCells(cells){
   return cells.length<=8;
 }
 
+// v8.66: FALSE ECHOES on clear, calm mornings. Cold still air near the ground bends the
+// radar beam down and it returns the ground as weak scattered specks: home, Dec 25 2026,
+// 28 °F, calm, clear, dry forecast, yet the app said "SNOW MAY ARRIVE 9:39 AM". Two
+// tests must BOTH pass, and any missing reading means the echoes are kept.
+//  1. Sky: EVERY nearby station report that is fresh says clear, near calm, no weather;
+//     nothing in the forecast for the next hours; no lightning nearby.
+//  2. Echoes within 60 mi: all under 40 dBZ, few and scattered. Scatter = occupied
+//     4-mi squares touching each occupied square. Saved scans: that morning 1.6-1.8;
+//     real light rain or snow 2.9-6 over 37+ squares.
+// The limits are APP TUNING from those saved scans.
+const FE_RADIUS_MI=60,FE_MAX_DBZ=40,FE_BIN_MI=4,FE_MAX_BINS=60,FE_MAX_TOUCH=2.2,FE_WIND_KMH=8,FE_STATION_MI=30,FE_AGE_MIN=90;
+// weather words that go with a clear, still morning (ground fog included); any other word keeps the echoes
+const FE_CALM_WX=/^(clear|sunny|fair|mostly clear|mostly sunny|haze|mist|fog|fog\/mist|shallow fog|patches of fog|(VC|MI|BC|PR|FZ)?(BR|FG|HZ))$/i;
+// stations: [{cloudPct,windKmh,gustKmh,wx,ageMin,dist}]; dry: true only when the forecast is known and dry
+function falseEchoSky(stations,dry,lightning){
+  if(dry!==true||lightning)return false;
+  const near=(stations||[]).filter(s=>s&&s.dist!=null&&s.dist<=FE_STATION_MI&&s.ageMin!=null&&s.ageMin<=FE_AGE_MIN);
+  if(near.some(s=>s.wx&&!FE_CALM_WX.test(String(s.wx).trim())))return false;
+  if(near.some(s=>s.cloudPct>10||s.windKmh>FE_WIND_KMH||s.gustKmh>FE_WIND_KMH*2))return false;
+  return near.some(s=>s.cloudPct!=null&&s.windKmh!=null);
+}
+function falseEchoField(pts,lat,lon){
+  const kx=69*Math.cos(lat*Math.PI/180),bins=new Set();
+  for(const p of pts||[]){
+    const y=(p.lat-lat)*69,x=(p.lng-lon)*kx;
+    if(Math.hypot(x,y)>FE_RADIUS_MI)continue;
+    if(p.dbz>=FE_MAX_DBZ)return false;
+    bins.add(Math.floor(y/FE_BIN_MI)+','+Math.floor(x/FE_BIN_MI));
+    if(bins.size>FE_MAX_BINS)return false;
+  }
+  let touch=0;
+  for(const k of bins){const [y,x]=k.split(',').map(Number);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)if((i||j)&&bins.has((y+i)+','+(x+j)))touch++}
+  return !bins.size||touch/bins.size<=FE_MAX_TOUCH;
+}
+
 // Intensity BANDS (light/moderate/heavy/severe) — v6.58: the value-identical
 // tables in thresholds.js (_ALERT_BAND_DEFS) and scanner/scan.js (BAND_DEFS)
 // collapse to this ONE definition. The client decorates it with UI-only fields
@@ -352,6 +387,7 @@ if (typeof module !== 'undefined' && module.exports) {
     NEXRAD_PAL, NEXRAD_RAMP, nexradRampDbz, nexradToDbz,
     RV_UB, RV_RAIN_HEX, RV_SNOW_HEX, rvTableDbz, rvToDbz,
     STORM_MIN_DBZ, OVERHEAD_MI, MOTION_MIN_MPH, isClutterCells, radarTileCorrupt,
+    falseEchoSky, falseEchoField, FE_RADIUS_MI,
     ALERT_BAND_DEFS, BAND_CADENCE_OPTS, bandForDbz, XTRK_DIRECT_MI,
     dedupeNwsAlerts
   };

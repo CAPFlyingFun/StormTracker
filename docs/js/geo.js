@@ -896,7 +896,9 @@ function renderFavorites(){
   }).join('');
 }
 
-function startMapPick(){
+// opts.pick(lat,lon,name): hand the place back (trip alerts) instead of moving the app there
+function startMapPick(opts){
+  opts=opts&&typeof opts.pick==='function'?opts:null;
   toggleLocOverlay(false);
   let overlay=document.getElementById('map-pick-overlay');
   if(overlay){overlay.style.display='flex';return}
@@ -930,7 +932,7 @@ function startMapPick(){
       </div>
       <div class="flex-gap-8">
         <button id="map-pick-cancel" style="flex:1;padding:12px;background:transparent;border:1px solid #475569;color:#cbd5e1;border-radius:8px;font-size:0.9em;font-weight:600;cursor:pointer">Cancel</button>
-        <button id="map-pick-confirm" style="flex:1;padding:12px;background:#00cc6a;border:none;color:#fff;border-radius:8px;font-size:0.9em;font-weight:700;cursor:pointer">⊕ Set This Location</button>
+        <button id="map-pick-confirm" style="flex:1;padding:12px;background:#00cc6a;border:none;color:#fff;border-radius:8px;font-size:0.9em;font-weight:700;cursor:pointer">⊕ ${opts?opts.label:'Set This Location'}</button>
       </div>
     </div>`;
   document.body.appendChild(overlay);
@@ -963,14 +965,16 @@ function startMapPick(){
     if(resolveTimer)clearTimeout(resolveTimer);
     resolveTimer=setTimeout(()=>resolveAddr(c.lat,c.lng),600);
   });
-  document.getElementById('map-pick-close').onclick=cancelMapPick;
-  document.getElementById('map-pick-cancel').onclick=cancelMapPick;
+  const cancel=()=>{cancelMapPick();if(opts)opts.done()};
+  document.getElementById('map-pick-close').onclick=cancel;
+  document.getElementById('map-pick-cancel').onclick=cancel;
   document.getElementById('map-pick-confirm').onclick=async()=>{
     const c=pickMap.getCenter();
     const lat=c.lat,lon=c.lng;
     let name=addrEl.textContent||`${lat.toFixed(4)}, ${lon.toFixed(4)}`;
     if(name==='Looking up address...'||name==='Resolving...')name=`${lat.toFixed(4)}, ${lon.toFixed(4)}`;
     cancelMapPick();
+    if(opts){opts.pick(lat,lon,name);opts.done();return}
     setLoc(lat,lon,name);
     toast('📌 Location set: '+name);
   };

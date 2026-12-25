@@ -1130,7 +1130,7 @@ function toggleLocOverlay(open){
   if(open){
     if(typeof hideSuggestions==='function')hideSuggestions();
     el.classList.add('open');
-    setTimeout(()=>{document.getElementById('location-input').focus();if(typeof _syncClearBtn==='function')_syncClearBtn()},100);
+    setTimeout(()=>{if(!(typeof _tripDraft!=='undefined'&&_tripDraft))document.getElementById('location-input').focus();if(typeof _syncClearBtn==='function')_syncClearBtn()},100);
     const tb=document.getElementById('travel-btn');
     if(S.travelMode){tb.textContent='⏹ Stop Travel Mode';tb.classList.add('active')}
     else{tb.textContent='🧭 Travel Mode — Follow GPS Live';tb.classList.remove('active')}
@@ -1138,6 +1138,7 @@ function toggleLocOverlay(open){
     if(intRow)intRow.style.display=S.travelMode?'block':'none';
     if(S.travelMode){const intSel=document.getElementById('gps-interval-sel');if(intSel)intSel.value=String(S.gpsInterval||5);}
     renderFavorites();
+    if(typeof renderTrips==='function')renderTrips();
     const saveBtn=document.getElementById('fav-save-btn');
     if(saveBtn)saveBtn.style.display=S.lat?'':'none';
   }

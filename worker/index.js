@@ -30,7 +30,7 @@ const WX_SAFE_BUDGET = Math.min(6500, WX_DAILY_LIMIT - 500);
 const WX_INFLIGHT = new Map();
 const WX_CLIENT_RATE = new Map();
 import { sendPush, vapidOf } from './webpush.js';
-import { nwsWindow, nwsIcon } from '../scanner/nws-format.js';
+import { nwsWindow, nwsIcon, activeLocs, MAX_LOCS } from '../scanner/nws-format.js';
 
 
 function json(body, status = 200) {
@@ -507,12 +507,12 @@ function alertKeyOf(p) {
   const m = String((Array.isArray(v) ? v[0] : v) || '').match(/^\/[A-Z]\.[A-Z]{3}\.([A-Z]{4})\.([A-Z]{2})\.([A-Z])\.(\d{4})\./);
   return m ? m.slice(1).join('.') : String(p.id || '');
 }
-function watchedPoints(rows) {
+function watchedPoints(rows, now = Date.now()) {
   const out = new Map();
   for (const r of rows || []) {
     const th = safeParse(r.thresholds, {}) || {};
     if (th.nws === false || (th.nws && typeof th.nws === 'object' && th.nws.on === false)) continue;
-    const locs = Array.isArray(th.locs) && th.locs.length ? th.locs.slice(0, 5) : [r];
+    const locs = Array.isArray(th.locs) && th.locs.length ? activeLocs(th.locs, now) : [r];
     for (const l of locs) {
       if (!l || typeof l.lat !== 'number' || typeof l.lon !== 'number') continue;
       const key = l.lat.toFixed(2) + ',' + l.lon.toFixed(2); // same grouping as the scanner
@@ -578,13 +578,13 @@ async function fastPush(env, rows, fresh, now) {
     const th = safeParse(r.thresholds, {}) || {};
     if (th.nws === false || (th.nws && typeof th.nws === 'object' && th.nws.on === false)) continue;
     const last = safeParse(r.last_alert, {}) || {}, seenLoc = new Set();
-    const locs = Array.isArray(th.locs) && th.locs.length ? th.locs : [{ id: 'home', lat: r.lat, lon: r.lon, name: r.name }];
+    const locs = Array.isArray(th.locs) && th.locs.length ? activeLocs(th.locs, now) : [{ id: 'home', lat: r.lat, lon: r.lon, name: r.name }];
     for (const l of locs) {
       if (!l || typeof l.lat !== 'number' || typeof l.lon !== 'number') continue;
       const id = String(l.id || `${l.lat.toFixed(3)},${l.lon.toFixed(3)}`).replace(/#/g, ''); // as in scan.js
       if (seenLoc.has(id)) continue;
       seenLoc.add(id);
-      if (seenLoc.size > 5) break;
+      if (seenLoc.size > MAX_LOCS) break;
       const ns = id + '#';
       const list = (fresh.get(_wxHash(l.lat.toFixed(2) + ',' + l.lon.toFixed(2))) || [])
         .map(a => ({ ...a, m: ns + 'nws_v:' + (a.vkey || 'nws_' + a.id), idk: ns + 'nws_' + a.id }))
@@ -612,9 +612,23 @@ async function fastPush(env, rows, fresh, now) {
   return n;
 }
 
+// Finished trips are deleted from the stored settings, so the place is not kept. Only
+// if the row is unchanged since it was read, and never down to an empty list.
+async function dropEndedTrips(env, rows, now) {
+  for (const r of rows || []) {
+    const th = safeParse(r.thresholds, null), locs = th && Array.isArray(th.locs) ? th.locs : [];
+    const keep = locs.filter(l => !(l && typeof l.to === 'number' && now >= l.to));
+    if (keep.length === locs.length || !keep.length) continue;
+    try {
+      await env.DB.prepare('UPDATE subscriptions SET thresholds = ? WHERE endpoint = ? AND thresholds = ?')
+        .bind(JSON.stringify({ ...th, locs: keep }), r.endpoint, r.thresholds).run();
+    } catch (e) { console.warn('ended trip not removed: ' + (e && e.name)); }
+  }
+}
 async function checkNewAlerts(env, now = Date.now()) {
   const { results } = await env.DB.prepare('SELECT * FROM subscriptions').all();
-  const points = watchedPoints(results);
+  await dropEndedTrips(env, results, now);
+  const points = watchedPoints(results, now);
   const raw = await metaGet(env, 'nws_seen');
   const seen = safeParse(raw, null);
   const next = { ...(seen || {}) };

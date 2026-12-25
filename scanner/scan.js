@@ -28,6 +28,7 @@ import webpush from 'web-push';
 import {
   scanLocation, dbzAtPoint, haversine, bearingDeg, calcImpact, calcETA, crossTrackMi, degToDir, watchDirHint,
 } from './detect.js';
+import { activeLocs, MAX_LOCS } from './nws-format.js';
 import { fetchConditions, evalWx, fetchNws, nwsIcon, nwsWindow } from './alerts.js';
 import { strongCellNear, stormAlertNear, isPriorityAlert, alertRank } from './nearby.js';
 import { fetchTropical, evalTropical } from './tropical.js';
@@ -662,10 +663,10 @@ async function run() {
   const entries = [];
   for (const s of subs) {
     const rawLocs = (s.thresholds && Array.isArray(s.thresholds.locs) && s.thresholds.locs.length)
-      ? s.thresholds.locs
+      ? activeLocs(s.thresholds.locs, now)
       : [{ id: 'home', lat: s.lat, lon: s.lon, name: s.name }];
     // Harden against malformed client payloads: drop invalid coords, de-dupe by
-    // locId, and cap at 5 (the saved-location max) per device.
+    // locId, and cap at MAX_LOCS (5 saved places + 3 trips) per device.
     const seen = new Set();
     for (const L of rawLocs) {
       if (!L || typeof L.lat !== 'number' || typeof L.lon !== 'number') continue;
@@ -673,7 +674,7 @@ async function run() {
       if (seen.has(locId)) continue;
       seen.add(locId);
       entries.push({ ...s, lat: L.lat, lon: L.lon, name: L.name || s.name, _locId: locId });
-      if (seen.size >= 5) break;
+      if (seen.size >= MAX_LOCS) break;
     }
   }
   console.log(`Watched locations: ${entries.length}`);

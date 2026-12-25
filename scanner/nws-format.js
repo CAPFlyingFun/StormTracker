@@ -66,3 +66,11 @@ function nwsIcon(event) {
 }
 
 export { fmtAlertTime, nwsWindow, nwsIcon };
+
+// v8.63 trip alerts: a watched place may carry a start and end time (ms). Places
+// outside their window are skipped; those without one are always on. A phone can have
+// 5 saved places plus 3 trips.
+export const MAX_LOCS = 8;
+export function activeLocs(locs, now = Date.now()) {
+  return (Array.isArray(locs) ? locs : []).filter(l => l && !(typeof l.from === 'number' && now < l.from) && !(typeof l.to === 'number' && now >= l.to)).slice(0, MAX_LOCS);
+}

@@ -45,7 +45,7 @@ body{font-family:var(--font-body);background:var(--bg-deep);color:var(--text-pri
 .storm-count-badge{background:#6b7280;color:#fff;font-size:0.7em;font-weight:700;padding:2px 8px;border-radius:12px;cursor:pointer;white-space:nowrap}
 .header-loc-btn{width:34px;height:34px;border-radius:10px;background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.3);color:var(--accent-blue);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.05em;flex-shrink:0;touch-action:manipulation}
 @media(max-width:380px){.app-header h1{font-size:1em}.header-loc-btn{width:30px;height:30px;font-size:0.95em;border-radius:8px}.app-header{padding:8px 8px 30px;gap:4px}}
-.loc-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);z-index:10001;justify-content:center;align-items:flex-start;padding:60px 16px 0}
+.loc-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);z-index:10001;justify-content:center;align-items:flex-start;padding:60px 16px 16px;overflow-y:auto}
 .loc-overlay.open{display:flex}
 .loc-overlay-inner{background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:16px;width:100%;max-width:400px}
 .loc-input-wrap{position:relative;margin-bottom:10px}
@@ -1246,3 +1246,20 @@ html.wx-cards #wxc-trop .wx-card-head{display:none}
 .fct-front.warm em{color:#fca5a5}
 .fct-btns{margin-top:6px}
 .fct-btns button{font-size:0.66em;padding:5px 0}
+
+/* v8.63 trip alerts (location panel) */
+.trip-head{margin-top:12px;padding-top:10px;border-top:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between;font-size:0.8em;font-weight:600;color:var(--text-muted)}
+.trip-row{display:flex;align-items:center;gap:8px;padding:6px;margin:4px 0;background:rgba(255,255,255,0.03);border-radius:8px}
+.trip-main{flex:1;min-width:0}
+.trip-name{font-size:0.85em;color:var(--text-primary);overflow-wrap:anywhere}
+.trip-sub{font-size:0.75em;color:var(--text-muted);line-height:1.4}
+.trip-ok{color:var(--accent-green)}.trip-warn{color:var(--accent-yellow)}
+.trip-mini{background:none;border:1px solid var(--border-subtle);color:var(--accent-cyan);font-size:0.8em;border-radius:6px;padding:5px 9px;cursor:pointer;white-space:nowrap}
+.trip-form{margin-top:6px;padding:10px;border:1px solid rgba(0,229,255,0.25);border-radius:10px;background:rgba(0,229,255,0.04)}
+.trip-btns,.trip-find,.trip-dates{display:flex;gap:6px;margin-top:8px}
+.trip-btns button,.trip-find button{flex:1;padding:9px 4px;border-radius:8px;border:1px solid var(--border-subtle);background:rgba(255,255,255,0.04);color:var(--text-primary);font-size:0.78em;cursor:pointer;white-space:nowrap}
+.trip-find button{flex:0 0 44px}
+.trip-btns .trip-save{background:rgba(0,255,136,0.12);border-color:rgba(0,255,136,0.4);color:var(--accent-green);font-weight:700}
+.trip-dates label{flex:1;min-width:0;font-size:0.72em;color:var(--text-muted)}
+.loc-overlay-inner .trip-find input,.loc-overlay-inner .trip-dates input{padding:9px 8px;font-size:16px;min-width:0;color-scheme:dark}
+.loc-overlay-inner .trip-dates input{margin-top:3px;-webkit-appearance:none;appearance:none}

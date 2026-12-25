@@ -273,7 +273,12 @@ function _enabledPushLocs() {
 }
 // The full watch set: the bell-enabled favorites, or — for backward
 // compatibility when none are chosen — the single Home/current location.
+// v8.63: trips are added on top, so they never replace Home or a saved place.
 function _watchedPushLocs() {
+  const base = _basePushLocs();
+  return typeof tripWatchLocs === 'function' ? base.concat(tripWatchLocs(base)) : base;
+}
+function _basePushLocs() {
   const locs = _enabledPushLocs();
   if (locs.length) return locs;
   const home = _pushLoc();
@@ -725,7 +730,7 @@ function renderPushAlertSettings() {
   const enabledFavs = _enabledPushLocs();
   const legacy = enabledFavs.length === 0; // watching Home only, no per-location bells
   const locList = watched.length
-    ? watched.map(l => `<span style="display:inline-block;background:rgba(57,217,138,0.14);border:1px solid rgba(57,217,138,0.35);color:var(--accent-green);border-radius:11px;padding:1px 9px;margin:2px 4px 2px 0;font-size:0.92em">🔔 ${escHtml(l.name || 'Saved location')}</span>`).join('')
+    ? watched.map(l => `<span style="display:inline-block;background:rgba(57,217,138,0.14);border:1px solid rgba(57,217,138,0.35);color:var(--accent-green);border-radius:11px;padding:1px 9px;margin:2px 4px 2px 0;font-size:0.92em">${l.to ? '🧳' : '🔔'} ${escHtml(l.name || 'Saved location')}${l.to ? ' · ' + escHtml(_tripSpan(l)) : ''}</span>`).join('')
     : '';
   const bellHint = `<div class="setting-hint" style="font-size:0.7em;margin-top:2px">Turn the 🔔 on any saved location (Location menu → Saved) to watch it too — up to 5, each with its own notification headed by the location's name.</div>`;
   if (sub) {

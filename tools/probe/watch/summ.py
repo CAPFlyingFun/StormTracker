@@ -15,7 +15,9 @@ out['rain25_within']={k:sum(1 for d in near if d<=k) for k in (10,30,60)}
 out['nearest25mi']=round(min(near),1) if near else None
 card=open(os.path.join(D,TAG+'-phone-sonar-card.txt')).read() if os.path.exists(os.path.join(D,TAG+'-phone-sonar-card.txt')) else ''
 card=re.sub(r'RAIN/(?:SNOW|MIX)|SNOW/RAIN|\bSNOW\b(?= (?:NOW|NEARBY|MAY|POSSIBLE|CURRENTLY))','RAIN',card)   # v8.25 snow / mix wording
-m=re.search(r'\n(RAINING NOW[^\n]*|RAIN NEARBY[^\n]*|RAIN MAY ARRIVE[^\n]*|CELL CENTER ETA[^\n]*|CELL PASSING[^\n]*|RAIN POSSIBLE[^\n]*|NO RAIN CURRENTLY TRACKED TOWARD YOU|DETERMINING STORM MOTION|📡 RADAR DATA UNAVAILABLE|RADAR DATA UNAVAILABLE|FORECAST RAIN[^\n]*)\n([^\n]*)',card)
+# snow / mix / freezing rain wording replaces RAIN and RAINING (docs/js/ptype.js)
+_pt=r'(?:RAIN & SNOW|RAIN/SNOW|SNOWING|SNOW|FREEZING RAIN|RAINING|RAIN)'
+m=re.search(r'\n('+_pt+r' NOW[^\n]*|'+_pt+r' (?:NEARBY|MAY ARRIVE|POSSIBLE)[^\n]*|NO '+_pt+r' CURRENTLY TRACKED TOWARD YOU|FORECAST '+_pt+r'[^\n]*|RAINING NOW[^\n]*|RAIN NEARBY[^\n]*|RAIN MAY ARRIVE[^\n]*|CELL CENTER ETA[^\n]*|CELL PASSING[^\n]*|RAIN POSSIBLE[^\n]*|NO RAIN CURRENTLY TRACKED TOWARD YOU|DETERMINING STORM MOTION|📡 RADAR DATA UNAVAILABLE|RADAR DATA UNAVAILABLE|FORECAST RAIN[^\n]*)\n([^\n]*)',card)
 out['headline']=(m.group(1)+' '+m.group(2)).strip() if m else None
 sf=re.search(r'SURFACE\n([^\n]+)\n(?:Gusts [^\n]+\n)?(?:To: [^\n]+\nFrom: ([^\n]+)\n)?((?:Measured|Model)[^\n]*)',card)
 out['SURFACE']=' '.join(g for g in sf.groups() if g) if sf else None

@@ -34,7 +34,7 @@ import { fetchConditions, evalWx, fetchNws, nwsIcon, nwsWindow } from './alerts.
 import { strongCellNear, stormAlertNear, isPriorityAlert, alertRank } from './nearby.js';
 import { fetchTropical, evalTropical } from './tropical.js';
 import { buildRainClock, formatRainClockPush, rainClockSignature, rainClockKeys } from './rainclock.js';
-import { falseEchoSky, falseEchoField, FE_RADIUS_MI, isClutterCells, ALERT_BAND_DEFS, BAND_CADENCE_OPTS, bandForDbz, XTRK_DIRECT_MI } from './detect.js';   // v6.56 clutter screen; v6.58 shared bands + X-TRK
+import { falseEchoSky, falseEchoReach, isClutterCells, ALERT_BAND_DEFS, BAND_CADENCE_OPTS, bandForDbz, XTRK_DIRECT_MI } from './detect.js';   // v6.56 clutter screen; v6.58 shared bands + X-TRK
 
 const WORKER_URL = (process.env.WORKER_URL || '').replace(/\/$/, '');
 const SCANNER_SECRET = process.env.SCANNER_SECRET || '';
@@ -775,7 +775,7 @@ async function run() {
     const wantWx = members.some(m => m.thresholds && m.thresholds.wx &&
       Object.values(m.thresholds.wx).some(c => c && c.on));
     const wantOver = members.some(m => { const b = bandsFor(m); return b.rovOn || b.drizOn; });
-    const weak = !!raw && falseEchoField(raw, o.lat, o.lon);
+    const reach = raw ? falseEchoReach(raw, o.lat, o.lon) : 0, weak = reach > 0;
     if (wantWx || (weak && (cells.length || wantOver))) {
       try { conditions = await fetchConditions(o.lat, o.lon); }
       catch (e) { console.warn(`  conditions ${lbl(key)} failed: ${e.message}`); }
@@ -783,7 +783,7 @@ async function run() {
     // Clear, calm, dry and only weak scattered specks: the radar is seeing the ground.
     const clearSky = weak && !!conditions && falseEchoSky(conditions._stations, conditions._dry, false);
     if (clearSky && cells.length) {
-      const n = cells.length; cells = cells.filter(c => c.distance > FE_RADIUS_MI);
+      const n = cells.length; cells = cells.filter(c => c.distance > reach);
       if (cells.length < n) console.log(`  clear, calm sky: ${n - cells.length} weak echoes read as false`);
     }
 

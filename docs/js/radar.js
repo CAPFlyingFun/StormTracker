@@ -1488,18 +1488,19 @@ function _falseEchoSkyNow(){
 }
 function _screenFalseEchoes(all){
   S._scanAll=all;S._falseEcho=null;S._falseEchoShown=false;
-  if(S.lat==null||!all.length||!_falseEchoSkyNow()||!falseEchoField(all,S.lat,S.lon))return all;
-  const kept=all.filter(p=>haversine(S.lat,S.lon,p.lat,p.lng)>FE_RADIUS_MI),n=all.length-kept.length;
+  if(S.lat==null||!all.length||!_falseEchoSkyNow())return all;
+  const reach=falseEchoReach(all,S.lat,S.lon);if(!reach)return all;
+  const kept=all.filter(p=>haversine(S.lat,S.lon,p.lat,p.lng)>reach),n=all.length-kept.length;
   if(!n)return all;
   if(S.showClutter){S._falseEchoShown=true;return all}
   const st=S._skyObs.list.find(s=>s.cloudPct!=null&&s.dist<=30);
-  S._falseEcho={n,station:st?st.src:''};
-  console.log('[FalseEcho] '+n+' weak echoes within '+FE_RADIUS_MI+' mi under a clear, calm sky'+(st?' ('+st.src+')':'')+': hidden');
+  S._falseEcho={n,all:!kept.length,station:st?st.src:''};
+  console.log('[FalseEcho] '+n+' weak echoes'+(kept.length?' within '+FE_RADIUS_MI+' mi':'')+' under a clear, calm sky'+(st?' ('+st.src+')':'')+': hidden');
   return kept;
 }
 function falseEchoNote(){
   const f=S._falseEcho;if(!f)return'';
-  return 'Weak radar specks within '+(S.radarMetric?Math.round(FE_RADIUS_MI*1.609)+' km':FE_RADIUS_MI+' mi')+' are likely false echoes: '+(f.station?f.station+' reports':'stations report')+' clear, calm weather.';
+  return 'Weak radar specks'+(f.all?'':' within '+(S.radarMetric?Math.round(FE_RADIUS_MI*1.609)+' km':FE_RADIUS_MI+' mi'))+' are likely false echoes: '+(f.station?f.station+' reports':'stations report')+' clear, calm weather.';
 }
 // Weather often lands after the scan: judge the last scan again with it.
 function recheckFalseEchoes(){
@@ -1599,7 +1600,7 @@ async function commitScanResults(rawPoints,opts){
   const map=opts.map||S.map;
   if(map){
     plotStormMarkers(map);
-    if(rawPoints.length>0){autoActivateZones()}
+    if(S._rawScanPts.length>0){autoActivateZones()}
     else{clearStormZones();if(S.radarLayer&&!map.hasLayer(S.radarLayer))try{S.radarLayer.addTo(map)}catch(e){}}
     // v5.72: plot live-lightning LAST (after zones) so the dots sit on top, and
     // self-clear stale dots when ltgLive() has gone false (key removed / expired).
@@ -1961,7 +1962,7 @@ function toggleClutter(){
   if(S.map){
     S.stormMarkers.forEach(m=>S.map.removeLayer(m));S.stormMarkers=[];
   }
-  renderStormMarkers();
+  if(S.map)plotStormMarkers(S.map);   // v8.66: this called a function that no longer exists, so the button failed
   if(S.activePage==='storms')renderStorms();
   updateStormBadges();
   drawMiniSonar();

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 const R = createRequire(import.meta.url)('../js/radar-shared.js');
-const { falseEchoSky, falseEchoField, haversine, FE_RADIUS_MI } = R;
+const { falseEchoSky, falseEchoField, falseEchoReach, haversine, FE_RADIUS_MI } = R;
 const LAT = 30, LON = -90, KX = 69 * Math.cos(LAT * Math.PI / 180);
 const at = (x, y, dbz = 27) => ({ lat: LAT + y / 69, lng: LON + x / KX, dbz });
 const clear = { cloudPct: 0, windKmh: 0, gustKmh: null, wx: 'Clear', ageMin: 30, dist: 11, src: 'KAAA' };
@@ -26,11 +26,18 @@ test('field: specks pass, a patch of light snow or one strong echo does not', ()
   assert.equal(falseEchoField([...specks, at(30, 5, 44)], LAT, LON), false);
   assert.equal(falseEchoField([...specks, at(90, 5, 60)], LAT, LON), true);   // beyond 60 mi is not judged
 });
+test('reach: thin scatter everywhere goes; real rain farther out stays', () => {
+  const farSpecks = [at(80, 9), at(-92, 13), at(120, -40)], farRain = patch.map(p => ({ ...p, lng: p.lng + 1.4 }));
+  assert.equal(falseEchoReach([...specks, ...farSpecks], LAT, LON), Infinity);
+  assert.equal(falseEchoReach([...specks, ...farRain], LAT, LON), 60);
+  assert.equal(falseEchoReach(farSpecks, LAT, LON), 60);   // nothing near: nothing to remove
+  assert.equal(falseEchoReach(patch, LAT, LON), 0);
+});
 // the app's own code, cut from radar.js
 const s = fs.readFileSync(new URL('../js/radar.js', import.meta.url), 'utf8');
 const src = s.slice(s.indexOf('function _falseEchoSkyNow'), s.indexOf('async function commitScanResults'));
 function app(S) {
-  const calls = [], c = vm.createContext({ Math, Date, console: { log() {}, warn() {} }, haversine, falseEchoSky, falseEchoField, FE_RADIUS_MI, commitScanResults: async (p, o) => { calls.push([p, o]); }, S });
+  const calls = [], c = vm.createContext({ Math, Date, console: { log() {}, warn() {} }, haversine, falseEchoSky, falseEchoReach, FE_RADIUS_MI, commitScanResults: async (p, o) => { calls.push([p, o]); }, S });
   vm.runInContext(src, c); return { c, calls };
 }
 const hours = (p, pr) => ({ time: [0, 1, 2, 3, 4].map(h => new Date(Date.now() + h * 36e5 - 6e5).toISOString()), precipitation: [0, 0, p, 0, 0], precipitation_probability: [0, 0, pr, 0, 0] });

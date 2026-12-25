@@ -319,18 +319,26 @@ function falseEchoSky(stations,dry,lightning){
   if(near.some(s=>s.cloudPct>10||s.windKmh>FE_WIND_KMH||s.gustKmh>FE_WIND_KMH*2))return false;
   return near.some(s=>s.cloudPct!=null&&s.windKmh!=null);
 }
-function falseEchoField(pts,lat,lon){
+function falseEchoField(pts,lat,lon,radiusMi=FE_RADIUS_MI,maxBins=FE_MAX_BINS){
   const kx=69*Math.cos(lat*Math.PI/180),bins=new Set();
   for(const p of pts||[]){
     const y=(p.lat-lat)*69,x=(p.lng-lon)*kx;
-    if(Math.hypot(x,y)>FE_RADIUS_MI)continue;
+    if(Math.hypot(x,y)>radiusMi)continue;
     if(p.dbz>=FE_MAX_DBZ)return false;
     bins.add(Math.floor(y/FE_BIN_MI)+','+Math.floor(x/FE_BIN_MI));
-    if(bins.size>FE_MAX_BINS)return false;
+    if(bins.size>maxBins)return false;
   }
   let touch=0;
   for(const k of bins){const [y,x]=k.split(',').map(Number);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)if((i||j)&&bins.has((y+i)+','+(x+j)))touch++}
   return !bins.size||touch/bins.size<=FE_MAX_TOUCH;
+}
+// How far out the echoes read as false: 0 = keep them all; 60 mi; or the whole scan when
+// everything beyond is the same thin scatter (Dec 25: such specks at 67 mi still gave a
+// "projected rain pass"). Any real rain farther out breaks the scatter and is kept.
+function falseEchoReach(pts,lat,lon){
+  if(!falseEchoField(pts,lat,lon))return 0;
+  const near=(pts||[]).some(p=>haversine(lat,lon,p.lat,p.lng)<=FE_RADIUS_MI);
+  return near&&falseEchoField(pts,lat,lon,Infinity,FE_MAX_BINS*2)?Infinity:FE_RADIUS_MI;
 }
 
 // Intensity BANDS (light/moderate/heavy/severe) — v6.58: the value-identical
@@ -387,7 +395,7 @@ if (typeof module !== 'undefined' && module.exports) {
     NEXRAD_PAL, NEXRAD_RAMP, nexradRampDbz, nexradToDbz,
     RV_UB, RV_RAIN_HEX, RV_SNOW_HEX, rvTableDbz, rvToDbz,
     STORM_MIN_DBZ, OVERHEAD_MI, MOTION_MIN_MPH, isClutterCells, radarTileCorrupt,
-    falseEchoSky, falseEchoField, FE_RADIUS_MI,
+    falseEchoSky, falseEchoField, falseEchoReach, FE_RADIUS_MI,
     ALERT_BAND_DEFS, BAND_CADENCE_OPTS, bandForDbz, XTRK_DIRECT_MI,
     dedupeNwsAlerts
   };

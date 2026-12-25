@@ -527,13 +527,22 @@ function _stationCloudPct(station){
   }
   return maxPct;
 }
+// v8.67: where today sits in the daily lists. The forecast is asked for with 2 past
+// days, so entry 0 is the day before yesterday (the ticker gave Dec 23's high of 75 as
+// "today's" on a 31 °F Christmas morning). -1 when today is not in the list.
+function dailyTodayIdx(d){
+  if(!d||!Array.isArray(d.time))return -1;
+  const n=new Date();
+  return d.time.indexOf(n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'));
+}
 function _isDaytimeNow(){
   const f=S.forecast;
   if(f&&f.current&&f.current.is_day!=null)return f.current.is_day===1;
-  if(f&&f.daily&&f.daily.sunrise&&f.daily.sunset){
+  const _di=f?dailyTodayIdx(f.daily):-1;
+  if(_di>=0&&f.daily.sunrise&&f.daily.sunset){
     const now=Date.now();
-    const sr=new Date(f.daily.sunrise[0]).getTime();
-    const ss=new Date(f.daily.sunset[0]).getTime();
+    const sr=new Date(f.daily.sunrise[_di]).getTime();
+    const ss=new Date(f.daily.sunset[_di]).getTime();
     return now>=sr&&now<=ss;
   }
   const h=new Date().getHours();

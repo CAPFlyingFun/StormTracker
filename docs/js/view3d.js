@@ -926,8 +926,9 @@ function refreshSky3D() {
   var rise = 0, set = 0;
   try {
     var wd = S._lastWeatherData;
-    if (wd && wd.daily && wd.daily.sunrise && wd.daily.sunrise[0]) rise = new Date(wd.daily.sunrise[0]).getTime() / 1000;
-    if (wd && wd.daily && wd.daily.sunset && wd.daily.sunset[0]) set = new Date(wd.daily.sunset[0]).getTime() / 1000;
+    var di = wd ? dailyTodayIdx(wd.daily) : -1;   // v8.67: entry 0 is two days ago
+    if (di >= 0 && wd.daily.sunrise && wd.daily.sunrise[di]) rise = new Date(wd.daily.sunrise[di]).getTime() / 1000;
+    if (di >= 0 && wd.daily.sunset && wd.daily.sunset[di]) set = new Date(wd.daily.sunset[di]).getTime() / 1000;
   } catch (e) { }
   if (!rise || !set) {
     var today = new Date(); today.setHours(6, 30, 0, 0); rise = today.getTime() / 1000;

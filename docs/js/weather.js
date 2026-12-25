@@ -1368,6 +1368,7 @@ function _weatherMetaAgeText(data){
   return typeof escHtml==='function'?escHtml(text):text.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 }
 function renderWeather(data){
+  S._nwsPeriods=data&&data._nwsForecast||null;   // v8.68: never the last place's NWS forecast
   if(typeof hideLoadingScreen==='function')hideLoadingScreen();
   if(typeof checkFirstLaunch==='function')setTimeout(checkFirstLaunch,1500);
   if(typeof initDesktopMode==='function'&&window.innerWidth>=1024)setTimeout(initDesktopMode,200);

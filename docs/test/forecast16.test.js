@@ -77,3 +77,40 @@ test('v8.51: a model temperature never moves today\'s high', () => {
   const day = key(new Date()), S = { lat: 1, lon: 1, _lastWeatherData: { daily: { time: [day], temperature_2m_max: [14], temperature_2m_min: [8] }, current: { temperature_2m: 19 } } };
   assert.equal(load(S).fc16Days()[0].hiC, 14);
 });
+
+// v8.68: the first seven days show the official NWS highs and lows
+const dk = i => { const d = new Date(); d.setDate(d.getDate() + i); return key(d); };
+const mk = (periods, cur) => ({ lat: 34.6, lon: -83.5, tempUnit: 0, _nwsPeriods: periods, _lastWeatherData: { current: cur, daily: { time: [-2, -1, 0, 1, 2].map(dk), weather_code: [3, 3, 3, 3, 3], temperature_2m_max: [24, 20, 4, 9, 10], temperature_2m_min: [15, 8, -2, 1, 2] } } });
+const per = (i, day, temp, unit = 'F') => ({ name: 'x', isDaytime: day, short: 'Sunny', precip: 0, temp, unit, start: dk(i) + (day ? 'T06:00:00-05:00' : 'T18:00:00-05:00') });
+const F = c => Math.round(c * 9 / 5 + 32);
+const obs = c => ({ temperature_2m: c, _obsInfo: { src: 'KAJR' } });
+test('v8.68: NWS high and that night\'s low, model where NWS has none', () => {
+  const d = load(mk([per(0, true, 44), per(0, false, 24), per(1, true, 52)], obs(-2))).fc16Days();
+  assert.deepEqual([F(d[0].hiC), F(d[0].loC)], [44, 24]);
+  assert.equal(F(d[1].hiC), 52); assert.equal(d[1].loC, 1, 'no NWS night: model low');
+  assert.deepEqual([d[2].hiC, d[2].loC, d[2].src], [10, 2, 'model']);
+});
+test('v8.68: a warmer reading raises today; a cold morning does not replace tonight\'s low', () => {
+  const S = mk([per(0, true, 44), per(0, false, 40)], obs(-3)), w = load(S);
+  assert.equal(F(w.fc16Days()[0].loC), 40);
+  S._lastWeatherData.current = obs(10); assert.equal(F(w.fc16Days()[0].hiC), 50);
+});
+test('v8.68: evening keeps the NWS high after NWS drops the day period', () => {
+  const S = mk([per(0, true, 44), per(0, false, 24)], obs(3)), w = load(S); w.fc16Days();
+  S._nwsPeriods = [per(0, false, 24), per(1, true, 52)];
+  let d = w.fc16Days(); assert.deepEqual([F(d[0].hiC), F(d[0].loC), F(d[1].hiC)], [44, 24, 52]);
+  S._lastWeatherData.current = obs(-6); assert.equal(w.fc16Days()[0].loC, -6, 'already colder than the forecast low');
+});
+test('v8.68: after midnight the Overnight period does not hide today', () => {
+  const o = { ...per(0, false, 30), name: 'Overnight', start: dk(0) + 'T01:00:00-05:00' };
+  const d = load(mk([o, per(0, true, 44), per(0, false, 24)], obs(0))).fc16Days();
+  assert.deepEqual([F(d[0].hiC), F(d[0].loC)], [44, 24]);
+});
+test('v8.68: yesterday\'s NWS list is not used for today; Celsius periods work', () => {
+  const d = load(mk([per(-1, false, 60)], obs(0))).fc16Days(); assert.equal(d[0].hiC, 4); assert.equal(d[0].src, 'model');
+  assert.equal(load(mk([per(0, true, 7, 'C'), per(0, false, -4, 'C')], obs(0))).fc16Days()[0].hiC, 7);
+});
+test('v8.68: a new place never shows the last place\'s NWS forecast', () => {
+  const wx = fs.readFileSync(new URL('../js/weather.js', import.meta.url), 'utf8');
+  assert.match(wx, /function renderWeather\(data\)\{\n\s*S\._nwsPeriods=data&&data\._nwsForecast\|\|null/);
+});

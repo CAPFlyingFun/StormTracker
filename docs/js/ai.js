@@ -1043,10 +1043,11 @@ function buildWeatherContext(){
   if(S.forecast&&S.forecast.daily){
     const d=S.forecast.daily;
     parts.push('\n7-DAY FORECAST:');
-    for(let i=0;i<Math.min(7,d.time?.length||0);i++){
+    const _i0=typeof dailyTodayIdx==='function'?Math.max(0,dailyTodayIdx(d)):0;   // v8.68: the list opens 2 days back
+    for(let i=_i0;i<Math.min(_i0+7,d.time?.length||0);i++){
       const day=new Date(d.time[i]+'T12:00').toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
-      const hiC=d.temperature_2m_max?d.temperature_2m_max[i]:null;
-      const loC=d.temperature_2m_min?d.temperature_2m_min[i]:null;
+      const _mh=d.temperature_2m_max?d.temperature_2m_max[i]:null,_ml=d.temperature_2m_min?d.temperature_2m_min[i]:null;
+      const {hi:hiC,lo:loC}=typeof dayHiLoC==='function'?dayHiLoC(d.time[i],_mh,_ml):{hi:_mh,lo:_ml};
       const pop=d.precipitation_probability_max?d.precipitation_probability_max[i]:'?';
       const precSum=d.precipitation_sum?d.precipitation_sum[i]:0;
       const wMaxKmh=d.wind_speed_10m_max?d.wind_speed_10m_max[i]:null;

@@ -5,9 +5,9 @@
 // every day, so warm and cool spells line up at a glance.
 //
 // Sources:
-//   • days 1–7  icon, rain chance and wording from the NWS forecast (the
+//   • days 1–7  high/low, icon, rain chance and wording from the NWS forecast (the
 //     official one for this spot) when it covers the day;
-//   • days 1–16 high/low from Open-Meteo, the only free source that runs to
+//   • the other days (and gaps) high/low from Open-Meteo, the only free source that runs to
 //     16 days (longer-range global models after ~day 10).
 // Past day 7 the columns are dimmed behind a dashed line and tagged "trend":
 // forecast skill falls off after about a week, so those days show the pattern
@@ -42,37 +42,59 @@
     if(f&&f.daily&&Math.abs(f.lat-S.lat)<0.05&&Math.abs(f.lon-S.lon)<0.05)return f.daily;
     return S._lastWeatherData&&S._lastWeatherData.daily||null;
   }
-  // v8.51: today's high is never below, nor the low above, a temperature already
-  // measured here today (owner, Dec 23: high 58 while it was 59)
-  function todayHiLoC(hi,lo){
-    const c=S._lastWeatherData&&S._lastWeatherData.current,o=c&&c._obsInfo,t=c?Number(c.temperature_2m):NaN;
-    const key=_todayKey()+'|'+Number(S.lat).toFixed(2)+','+Number(S.lon).toFixed(2);
-    let m=S._seenToday;if(!m||m.key!==key)m=S._seenToday={key,hi:null,lo:null};
-    if(o&&!(o.modelFields||[]).includes('temp')&&c.temperature_2m!=null&&Number.isFinite(t)){
-      if(m.hi==null||t>m.hi)m.hi=t;if(m.lo==null||t<m.lo)m.lo=t;
+  // the NWS day and night periods for a date (k = days from today)
+  function _nwsPair(date,k){
+    const P=Array.isArray(S._nwsPeriods)?S._nwsPeriods:[];
+    if(k<0||k>=FC16_NWS_DAYS||!P.length)return{day:null,night:null};
+    // v8.51: by date first — NWS names holidays, not weekdays ("Christmas Day")
+    let j=P.findIndex(x=>x.isDaytime&&String(x.start||'').slice(0,10)===date);
+    if(j<0&&k===0){
+      // evening: today's day period is gone and the list opens with tonight
+      const f=P[0],fd=String(f.start||'').slice(0,10);
+      if(fd&&fd!==date)return{day:null,night:null};
+      return f.isDaytime?{day:f,night:P[1]&&!P[1].isDaytime?P[1]:null}:{day:null,night:f};
     }
-    return {hi:hi==null?null:m.hi==null?hi:Math.max(hi,m.hi),lo:lo==null?null:m.lo==null?lo:Math.min(lo,m.lo)};
+    if(j<0)j=P.findIndex(x=>x.isDaytime&&!x.start&&String(x.name).startsWith(_FULL[_DN[new Date(date+'T12:00').getDay()]]));
+    if(j<0)return{day:null,night:null};
+    return{day:P[j],night:P[j+1]&&!P[j+1].isDaytime?P[j+1]:null};
   }
+  function _pC(p){if(!p||p.temp==null||!Number.isFinite(Number(p.temp)))return null;return p.unit==='C'?Number(p.temp):(Number(p.temp)-32)*5/9}
+  // v8.68: the high and low shown for a date. Days 1-7 use the official NWS numbers
+  // (the tile was tagged NWS but showed the model's), else the model's hi/lo passed in.
+  // The low is that NIGHT's low, as in the NWS text. Today's high is never below a
+  // temperature already measured here today (v8.51, owner, Dec 23: high 58 while it was 59).
+  function dayHiLoC(date,hi,lo){
+    const today=_todayKey(),k=Math.round((Date.parse(date+'T12:00Z')-Date.parse(today+'T12:00Z'))/864e5);
+    const pr=_nwsPair(date,k),nh=_pC(pr.day),nl=_pC(pr.night);
+    let h=nh!=null?nh:hi,l=nl!=null?nl:lo;
+    if(k===0){
+      const c=S._lastWeatherData&&S._lastWeatherData.current,o=c&&c._obsInfo,t=c&&c.temperature_2m!=null?Number(c.temperature_2m):NaN;
+      const key=today+'|'+Number(S.lat).toFixed(2)+','+Number(S.lon).toFixed(2);
+      let m=S._seenToday;if(!m||m.key!==key)m=S._seenToday={key,hi:null,lo:null,nwsHi:null};
+      const meas=!!o&&!(o.modelFields||[]).includes('temp')&&Number.isFinite(t);
+      if(meas){if(m.hi==null||t>m.hi)m.hi=t;if(m.lo==null||t<m.lo)m.lo=t}
+      if(nh!=null)m.nwsHi=nh;else if(m.nwsHi!=null)h=m.nwsHi;   // NWS drops today's high in the evening: keep it
+      if(h!=null&&m.hi!=null)h=Math.max(h,m.hi);
+      if(nl==null){if(l!=null&&m.lo!=null)l=Math.min(l,m.lo)}
+      else if(!pr.day&&meas)l=Math.min(l,t);   // tonight already colder than forecast
+    }
+    if(h!=null&&l!=null&&l>h&&(nh==null)!==(nl==null))l=h;   // one from NWS, one from the model
+    return{hi:h==null?null:h,lo:l==null?null:l};
+  }
+  function todayHiLoC(hi,lo){return dayHiLoC(_todayKey(),hi,lo)}
   function fc16Days(){
     const d=_daily();if(!d||!Array.isArray(d.time))return[];
     let t0=d.time.indexOf(_todayKey());if(t0<0)t0=0;
-    const P=Array.isArray(S._nwsPeriods)?S._nwsPeriods:[];
     const out=[];
     for(let i=t0;i<d.time.length&&out.length<FC16_DAYS;i++){
       const k=i-t0,dt=new Date(d.time[i]+'T12:00'),dn=_DN[dt.getDay()];
-      let day=null,night=null;
-      if(k<FC16_NWS_DAYS&&P.length){
-        if(k===0){const j=P.findIndex(x=>x.isDaytime);day=j===0?P[0]:null;night=day?P[1]||null:(P[0]&&!P[0].isDaytime?P[0]:null)}
-        else{// v8.51: by date first — NWS names holidays, not weekdays ("Christmas Day")
-          let j=P.findIndex(x=>x.isDaytime&&String(x.start||'').slice(0,10)===d.time[i]);
-          if(j<0)j=P.findIndex(x=>x.isDaytime&&String(x.name).startsWith(_FULL[dn]));if(j>=0){day=P[j];night=P[j+1]&&!P[j+1].isDaytime?P[j+1]:null}}
-      }
+      const {day,night}=_nwsPair(d.time[i],k);
       const ref=day||night,nc=ref?nwsWmoCode(ref.short):null,nws=!!ref&&k<FC16_NWS_DAYS;
       const ppM=d.precipitation_probability_max?d.precipitation_probability_max[i]:null;
       const ppN=nws?Math.max(day?Number(day.precip)||0:0,night?Number(night.precip)||0:0):null;
-      const seen=k===0?todayHiLoC(d.temperature_2m_max?d.temperature_2m_max[i]:null,d.temperature_2m_min?d.temperature_2m_min[i]:null):null;
+      const hl=dayHiLoC(d.time[i],d.temperature_2m_max?d.temperature_2m_max[i]:null,d.temperature_2m_min?d.temperature_2m_min[i]:null);
       out.push({k,date:d.time[i],lab:k===0?'Today':dn,md:(dt.getMonth()+1)+'/'+dt.getDate(),
-        hiC:seen?seen.hi:d.temperature_2m_max?d.temperature_2m_max[i]:null,loC:seen?seen.lo:d.temperature_2m_min?d.temperature_2m_min[i]:null,
+        hiC:hl.hi,loC:hl.lo,
         pp:nws?ppN:(ppM!=null?Math.round(ppM):null),code:nc!=null&&nws?nc:(d.weather_code?d.weather_code[i]:null),
         far:k>=FC16_NWS_DAYS,src:nws?'NWS':(k>=FC16_NWS_DAYS?'trend':'model'),day,night});
     }
@@ -134,7 +156,7 @@
     }).join('');
     return `<div class="fc16" onclick="event.stopPropagation()"><div class="fc16-top"><b>${days.length} DAYS</b><span>swipe ←→ · tap a day</span></div>
 <div class="fc16-row">${cols}</div>${sel>=0&&days[sel]?`<div class="fc16-det">${_detail(days[sel])}</div>`:''}
-${days.length>FC16_NWS_DAYS?'<div class="fc16-note">Days 1–7: NWS forecast · past the dashed line: long-range model trend, low confidence</div>':''}</div>`;
+${days.length>FC16_NWS_DAYS?'<div class="fc16-note">Days 1–7: NWS forecast, the low is that night · past the dashed line: long-range model trend, low confidence</div>':''}</div>`;
   }
   function fc16RenderAll(){
     _css();
@@ -170,5 +192,5 @@ ${days.length>FC16_NWS_DAYS?'<div class="fc16-note">Days 1–7: NWS forecast · 
     }catch(e){console.log('[Forecast16] using the 7-day forecast: '+(e&&e.message||e))}
     finally{_busy=false}
   }
-  Object.assign(window,{todayHiLoC,fc16Days,fc16Html,fc16RenderAll,fc16Tap,fc16Fetch,nwsWmoCode});
+  Object.assign(window,{dayHiLoC,todayHiLoC,fc16Days,fc16Html,fc16RenderAll,fc16Tap,fc16Fetch,nwsWmoCode});
 })();

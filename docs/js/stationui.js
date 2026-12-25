@@ -153,7 +153,7 @@ function stnForecast(compact){
   const d=(S._lastWeatherData&&S._lastWeatherData.daily)||{};
   const names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   const t0=_stnToday(d);
-  const days=[t0+1,t0+2,t0+3].filter(i=>d.time&&d.time[i]).map(i=>`<div>${names[new Date(d.time[i]+'T12:00').getDay()]} <b>${_tTxt(d.temperature_2m_max[i],0)}°/${_tTxt(d.temperature_2m_min[i],0)}°</b> ${typeof wmoIcon==='function'?wmoIcon(d.weather_code[i],true):''}</div>`).join('');
+  const days=[t0+1,t0+2,t0+3].filter(i=>d.time&&d.time[i]).map(i=>[i,typeof dayHiLoC==='function'?dayHiLoC(d.time[i],d.temperature_2m_max[i],d.temperature_2m_min[i]):{hi:d.temperature_2m_max[i],lo:d.temperature_2m_min[i]}]).map(([i,hl])=>`<div>${names[new Date(d.time[i]+'T12:00').getDay()]} <b>${_tTxt(hl.hi,0)}°/${_tTxt(hl.lo,0)}°</b> ${typeof wmoIcon==='function'?wmoIcon(d.weather_code[i],true):''}</div>`).join('');
   return{hrs,front,days};
 }
 function stnClock(){

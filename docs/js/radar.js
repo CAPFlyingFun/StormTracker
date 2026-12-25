@@ -2595,9 +2595,10 @@ function _tickerWeatherPool(){
       pool.push(`📈 Today's forecast: High ${fmtTemp(_hl.hi)} / Low ${fmtTemp(_hl.lo)}${d.precipitation_probability_max&&d.precipitation_probability_max[_ti]>0?' · '+d.precipitation_probability_max[_ti]+'% rain chance 🌧️':' · No rain expected 🌞'}`);
     }
     if(d.temperature_2m_max&&d.temperature_2m_max[_tm]!=null){
+      const _tl=typeof dayHiLoC==='function'?dayHiLoC(d.time[_tm],d.temperature_2m_max[_tm],d.temperature_2m_min[_tm]):{hi:d.temperature_2m_max[_tm],lo:d.temperature_2m_min[_tm]};
       const tmrwDay=new Date();tmrwDay.setDate(tmrwDay.getDate()+1);
       const dayName=tmrwDay.toLocaleDateString(_curLang||'en',{weekday:'long'});
-      pool.push(`📅 Tomorrow (${dayName}): High ${fmtTemp(d.temperature_2m_max[_tm])} / Low ${fmtTemp(d.temperature_2m_min[_tm])}${d.precipitation_probability_max&&d.precipitation_probability_max[_tm]>20?' · '+d.precipitation_probability_max[_tm]+'% rain chance':''}`);
+      pool.push(`📅 Tomorrow (${dayName}): High ${fmtTemp(_tl.hi)} / Low ${fmtTemp(_tl.lo)}${d.precipitation_probability_max&&d.precipitation_probability_max[_tm]>20?' · '+d.precipitation_probability_max[_tm]+'% rain chance':''}`);
     }
   }
   if(S.scanTime){

@@ -1,1 +1,35 @@
-{"target": "branch", "places": ["222 W Main St, Pensacola, FL"], "zooms": [200], "tabs": ["weather"], "sizes": ["phone"], "fetchSave": true, "note": "v8.67 LINE forced", "velocity": false, "dumpMet": false, "logMatch": "HBQ", "evalShots": [{"name": "t1", "wait": 300, "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<30&&!(S.scanTime&&S._skyObs&&S._skyObs.list.length&&!_LM.fRunning&&_LM.fLastAt);i++)await W(1000);await W(1500);const h=S._hourlyData,i=h.time.findIndex(t=>new Date(t).getTime()>Date.now()-36e5),ds=(S._scanAll||[]).map(p=>[Math.round(haversine(S.lat,S.lon,p.lat,p.lng)),p.dbz]).filter(x=>x[0]<=75).sort((a,b)=>a[0]-b[0]);console.log('[HBQ] A '+JSON.stringify({sky:_falseEchoSkyNow(),fe:S._falseEcho,o:S._skyObs.list.map(o=>[o.src,o.cloudPct,o.windKmh,o.wx,Math.round(o.ageMin),Math.round(o.dist)])}));console.log('[HBQ] B '+JSON.stringify({pr:h.precipitation.slice(i,i+4),pp:h.precipitation_probability.slice(i,i+4),reach:String(falseEchoReach(S._scanAll,S.lat,S.lon)),ds:ds.slice(0,14)}));S._skyObs={lat:S.lat,lon:S.lon,at:Date.now(),list:[{src:'KTST',cloudPct:0,windKmh:0,wx:'Clear',ageMin:5,dist:5}]};S._scanAll=S._scanAll.concat([[.3,.2],[-.4,.3],[.5,-.5]].map(a=>({lat:S.lat+a[0],lng:S.lon+a[1],dbz:26,distance:30})));_LM.result={ok:true,direction:186,speed:9,vt:Date.now(),refLat:S.lat,refLon:S.lon,source:'frames',pairs:3};const b=lineMotionBest();recheckFalseEchoes();await W(2000);drawMiniSonar();await W(600);const l=lineMotionBest();console.log('[HBQ] C '+JSON.stringify({before:b&&b.speed,after:l&&l.speed,fe:S._falseEcho,txt:_scopeMissingReason({lbl:'line'})}));window.scrollTo(0,420);await W(600)})()"}], "extraShots": []}
+{
+  "target": "branch",
+  "places": [
+    "Pensacola, FL"
+  ],
+  "zooms": [
+    200
+  ],
+  "tabs": [
+    "weather",
+    "storms"
+  ],
+  "sizes": [
+    "phone"
+  ],
+  "dumpScan": true,
+  "archive": true,
+  "fetch": [
+    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+    "https://api.weather.gov/stations/KPNS/observations/latest"
+  ],
+  "fetchSave": true,
+  "note": "v8.02 storms tab check",
+  "velocity": false,
+  "sonarCard": true,
+  "dumpMet": false,
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp|STal|STaw",
+  "evalShots": [
+    {
+      "name": "stcmp",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o));for(let i=0;i<20&&!(S.alerts&&S.alerts.length);i++)await W(500);\nconst al=(S.alerts||[]).map(a=>{const p=a.properties||a;return p.event+' to '+String(p.ends||p.expires||'').slice(5,16)});\nconsole.log('[STal] '+JSON.stringify({AL:al.slice(0,8),BAR:t((document.getElementById('threat-ticker-inner')||{}).innerText).slice(0,150)}));try{const h=await (await fetch('https://stormtracker-proxy.joshua-622.workers.dev/alert-watch',{signal:AbortSignal.timeout(8000)})).json();console.log('[STaw] '+JSON.stringify(h))}catch(e){console.log('[STaw] {\"err\":\"'+e.name+'\"}')}})()",
+      "wait": 9000
+    }
+  ]
+}

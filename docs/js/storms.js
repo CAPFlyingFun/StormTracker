@@ -4852,6 +4852,12 @@ if(typeof window!=='undefined')window.lineArrivalEstimate=lineArrivalEstimate;
 // estimate is only offered at >=2:1 and >=60 mi long. The pressure trough
 // (frontal analysis) is the better source for long fronts. Gates are app tuning.
 const _FE_MIN_DBZ=30,_FE_CELL=8,_FE_MIN_ELONG=2.0,_FE_MIN_LEN=60,_FE_MIN_VN=0.5,_FE_MAX_H=72;
+// v8.62: a real band has ends. When the whole band, moved as it moves now, stays more
+// than this far from you, it gets no arrival time (lodge, Dec 25: "Snow may arrive
+// 10:19 PM" from a band due to pass 77 mi southeast). 471 saved scans: 12 band
+// arrivals missed by more than 60 mi; the 7 where rain came all had a path arrival of
+// their own, the other 5 never came. App tuning.
+const _FE_MAX_MISS_MI=60;
 function lineFrontEta(){
   const lm=lineMotionBest();
   const pts=S._rawScanPts;
@@ -4890,6 +4896,12 @@ function lineFrontEta(){
   out.alongMph=Math.round(Math.sqrt(Math.max(0,lm.speed*lm.speed-vn*vn)));
   if(d.length<P.length*0.5){out.over=true;return out}       // you are inside / under the band
   out.leadMi=Math.round(d[Math.floor(0.05*(d.length-1))]);  // leading edge, 5th percentile
+  // how far off your spot the band's own rain passes (5th closest point, so one
+  // stray dot cannot decide); nothing still ahead of you counts as a miss
+  const ux=Math.sin(th),uy=Math.cos(th),off=P.filter(p=>-p.x*ux-p.y*uy>0).map(p=>Math.abs(p.x*uy-p.y*ux)).sort((a,b)=>a-b);
+  const miss=off.length?off[Math.min(4,off.length-1)]:null;
+  if(miss!=null)out.missMi=Math.round(miss);
+  if(miss==null||miss>_FE_MAX_MISS_MI){out.missesYou=true;return out}
   if(vn>_FE_MIN_VN){const eh=out.leadMi/vn-radarAgeMin/60;if(eh<=_FE_MAX_H)out.etaMin=Math.max(0,Math.round(eh*60))}
   return out;
 }

@@ -172,7 +172,11 @@ function _lmSave(snap){
     _LM.prev={vt:j.vt,src:j.src,hiRes:j.hiRes,refLat:j.refLat,refLon:j.refLon,lat,lon,dbz};
   }catch(e){}
 })();
+// v8.67: the frames also carry the false echoes the scan hides, and "measured" 9-11 mph
+// from them (home, Dec 25). S._falseEcho.line is set only when no compact rain is left.
+function _lmFalseEchoes(){return !!(typeof S!=='undefined'&&S._falseEcho&&S._falseEcho.line)}
 function lineMotionNow(){
+  if(_lmFalseEchoes())return null;
   const r=_LM.result;if(!r)return null;
   if(Date.now()-r.vt>_LM_STALE_MS)return null;
   if(typeof S!=='undefined'&&S.lat!=null&&(Math.abs(S.lat-r.refLat)>0.1||Math.abs(S.lon-r.refLon)>0.1))return null;
@@ -295,7 +299,7 @@ function _lmEchoHere(){
   if(typeof S!=='undefined'&&S.lat!=null&&!_lmNearby(r.refLat,r.refLon,S.lat,S.lon))return null;
   return r;
 }
-function rainMotionNow(){const r=_lmEchoHere();return r&&r.speed<=_lmSpeedCap()?r:null}
+function rainMotionNow(){if(_lmFalseEchoes())return null;const r=_lmEchoHere();return r&&r.speed<=_lmSpeedCap()?r:null}
 async function lineMotionFromFrames(lat,lon){
   if(typeof _fmFetchGrid!=='function')return null;
   let past=null,srcName='RainViewer';

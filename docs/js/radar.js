@@ -1494,7 +1494,7 @@ function _screenFalseEchoes(all){
   if(!n)return all;
   if(S.showClutter){S._falseEchoShown=true;return all}
   const st=S._skyObs.list.find(s=>s.cloudPct!=null&&s.dist<=30);
-  S._falseEcho={n,all:!kept.length,station:st?st.src:''};
+  S._falseEcho={n,all:!kept.length,line:falseEchoField(kept,S.lat,S.lon,Infinity,Infinity),station:st?st.src:''};
   console.log('[FalseEcho] '+n+' weak echoes'+(kept.length?' within '+FE_RADIUS_MI+' mi':'')+' under a clear, calm sky'+(st?' ('+st.src+')':'')+': hidden');
   return kept;
 }

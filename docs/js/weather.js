@@ -1921,6 +1921,7 @@ function _scopeMissingReason(item){
     ?null:((typeof S!=='undefined'&&S._aloftLastErr)?'Winds unavailable':'Waiting for winds');
   if(item&&item.lbl==='line'){
     if(typeof _lineRainInRange==='function'&&!_lineRainInRange())return 'No rain in range';
+    if(S._falseEcho&&S._falseEcho.line)return 'No clear rain to measure';   // v8.67
     // v8.00: radar could not measure it (no wind-based guess is shown)
     const lmState=typeof _LM!=='undefined'?_LM:null;
     if(lmState&&(lmState.fRunning||!lmState.fLastAt))return 'Measuring…';

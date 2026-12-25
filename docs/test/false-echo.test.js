@@ -37,7 +37,7 @@ test('reach: thin scatter everywhere goes; real rain farther out stays', () => {
 const s = fs.readFileSync(new URL('../js/radar.js', import.meta.url), 'utf8');
 const src = s.slice(s.indexOf('function _falseEchoSkyNow'), s.indexOf('async function commitScanResults'));
 function app(S) {
-  const calls = [], c = vm.createContext({ Math, Date, console: { log() {}, warn() {} }, haversine, falseEchoSky, falseEchoReach, FE_RADIUS_MI, commitScanResults: async (p, o) => { calls.push([p, o]); }, S });
+  const calls = [], c = vm.createContext({ Math, Date, console: { log() {}, warn() {} }, haversine, falseEchoSky, falseEchoField, falseEchoReach, FE_RADIUS_MI, commitScanResults: async (p, o) => { calls.push([p, o]); }, S });
   vm.runInContext(src, c); return { c, calls };
 }
 const hours = (p, pr) => ({ time: [0, 1, 2, 3, 4].map(h => new Date(Date.now() + h * 36e5 - 6e5).toISOString()), precipitation: [0, 0, p, 0, 0], precipitation_probability: [0, 0, pr, 0, 0] });
@@ -47,6 +47,19 @@ test('the app hides them, keeps far echoes, and says so', () => {
   assert.equal(JSON.stringify(c._screenFalseEchoes([...specks, far])), JSON.stringify([far]));
   assert.equal(S._falseEcho.n, 7); assert.equal(S._scanAll.length, 8);
   assert.match(c.falseEchoNote(), /60 mi are likely false echoes: KAAA reports clear, calm weather/);
+});
+test('LINE is hidden with only specks left, and kept when real rain is farther out', () => {
+  const lm = fs.readFileSync(new URL('../js/linemotion.js', import.meta.url), 'utf8');
+  const line = pts => {
+    const S = state(); app(S).c._screenFalseEchoes(pts);
+    const c = vm.createContext({ Math, Date, Number, console: { log() {} }, setTimeout, S, corfidiVectors: () => null }); vm.runInContext(lm, c);
+    c.r = { direction: 186, speed: 9, vt: Date.now(), refLat: LAT, refLon: LON, confidence: 0.8, blocks: 100 }; vm.runInContext('_LM.result=r;_LM.echo=r', c);
+    return [c.lineMotionNow(), c.rainMotionNow()].map(x => x && x.speed);
+  };
+  const far = patch.map(p => ({ ...p, lng: p.lng + 1.4 }));
+  assert.deepEqual(line(specks), [null, null]);
+  assert.deepEqual(line([...specks, ...far]), [9, 9]);
+  assert.deepEqual(line(patch), [9, 9]);
 });
 test('kept: rain in the forecast, lightning, another place, or the owner asks to see them', () => {
   for (const o of [{ _hourlyData: hours(0.4, 0) }, { _hourlyData: hours(0, 40) }, { _hourlyData: null }, { _ltgStrikes: { flashes: [{ lat: LAT, lon: LON }] } }, { _skyObs: { lat: 34, lon: LON, at: Date.now(), list: [clear] } }, { showClutter: true }]) {

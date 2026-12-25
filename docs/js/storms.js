@@ -4769,13 +4769,29 @@ function rainMotionBest(){
   const nb=nwsMotionBlend(m,_nwsNearby(true));
   return{direction:nb?nb.direction:m.direction,speed:nb?nb.speed:m.speed,source:'radar',measuredBy:'echo',nws:nb||null};
 }
+// v8.61: one lone dot far away must not pick the "projected to pass" message (home,
+// Dec 25: a single 26 dBZ dot 175 mi out gave "pass 161 mi NW" while all the other
+// rain was southeast). Lone = due to pass more than 60 mi away with no other rain
+// point within 15 mi. Rain passing closer always counts, even one dot, and arrivals
+// are not touched. Both distances are app tuning.
+const _LA_LONE_FAR_MI=60,_LA_LONE_GAP_MI=15;
+function _laLoneDot(p,passMi,pts,kx,ky){
+  if(passMi<=_LA_LONE_FAR_MI)return false;
+  const g2=_LA_LONE_GAP_MI*_LA_LONE_GAP_MI;
+  for(const q of pts){
+    if(q===p||q.dbz<_LA_MIN_DBZ)continue;
+    const x=(q.lng-p.lng)*kx,y=(q.lat-p.lat)*ky;
+    if(x*x+y*y<=g2)return false;
+  }
+  return true;
+}
 function lineArrivalEstimate(){
   const lm=rainMotionBest();
   const pts=S._rawScanPts;
   if(!lm||!(lm.speed>=3)||!pts||!pts.length||S.lat==null)return null;
   const lat0=S.lat,lon0=S.lon,kx=69.17*Math.cos(lat0*Math.PI/180),ky=69.0;
   const th=lm.direction*Math.PI/180,vx=Math.sin(th),vy=Math.cos(th);
-  let best=null,pass=null,near=null;const ahead=[];
+  let best=null,pass=null,near=null;const ahead=[],passes=[];
   for(const p of pts){
     if(p.dbz<_LA_MIN_DBZ)continue;
     const rx=-(p.lng-lon0)*kx,ry=-(p.lat-lat0)*ky;          // user minus point, miles
@@ -4788,11 +4804,17 @@ function lineArrivalEstimate(){
     if(tH>_LA_MAX_H)continue;
     if(cross<=_LA_HIT_MI){
       if(!best||tH<best.tH)best={tH,dbz:p.dbz,fromDeg:(Math.atan2(-rx,-ry)*180/Math.PI+360)%360,mi:d};
-    }else if(!pass||cross<pass.cross){
-      // closest-approach point, as seen from the user
-      const cxp=-(rx-vx*along),cyp=-(ry-vy*along);
-      pass={cross,dirDeg:(Math.atan2(cxp,cyp)*180/Math.PI+360)%360,tH};
-    }
+    }else if(!best)passes.push({p,cross,rx,ry,along,tH});
+  }
+  // closest pass, skipping lone far dots (only the winner is checked, so it stays quick)
+  while(!best&&passes.length){
+    let k=0;for(let i=1;i<passes.length;i++)if(passes[i].cross<passes[k].cross)k=i;
+    const c=passes[k];
+    if(_laLoneDot(c.p,c.cross,pts,kx,ky)){passes[k]=passes[passes.length-1];passes.pop();continue}
+    // closest-approach point, as seen from the user
+    const cxp=-(c.rx-vx*c.along),cyp=-(c.ry-vy*c.along);
+    pass={cross:c.cross,dirDeg:(Math.atan2(cxp,cyp)*180/Math.PI+360)%360,tH:c.tH};
+    break;
   }
   const ageMin=(S._radarAgeMs||0)/60000;
   const out={speed:lm.speed,direction:lm.direction,source:lm.source,

@@ -1362,6 +1362,8 @@ Rules:
 - Lead with the most dangerous/urgent item (tornado or severe warning, lightning, inbound storm) first.
 - NEVER invent facts, numbers, distances, directions, or times that are not in the facts. Never drop a life-safety warning.
 - Call an official alert by its own name. Never turn a statement, advisory or watch into a "warning", never call something "severe" unless the facts do, and say what it is about (black ice, dense fog, hail) when the facts say so.
+- Start with what is new. An alert marked "already sent earlier" gets a few words at the end, by its own name.
+- Do not say a road or place is affected unless the facts name it; Location is only where the reader is.
 - Give no safety advice, such as "seek shelter", unless the facts contain it.
 - No greeting and no sign-off. Skip generic "stay safe" filler unless the tone clearly calls for a brief nudge.`;
       const userMsg = `Location: ${place || 'your area'}\nFacts:\n${facts}`;

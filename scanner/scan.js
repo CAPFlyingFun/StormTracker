@@ -29,6 +29,7 @@ import {
   scanLocation, dbzAtPoint, haversine, bearingDeg, calcImpact, calcETA, crossTrackMi, degToDir, watchDirHint,
 } from './detect.js';
 import { activeLocs, MAX_LOCS } from './nws-format.js';
+import { digestTitle, digestFacts, toldItems, aiTextOk } from './digest.js';
 import { fetchConditions, evalWx, fetchNws, nwsIcon, nwsWindow } from './alerts.js';
 import { strongCellNear, stormAlertNear, isPriorityAlert, alertRank } from './nearby.js';
 import { fetchTropical, evalTropical } from './tropical.js';
@@ -1020,7 +1021,7 @@ async function run() {
       if (conditions && sub.thresholds && sub.thresholds.wx) {
         const breaches = evalWx(conditions, sub.thresholds.wx, sub.thresholds.units || {});
         for (const b of breaches) {
-          items.push({ kind: 'wx', cat: 'wx', urgency: 'normal', cks: ['wx_' + b.key], sig: 'wx:' + b.key, display: b.msg, titleSingle: '⚠️ StormTracker Weather Alert', body: b.msg });
+          items.push({ kind: 'wx', cat: 'wx', urgency: 'normal', cks: ['wx_' + b.key], sig: 'wx:' + b.key, display: b.msg, short: `${b.icon} ${b.label}`, titleSingle: '⚠️ StormTracker Weather Alert', body: b.msg });
         }
       }
 
@@ -1039,7 +1040,7 @@ async function run() {
           const fullWin = nwsWindow(a, false, tz, h24);
           const display = `${ic} ${about}${a.event}${shortWin ? ` · ${shortWin}` : ''}`;
           const body = [dt.text || a.headline || a.area || a.event, fullWin ? `🕐 ${fullWin}` : ''].filter(Boolean).join('\n');
-          items.push({ kind: 'nws', cat: 'nws-' + tier, urgency: tier === 'adv' ? 'normal' : 'high', cooldownMs: cd, cks: ['nws_' + a.id], sig: 'nws:' + a.id, vkey: a.vkey, display, label: a.event, icon: ic, win: shortWin, titleSingle: `${ic} ${about}${a.event}`, body, fact: display + (dt.text ? ' — ' + dt.text : '') });
+          items.push({ kind: 'nws', cat: 'nws-' + tier, urgency: tier === 'adv' ? 'normal' : 'high', cooldownMs: cd, cks: ['nws_' + a.id], sig: 'nws:' + a.id, vkey: a.vkey, display, label: a.event, topic: dt.topic, icon: ic, win: shortWin, titleSingle: `${ic} ${about}${a.event}`, body, fact: display + (dt.text ? ' — ' + dt.text : '') });
         }
       }
 
@@ -1157,12 +1158,12 @@ async function run() {
             // Multi-alert digest. When a serious named alert is present, lead the
             // title with it + its end time, then the total count
             // (e.g. "🌪️ Tornado Watch until 8:00 PM · 8 alerts · Home"); otherwise
-            // fall back to the plain count.
+            // the alert that is due leads, by name.
             if (headline && headline.label) {
               const win = headline.win ? ' ' + headline.win : '';
               title = `${headline.icon || '🌩️'} ${headline.label}${win} · ${ordered.length} alerts${nameTail}`;
             } else {
-              title = `🌩️ ${ordered.length} weather alerts${nameTail}`;
+              title = digestTitle(ordered, dueItems) + nameTail;
             }
             // iOS banners truncate by HEIGHT, so keep the body short. Show each
             // live / serious threat (storms, lightning, rain, NWS warnings) on its
@@ -1217,8 +1218,10 @@ async function run() {
             // An official alert on its own keeps the NWS's words: rewritten, a black ice
             // statement became "Severe weather warning … seek shelter" (Dec 24 2026).
             if (aiCfg.on && aiCfg.hasKey && !(ordered.length === 1 && ordered[0].kind === 'nws')) {
-              const aiText = await aiDigestBody(ordered.map(i => i.fact || i.display).filter(Boolean), sub.name || '', aiCfg.tone, sub.endpoint);
-              if (aiText) body = aiText;
+              const facts = digestFacts(ordered, dueItems);
+              const aiText = await aiDigestBody(facts, sub.name || '', aiCfg.tone, sub.endpoint);
+              if (aiText && aiTextOk(aiText, facts)) body = aiText;
+              else if (aiText) console.log('  AI wording refused (renamed an alert), plain text sent');
             }
             // UNIQUE tag per send. A fixed per-location tag let iOS silently COALESCE:
             // on a home-screen PWA, renotify:true is unreliable, so the 2nd+ push to
@@ -1232,7 +1235,7 @@ async function run() {
             if (r === 'ok') {
               sent++; st.dirty = true; didSend = true;
               lastAlert[digestKey] = now;
-              dueItems.forEach(i => i.cks.forEach(ck => { lastAlert[ns + ck] = now; }));
+              toldItems(ordered, dueItems).forEach(i => i.cks.forEach(ck => { lastAlert[ns + ck] = now; }));
               ordered.forEach(i => { if (i.kind === 'nws' && isPriorityAlert(i.label)) lastAlert[vk(i)] = now; });
               console.log(`  ✓ ${lbl(key)}: digest ${ordered.length} item(s)${hardEsc || severeEsc ? ' [esc]' : ''}, reset ${dueItems.length} due`);
             } else if (r === 'dead') { st.dead = true; }

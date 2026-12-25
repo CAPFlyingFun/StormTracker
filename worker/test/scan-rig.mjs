@@ -13,6 +13,8 @@ let fired = false;
 const tick = async () => { let p; await worker.scheduled({}, env, { waitUntil: x => { p = x; } }); await p; };
 globalThis.fetch = async (url, opt = {}) => {
   url = String(url instanceof Request ? url.url : url);
+  if (E.aiText && url === 'https://rig/ai-digest') { log('facts', JSON.parse(opt.body).lines.join(' / ')); return new Response(JSON.stringify({ text: E.aiText })); }
+  if (E.wx && url === 'https://rig/weather' && /current=temperature_2m/.test(opt.body)) return new Response(JSON.stringify({ current: { temperature_2m: E.wx.temp, wind_gusts_10m: E.wx.gust }, hourly: {} }));
   if (url.startsWith('https://rig/')) {
     // "race": the Worker's check fires in the middle of the scan, just after it read the subscribers
     const r = await worker.fetch(new Request(url, opt), env, { waitUntil() {} });

@@ -1,35 +1,48 @@
 {
-  "target": "branch",
-  "places": [
-    "Pensacola, FL"
-  ],
-  "zooms": [
-    200
-  ],
-  "tabs": [
-    "weather",
-    "storms"
-  ],
-  "sizes": [
-    "phone"
-  ],
-  "dumpScan": true,
-  "archive": true,
-  "fetch": [
-    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
-    "https://api.weather.gov/stations/KPNS/observations/latest"
-  ],
-  "fetchSave": true,
-  "note": "v8.02 storms tab check",
-  "velocity": false,
-  "sonarCard": true,
-  "dumpMet": false,
-  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp|STal|STaw",
-  "evalShots": [
-    {
-      "name": "stcmp",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o));for(let i=0;i<20&&!(S.alerts&&S.alerts.length);i++)await W(500);\nconst al=(S.alerts||[]).map(a=>{const p=a.properties||a;return p.event+' to '+String(p.ends||p.expires||'').slice(5,16)});\nconsole.log('[STal] '+JSON.stringify({AL:al.slice(0,8),BAR:t((document.getElementById('threat-ticker-inner')||{}).innerText).slice(0,150)}));try{const h=await (await fetch('https://stormtracker-proxy.joshua-622.workers.dev/alert-watch',{signal:AbortSignal.timeout(8000)})).json();console.log('[STaw] '+JSON.stringify(h))}catch(e){console.log('[STaw] {\"err\":\"'+e.name+'\"}')}})()",
-      "wait": 9000
-    }
-  ]
+ "target": "branch",
+ "places": [
+  "Pensacola, FL"
+ ],
+ "zooms": [
+  200
+ ],
+ "tabs": [
+  "weather"
+ ],
+ "sizes": [
+  "phone"
+ ],
+ "fetchSave": true,
+ "note": "v8.63 trip alerts UI",
+ "velocity": false,
+ "dumpMet": false,
+ "logMatch": "HBQ",
+ "evalShots": [
+  {
+   "name": "t1",
+   "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),P=(t,o)=>console.log('[HBQ] '+t+' '+JSON.stringify(o));try{window.__sent=[];enablePushAlerts=async(s,o)=>{const l=_watchedPushLocs();__sent.push(l.map(x=>({trip:!!x.to,from:x.from&&new Date(x.from).toISOString(),to:x.to&&new Date(x.to).toISOString()})));localStorage.setItem('st_pushSub',JSON.stringify({endpoint:'x',code:'TEST',lat:l[0].lat,lon:l[0].lon,locs:l}));if(o&&o.okMsg)toast(o.okMsg)};toggleLocOverlay(true);await W(500);P('add btn',!!document.getElementById('trip-add-btn'));}catch(e){P('ERR',String(e.stack).slice(0,220))}})()",
+   "wait": 700
+  },
+  {
+   "name": "t2",
+   "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),P=(t,o)=>console.log('[HBQ] '+t+' '+JSON.stringify(o));try{openTripForm();await W(200);const q=document.getElementById('trip-q');q.value='6725 Highway 17, Clarkesville, GA 30523';await tripSearch();await W(300);P('place',_tripDraft&&_tripDraft.name);const i=document.querySelectorAll('.trip-dates input');i[0].value='2026-12-17';i[0].onchange();i[1].value='2027-01-02';i[1].onchange();document.querySelector('.trip-form').scrollIntoView({block:'end'});P('width',[document.documentElement.scrollWidth,innerWidth]);}catch(e){P('ERR',String(e.stack).slice(0,220))}})()",
+   "wait": 700
+  },
+  {
+   "name": "t3",
+   "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),P=(t,o)=>console.log('[HBQ] '+t+' '+JSON.stringify(o));try{tripUseMap();await W(3500);P('map btn',document.getElementById('map-pick-confirm').textContent.trim());P('addr',document.getElementById('map-pick-addr').textContent.slice(0,60));}catch(e){P('ERR',String(e.stack).slice(0,220))}})()",
+   "wait": 1500
+  },
+  {
+   "name": "t4",
+   "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),P=(t,o)=>console.log('[HBQ] '+t+' '+JSON.stringify(o));try{const b=[S.lat,S.lon];document.getElementById('map-pick-confirm').click();await W(500);P('app place unchanged',b[0]===S.lat&&b[1]===S.lon);P('kept dates',[_tripDraft.start,_tripDraft.end]);tripUseHere();const dr=_tripDraft;dr.lat=36.16;dr.lon=-86.78;dr.name='Nashville, Tennessee';await saveTrip();openTripForm();Object.assign(_tripDraft,{lat:33.75,lon:-84.39,name:'Atlanta, Georgia',start:'2027-01-08',end:'2027-01-11'});await saveTrip();await W(400);P('sent',__sent[__sent.length-1]);P('list',document.getElementById('trip-list').innerText.replace(/\\n/g,' | '));document.getElementById('trip-list').scrollIntoView({block:'end'});}catch(e){P('ERR',String(e.stack).slice(0,220))}})()",
+   "wait": 700
+  },
+  {
+   "name": "t5",
+   "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),P=(t,o)=>console.log('[HBQ] '+t+' '+JSON.stringify(o));try{removeTrip(1);await W(1800);P('after remove',getTrips().length);const t=getTrips()[0];t.start='2026-12-01';t.end='2026-12-20';localStorage.setItem('st_trips',JSON.stringify([t]));tripsOnOpen();await W(1900);P('ended trip gone',[getTrips().length,__sent[__sent.length-1].length]);toggleLocOverlay(false);}catch(e){P('ERR',String(e.stack).slice(0,220))}})()",
+   "wait": 700
+  }
+ ],
+ "extraShots": []
 }

@@ -68,14 +68,26 @@ function _lmGrid(snap,refLat,refLon,inMi,cfg){
   return{g:o,N,n,nIn,bin:BIN};
 }
 // Fastest a rain envelope can plausibly move, from the winds we have
-function _lmSpeedCap(){
+function _lmWindRef(){
   let ref=0;
   try{const cv=(typeof corfidiVectors==='function')?corfidiVectors():null;
     // the cloud-layer MEAN wind, not Corfidi's downwind vector: that vector is
     // itself the (often too fast) estimate being sanity-checked
     if(cv){ref=Math.max(ref,cv.mean&&cv.mean.speed||0)}}catch(e){}
   try{const st=(typeof steeringNow==='function')?steeringNow():null;if(st)ref=Math.max(ref,st.speed||0)}catch(e){}
-  return ref>0?Math.min(_LM_WIND_MAX_MPH,_LM_CAP_MULT*ref+_LM_CAP_ADD):_LM_HARD_MAX_MPH;
+  return ref;
+}
+// v8.64: the rain is often measured before the winds aloft have loaded. The flat 75
+// then threw out real 76-86 mph readings for good (11 saved runs on Dec 24-25; the
+// lodge's 64-74 mph winds would have allowed them). So the rain's own reading is kept and
+// checked when it is USED, against the winds known by then; until there are any, a
+// reading most blocks agree on may pass 75, and the pairs may run a little above it.
+const _LM_ECHO_SURE=0.5,_LM_ECHO_ROOM=1.25;
+function _lmSpeedCap(){
+  const ref=_lmWindRef();
+  if(ref>0)return Math.min(_LM_WIND_MAX_MPH,_LM_CAP_MULT*ref+_LM_CAP_ADD);
+  const e=_lmEchoHere();
+  return e&&e.confidence>=_LM_ECHO_SURE?Math.min(_LM_WIND_MAX_MPH,Math.max(_LM_HARD_MAX_MPH,_LM_ECHO_ROOM*e.speed)):_LM_HARD_MAX_MPH;
 }
 function _lmCorrelate(A,B,maxShift){
   const N=A.N,a=A.g,b=B.g;let ma=0,mb=0;
@@ -164,6 +176,7 @@ function lineMotionNow(){
   const r=_LM.result;if(!r)return null;
   if(Date.now()-r.vt>_LM_STALE_MS)return null;
   if(typeof S!=='undefined'&&S.lat!=null&&(Math.abs(S.lat-r.refLat)>0.1||Math.abs(S.lon-r.refLon)>0.1))return null;
+  if(r.speed>_LM_HARD_MAX_MPH&&r.speed>_lmSpeedCap()&&_lmWindRef()>0)return null;   // v8.64: measured before the winds loaded, and they rule it out
   return r;
 }
 // ── From the radar ANIMATION frames (owner's idea) ──────────────────────────
@@ -272,16 +285,17 @@ async function _lmEchoFromFrames(past,z,tx0,ty0,T,lat,lon,newest,srcName){
       await new Promise(ok=>setTimeout(ok,0));
     }
     const e=all.length?_fmAggregate(all):null;
-    _LM.echo=e&&e.confidence>=_LM_ECHO_MIN_CONF&&e.speed>=3&&e.speed<=_lmSpeedCap()?{direction:e.direction,speed:e.speed,confidence:e.confidence,blocks:e.blocks,vt:newest*1000,refLat:lat,refLon:lon}:null;
-    console.log('[LineMotion] rain itself ('+srcName+'): '+(e?e.direction+'°/'+e.speed+'mph from '+e.blocks+' blocks, confidence '+e.confidence:'not measured')+(_LM.echo?'':' (not used)'));
+    _LM.echo=e&&e.confidence>=_LM_ECHO_MIN_CONF&&e.speed>=3&&e.speed<=_LM_WIND_MAX_MPH?{direction:e.direction,speed:e.speed,confidence:e.confidence,blocks:e.blocks,vt:newest*1000,refLat:lat,refLon:lon}:null;
+    console.log('[LineMotion] rain itself ('+srcName+'): '+(e?e.direction+'°/'+e.speed+'mph from '+e.blocks+' blocks, confidence '+e.confidence:'not measured')+(_LM.echo&&_LM.echo.speed<=_lmSpeedCap()?'':' (not used'+(_LM.echo?', limit '+Math.round(_lmSpeedCap()):'')+')')+(_lmWindRef()>0?'':' · winds not loaded yet'));
   }catch(err){_LM.echo=null;console.log('[LineMotion] rain motion failed: '+(err&&err.message))}
   return _LM.echo;
 }
-function rainMotionNow(){
+function _lmEchoHere(){
   const r=_LM.echo;if(!r||Date.now()-r.vt>_LM_ECHO_KEEP_MS)return null;
   if(typeof S!=='undefined'&&S.lat!=null&&!_lmNearby(r.refLat,r.refLon,S.lat,S.lon))return null;
   return r;
 }
+function rainMotionNow(){const r=_lmEchoHere();return r&&r.speed<=_lmSpeedCap()?r:null}
 async function lineMotionFromFrames(lat,lon){
   if(typeof _fmFetchGrid!=='function')return null;
   let past=null,srcName='RainViewer';

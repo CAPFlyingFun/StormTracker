@@ -52,3 +52,11 @@ test('v8.60: the LINE corner says when it shows the rain itself', () => {
   assert.match(s, /cv\.fromRain\?'Radar · rain itself':'Radar'/);
   assert.equal((s.match(/fromRain:!!m\.fromRain/g) || []).length, 2, 'passed through with and without an NWS blend');
 });
+
+test('v8.65: two pairs are compared with each other, not with their average', () => {
+  // lodge, Dec 25 02:01Z: 10 and 100 mph averaged to 47; the rain ran 70
+  const m = line('158/10 32/100', E(34, 70, 0.54)); assert.deepEqual([m.direction, m.speed], [34, 70]);
+  assert.equal(line('158/10 34/75', E(34, 70, 0.54)).speed, 75, 'the pair that matches the rain is kept');
+  const ok = P('31/71 18/52'); assert.equal(c._lmSettlePairs(ok, E(39, 77, 0.67)), ok, 'two that roughly agree');
+  const slow = P('181/10 218/8'); assert.equal(c._lmSettlePairs(slow, E(44, 70, 0.8)), slow, 'two slow ones are a slow area');
+});

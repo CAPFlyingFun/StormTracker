@@ -383,7 +383,12 @@ function _lmSettlePairs(rs,echo){
   const xy=(d,sp)=>[sp*Math.sin(d*Math.PI/180),sp*Math.cos(d*Math.PI/180)],gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
   const v=rs.map(r=>xy(r.direction,r.speed)),mv=_lmMedianVector(rs),m=xy(mv.direction,mv.speed);
   const top=Math.max(...rs.map(r=>r.speed));
-  if(!(top>0)||Math.max(...v.map(q=>gap(q,m)))/top<_LMF_SPLIT)return rs;
+  // v8.65: the "median" of two pairs is their average, which hides half the
+  // disagreement (lodge, Dec 25 02:01Z: 10 and 100 mph read 47, the rain 70)
+  // Two slow pairs a few mph apart are only noise, so they must differ by 20 mph.
+  const two=v.length===2?gap(v[0],v[1]):0;
+  const spread=two>=20?two:Math.max(...v.map(q=>gap(q,m)));
+  if(!(top>0)||spread/top<_LMF_SPLIT)return rs;
   const e=xy(echo.direction,echo.speed),near=rs.filter((r,i)=>gap(v[i],e)<=_LMF_SPLIT_NEAR*echo.speed);
   return near.length?near:[Object.assign({},rs[0],{direction:echo.direction,speed:echo.speed,speedRaw:echo.speed})];
 }

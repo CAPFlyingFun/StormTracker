@@ -33,3 +33,22 @@ test('a missing or weak rain reading changes nothing', () => {
   assert.equal(c._lmSettlePairs(p, null), p);
   assert.equal(c._lmSettlePairs(p, E(41, 72, 0.3)), p);
 });
+
+test('v8.60: patchy leftover rain uses the rain itself; a wide slow area keeps its reading', () => {
+  const B = (direction, speed, confidence, blocks) => ({ direction, speed, confidence, blocks });
+  const L = (direction, speed) => ({ direction, speed });
+  // leftovers: lodge 00:01Z, home 23:19Z, home 21:20Z
+  for (const [l, e] of [[L(197, 9), B(44, 70, 0.49, 46)], [L(179, 18), B(39, 75, 0.66, 26)], [L(87, 11), B(41, 72, 0.65, 50)]])
+    assert.equal(c._lmLeftoverRain(l, e), e, JSON.stringify(l));
+  // the Dec 23-24 lodge shield really drifted slowly
+  for (const [l, e] of [[L(71, 18), B(42, 56, 0.76, 188)], [L(63, 13), B(45, 64, 0.73, 222)], [L(52, 13), B(43, 66, 0.76, 227)]])
+    assert.equal(c._lmLeftoverRain(l, e), null, JSON.stringify(l));
+  assert.equal(c._lmLeftoverRain(L(38, 67), B(35, 59, 0.44, 65)), null, 'close to the rain already');
+  assert.equal(c._lmLeftoverRain(L(197, 9), B(44, 70, 0.3, 46)), null, 'weak rain reading');
+  assert.equal(c._lmLeftoverRain(L(197, 9), null), null);
+});
+test('v8.60: the LINE corner says when it shows the rain itself', () => {
+  const s = fs.readFileSync(new URL('../js/storms.js', import.meta.url), 'utf8');
+  assert.match(s, /cv\.fromRain\?'Radar · rain itself':'Radar'/);
+  assert.equal((s.match(/fromRain:!!m\.fromRain/g) || []).length, 2, 'passed through with and without an NWS blend');
+});

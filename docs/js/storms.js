@@ -4632,13 +4632,13 @@ function lineMotionBest(){
   const m=(typeof lineMotionNow==='function')?lineMotionNow():null;
   const nb=nwsMotionBlend(m,_nwsNearby(true));
   if(nb&&!m)return{direction:nb.direction,speed:nb.speed,source:'nws',office:nb.office,event:nb.event,at:Date.now()-nb.ageMin*60000,distMi:nb.distMi,nws:nb,training:cv?cv.training:false};
-  if(nb&&m)return{direction:nb.direction,speed:nb.speed,source:'radar',r:m.r,dtMin:m.dtMin,pairs:m.pairs||null,method:m.method||null,measuredBy:m.source,radarDir:m.direction,radarSpeed:m.speed,nws:nb,training:cv?cv.training:false};
+  if(nb&&m)return{direction:nb.direction,speed:nb.speed,source:'radar',r:m.r,dtMin:m.dtMin,pairs:m.pairs||null,method:m.method||null,measuredBy:m.source,fromRain:!!m.fromRain,radarDir:m.direction,radarSpeed:m.speed,nws:nb,training:cv?cv.training:false};
   // 2) the radar measurement. (v7.97 tried swapping a near-stationary reading
   // for a same-direction Corfidi vector: it matched the NWS at Grand Isle but at
   // Pensacola chose 52 mph ENE off a 4 mph reading whose direction had swung
   // from 148° to 53° in two hours — a slow reading's direction is too noisy to
   // pick a vector by. Not used until it can be checked against more warnings.)
-  if(m)return{direction:m.direction,speed:m.speed,source:'radar',r:m.r,dtMin:m.dtMin,pairs:m.pairs||null,method:m.method||null,measuredBy:m.source,training:cv?cv.training:false};
+  if(m)return{direction:m.direction,speed:m.speed,source:'radar',r:m.r,dtMin:m.dtMin,pairs:m.pairs||null,method:m.method||null,measuredBy:m.source,fromRain:!!m.fromRain,training:cv?cv.training:false};
   // v7.98: the RainViewer frames measurement is still downloading (a fresh
   // open): say "Measuring…" rather than flash a wind-based guess (overnight
   // watch, Dec 13: 44 mph wind estimate shown, 15 mph measured two minutes later)
@@ -4713,11 +4713,12 @@ if(typeof window!=='undefined')window.trainingBandNow=trainingBandNow;
 // v7.97: how each LINE source is named on screen
 function lineSourceText(cv,style){
   if(!cv)return '';
-  if(style==='corner')return cv.source==='nws'?'NWS warning':cv.source==='radar'?(cv.nws?'Radar + NWS':'Radar'):cv.source==='radar-wind'?'Wind est. · radar dir':'Wind estimate';
+  if(style==='corner')return cv.source==='nws'?'NWS warning':cv.source==='radar'?(cv.nws?'Radar + NWS':cv.fromRain?'Radar · rain itself':'Radar'):cv.source==='radar-wind'?'Wind est. · radar dir':'Wind estimate';
   if(style==='adj')return cv.source==='nws'?'NWS-reported':cv.source==='radar'?'radar-measured':cv.source==='radar-wind'?'wind-based':'Corfidi-estimated';
   // note
   if(cv.source==='nws')return 'LINE: NWS '+(cv.event||'warning')+' motion'+(cv.office?' · '+cv.office:'')+(cv.at?' · issued '+Math.max(0,Math.round((Date.now()-cv.at)/60000))+'m ago':'')+(cv.distMi!=null?' · line '+cv.distMi+' mi away':'');
   if(cv.source==='radar'&&cv.nws){const n=cv.nws;return 'LINE: radar '+cv.radarDir+'° '+cv.radarSpeed+' mph blended with NWS '+(n.event||'warning')+' '+n.nwsDir+'° '+n.nwsMph+' mph ('+Math.round(n.share*100)+'% NWS · issued '+n.ageMin+'m ago · '+n.distMi+' mi away'+(n.count>1?' · '+n.count+' statements':'')+')';}
+  if(cv.source==='radar'&&cv.fromRain)return 'LINE: speed of the rain itself on radar (only patchy rain is left, so there is no solid line to follow)';
   if(cv.source==='radar')return cv.method?'LINE: '+cv.method+' · median of '+cv.pairs+' frame pairs '+Math.round(cv.dtMin)+' min apart':'LINE: radar echo-field motion ('+(cv.measuredBy==='scans'?'two radar scans '+Math.round(cv.dtMin)+' min apart':'radar')+')';
   if(cv.source==='radar-wind')return 'LINE: wind-based propagation (Corfidi) speed in the radar-measured direction · radar echo field read '+cv.radarSpeed+' mph (rain shield filling in place)';
   if(cv.source==='corfidi')return 'LINE: Corfidi estimate · same winds-aloft profile';

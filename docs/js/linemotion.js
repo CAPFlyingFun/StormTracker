@@ -344,13 +344,15 @@ async function lineMotionFromFrames(lat,lon){
   const settled=_lmSettlePairs(moving,rainMotionNow());
   if(settled!==moving)console.log('[LineMotion] pairs disagree ('+moving.map(r=>r.direction+'°/'+r.speed).join(', ')+'); kept '+settled.map(r=>r.direction+'°/'+r.speed).join(', ')+' to match the rain itself');
   rs=settled;
-  const mv=_lmMedianVector(rs),last=rs[0];
+  let mv=_lmMedianVector(rs);const last=rs[0];
   if(rs.length>=2&&mv.agree<_LMF_MIN_AGREE){console.log('[LineMotion] frames ('+srcName+'): pairs disagree on direction (agreement '+mv.agree+': '+rs.map(r=>r.direction+'°/'+r.speed+'@'+r.bins+'b').join(', ')+'), not measured');return null}
-  const out={direction:mv.direction,speed:mv.speed,r:mv.r,dtMin:_LMF_PAIR_MIN,vt:newest*1000,pairs:rs.length,
+  const left=_lmLeftoverRain(mv,rainMotionNow());
+  if(left){console.log('[LineMotion] only patchy rain left ('+left.blocks+' blocks): '+mv.direction+'°/'+mv.speed+' mph is the area changing shape; using the rain itself');mv=Object.assign({},mv,{direction:left.direction,speed:left.speed})}
+  const out={direction:mv.direction,speed:mv.speed,fromRain:!!left,r:mv.r,dtMin:_LMF_PAIR_MIN,vt:newest*1000,pairs:rs.length,
     bins:last.bins,binsIn:last.binsIn,capMph:last.capMph,source:'frames',method:used===_LM_CORE?srcName+' cores ≥'+used.minDbz+' dBZ':srcName+' rain ≥'+used.minDbz+' dBZ (few heavy cores)',
     refLat:lat,refLon:lon,ok:true};
   _LM.result=out;
-  console.log('[LineMotion] frames ('+srcName+'): '+out.direction+'°/'+out.speed+'mph median of '+rs.length+' x '+_LMF_PAIR_MIN+'-min pairs ('+rs.map(r=>r.direction+'°/'+r.speed+'@'+r.bins+'b').join(', ')+')');
+  console.log('[LineMotion] frames ('+srcName+'): '+out.direction+'°/'+out.speed+'mph'+(left?' (rain itself), pairs were':'')+' median of '+rs.length+' x '+_LMF_PAIR_MIN+'-min pairs ('+rs.map(r=>r.direction+'°/'+r.speed+'@'+r.bins+'b').join(', ')+')');
   return out;
 }
 // v8.59: when the pairs badly disagree, some have followed the rain and some have
@@ -370,6 +372,18 @@ function _lmSettlePairs(rs,echo){
   if(!(top>0)||Math.max(...v.map(q=>gap(q,m)))/top<_LMF_SPLIT)return rs;
   const e=xy(echo.direction,echo.speed),near=rs.filter((r,i)=>gap(v[i],e)<=_LMF_SPLIT_NEAR*echo.speed);
   return near.length?near:[Object.assign({},rs[0],{direction:echo.direction,speed:echo.speed,speedRaw:echo.speed})];
+}
+// v8.60: with only patchy rain left, every pair can agree on a slow speed because the
+// remaining area is changing shape, not because it stopped (lodge, Dec 25 00:01Z:
+// LINE 9 mph, the rain itself 70, cells 69). In 95 saved runs the block count told the
+// two apart: a wide area really drifting slowly had 188+ blocks, leftovers 106 or
+// fewer. Then LINE is the rain's own motion, and says so. App tuning, few cases.
+const _LMF_LEFT_BLOCKS=130,_LMF_LEFT_GAP=0.5;
+function _lmLeftoverRain(mv,echo){
+  if(!echo||!(echo.confidence>=_LMF_SPLIT_CONF)||!(echo.speed>0)||!(echo.blocks<_LMF_LEFT_BLOCKS))return null;
+  const a=mv.direction*Math.PI/180,b=echo.direction*Math.PI/180;
+  const gap=Math.hypot(mv.speed*Math.sin(a)-echo.speed*Math.sin(b),mv.speed*Math.cos(a)-echo.speed*Math.cos(b));
+  return gap>_LMF_LEFT_GAP*echo.speed?echo:null;
 }
 function _lmNearby(lat,lon,otherLat,otherLon){
   if(![lat,lon,otherLat,otherLon].every(Number.isFinite))return false;
@@ -395,4 +409,4 @@ function lineMotionReset(lat,lon){
   if(r&&(!_lmNearby(lat,lon,r.refLat,r.refLon)||Date.now()-r.vt>_LM_STALE_MS))_LM.result=null;
   if(!_lmNearby(lat,lon,_LM.fLat,_LM.fLon))_LM.fLastAt=0;
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={_lmSettlePairs,_lmEchoFromFrames,rainMotionNow,_lmIemFrames,lineMotionOnScan,lineMotionNow,lineMotionReset,_LM,_lmMeasure,_lmSpeedCap,_lmMedianVector,_LM_CORE,_lmStationaryLines};
+if(typeof module!=='undefined'&&module.exports)module.exports={_lmLeftoverRain,_lmSettlePairs,_lmEchoFromFrames,rainMotionNow,_lmIemFrames,lineMotionOnScan,lineMotionNow,lineMotionReset,_LM,_lmMeasure,_lmSpeedCap,_lmMedianVector,_LM_CORE,_lmStationaryLines};

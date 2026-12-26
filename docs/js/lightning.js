@@ -28,28 +28,46 @@ function ltgAgeKey(win){
 function _ltgHist(){
   let h=S._ltgHist;
   // A new place starts over: what we know about strikes there begins with its first answer.
-  if(!h||S.lat==null||haversine(h.lat,h.lon,S.lat,S.lon)>5)h=S._ltgHist={lat:S.lat,lon:S.lon,list:[],keys:new Set(),okAt:0,since:Infinity,triedAt:0};
+  if(!h||S.lat==null||haversine(h.lat,h.lon,S.lat,S.lon)>5)h=S._ltgHist=_ltgLoad()||{lat:S.lat,lon:S.lon,list:[],keys:new Set(),okAt:0,since:Infinity,triedAt:0};
   return h;
 }
+// Kept on this device so closing and reopening the app doesn't lose the countdown.
+function _ltgSave(h){
+  try{
+    if(!h.list.length){localStorage.removeItem('st_ltgHist');return}
+    const l=h.list.slice().sort((a,b)=>b.t-a.t).slice(0,600).map(f=>[+f.lat.toFixed(4),+f.lon.toFixed(4),f.t,f.src]);
+    localStorage.setItem('st_ltgHist',JSON.stringify({lat:h.lat,lon:h.lon,okAt:h.okAt,since:isFinite(h.since)?h.since:null,l}));
+  }catch(e){}
+}
+function _ltgLoad(){
+  try{
+    const o=JSON.parse(localStorage.getItem('st_ltgHist')||'null'),now=Date.now();
+    if(!o||S.lat==null||!Array.isArray(o.l)||haversine(o.lat,o.lon,S.lat,S.lon)>5||now-o.okAt>60*60000)return null;
+    const list=o.l.filter(f=>now-f[2]<60*60000).map(f=>({lat:f[0],lon:f[1],t:f[2],src:f[3]}));
+    return {lat:o.lat,lon:o.lon,list,keys:new Set(list.map(_ltgKey)),okAt:o.okAt,since:o.since==null?Infinity:o.since,triedAt:0};
+  }catch(e){return null}
+}
+const _ltgKey=f=>f.src+f.lat.toFixed(4)+','+f.lon.toFixed(4)+','+f.t;
 // Add an answer. since = how far back this answer is complete (ms), or null when
 // strikes may have been cut off, which leaves the known span alone.
 function ltgRemember(flashes,src,at,since){
   const h=_ltgHist(),cut=Date.now()-60*60000;
   for(const f of flashes){
     if(!f.t||f.t<cut)continue;
-    const k=src+f.lat+','+f.lon+','+f.t;
+    const g=Object.assign({},f,{src}),k=_ltgKey(g);
     if(h.keys.has(k))continue;
-    h.keys.add(k);h.list.push(Object.assign({},f,{src}));
+    h.keys.add(k);h.list.push(g);
   }
   if(h.list.length&&(h.list.length>5000||h.list.some(f=>f.t<cut))){
     h.list=h.list.filter(f=>f.t>=cut).sort((a,b)=>b.t-a.t).slice(0,5000);
-    h.keys=new Set(h.list.map(f=>f.src+f.lat+','+f.lon+','+f.t));
+    h.keys=new Set(h.list.map(_ltgKey));
   }
   if(since!=null){
     // continuous only if this answer reaches back to the previous one
     h.since=since<=h.okAt?Math.min(h.since,since):since;
     h.okAt=Math.max(h.okAt,at);
   }
+  _ltgSave(h);
   return h;
 }
 function ltgMapStrikes(now){
@@ -72,11 +90,13 @@ function ltgClearState(now){
     else if(d<=LTG_POLL_MI&&now-f.t<15*60000&&d<out)out=d;
   }
   if(!last||now-last>60*60000)return null;
-  const fresh=now-h.okAt<LTG_FEED_FRESH_MS,left=last+LTG_CLEAR_MS-now;
-  const base={last,lastMi,ring,outMi:isFinite(out)?out:null,at:last+LTG_CLEAR_MS};
+  // After a gap in the data a strike may have been missed, so count from the end of the gap.
+  const from=Math.max(last,h.since===Infinity?h.okAt:h.since);
+  const fresh=now-h.okAt<LTG_FEED_FRESH_MS,left=from+LTG_CLEAR_MS-now;
+  const base={last,lastMi,ring,outMi:isFinite(out)?out:null,at:from+LTG_CLEAR_MS};
   if(!fresh)return Object.assign(base,{state:'unknown'});
   if(left>0||h.okAt<base.at-LTG_FEED_LAG_MS)return Object.assign(base,{state:'wait',left:Math.max(left,0)});
-  return Object.assign(base,{state:h.since<=last?'clear':'unknown'});
+  return Object.assign(base,{state:'clear'});
 }
 function ltgClearText(st){
   if(!st)return '';

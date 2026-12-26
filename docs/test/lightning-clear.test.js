@@ -10,7 +10,7 @@ const make = (store = {}) => {
   const f = new Function('S', 'haversine', 'LTG_FRESH_MS', 'localStorage', '_sendBrowserNotification', 'Date', 'window', 'document', '_afterPushCfg',
     src + '; return { ltgWindowMin, ltgRingMi, ltgAgeColor, ltgAgeKey, ltgRemember, ltgMapStrikes, ltgClearState, ltgClearText, ltgClearTick, setLtgRing };');
   const clock = { t: 1e12 }, D = { now: () => clock.t };
-  const m = f(S, hav, 10 * M, { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }, (t, b) => sent.push(t + '|' + b), D,
+  const m = f(S, hav, 10 * M, { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } }, (t, b) => sent.push(t + '|' + b), D,
     undefined, { getElementById: () => null, hidden: false }, () => sent.push('push'));
   return { m, S, clock, sent, store, at: (mi, ageMin) => ({ lat: 34.6 + mi / 69, lon: -83.5, t: clock.t - ageMin * M }) };
 };
@@ -65,7 +65,7 @@ test('never says clear on old, late or gapped data', () => {
   x.clock.t += 31 * M;                                    // feed stopped
   assert.equal(x.m.ltgClearState(x.clock.t).state, 'unknown');
   feed(x, []);                                            // back, but 16 minutes were never seen
-  assert.equal(x.m.ltgClearState(x.clock.t).state, 'unknown');
+  assert.equal(x.m.ltgClearState(x.clock.t).left, 15 * M); // so it counts from the end of the gap
   x.m.ltgRemember([], 'warpulse', x.clock.t, x.clock.t - 60 * M);   // past hour fetched
   assert.equal(x.m.ltgClearState(x.clock.t).state, 'clear');
   const y = make(); feed(y, [y.at(6, 0)]);                // snapshot lags: data ends 8 min before the mark
@@ -75,6 +75,15 @@ test('never says clear on old, late or gapped data', () => {
 test('a cut-off answer adds strikes but proves nothing about gaps', () => {
   const x = make(); x.m.ltgRemember([x.at(6, 10)], 'warpulse', x.clock.t, null);
   assert.equal(x.m.ltgClearState(x.clock.t).state, 'unknown');
+  x.S._ltgHist.okAt = x.clock.t;
+  assert.equal(x.m.ltgClearState(x.clock.t).left, 30 * M);
+});
+test('the countdown survives closing and reopening the app', () => {
+  const store = {}, x = make(store); feed(x, [x.at(6, 1)]);
+  const y = make(store); y.clock.t += 5 * M; feed(y, []);
+  assert.equal(y.m.ltgClearState(y.clock.t).left, 24 * M);
+  const z = make(store); z.S.lat = 30.5; feed(z, []);
+  assert.equal(z.m.ltgClearState(z.clock.t), null);
 });
 test('moving to another place forgets the old countdown', () => {
   const x = make(); feed(x, [x.at(6, 1)]); x.S.lat = 30.5;

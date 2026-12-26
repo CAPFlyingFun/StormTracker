@@ -13,15 +13,25 @@
   "phone"
  ],
  "fetchSave": true,
- "note": "strike field names",
+ "note": "v8.70 strike popup and label",
  "velocity": false,
  "dumpMet": false,
  "logMatch": "HBQ",
  "evalShots": [
   {
    "name": "t1",
-   "wait": 500,
-   "js": "(async()=>{const L2=o=>console.log('[HBQ] '+JSON.stringify(o));const base=_pushApiUrl?_pushApiUrl():'';for(const [n,b] of [['nc',[31,37,-91,-82]],['gulf',[24,31,-97,-82]]]){try{const r=await fetch(base+'/lightning?since_minutes=15&limit=500&min_lat='+b[0]+'&max_lat='+b[1]+'&min_lon='+b[2]+'&max_lon='+b[3]);const j=await r.json();const f=(j.flashes||[]);L2({n,st:r.status,count:f.length,top:Object.keys(j)});if(f.length){const k=Object.keys(f[0]);L2({keys:k});for(const q of k){if(/lat|lon/i.test(q))continue;const v=[...new Set(f.map(x=>typeof x[q]==='object'?JSON.stringify(x[q]):x[q]))].slice(0,6);L2({q,v})}break}}catch(e){L2({n,err:String(e)})}}})()"
+   "wait": 700,
+   "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const L2=o=>console.log('[HBQ] '+JSON.stringify(o));switchPage('radar');for(let i=0;i<20&&!S.map;i++)await W(500);await W(2500);const b=299*Math.PI/180,la=S.lat+110/69*Math.cos(b),lo=S.lon+110/69*Math.sin(b)/Math.cos(S.lat*Math.PI/180);window._tq=[la,lo];S.map.setView([la,lo],7,{animate:false});await W(1800);S._ltgStrikes={ts:Date.now(),src:'warpulse',flashes:[{lat:la,lon:lo,t:Date.now()-8*60000,type:'null'}]};plotLightningStrikes(S.map);const R=e=>{const r=e.getBoundingClientRect();return [Math.round(r.left),Math.round(r.right),Math.round(r.top),Math.round(r.bottom)]};const q=document.getElementById('radar-dist-readout'),t=document.getElementById('radar-time');t.textContent='10:19 PM';S._updDistReadout();L2({txt:q.textContent,pill:R(q),time:R(t),right:R(document.querySelector('.map-controls-right'))});S.map.fire('movestart');document.querySelector('.map-container').scrollIntoView({block:'center'});await W(400)})()"
+  },
+  {
+   "name": "t2",
+   "wait": 900,
+   "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const L2=o=>console.log('[HBQ] '+JSON.stringify(o));const e=document.querySelector('.ltg-bolt');const r=e.getBoundingClientRect(),x=r.left+8,y=r.top+9;const hit=document.elementFromPoint(x,y);L2({bolt:[Math.round(x),Math.round(y)],hitIsBolt:!!(hit&&hit.closest('.ltg-bolt')),cov:S._lastRadarCoverage&&[S._lastRadarCoverage.failed,S.scanRadius],far:S._hexFar&&[S._hexFar.range,S._hexFar.partial]});hit.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:x,clientY:y,view:window}));await W(700);const p=document.querySelector('.leaflet-popup');L2({popup:p&&p.innerText.replace(/\\n/g,' | ')})})()"
+  },
+  {
+   "name": "t3",
+   "wait": 900,
+   "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const L2=o=>console.log('[HBQ] '+JSON.stringify(o));S.map.closePopup();const [la,lo]=window._tq;window._und=0;const c=L.circleMarker([la,lo],{radius:16,color:'#f00'}).addTo(S.map).bindPopup('UNDER OK');S._ltgStrikes.flashes=[1,2,3].map(i=>({lat:la,lon:lo,t:Date.now()-i*90000,type:'cg'}));plotLightningStrikes(S.map);await W(300);const e=document.querySelector('.ltg-bolt');const r=e.getBoundingClientRect(),x=r.left+8,y=r.top+9;document.elementFromPoint(x,y).dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:x,clientY:y,view:window}));await W(500);const p=document.querySelector('.leaflet-popup');L2({multi:p&&p.innerText.replace(/\\n/g,' | ')});window._shot=1;const b=document.querySelector('.ltg-under');L2({btn:!!b});if(b){b.click();await W(500);L2({after:[...document.querySelectorAll('.leaflet-popup')].map(z=>z.innerText)})}})()"
   }
  ],
  "extraShots": []

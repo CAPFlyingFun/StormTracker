@@ -111,7 +111,7 @@ function initRadar(){
           if(mi<2){S._distReadout.style.display='none';return}
           const brg=bearingDeg(S.lat,S.lon,c.lat,c.lng);
           const dTxt=S.radarMetric?(mi*1.60934).toFixed(0)+' km':mi.toFixed(0)+' mi';
-          S._distReadout.textContent='📏 '+dTxt+' '+degToDir(brg)+' of you';
+          S._distReadout.textContent='📏 '+dTxt+' '+_dirWithDegrees(brg)+' of you';
           S._distReadout.style.display='';
         }catch(e){}
       };

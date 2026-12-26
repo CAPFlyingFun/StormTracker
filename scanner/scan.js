@@ -372,6 +372,7 @@ function thresholdsFor(sub) {
     // v6.56: the user's rain-floor DISPLAY setting (st_rainFloorDbz) now rides
     // the subscription; the Rain Clock push honors it instead of a hardcoded 15.
     rainFloor: Math.max(5, Math.min(40, num(t.rainFloor, 25))),
+    ltgMi: Math.max(5, Math.min(25, num(t.ltgMi, LTG_OBS_MI))),   // v8.71: the ring drawn on the app's radar
   };
 }
 
@@ -533,7 +534,7 @@ function fmtLightning(personal, tz, h24) {
 // the strikes around a scan group's location so the ⚡ push can lead with REAL
 // observed lightning instead of the radar estimate. Keyless — it's our own
 // endpoint — and any failure just means the estimate path runs as before.
-const LTG_OBS_MI = 10;         // observed-strike alert ring (matches the in-app alert)
+const LTG_OBS_MI = 10;         // observed-strike alert ring unless the user picked another (thresholds.ltgMi)
 const LTG_OBS_FRESH_MS = 10 * 60 * 1000; // stale snapshot = ignore, fall back to estimate
 function _obsBbox(lat, lon) {
   const padMi = 30; // covers the 10 mi ring + the 25 mi context count
@@ -594,12 +595,12 @@ async function fetchObservedStrikes(lat, lon) {
 // so distances are worded as approximate. Dedupe keys use 45° sectors + 5 mi
 // buckets over the in-ring strikes; the 'ltg_' prefix keeps keyKind() = 'ltg'
 // so the existing 30-min ltg cooldown and severe-escalation rules apply.
-function fmtLightningObserved(obs, lat, lon) {
+function fmtLightningObserved(obs, lat, lon, ringMi = LTG_OBS_MI) {
   const withDist = obs.strikes.map(s => ({
     distance: haversine(lat, lon, s.lat, s.lon),
     bearing: bearingDeg(lat, lon, s.lat, s.lon),
   }));
-  const near = withDist.filter(s => s.distance <= LTG_OBS_MI).sort((a, b) => a.distance - b.distance);
+  const near = withDist.filter(s => s.distance <= ringMi).sort((a, b) => a.distance - b.distance);
   if (!near.length) return null;
   const lead = near[0];
   const dist = Math.max(1, Math.round(lead.distance));
@@ -618,7 +619,7 @@ function fmtLightningObserved(obs, lat, lon) {
   return {
     cks,
     display: `⚡ Lightning OBSERVED ${approx}${dist} mi ${degToDir(lead.bearing)}${srcTag}`,
-    body: `Real lightning observed ${approx}${dist} mi to the ${dirLong(lead.bearing)} — ${near.length} strike${near.length !== 1 ? 's' : ''} within ${LTG_OBS_MI} mi in the last 15 min${context}. ${srcSentence} Move indoors now and wait 30 min after the last strike.`,
+    body: `Real lightning observed ${approx}${dist} mi to the ${dirLong(lead.bearing)} — ${near.length} strike${near.length !== 1 ? 's' : ''} within ${ringMi} mi in the last 15 min${context}. ${srcSentence} Move indoors now and wait 30 min after the last strike.`,
   };
 }
 
@@ -837,7 +838,8 @@ async function run() {
       if (glm) console.log(`  strikes (${glm.src}): ${glm.strikes.length} in range${glm.src === 'glm' ? ` (snapshot ${Math.round((Date.now() - glm.updated) / 60000)} min old)` : ''}`);
     } catch (e) { console.warn(`  observed strikes ${lbl(key)} failed: ${e.message}`); }
     // Observed lightning near the group location = red (fast) scan cadence.
-    if (glm && glm.strikes.some(s => haversine(o.lat, o.lon, s.lat, s.lon) <= LTG_OBS_MI)) {
+    const ltgReach = Math.max(LTG_OBS_MI, ...members.map(m => thresholdsFor(m).ltgMi));
+    if (glm && glm.strikes.some(s => haversine(o.lat, o.lon, s.lat, s.lon) <= ltgReach)) {
       maxThreat = Math.max(maxThreat, 2);
     }
 
@@ -873,7 +875,7 @@ async function run() {
       // isn't 100%, so the estimate is never suppressed, only outranked.
       let ltgItem = null;
       if (glm && glm.strikes.length) {
-        const obs = fmtLightningObserved(glm, sub.lat, sub.lon);
+        const obs = fmtLightningObserved(glm, sub.lat, sub.lon, th.ltgMi);
         if (obs) ltgItem = { kind: 'ltg', cat: 'ltg', urgency: 'high', cks: obs.cks, sig: 'ltg:obs', display: obs.display, titleSingle: '⚡ Lightning Nearby', body: obs.body };
       }
 

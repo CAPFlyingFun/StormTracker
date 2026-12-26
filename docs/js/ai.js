@@ -85,6 +85,7 @@ function syncAISettings(){
   if(lk&&typeof getLightningKey==='function')lk.value=getLightningKey();
   const ls=document.getElementById('settings-lightning-source');
   if(ls&&typeof getLightningSource==='function')ls.value=getLightningSource();
+  if(typeof syncLtgSettings==='function')syncLtgSettings();
   const ms=document.getElementById('settings-motion-source');
   if(ms&&typeof getMotionSource==='function')ms.value=getMotionSource();
   if(typeof _motionSrcStatus==='function')try{_motionSrcStatus()}catch(e){}

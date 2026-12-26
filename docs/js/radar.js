@@ -29,6 +29,7 @@ function initRadar(){
         </svg>
       </div>
       <div class="radar-time-label" id="radar-time">Loading...</div>
+      <div class="ltg-clear-chip" id="ltg-clear-chip" style="display:none"></div>
       <div class="map-controls map-controls-left">
         <div class="map-ctrl-btn" id="radar-scan" title="Home location">${_ri('scan-home')}</div>
         <div class="map-ctrl-btn" id="radar-scan-view" title="Scan map center">${_ri('scan-view')}</div>
@@ -130,7 +131,7 @@ function initRadar(){
     // browser is then free to scroll the PAGE when you swipe those strips, which
     // also gives back an easy way to scroll past the full-height map.
     if(L.DomEvent){
-      ['.map-controls-left','.map-controls-right','.map-legend','.radar-time-label','.radar-anim-bar','#map-layers-panel'].forEach(sel=>{
+      ['.map-controls-left','.map-controls-right','.map-legend','.radar-time-label','.ltg-clear-chip','.radar-anim-bar','#map-layers-panel'].forEach(sel=>{
         const ov=document.querySelector(sel);
         if(ov){L.DomEvent.disableClickPropagation(ov);L.DomEvent.disableScrollPropagation(ov);}
       });
@@ -1621,8 +1622,8 @@ async function commitScanResults(rawPoints,opts){
 
 // The far scan (maybeRunOuterScan / renderOuterScan) lives in hexfar.js since v8.43.
 
-// v5.69: real WarPulse strikes on the radar map. Age-faded dots (bright yellow
-// <5 min, orange 5-10, dim 10-15); capped at 400 for mobile perf. Cleared and
+// v5.69: real WarPulse strikes on the radar map, coloured by age (lightning.js);
+// capped for mobile perf. Cleared and
 // redrawn on every scan commit + every successful strike fetch. When live data
 // is fresh, the radar-derived ⚡ estimates on storm cells are suppressed.
 // v5.73: lightning layer toggle (⚡ button, left radar controls). Default ON.
@@ -1655,16 +1656,19 @@ function _ltgMapAttrib(map,show){
     el.innerHTML=(S._ltgStrikes&&S._ltgStrikes.src==='glm')
       ?'⚡ Lightning data: NOAA GOES GLM satellite'
       :'⚡ Lightning data: <a href="https://lightningapi.dev/" target="_blank" rel="noopener" style="color:#facc15;text-decoration:none">WarPulse Lightning API</a>';
+    el.innerHTML+='<br>'+ltgAgeKey(ltgWindowMin());
   }catch(e){}
 }
 function plotLightningStrikes(map){
   if(!S.ltgMarkers)S.ltgMarkers=[];
   S.ltgMarkers.forEach(m=>{try{map.removeLayer(m)}catch(e){}});
   S.ltgMarkers=[];
+  if(typeof drawLtgRing==='function')drawLtgRing(map);
+  if(typeof ltgClearTick==='function')ltgClearTick();
   if(typeof _ltgShown==='function'&&!_ltgShown()){_ltgMapAttrib(map,false);return}
   // v8.40: the user's own strikes plus, when the map is panned beyond range,
   // the strikes fetched for the area on screen
-  const _own=(typeof ltgLive==='function'&&ltgLive())?S._ltgStrikes.flashes:[];
+  const _own=ltgMapStrikes(Date.now());
   const _vw=(S._ltgViewStrikes&&Date.now()-S._ltgViewStrikes.ts<10*60000)?S._ltgViewStrikes.flashes:[];
   if(!_own.length&&!_vw.length){_ltgMapAttrib(map,false);return}
   _ltgMapAttrib(map,true);
@@ -1689,11 +1693,10 @@ function plotLightningStrikes(map){
   const arr=[...cells.values()].sort((a,b)=>a.minAge-b.minAge).slice(0,220);
   for(const c of arr){
     const lat=c.latSum/c.n,lon=c.lonSum/c.n,ageMin=c.minAge;
-    const op=ageMin<5?1:ageMin<10?0.8:0.5;
-    // real strikes PULSE (fresh <10 min) so they read as live vs the solid estimate.
-    const cls=ageMin<10?'ltg-strike-real':'';
+    // real strikes PULSE (fresh <5 min) so they read as live vs the solid estimate.
+    const cls=ageMin<5?'ltg-strike-real':'';
     const cnt=c.n>1?`<span style="font-size:8px;font-weight:800;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000;margin-left:-1px;vertical-align:super">${c.n>99?'99+':c.n}</span>`:'';
-    const html=`<div class="${cls}" style="opacity:${op};font-size:15px;line-height:1;text-shadow:0 0 3px #000,0 0 4px #000;white-space:nowrap">⚡${cnt}</div>`;
+    const html=`<div class="${cls}" style="line-height:1;white-space:nowrap">${ltgBoltSvg(ltgAgeColor(ageMin),17)}${cnt}</div>`;
     try{
       const m=L.marker([lat,lon],{icon:L.divIcon({className:'ltg-bolt',html,iconSize:[22,18],iconAnchor:[8,9]}),interactive:true,keyboard:false,bubblingMouseEvents:false,pane:havePane?'ltgPane':'markerPane'});
       m.on('click',ev=>openStrikePopup(map,lat,lon,c.list,ev.originalEvent));

@@ -2636,7 +2636,9 @@ function drawMiniSonar(){
     S._scopeMotionNotes=_scopeKeyNotes;
     const keyNotes=!_tr&&_scopeKeyNotes.length
       ?'<br><span style="opacity:.72">'+_scopeKeyNotes.map(_scopeEscapeHtml).join(' · ')+'</span>':'';
-    const _infoHtml=base+attrib+keyNotes+_hint;
+    // changes once a minute at most, so the tap problem above stays fixed
+    const _clr=_sonarCfg.showLightning&&(typeof _ltgShown!=='function'||_ltgShown())&&typeof ltgClearState==='function'?ltgClearText(ltgClearState(Date.now())):'';
+    const _infoHtml=base+(_clr?'<br><b>'+_scopeEscapeHtml(_clr)+'</b>':'')+attrib+keyNotes+_hint;
     if(infoEl._lastHtml!==_infoHtml){infoEl._lastHtml=_infoHtml;infoEl.innerHTML=_infoHtml}
   }
 }

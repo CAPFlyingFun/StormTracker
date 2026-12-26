@@ -412,6 +412,7 @@ async function enablePushAlerts(silent, opts) {
         rainFloor: (typeof getRainFloorDbz === 'function') ? getRainFloorDbz() : undefined,   // v6.56: rain-floor display setting -> scanner Rain Clock
         tropical: { on: _tropOn(th), radius: _pushTropRadius(), everyH: _tropEveryH(th), muted: _mutedStormIds() },
         area: { on: _areaCfg(th).on },
+        ltgMi: (typeof ltgRingMi === 'function') ? ltgRingMi() : undefined,   // v8.71: lightning alert ring
         ai: _aiCfg(th).on ? { on: true, tone: _aiTone(), provider: _pushAiProvider(), key: _getPushAiKey() || undefined } : false,
         changes: _changesCfg(th).on ? { on: true } : false,
         tz: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch (e) { return null; } })(),

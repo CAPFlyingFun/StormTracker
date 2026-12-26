@@ -13,15 +13,15 @@
   "phone"
  ],
  "fetchSave": true,
- "note": "v8.70 degrees in distance label",
+ "note": "strike field names",
  "velocity": false,
  "dumpMet": false,
  "logMatch": "HBQ",
  "evalShots": [
   {
    "name": "t1",
-   "wait": 900,
-   "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));switchPage('radar');for(let i=0;i<20&&!S.map;i++)await W(500);await W(2500);S.map.setZoom(7,{animate:false});await W(400);const d=110/69,b=299*Math.PI/180;S.map.setView([S.lat+d*Math.cos(b),S.lon+d*Math.sin(b)/Math.cos(S.lat*Math.PI/180)],7,{animate:false});await W(1500);const q=document.getElementById('radar-dist-readout'),a=q.getBoundingClientRect(),R=s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();return [Math.round(r.left),Math.round(r.right),Math.round(r.top),Math.round(r.bottom)]};console.log('[HBQ] '+JSON.stringify({txt:q.textContent,pill:[Math.round(a.left),Math.round(a.right),Math.round(a.top),Math.round(a.bottom)],time:R('#radar-time'),right:R('.map-controls-right'),w:innerWidth}));S.map.fire('movestart');const m=document.querySelector('.map-container');m.scrollIntoView({block:'center'});await W(500)})()"
+   "wait": 500,
+   "js": "(async()=>{const L2=o=>console.log('[HBQ] '+JSON.stringify(o));const base=_pushApiUrl?_pushApiUrl():'';for(const [n,b] of [['nc',[31,37,-91,-82]],['gulf',[24,31,-97,-82]]]){try{const r=await fetch(base+'/lightning?since_minutes=15&limit=500&min_lat='+b[0]+'&max_lat='+b[1]+'&min_lon='+b[2]+'&max_lon='+b[3]);const j=await r.json();const f=(j.flashes||[]);L2({n,st:r.status,count:f.length,top:Object.keys(j)});if(f.length){const k=Object.keys(f[0]);L2({keys:k});for(const q of k){if(/lat|lon/i.test(q))continue;const v=[...new Set(f.map(x=>typeof x[q]==='object'?JSON.stringify(x[q]):x[q]))].slice(0,6);L2({q,v})}break}}catch(e){L2({n,err:String(e)})}}})()"
   }
  ],
  "extraShots": []

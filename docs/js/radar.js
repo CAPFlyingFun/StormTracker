@@ -112,7 +112,11 @@ function initRadar(){
           const brg=bearingDeg(S.lat,S.lon,c.lat,c.lng);
           const dTxt=S.radarMetric?(mi*1.60934).toFixed(0)+' km':mi.toFixed(0)+' mi';
           S._distReadout.textContent='📏 '+dTxt+' '+_dirWithDegrees(brg)+' of you';
-          S._distReadout.style.display='';
+          const q=S._distReadout.style;q.display='';
+          // phones: smaller, and centred in the space right of the clock so neither covers the other
+          const w=map.getContainer().clientWidth,t=document.getElementById('radar-time'),r=document.querySelector('.map-controls-right');
+          if(w<560&&t&&r){q.fontSize='10px';q.padding='5px 7px';q.left=Math.round((t.offsetLeft+t.offsetWidth+r.offsetLeft)/2)+'px'}
+          else{q.fontSize='12px';q.padding='5px 11px';q.left='50%'}
         }catch(e){}
       };
       map.on('move',S._updDistReadout);
@@ -1679,8 +1683,8 @@ function plotLightningStrikes(map){
     const qk=Math.round(f.lat/0.03)+'_'+Math.round(f.lon/0.03);
     const ageMin=f.t?(now-f.t)/60000:15;
     let c=cells.get(qk);
-    if(!c){c={latSum:0,lonSum:0,n:0,minAge:ageMin};cells.set(qk,c);}
-    c.latSum+=f.lat;c.lonSum+=f.lon;c.n++;if(ageMin<c.minAge)c.minAge=ageMin;
+    if(!c){c={latSum:0,lonSum:0,n:0,minAge:ageMin,list:[]};cells.set(qk,c);}
+    c.latSum+=f.lat;c.lonSum+=f.lon;c.n++;c.list.push(f);if(ageMin<c.minAge)c.minAge=ageMin;
   }
   const arr=[...cells.values()].sort((a,b)=>a.minAge-b.minAge).slice(0,220);
   for(const c of arr){
@@ -1691,10 +1695,76 @@ function plotLightningStrikes(map){
     const cnt=c.n>1?`<span style="font-size:8px;font-weight:800;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000;margin-left:-1px;vertical-align:super">${c.n>99?'99+':c.n}</span>`:'';
     const html=`<div class="${cls}" style="opacity:${op};font-size:15px;line-height:1;text-shadow:0 0 3px #000,0 0 4px #000;white-space:nowrap">⚡${cnt}</div>`;
     try{
-      const m=L.marker([lat,lon],{icon:L.divIcon({className:'ltg-bolt',html,iconSize:[22,18],iconAnchor:[8,9]}),interactive:false,keyboard:false,pane:havePane?'ltgPane':'markerPane'});
+      const m=L.marker([lat,lon],{icon:L.divIcon({className:'ltg-bolt',html,iconSize:[22,18],iconAnchor:[8,9]}),interactive:true,keyboard:false,bubblingMouseEvents:false,pane:havePane?'ltgPane':'markerPane'});
+      m.on('click',ev=>openStrikePopup(map,lat,lon,c.list,ev.originalEvent));
       m.addTo(map);S.ltgMarkers.push(m);
     }catch(e){}
   }
+}
+
+// v8.70: tap a strike for its time, age, place and the nearest radar rain.
+const LTG_RAIN_DBZ=20,LTG_RAIN_MI=25,LTG_COV_MS=20*60000;
+// Miles from a strike to the nearest radar rain: {mi} when some is within
+// LTG_RAIN_MI, {none:true} when the scans covered that whole area and saw none,
+// null when they did not cover it (never call a strike rain-free on a guess).
+function ltgRainNear(lat,lon,now=Date.now()){
+  let mi=Infinity,covered=false;
+  const see=(la,lo,dbz)=>{if(!(dbz>=LTG_RAIN_DBZ))return;const d=haversine(lat,lon,la,lo);if(d<mi)mi=d};
+  const c=S._lastRadarCoverage,near=c&&now-c.at<LTG_COV_MS;
+  if(near){
+    for(const p of S._rawScanPts||[])see(p.lat,p.lng!=null?p.lng:p.lon,p.dbz);
+    if(!c.failed&&haversine(c.lat,c.lon,lat,lon)+LTG_RAIN_MI<=(S.scanRadius||0))covered=true;
+  }
+  const f=S._hexFar;
+  if(f&&now-f.at<LTG_COV_MS){
+    for(const x of f.cells.values())see(x.lat,x.lon,x.dbz);
+    if(near&&!c.failed&&!f.partial&&haversine(f.lat,f.lon,lat,lon)+LTG_RAIN_MI<=f.range)covered=true;
+  }
+  return mi<=LTG_RAIN_MI?{mi}:covered?{none:true}:null;
+}
+function _ltgAgo(ms){
+  const m=Math.max(0,Math.floor(ms/60000)),s=Math.max(0,Math.floor(ms/1000));
+  return s<60?s+' sec ago':m<60?m+' min ago':Math.floor(m/60)+' h '+(m%60)+' min ago';
+}
+// The feed's type is often blank ("null"), so it is shown only when it says something.
+function ltgDetailRows(f,row){
+  const t=String(f.type||'').toLowerCase().trim();
+  const k=/^(cg|g|cloud[-_ ]?to[-_ ]?ground)/.test(t)?'cloud to ground':/^(ic|cc|c|cloud|intra|in[-_ ]?cloud)/.test(t)?'inside the cloud':'';
+  return k?row('Type',k):'';
+}
+function strikePopupHtml(lat,lon,list,under,now=Date.now()){
+  const L0=[...list].sort((a,b)=>(b.t||0)-(a.t||0)),f=L0[0]||{},n=L0.length;
+  const row=(k,v)=>'<div style="display:flex;justify-content:space-between;gap:10px;padding:2px 0;font-size:.78em"><span style="color:#8899aa">'+k+'</span><span style="color:#e0e0e0;text-align:right">'+v+'</span></div>';
+  const dist=mi=>S.radarMetric?Math.round(mi*1.60934)+' km':Math.round(mi)+' mi';
+  let h='<div style="font-family:system-ui;min-width:180px"><div style="text-align:center;font-size:1.05em;font-weight:700;color:#facc15">⚡ '+(n>1?n+' strikes here':'Lightning strike')+'</div>';
+  if(f.t){
+    h+=row(n>1?'Latest':'Time',fmtClock(new Date(f.t),true))+row('Age',_ltgAgo(now-f.t));
+    const old=L0[n-1];if(n>1&&old.t)h+=row('Earliest',fmtClock(new Date(old.t),true));
+  }else h+=row('Time','not reported');
+  if(S.lat!=null)h+=row('Location',dist(haversine(S.lat,S.lon,lat,lon))+' '+_dirWithDegrees(bearingDeg(S.lat,S.lon,lat,lon)));
+  h+=ltgDetailRows(f,row);
+  const r=ltgRainNear(lat,lon,now);
+  if(r)h+=row('Nearest rain',r.none?'none within '+dist(LTG_RAIN_MI):r.mi<3?'at the strike':dist(r.mi)+' away');
+  if(r&&r.none)h+='<div style="font-size:.72em;color:#fbbf24;margin-top:4px;line-height:1.35">No rain on radar near this strike. It may be a detection error or a strike placed in the wrong spot.</div>';
+  if(under)h+='<div style="text-align:center;margin-top:6px"><button class="ltg-under small-btn" style="font-size:.75em;padding:6px 10px">Show what\'s underneath</button></div>';
+  const src=S._ltgStrikes&&S._ltgStrikes.src==='glm'&&!f.view?'NOAA GOES GLM satellite':'<a href="https://lightningapi.dev/" target="_blank" rel="noopener" style="color:#facc15;text-decoration:none">WarPulse Lightning API</a>';
+  return h+'<div style="font-size:.62em;color:#7f8c9b;margin-top:5px;text-align:center">Lightning data: '+src+'</div></div>';
+}
+// what a tap at this screen point would have hit with no lightning drawn on top
+function _ltgUnder(map,e){
+  const p=map.getPane('ltgPane');if(!p||!e||e.clientX==null)return null;
+  const was=p.style.visibility;p.style.visibility='hidden';
+  const el=document.elementFromPoint(e.clientX,e.clientY);p.style.visibility=was;
+  const u=el&&el.closest?el.closest('.leaflet-interactive'):null;
+  return u&&!(S._userMarker&&S._userMarker._path===u)?u:null;
+}
+function openStrikePopup(map,lat,lon,list,e){
+  const under=_ltgUnder(map,e),x=e&&e.clientX,y=e&&e.clientY;
+  const box=document.createElement('div');box.innerHTML=strikePopupHtml(lat,lon,list,!!under);
+  const pop=L.popup({closeButton:true,className:'storm-popup',maxWidth:215,autoPan:!under,autoPanPaddingTopLeft:[58,72],autoPanPaddingBottomRight:[58,12]}).setLatLng([lat,lon]).setContent(box);
+  const b=box.querySelector('.ltg-under');
+  if(b)b.onclick=()=>{map.closePopup(pop);under.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:x,clientY:y,view:window}))};
+  pop.openOn(map);
 }
 
 async function scanRadarForView(){

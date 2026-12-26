@@ -516,7 +516,7 @@ function _ltgApplyFlashes(j,src,ts,sat){
     // consistent with the data itself.
     const distMi=haversine(S.lat,S.lon,f.lat,f.lon);
     const bear=(bearingDeg(S.lat,S.lon,f.lat,f.lon)+360)%360;
-    flashes.push({lat:f.lat,lon:f.lon,t,distMi,bear});
+    flashes.push({lat:f.lat,lon:f.lon,t,distMi,bear,type:f.type});
   }
   S._ltgStrikes={ts:ts||Date.now(),flashes,src:src,sat:sat||null};
   _ltgSetStatus();
@@ -681,7 +681,7 @@ async function refreshViewLightning(){
     for(const f of (j&&j.flashes)||[]){
       if(typeof f.lat!=='number'||typeof f.lon!=='number')continue;
       let t=0;if(f.flash_timestamp_utc){let s2=String(f.flash_timestamp_utc).replace(' ','T');if(!/[zZ]$|[+-]\d\d:?\d\d$/.test(s2))s2+='Z';t=Date.parse(s2)||0}
-      flashes.push({lat:f.lat,lon:f.lon,t});
+      flashes.push({lat:f.lat,lon:f.lon,t,type:f.type,view:true});
     }
     S._ltgViewStrikes={ts:Date.now(),flashes,box};
     console.log('[ltg] map view ('+Math.round(away)+' mi away): '+flashes.length+' strikes');

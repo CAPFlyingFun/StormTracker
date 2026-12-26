@@ -464,9 +464,9 @@ function _ltgHomeBox(){
   const lonPad=radMi/(69*Math.max(0.2,Math.cos(S.lat*Math.PI/180)));
   return {s:S.lat-latPad,n:S.lat+latPad,w:S.lon-lonPad,e:S.lon+lonPad};
 }
-function _ltgBboxQS(box,since){
+function _ltgBboxQS(box){
   const b=box||_ltgHomeBox();
-  return 'since_minutes='+(since||15)+'&limit='+LTG_LIMIT
+  return 'since_minutes=15&limit='+LTG_LIMIT   // 15 is the plan's cap: longer windows answer HTTP 400
     +'&min_lat='+b.s.toFixed(3)+'&max_lat='+b.n.toFixed(3)
     +'&min_lon='+b.w.toFixed(3)+'&max_lon='+b.e.toFixed(3);
 }
@@ -499,7 +499,7 @@ async function _ltgFetchBoxSplit(base,opts,box,firstJson){
 // proximity alert live here once. `ts` is the freshness anchor — Date.now()
 // for a direct WarPulse call, the snapshot's build time for GLM (so a stalled
 // GLM pipeline ages out via ltgLive() and the radar estimate takes over).
-function _ltgParseFlashes(j,extra){
+function _ltgApplyFlashes(j,src,ts,sat){
   const flashes=[];
   for(const f of (j&&j.flashes)||[]){
     if(typeof f.lat!=='number'||typeof f.lon!=='number')continue;
@@ -516,12 +516,8 @@ function _ltgParseFlashes(j,extra){
     // consistent with the data itself.
     const distMi=haversine(S.lat,S.lon,f.lat,f.lon);
     const bear=(bearingDeg(S.lat,S.lon,f.lat,f.lon)+360)%360;
-    flashes.push(Object.assign({lat:f.lat,lon:f.lon,t,distMi,bear,type:f.type},extra));
+    flashes.push({lat:f.lat,lon:f.lon,t,distMi,bear,type:f.type});
   }
-  return flashes;
-}
-function _ltgApplyFlashes(j,src,ts,sat){
-  const flashes=_ltgParseFlashes(j);
   S._ltgStrikes={ts:ts||Date.now(),flashes,src:src,sat:sat||null};
   // v8.71: complete unless it hit the cap and part of the split failed
   const _at=S._ltgStrikes.ts,_raw=((j&&j.flashes)||[]).length;
@@ -622,7 +618,6 @@ async function _ltgFetchWarPulse(now){
     let j=await r.json();
     if(j&&Array.isArray(j.flashes)&&j.flashes.length>=LTG_LIMIT)j=await _ltgFetchBoxSplit(base,opts,_ltgHomeBox(),j);
     const n=_ltgApplyFlashes(j,'warpulse',Date.now(),null);
-    if(!j.split)_ltgBackfill(base,opts);   // a split answer already used this minute's requests
     if(S._ltgStrikes)S._ltgStrikes.shared=!key;   // built-in shared access vs the user's own key
     // A successful call clears any earlier bad-key/quota verdict (and re-arms the
     // one-shot warnings) so a transient provider error doesn't stick forever.
@@ -631,33 +626,6 @@ async function _ltgFetchWarPulse(now){
     console.log('[ltg] WarPulse'+(key?'':' (shared)')+': '+n+' live strikes (quota cost '+(r.headers.get('X-Quota-Cost')||'?')+(r.headers.get('X-Cache')==='HIT'?', cached':'')+')');
     return true;
   }catch(e){console.warn('[ltg] WarPulse fetch failed:',e&&e.message||e);return false}
-}
-// v8.71: the regular request covers 15 minutes. When the app opens, moves, or was
-// away longer than that, fetch the past hour once so the map history and the
-// all-clear countdown don't start from nothing. (GLM snapshots hold 16 minutes.)
-async function _ltgBackfill(base,opts){
-  try{
-    const h=_ltgHist(),now=Date.now();
-    if(h.since<=now-40*60000||now-h.triedAt<5*60000)return;
-    h.triedAt=now;
-    const get=async box=>{const o={headers:opts.headers};if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)o.signal=AbortSignal.timeout(12000);
-      const r=await fetch(base+'/lightning?'+_ltgBboxQS(box,60),o);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()};
-    let j=await get(_ltgHomeBox());
-    if(h!==S._ltgHist)return;   // moved while waiting
-    ltgRemember(_ltgParseFlashes(j),'warpulse',now,null);
-    let full=(j.flashes||[]).length<LTG_LIMIT;
-    if(!full){                  // cut off: make sure at least the area the countdown needs is complete
-      const la=26/69,lo=26/(69*Math.max(0.2,Math.cos(S.lat*Math.PI/180)));
-      j=await get({s:S.lat-la,n:S.lat+la,w:S.lon-lo,e:S.lon+lo});
-      if(h!==S._ltgHist)return;
-      ltgRemember(_ltgParseFlashes(j),'warpulse',now,null);
-      full=(j.flashes||[]).length<LTG_LIMIT;
-    }
-    if(full)ltgRemember([],'warpulse',now,now-60*60000);
-    console.log('[ltg] past hour: '+h.list.length+' strikes'+(full?'':' (incomplete)'));
-    if(S.map&&typeof plotLightningStrikes==='function')plotLightningStrikes(S.map);
-    ltgClearTick();
-  }catch(e){console.log('[ltg] past-hour fetch failed: '+(e&&e.message||e))}
 }
 // GOES GLM satellite snapshot (keyless). Returns true when a FRESH snapshot
 // came back — even with 0 flashes in range, that's a valid answer; the radar
@@ -708,12 +676,9 @@ async function refreshViewLightning(){
     const opts={headers:{}};
     if(key2)opts.headers['X-API-Key']=key2;
     if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)opts.signal=AbortSignal.timeout(12000);
-    const win=typeof ltgWindowMin==='function'?ltgWindowMin():15;
-    let r=await fetch(base+'/lightning?'+_ltgBboxQS(box,win),opts);
+    const r=await fetch(base+'/lightning?'+_ltgBboxQS(box),opts);
     if(!r.ok){console.log('[ltg] view fetch HTTP '+r.status);return}
     let j=await r.json();
-    // too many for the longer window: the newest 15 minutes matter most
-    if(win>15&&j&&Array.isArray(j.flashes)&&j.flashes.length>=LTG_LIMIT){r=await fetch(base+'/lightning?'+_ltgBboxQS(box),opts);if(r.ok)j=await r.json()}
     if(j&&Array.isArray(j.flashes)&&j.flashes.length>=LTG_LIMIT)j=await _ltgFetchBoxSplit(base,opts,box,j);
     const flashes=[];
     for(const f of (j&&j.flashes)||[]){

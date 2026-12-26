@@ -2,13 +2,13 @@
 //
 // S._ltgStrikes stays "the last 15 minutes": alerts, the AI, the sonar and the
 // storm logic read it and must not start counting older strikes. The longer
-// record here (S._ltgHist) only feeds the map and the all-clear countdown.
+// record here (S._ltgHist) only feeds the map and the all-clear countdown. The feed
+// answers for at most 15 minutes, so older strikes are the ones this device already saw.
 const LTG_WINDOWS=[15,30,60],LTG_RINGS=[5,10,15,20,25];
 const LTG_CLEAR_MS=30*60000;        // NWS/NOAA guidance: wait 30 min after the last thunder or strike
 const LTG_FEED_FRESH_MS=11*60000;   // older than this, nothing can be said (satellite snapshots lag up to ~10 min)
 const LTG_FEED_LAG_MS=3*60000;      // the data itself must reach this close to the 30-minute mark
 const LTG_POLL_MS=2*60000,LTG_POLL_MI=30;
-const LTG_FEED_SPAN_MS=15*60000;    // what each regular request covers
 function _ltgPick(key,list,def){try{const v=parseInt(localStorage.getItem(key),10);if(list.includes(v))return v}catch(e){}return def}
 function ltgWindowMin(){return _ltgPick('st_ltgWindow',LTG_WINDOWS,30)}
 function ltgRingMi(){return _ltgPick('st_ltgRing',LTG_RINGS,10)}
@@ -28,7 +28,7 @@ function ltgAgeKey(win){
 function _ltgHist(){
   let h=S._ltgHist;
   // A new place starts over: what we know about strikes there begins with its first answer.
-  if(!h||S.lat==null||haversine(h.lat,h.lon,S.lat,S.lon)>5)h=S._ltgHist=_ltgLoad()||{lat:S.lat,lon:S.lon,list:[],keys:new Set(),okAt:0,since:Infinity,triedAt:0};
+  if(!h||S.lat==null||haversine(h.lat,h.lon,S.lat,S.lon)>5)h=S._ltgHist=_ltgLoad()||{lat:S.lat,lon:S.lon,list:[],keys:new Set(),okAt:0,since:Infinity};
   return h;
 }
 // Kept on this device so closing and reopening the app doesn't lose the countdown.
@@ -44,7 +44,7 @@ function _ltgLoad(){
     const o=JSON.parse(localStorage.getItem('st_ltgHist')||'null'),now=Date.now();
     if(!o||S.lat==null||!Array.isArray(o.l)||haversine(o.lat,o.lon,S.lat,S.lon)>5||now-o.okAt>60*60000)return null;
     const list=o.l.filter(f=>now-f[2]<60*60000).map(f=>({lat:f[0],lon:f[1],t:f[2],src:f[3]}));
-    return {lat:o.lat,lon:o.lon,list,keys:new Set(list.map(_ltgKey)),okAt:o.okAt,since:o.since==null?Infinity:o.since,triedAt:0};
+    return {lat:o.lat,lon:o.lon,list,keys:new Set(list.map(_ltgKey)),okAt:o.okAt,since:o.since==null?Infinity:o.since};
   }catch(e){return null}
 }
 const _ltgKey=f=>f.src+f.lat.toFixed(4)+','+f.lon.toFixed(4)+','+f.t;
@@ -125,7 +125,7 @@ function ltgClearTick(){
     // Lightning close by: ask every 2 minutes rather than waiting for the next radar picture.
     if(!document.hidden&&typeof refreshLightningStrikes==='function'&&now-(typeof _ltgLastAt==='number'?_ltgLastAt:0)>=LTG_POLL_MS){
       const h=S._ltgHist,near=h&&S.lat!=null&&h.list.some(f=>now-f.t<LTG_CLEAR_MS&&haversine(S.lat,S.lon,f.lat,f.lon)<=LTG_POLL_MI);
-      if(near||(st&&st.state!=='clear')||(st&&now-h.okAt>LTG_FEED_FRESH_MS-LTG_POLL_MS))refreshLightningStrikes();
+      if(near||(st&&st.state!=='clear')||(st&&now-h.okAt>LTG_FEED_FRESH_MS-LTG_POLL_MS)||(h&&h.list.length&&now-h.okAt>10*60000))refreshLightningStrikes();
     }
   }catch(e){console.warn('[ltg] all-clear check failed:',e&&e.message||e)}
 }
@@ -151,7 +151,6 @@ function setLtgWindow(v){
   const n=parseInt(v,10);if(!LTG_WINDOWS.includes(n))return;
   try{localStorage.setItem('st_ltgWindow',String(n))}catch(e){}
   if(S.map&&typeof plotLightningStrikes==='function')plotLightningStrikes(S.map);
-  if(S._ltgViewStrikes&&typeof refreshViewLightning==='function'){_ltgViewKey='';refreshViewLightning()}
   if(typeof toast==='function')toast('⚡ Showing strikes from the last '+n+' min');
 }
 function setLtgRing(v){

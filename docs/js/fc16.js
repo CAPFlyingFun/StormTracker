@@ -59,6 +59,22 @@
     return{day:P[j],night:P[j+1]&&!P[j+1].isDaytime?P[j+1]:null};
   }
   function _pC(p){if(!p||p.temp==null||!Number.isFinite(Number(p.temp)))return null;return p.unit==='C'?Number(p.temp):(Number(p.temp)-32)*5/9}
+  // v8.69: today's measured high/low and the NWS high, kept on this device per place so
+  // they survive closing the app (NWS drops today's high from its forecast in the evening)
+  const _SEEN='st_seen_today';
+  function _seenAll(today){
+    let a=null;try{a=JSON.parse(localStorage.getItem(_SEEN)||'null')}catch(e){}
+    const o={};if(a&&typeof a==='object')for(const k in a)if(k.startsWith(today+'|')&&a[k])o[k]=a[k];
+    return o;
+  }
+  function _seenLoad(key,today){
+    const n=v=>typeof v==='number'&&Number.isFinite(v)?v:null,s=_seenAll(today)[key]||{};
+    return{key,hi:n(s.hi),lo:n(s.lo),nwsHi:n(s.nwsHi)};
+  }
+  function _seenSave(m,today){
+    const sig=m.hi+'|'+m.lo+'|'+m.nwsHi;if(m.sig===sig)return;m.sig=sig;
+    try{const a=_seenAll(today);a[m.key]={hi:m.hi,lo:m.lo,nwsHi:m.nwsHi};localStorage.setItem(_SEEN,JSON.stringify(a))}catch(e){}
+  }
   // v8.68: the high and low shown for a date. Days 1-7 use the official NWS numbers
   // (the tile was tagged NWS but showed the model's), else the model's hi/lo passed in.
   // The low is that NIGHT's low, as in the NWS text. Today's high is never below a
@@ -70,10 +86,11 @@
     if(k===0){
       const c=S._lastWeatherData&&S._lastWeatherData.current,o=c&&c._obsInfo,t=c&&c.temperature_2m!=null?Number(c.temperature_2m):NaN;
       const key=today+'|'+Number(S.lat).toFixed(2)+','+Number(S.lon).toFixed(2);
-      let m=S._seenToday;if(!m||m.key!==key)m=S._seenToday={key,hi:null,lo:null,nwsHi:null};
+      let m=S._seenToday;if(!m||m.key!==key)m=S._seenToday=_seenLoad(key,today);
       const meas=!!o&&!(o.modelFields||[]).includes('temp')&&Number.isFinite(t);
       if(meas){if(m.hi==null||t>m.hi)m.hi=t;if(m.lo==null||t<m.lo)m.lo=t}
       if(nh!=null)m.nwsHi=nh;else if(m.nwsHi!=null)h=m.nwsHi;   // NWS drops today's high in the evening: keep it
+      _seenSave(m,today);
       if(h!=null&&m.hi!=null)h=Math.max(h,m.hi);
       if(nl==null){if(l!=null&&m.lo!=null)l=Math.min(l,m.lo)}
       else if(!pr.day&&meas)l=Math.min(l,t);   // tonight already colder than forecast

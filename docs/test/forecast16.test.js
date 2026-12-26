@@ -114,3 +114,25 @@ test('v8.68: a new place never shows the last place\'s NWS forecast', () => {
   const wx = fs.readFileSync(new URL('../js/weather.js', import.meta.url), 'utf8');
   assert.match(wx, /function renderWeather\(data\)\{\n\s*S\._nwsPeriods=data&&data\._nwsForecast\|\|null/);
 });
+
+// v8.69: the day's high survives closing the app
+function loadLS(S, ls) {
+  const win = {};
+  const c = vm.createContext({ S, window: win, localStorage: ls, document: { querySelectorAll: () => [], getElementById: () => null, head: { appendChild() {} }, createElement: () => ({}) }, console });
+  vm.runInContext(src, c); return win;
+}
+const store = (o = {}) => ({ o, getItem: k => k in o ? o[k] : null, setItem: (k, v) => { o[k] = String(v); } });
+test('v8.69: a fresh start in the evening still shows the NWS high; other places and days do not mix', () => {
+  const ls = store({ st_seen_today: JSON.stringify({ '2020-01-01|34.60,-83.50': { hi: 40, nwsHi: 40 } }) });
+  loadLS(mk([per(0, true, 44), per(0, false, 24)], obs(3)), ls).fc16Days();
+  assert.doesNotMatch(ls.o.st_seen_today, /2020-01-01/, 'old days are cleared');
+  const eve = () => mk([per(0, false, 24), per(1, true, 52)], obs(-1));
+  assert.equal(F(loadLS(eve(), ls).fc16Days()[0].hiC), 44);
+  const other = eve(); other.lat = 30.4; assert.equal(loadLS(other, ls).fc16Days()[0].hiC, 4);
+  assert.equal(F(loadLS(eve(), ls).fc16Days()[0].hiC), 44, 'and it is still there after viewing another place');
+});
+test('v8.69: broken or blocked storage changes nothing', () => {
+  assert.equal(F(loadLS(mk([per(0, true, 44), per(0, false, 24)], obs(3)), store({ st_seen_today: '{bad' })).fc16Days()[0].hiC), 44);
+  const no = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } };
+  assert.equal(F(loadLS(mk([per(0, true, 44), per(0, false, 24)], obs(3)), no).fc16Days()[0].hiC), 44);
+});

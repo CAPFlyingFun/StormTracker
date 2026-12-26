@@ -2528,12 +2528,16 @@ function _tickerWeatherPool(){
     pool.push('✅ No storms detected! Let\'s keep it that way... unless you\'re looking for something to track. 📊');
   }
   if(w){
+    // day or night from today's sunrise and sunset; the fetched is_day flag can lag
+    const _sd=S.forecast&&S.forecast.daily,_si=dailyTodayIdx(_sd);
+    const _day=_si>=0&&_sd.sunrise&&_sd.sunset&&_sd.sunrise[_si]&&_sd.sunset[_si]?Date.now()>=+new Date(_sd.sunrise[_si])&&Date.now()<=+new Date(_sd.sunset[_si]):w.is_day!==0;
     const tc=w.temperature_2m;const fc2=w.apparent_temperature;
     if(tc!=null){
       const desc=wmoDesc(w.weather_code||0,w.is_day===1);
       pool.push(`🌡️ Currently ${fmtTemp(tc)} — ${desc}${S.locName?' in '+S.locName:''}.`);
       if(fc2!=null&&Math.abs(tc-fc2)>=2)pool.push(`🌡️ Temperature ${fmtTemp(tc)} but feels like ${fmtTemp(fc2)}${Math.abs(tc-fc2)>=5?' — dress accordingly!':'. Not bad out there.'}`);
       if(tc>35)pool.push('🔥 It\'s scorching hot out there! Stay hydrated and avoid prolonged sun exposure. 💦');
+      else if(tc>30&&!_day)pool.push('🌙 A warm night. Keep cool and stay hydrated. 💧');
       else if(tc>30)pool.push('☀️ Warm and sunny! Great beach weather but don\'t forget sunscreen. 🧴');
       else if(tc>20)pool.push('😊 Pleasant temperatures right now. Perfect weather for outdoor activities! 🌿');
       else if(tc>10)pool.push('🧥 A bit cool out. You might want a light jacket if heading outdoors.');
@@ -2568,7 +2572,14 @@ function _tickerWeatherPool(){
     const cc=w.cloud_cover;
     if(cc!=null){
       const _skyLbl=w._nwsDesc||cloudCategory(cc);
-      if(cc<=10)pool.push(`☀️ ${_skyLbl} skies right now — ${cc}% cloud cover. Pure sunshine! 🌞`);
+      if(!_day){   // v8.69: no sunshine after dark (owner, Dec 25: "Pure sunshine!" 25 min after sunset)
+        if(cc<=10)pool.push(`🌙 ${_skyLbl} skies tonight — ${cc}% cloud cover. Great for stargazing! ✨`);
+        else if(cc<=30)pool.push(`🌙 ${_skyLbl} with ${cc}% cloud cover tonight. A few clouds among the stars. ✨`);
+        else if(cc<=70)pool.push(`☁️ ${_skyLbl} — ${cc}% cloud cover tonight. Stars may peek through the gaps.`);
+        else if(cc<90)pool.push(`☁️ ${_skyLbl} — ${cc}% cloud cover tonight. Mostly hidden stars.`);
+        else pool.push(`☁️ ${_skyLbl} — ${cc}% cloud cover. Thick cloud deck overhead.`);
+      }
+      else if(cc<=10)pool.push(`☀️ ${_skyLbl} skies right now — ${cc}% cloud cover. Pure sunshine! 🌞`);
       else if(cc<=30)pool.push(`⛅ ${_skyLbl} with ${cc}% cloud cover. Enjoy the sunshine breaking through! 🌤️`);
       else if(cc<=70)pool.push(`🌥️ ${_skyLbl} — ${cc}% cloud cover. A nice mix of sun and clouds.`);
       else if(cc<90)pool.push(`☁️ ${_skyLbl} — ${cc}% cloud cover. The clouds are putting on a show today.`);

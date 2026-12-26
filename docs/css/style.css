@@ -813,7 +813,7 @@ canvas.offscreen{display:none}
 }
 /* v5.71: real (observed) WarPulse lightning strikes pulse on the radar map so
    they read as live and are distinct from the solid radar-derived estimate. */
-@keyframes ltgStrikePulse{0%,100%{opacity:1}50%{opacity:0.5}}
+@keyframes ltgStrikePulse{0%,100%{opacity:1}50%{opacity:0.8}}
 .ltg-strike-real{animation:ltgStrikePulse 2.6s ease-in-out infinite}
 /* v6.92: light-styled fallback basemaps (USGS) rendered to match the app's dark
    theme. Inversion alone flips the hue wheel, so hue-rotate puts blues back to

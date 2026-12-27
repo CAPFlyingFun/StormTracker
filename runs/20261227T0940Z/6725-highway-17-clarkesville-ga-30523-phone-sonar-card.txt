@@ -1,0 +1,114 @@
+📡
+RADAR SONAR
+＋
+ー
+⚙
+Open Radar →
+CELLS
+45 mph
+To: NE (36°)
+From: SW (216°)
+LINE
+38 mph
+To: NE (44°)
+From: SW (224°)
+Radar
+UPPER
+67 mph
+To: NE (52°)
+From: SW (232°)
+SURFACE
+4 mph
+To: SW (225°)
+From: NE (45°)
+Measured · KAJR · 8 mi
+🌨
+RAIN/SNOW MAY ARRIVE ~4:15 AM
+· IN 35 MIN · LIGHT–MODERATE RAIN/SNOW FROM THE SW (224°) · STORM CELL ~7:25 AM, 172 MI SW (216°)
+NEAREST RAIN/SNOW
+11 mi
+NW (317°) · May pass (estimated)
+RADAR RAIN/SNOW WINDOW
+7:23–7:26 AM
+3 min · dBZ ≥15 · tracked cells
+WATCH
+SW (216°)
+201°–231°
+dBZ
+LIGHT
+HEAVY
+FORECAST
+☔ NEXT HOUR · MINUTE BY MINUTE
+Model peak light · 0.02 in/h
+Light
+Now
+→
+Dry
+3:45 AM
+→
+Light
+3:55 AM
+Model: Light rain/snow now, still light in an hour. Radar shows no rain/snow reaching you yet.
+⚠ The model expects rain/snow that radar does not see yet. It may form nearby, or the model may be early.
+RADAR
+MODEL
+Now
+10m
+20m
+30m
+40m
+50m
+60m
+Radar: measured, moved along tracked storm motion · Model: Pirate Weather minute forecast, just now
+Trend
+Little change in radar intensity and coverage over the last 60 min.
+Technical Analysis & Data Sources
+👀 Watch directions
+
+Primary · SW (216°). Rain/snow detected 34 mi SW (230°). History: mixed radar changes over 60 min within 200 mi. Watch this direction for possible new storm development. Radar-measured echo field motion is NE (44°) at 38 mph.
+
+Extended watch area
+
+Rain/snow detected 34 mi SW (233°). History: mixed radar changes over 60 min within 200 mi.
+
+Regional radar trend
+
+Little change in radar intensity and coverage over 60 min (NEXRAD mosaic). Not an individual storm trend.
+
+Watch sector analysis
+
+Primary ±15°; extended ±70° excluding the primary sector. Same bearing across all compared frames. Sampled radius 200 mi, limited by mosaic coverage. Monitoring sectors are not impact probabilities.
+
+Historical regional radar
+
+7 complete NEXRAD mosaic frames over 60 minutes. Fixed map area; echoes moving into or out of coverage may affect the trend.
+
+2:35 AM · peak 56 dBZ · ≥30 dBZ 5188 pixels | 2:45 AM · peak 54 dBZ · ≥30 dBZ 5279 pixels | 2:55 AM · peak 55 dBZ · ≥30 dBZ 5365 pixels | 3:05 AM · peak 59 dBZ · ≥30 dBZ 5398 pixels | 3:15 AM · peak 54 dBZ · ≥30 dBZ 5231 pixels | 3:25 AM · peak 55 dBZ · ≥30 dBZ 5272 pixels | 3:35 AM · peak 54 dBZ · ≥30 dBZ 5226 pixels
+
+Storm-relative airflow sampling
+
+Unavailable: regional wind-grid context or storm motion is not currently usable.
+
+Movement sources and confidence
+
+Gradient wind 33 mph · CELLS: winds-aloft steering · Open-Meteo · under 1m old · radar motion unavailable: matched tracks need at least three scans before motion confidence is assigned · LINE: NEXRAD mosaic cores ≥30 dBZ · median of 5 frame pairs 20 min apart · UPPER: 500 hPa wind · same Open-Meteo · under 1m old · SURFACE: measured at KAJR · fetched under 1m ago · Input overlap: these estimates share the winds-aloft profile; agreement is not independent confirmation.
+
+Radar timing method
+
+Tracked-cell window threshold: ≥15 dBZ. Echo-path, connected-band and tracked-cell timing use different geometry; they may differ.
+
+Radar sampling
+
+NEXRAD · data age 5 min · rain/snow threshold ≥15 dBZ · sampling step 2 px · scan radius 200 mi.
+
+Forecast source and validity
+
+NWS forecast grid · data under 1 minute old · downloaded under 1 minute ago · valid Dec 26 8:00 PM – Jan 3 3:00 AM · model run time not supplied
+
+Rain/snow-band motion and geometry
+
+The nearest echo (11 mi): wind-profile steering suggests sliding past. An echo ≥20 dBZ within 3 mi of the projected line-motion path reaches you around 4:15 AM from the SW (224°), at light–moderate rain/snow intensity. This is a point projection using radar-measured line motion at 53 mph; adjusted earlier by about 5 min for radar age; it does not confirm a connected band. New echoes can form or existing ones can weaken or shift.
+
+3098 zones · Peak 58 dBZ · 200mi radius
+⚡ Radar-estimated lightning — no observed strikes in 15 min
+Tap a cell for its pass · Tap open radar for arrival details

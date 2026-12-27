@@ -1414,6 +1414,12 @@ function renderWeather(data){
       _heroWCode=c.weather_code;
     }
   }
+  // mixed or freezing rain has its own picture only in some icon sets; keep the rain one elsewhere
+  let _heroPic=_heroDesc;
+  if(_zoneOverride&&/rain\/snow|freezing/i.test(_heroDesc)){
+    const _set=typeof _ICON_PACK_FILES!=='undefined'&&typeof _getIconPack==='function'?_ICON_PACK_FILES[_getIconPack()]:null;
+    _heroPic=_set&&!_set.includes('sleet')?_zoneOverride.label:'Sleet';
+  }
   const _dewSource=c._directDewC!=null?c._directDewC
     :(c.dew_point_2m!=null?c.dew_point_2m
     :(tempC!=null&&c.relative_humidity_2m!=null?calcDewC(tempC,Math.min(100,c.relative_humidity_2m)):null));
@@ -1516,7 +1522,7 @@ function renderWeather(data){
     ${_rainPlaceholders}
     <div class="weather-hero">
       ${_omBanner}
-      <div class="hero-icon-showcase">${animEmoji(_heroWCode,isDay,'340px',/rain\/snow/i.test(_heroDesc)?'Sleet':_heroDesc)}</div>
+      <div class="hero-icon-showcase">${animEmoji(_heroWCode,isDay,'340px',_heroPic)}</div>
       <div class="hero-temp-line" style="font-size:2.8em;font-weight:800;line-height:1;background:linear-gradient(180deg,var(--text-primary) 0%,var(--text-secondary) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin:6px 0 2px">${_tempOk?fmtTempShort(tempC):'--'}<span style="-webkit-text-fill-color:initial;background:none">${_taC(_hv('temperature_2m'),_hv1('temperature_2m'),1)}</span></div>
       <div class="hero-desc-line" style="font-size:0.85em;color:${_zoneOverride?_zoneOverride.color:'var(--text-secondary)'};margin-bottom:2px">${_heroDesc}${_zoneOverride?'<span style="display:inline-block;margin-left:6px;font-size:0.65em;font-weight:700;padding:1px 6px;border-radius:4px;background:rgba(255,60,60,0.15);color:'+_zoneOverride.color+';border:1px solid '+_zoneOverride.color+'40;vertical-align:middle;letter-spacing:0.04em">LIVE RADAR</span>':''}</div>
        ${c._source||c._obsInfo?`<div class="hero-source-line" style="font-size:0.55em;color:var(--accent-cyan);opacity:0.7;margin-bottom:2px">${_heroSourceText(c)}</div>`:''}

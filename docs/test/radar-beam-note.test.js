@@ -31,5 +31,7 @@ test('the Today tile says Raining now only on fresh radar', () => {
   assert.equal(set({ ready: true, rainingNow: true }), true);
   assert.equal(set({ ready: true, rainingNow: true, stale: true }), false);
   assert.equal(set({ ready: true, rainingNow: false }), false); assert.equal(set(null), false);
-  assert.match(s, /x\.k===0&&_rainNow\(\)\?'Raining now'/);
+  assert.match(s, /x\.k===0&&_rainNow\(\)\?_nowTxt\(\)/);
+  assert.equal(c._nowTxt(), 'Raining now');                                  // v8.72: names the mix like the headline
+  for (const [kind, txt] of [['mix', 'Rain & snow now'], ['snow', 'Snowing now'], ['ice', 'Freezing rain now'], ['rain', 'Raining now']]) { c.precipKindNow = () => ({ kind }); assert.equal(c._nowTxt(), txt); }
 });

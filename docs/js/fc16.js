@@ -58,6 +58,15 @@
     if(j<0)return{day:null,night:null};
     return{day:P[j],night:P[j+1]&&!P[j+1].isDaytime?P[j+1]:null};
   }
+  // v8.72: after midnight the NWS list opens with "Overnight" (or last evening's "Tonight"),
+  // which runs to about 6 AM and belongs to today (home, Dec 27: 90% overnight, tile said 6%)
+  function _nwsOvernight(day,k){
+    const P=Array.isArray(S._nwsPeriods)?S._nwsPeriods:[];
+    if(k!==0||!day||P[1]!==day||!P[0]||P[0].isDaytime)return null;
+    const t=Date.parse(day.start||'');
+    return Number.isFinite(t)&&Date.now()<t?P[0]:null;
+  }
+  function _pp(p){return p?Number(p.precip)||0:0}
   function _pC(p){if(!p||p.temp==null||!Number.isFinite(Number(p.temp)))return null;return p.unit==='C'?Number(p.temp):(Number(p.temp)-32)*5/9}
   // v8.69: today's measured high/low and the NWS high, kept on this device per place so
   // they survive closing the app (NWS drops today's high from its forecast in the evening)
@@ -106,19 +115,23 @@
     for(let i=t0;i<d.time.length&&out.length<FC16_DAYS;i++){
       const k=i-t0,dt=new Date(d.time[i]+'T12:00'),dn=_DN[dt.getDay()];
       const {day,night}=_nwsPair(d.time[i],k);
-      const ref=day||night,nc=ref?nwsWmoCode(ref.short):null,nws=!!ref&&k<FC16_NWS_DAYS;
+      const over=_nwsOvernight(day,k);
+      const ref=over&&_pp(over)>=30&&_pp(over)>_pp(day)?over:day||night,nc=ref?nwsWmoCode(ref.short):null,nws=!!ref&&k<FC16_NWS_DAYS;
       const ppM=d.precipitation_probability_max?d.precipitation_probability_max[i]:null;
-      const ppN=nws?Math.max(day?Number(day.precip)||0:0,night?Number(night.precip)||0:0):null;
+      const ppN=nws?Math.max(_pp(over),_pp(day),_pp(night)):null;
       const hl=dayHiLoC(d.time[i],d.temperature_2m_max?d.temperature_2m_max[i]:null,d.temperature_2m_min?d.temperature_2m_min[i]:null);
       out.push({k,date:d.time[i],lab:k===0?'Today':dn,md:(dt.getMonth()+1)+'/'+dt.getDate(),
         hiC:hl.hi,loC:hl.lo,
         pp:nws?ppN:(ppM!=null?Math.round(ppM):null),code:nc!=null&&nws?nc:(d.weather_code?d.weather_code[i]:null),
-        far:k>=FC16_NWS_DAYS,src:nws?'NWS':(k>=FC16_NWS_DAYS?'trend':'model'),day,night});
+        far:k>=FC16_NWS_DAYS,src:nws?'NWS':(k>=FC16_NWS_DAYS?'trend':'model'),over,day,night});
     }
     return out;
   }
   // v8.55: late in the day the NWS chance is for tonight; 30% looks wrong in the rain
   function _rainNow(){const d=S._rainClockData;return !!(d&&d.ready&&!d.stale&&d.radarReady!==false&&d.rainingNow)}
+  function _nowTxt(){
+    try{const k=precipKindNow().kind;return k==='mix'?'Rain & snow now':k==='snow'?'Snowing now':k==='ice'?'Freezing rain now':'Raining now'}catch(e){return 'Raining now'}
+  }
   function _css(){
     if(document.getElementById('fc16-css'))return;
     const s=document.createElement('style');s.id='fc16-css';
@@ -150,7 +163,7 @@
     const u=S.tempUnit===0?'°':'°';
     if(x.day||x.night){
       const one=p=>p?`<div><b>${_esc(p.name)}:</b> ${_esc(p.detail||p.short)}</div>`:'';
-      return one(x.day)+one(x.night)+`<div class="fc16-note">National Weather Service forecast</div>`;
+      return one(x.over)+one(x.day)+one(x.night)+`<div class="fc16-note">National Weather Service forecast</div>`;
     }
     const desc=typeof wmoDesc==='function'&&x.code!=null?wmoDesc(x.code,true):'';
     return `<div><b>${x.lab} ${x.md}:</b> ${_esc(desc)}${desc?' · ':''}high ${_tNum(x.hiC)}${u}, low ${_tNum(x.loC)}${u}${x.pp!=null?' · '+x.pp+'% chance of rain':''}</div>`
@@ -167,7 +180,7 @@
       const icon=x.code!=null&&typeof wmoIcon==='function'?wmoIcon(x.code,true):'';
       return `${j===FC16_NWS_DAYS?'<div class="fc16-cut" aria-hidden="true"></div>':''}<div class="fc16-d${x.far?' far':''}${j===sel?' sel':''}" onclick="event.stopPropagation();fc16Tap(${j})">
 <div class="fc16-l">${x.lab}</div><div class="fc16-md">${x.md}</div><div class="fc16-ic">${icon}</div>
-<div class="fc16-pp">${x.k===0&&_rainNow()?'Raining now':x.pp!=null?'💧'+x.pp+'%':''}</div>
+<div class="fc16-pp">${x.k===0&&_rainNow()?_nowTxt():x.pp!=null?'💧'+x.pp+'%':''}</div>
 <div class="fc16-bar" style="height:${H+58}px"><div class="fc16-hi" style="top:${y}px">${hi!=null?hi+'°':'--'}</div><div class="fc16-b" style="top:${y+22}px;height:${h}px"></div><div class="fc16-lo" style="top:${y+26+h}px">${lo!=null?lo+'°':'--'}</div></div>
 <div class="fc16-src">${x.src}</div></div>`;
     }).join('');

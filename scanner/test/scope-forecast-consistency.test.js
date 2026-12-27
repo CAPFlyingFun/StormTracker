@@ -146,7 +146,7 @@ test('nearest echo motion requires a nearby local storm track', () => {
 });
 
 test('line ETA labels keep projected echoes and connected bands as separate estimates', () => {
-  const c = runWeatherSlice('function _scopeLineEtaKinds(', 'function _scopeStatusStrip(', {});
+  const c = runWeatherSlice('const _WEAK_DBZ=', 'function _scopeStatusStrip(', {});
   const echoOnly = c._scopeLineEtaKinds(
     { arrival: { etaMin: 33 }, minDbz: 20, corridorMi: 3 },
     null,

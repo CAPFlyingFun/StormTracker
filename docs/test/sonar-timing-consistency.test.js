@@ -42,7 +42,7 @@ function ctx(over = {}) {
 }
 
 const cellWindow = { startMin: 290, endMin: 297, org: { mi: 150, brg: 237, dir: 'WSW', centerMin: 295 } };
-const echo = { arrival: { etaMin: 142, fromDeg: 262, fromDir: 'W', peakDbz: 27 }, minDbz: 20 };
+const echo = { arrival: { etaMin: 142, fromDeg: 262, fromDir: 'W', peakDbz: 32 }, minDbz: 20 };
 
 test('headline leads with rain due before the first tracked cell', () => {
   const c = ctx({ d: { ready: true, windows: [cellWindow] } });
@@ -84,4 +84,35 @@ test('with no tracked cell, the headline still says what rain and from where', (
   const out = c._scopeStatusStrip(echo, null);
   assert.match(out, /RAIN MAY ARRIVE/);
   assert.match(out, /Light–moderate rain from the W \(262°\)\. Radar estimate; not a guaranteed arrival\./);
+});
+
+// v8.72: light echo far out gets no clock time; a band that crosses you first does
+const weak = { arrival: { etaMin: 84, mi: 78, fromDeg: 224, fromDir: 'SW', peakDbz: 27 }, minDbz: 20 };   // lodge, Dec 27
+const text = (html) => html.replace(/<[^>]+>/g, ' ');
+const run = (la, fe, windows = []) => { const c = ctx({ d: { ready: true, windows } }); c._passDistance = (mi) => Math.round(mi) + ' mi'; const f = c._scopeBandFor(la, fe); return { c, f, out: text(c._scopeStatusStrip(la, f)) }; };
+test('light rain far out is "possible later", with no clock time for the headline or the bar', () => {
+  const { c, out } = run(weak, null);
+  assert.match(out, /RAIN POSSIBLE LATER\s+Light–moderate rain about 78 mi SW \(224°\)\. It may fade or shift before it gets here\./);
+  assert.doesNotMatch(out, /\d:\d\d|MAY ARRIVE/);
+  assert.equal(c.S._scopeLineEta, null);
+});
+test('near, stronger, or followed by stronger rain keeps its time', () => {
+  for (const la of [{ ...weak, arrival: { ...weak.arrival, etaMin: 30 } }, { ...weak, arrival: { ...weak.arrival, peakDbz: 30 } }, { ...weak, behind: { leadDbz: 27, dbz: 45, leadMin: 84, etaMin: 92 } }])
+    assert.match(run(la, null).out, /RAIN MAY ARRIVE \d/);
+});
+test('a firm storm cell leads, with the light rain named as possible sooner', () => {
+  const { out } = run(weak, null, [cellWindow]);
+  assert.match(out, /CELL CENTER ETA .*LIGHT RAIN POSSIBLE SOONER/);
+  assert.doesNotMatch(run({ ...weak, arrival: { ...weak.arrival, etaMin: 320 } }, null, [cellWindow]).out, /SOONER/);
+});
+test('home, Dec 27: the band due 5:53 beats the echo due 7:29', () => {
+  const echo36 = { arrival: { etaMin: 251, mi: 196, fromDeg: 250, fromDir: 'WSW', peakDbz: 36 }, minDbz: 20 }, band = { isLine: true, etaMin: 154, missMi: 0 };
+  const { c, f, out } = run(echo36, band);
+  assert.equal(f, band); assert.match(out, /RAIN MAY ARRIVE.*Rain band\./);
+  assert.ok(Math.abs(c.S._scopeLineEta.ms - Date.now() - 154 * 60000) < 5000);
+  assert.equal(run(echo36, { ...band, missMi: 19 }).f, null, 'a band off to the side is ignored');
+  assert.equal(run(echo36, { ...band, missMi: null }).f, null);
+  assert.equal(run(echo36, { ...band, etaMin: 245 }).f, null, 'only when it is clearly sooner');
+  const later = run(weak, { ...band, etaMin: 200 });
+  assert.match(later.out, /RAIN MAY ARRIVE.*Rain band\. Light rain is possible sooner\./);
 });

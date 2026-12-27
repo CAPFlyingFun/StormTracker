@@ -136,3 +136,19 @@ test('v8.69: broken or blocked storage changes nothing', () => {
   const no = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } };
   assert.equal(F(loadLS(mk([per(0, true, 44), per(0, false, 24)], obs(3)), no).fc16Days()[0].hiC), 44);
 });
+
+// v8.72: "Overnight" (midnight to 6 AM) counts for today until its day period begins
+test('v8.72: rain expected overnight shows on Today after midnight', () => {
+  const today = key(new Date());
+  const go = (startMs, over, day = { precip: 11, short: 'Mostly Sunny' }) => {
+    const S = { lat: 30.4, lon: -87.2, tempUnit: 0, _fc16: { lat: 30.4, lon: -87.2, daily: { time: [today] } },
+      _nwsPeriods: [{ name: 'Overnight', isDaytime: false, start: today + 'T00:00:00', detail: 'Storms before 5am.', ...over },
+        { name: 'Sunday', isDaytime: true, start: today + 'T23:59:59', temp: 65, ...day }, { name: 'Sunday Night', isDaytime: false, precip: 1, short: 'Mostly Cloudy', temp: 41 }] };
+    if (startMs === 'past') S._nwsPeriods[1].start = today + 'T00:00:00';
+    return load(S).fc16Days()[0];
+  };
+  const wet = { precip: 90, short: 'Showers And Thunderstorms' };
+  assert.equal(go('future', wet).pp, 90); assert.equal(go('future', wet).code, 95); assert.equal(go('future', wet).over.name, 'Overnight');
+  assert.equal(go('past', wet).pp, 11, 'once the day has begun, the night before no longer counts'); assert.equal(go('past', wet).code, 1);
+  assert.equal(go('future', { precip: 5, short: 'Cloudy' }).pp, 11); assert.equal(go('future', { precip: 5, short: 'Cloudy' }).code, 1, 'a dry night keeps the day icon');
+});

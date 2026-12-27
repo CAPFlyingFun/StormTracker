@@ -9,7 +9,7 @@ const slice = (a, b) => { const i = weather.indexOf(a), j = weather.indexOf(b, i
 const SRC = [
   slice('function _scopeNowWindow(', 'function _scopeGroup('),
   slice('function _scopeBriefItem(', 'function _scopeRelationShort('),
-  slice('function _scopeLineEtaKinds(', 'function _scopeStatusStrip('),
+  slice('const _WEAK_DBZ=', 'function _scopeStatusStrip('),
   slice('function _scopeBriefDist(', 'function _scopeWatchLine('),
 ].join('\n');
 
@@ -63,8 +63,8 @@ test('band arrival is reported once, without repeating the LINE corner', () => {
 test('an echo-path arrival is rain from a direction, never "the rain band" (v7.94)', () => {
   const c = ctx({ d: { ready: true, rainingNow: false, windows: [] } });
   c.DBZ_SCALE = [{ min: 20, label: 'Light rain' }, { min: 25, label: 'Light–moderate rain' }, { min: 30, label: 'Moderate rain' }];
-  const out = c._scopeBriefNext({ arrival: { etaMin: 142, fromDeg: 262, fromDir: 'W', peakDbz: 27 } }, null);
-  assert.match(out, /Light–moderate rain may reach you about .* \(in 2h22\) from the W \(262°\)\./);
+  const out = c._scopeBriefNext({ arrival: { etaMin: 142, fromDeg: 262, fromDir: 'W', peakDbz: 32 } }, null);
+  assert.match(out, /Moderate rain may reach you about .* \(in 2h22\) from the W \(262°\)\./);
   assert.doesNotMatch(out, /rain band/);
 });
 

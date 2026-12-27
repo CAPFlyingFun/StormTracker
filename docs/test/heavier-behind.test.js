@@ -35,7 +35,7 @@ test('works while light rain is already falling', () => {
 test('the countdown says it in every rain headline, and always as "possible"', () => {
   const scale = read('radar-shared.js').match(/const DBZ_SCALE=\[[\s\S]*?\];/)[0];
   const strip = (d, la) => { const k = vm.createContext({ Math, Date, Number, RC_NEAR_RAIN_MI: 5, RC_LOCAL_HIT_MI: 3, S: { _rainClockData: { ready: true, windows: [], ...d } }, fmtClock: () => '5:52 PM', _dirWithDegrees: (g, x) => x, _rcWindowOrigin: w => w.org, _rcLocalCell: () => null, _rcNearestRelation: () => null, _fmtRingOffset: m => '+' + m, rainOverUserNow: () => ({ label: 'light rain' }) });
-    vm.runInContext(scale + cut(weather, 'function _scopeNowWindow(', 'function _scopeGroup(') + cut(weather, 'function _scopeRelationShort(', '\nfunction ') + cut(weather, 'function _scopeLineEtaKinds(', '// v6.88: three columns'), k); return k._scopeStatusStrip(la, null).replace(/<[^>]+>/g, ' '); };
+    vm.runInContext(scale + cut(weather, 'function _scopeNowWindow(', 'function _scopeGroup(') + cut(weather, 'function _scopeRelationShort(', '\nfunction ') + cut(weather, 'const _WEAK_DBZ=', '// v6.88: three columns'), k); return k._scopeStatusStrip(la, null).replace(/<[^>]+>/g, ' '); };
   const la = { arrival: { etaMin: 2, fromDeg: 239, fromDir: 'WSW', peakDbz: 35 }, behind: { leadDbz: 20, leadMin: 2, dbz: 35, etaMin: 8 } };
   assert.match(strip({}, la), /RAIN MAY ARRIVE SOON.*Light rain from the WSW\. Moderate–heavy rain possible close behind\./);
   assert.match(strip({ windows: [{ startMin: 90, endMin: 99, org: { centerMin: 95 } }] }, la), /LIGHT RAIN FROM THE WSW · MODERATE–HEAVY RAIN POSSIBLE CLOSE BEHIND · STORM CELL/);
@@ -47,7 +47,7 @@ test('the countdown says it in every rain headline, and always as "possible"', (
 });
 test('"more rain around" is when the rain starts, the same as the rain window (18:53, not the cell center at 18:55)', () => {
   const k = vm.createContext({ Math, Date, Number, RC_NEAR_RAIN_MI: 5, RC_LOCAL_HIT_MI: 3, S: { _rainClockData: { ready: true, nearest: { mi: 4 }, windows: [{ startMin: 27, endMin: 38, org: { centerMin: 29, mi: 20, dir: 'SW' } }] } }, _sonarCfg: {}, fmtClock: d => 'T' + Math.round((d - Date.now()) / 60000), _dirWithDegrees: (g, x) => x, _rcWindowOrigin: w => w.org, _rcLocalCell: () => null, _rcNearestRelation: () => null, _fmtRingOffset: m => '+' + m });
-  vm.runInContext(cut(weather, 'function _scopeNowWindow(', 'function _scopeGroup(') + cut(weather, 'function _scopeLineEtaKinds(', '// v6.88: three columns') + cut(weather, 'function _scopeBriefDist(', 'function _scopeBriefNext('), k);
+  vm.runInContext(cut(weather, 'function _scopeNowWindow(', 'function _scopeGroup(') + cut(weather, 'const _WEAK_DBZ=', '// v6.88: three columns') + cut(weather, 'function _scopeBriefDist(', 'function _scopeBriefNext('), k);
   assert.match(k._scopeStatusStrip(null, null), /More rain is possible around T27\./);
   assert.match(k._scopeStatusStrip({ behind: { leadDbz: 20, leadMin: 1, dbz: 42, etaMin: 34 } }, null), /possible around T27\. .*possible around T34\./, 'both times are shown');
   assert.equal(k._scopeBriefNextArrival(null, null).etaMin, 27);

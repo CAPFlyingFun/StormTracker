@@ -873,9 +873,9 @@ function rainOverUserNow(){
 function refreshHeroFromZone(){
   if(!S._lastWeatherData)return;
   const _ov=rainOverUserNow();
-  if(_ov&&S._lastZoneOv===_ov.cls)return;
-  if(!_ov&&S._lastZoneOv==null)return;
-  S._lastZoneOv=_ov?_ov.cls:null;
+  const _k=_ov?_ov.cls+'|'+(typeof precipKindNow==='function'?precipKindNow().kind:'rain'):null;
+  if(_k===(S._lastZoneOv??null))return;
+  S._lastZoneOv=_k;
   try{renderWeather(S._lastWeatherData)}catch(e){console.log('hero refresh failed:',e.message)}
 }
 async function fetchAWCNearest(){
@@ -1394,7 +1394,8 @@ function renderWeather(data){
   // override-class change.) Storm cards + ticker still surface nearby/inbound rain.
   let _heroDesc,_heroWCode;
   if(_zoneOverride){
-    _heroDesc=_zoneOverride.label;
+    // v8.72: same rain / snow words as the radar headline (lodge, Dec 27)
+    _heroDesc=typeof ptypeText==='function'&&typeof precipKindNow==='function'?ptypeText(_zoneOverride.label,precipKindNow().kind):_zoneOverride.label;
     _heroWCode=_zoneDbzToWmo[_zoneOverride.cls]||63;
   }else{
     const _descPrecip=c._nwsDesc&&/rain|snow|drizzle|thunder|storm|shower|sleet|hail|freezing/i.test(c._nwsDesc);
@@ -1515,7 +1516,7 @@ function renderWeather(data){
     ${_rainPlaceholders}
     <div class="weather-hero">
       ${_omBanner}
-      <div class="hero-icon-showcase">${animEmoji(_heroWCode,isDay,'340px',_heroDesc)}</div>
+      <div class="hero-icon-showcase">${animEmoji(_heroWCode,isDay,'340px',/rain\/snow/i.test(_heroDesc)?'Sleet':_heroDesc)}</div>
       <div class="hero-temp-line" style="font-size:2.8em;font-weight:800;line-height:1;background:linear-gradient(180deg,var(--text-primary) 0%,var(--text-secondary) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin:6px 0 2px">${_tempOk?fmtTempShort(tempC):'--'}<span style="-webkit-text-fill-color:initial;background:none">${_taC(_hv('temperature_2m'),_hv1('temperature_2m'),1)}</span></div>
       <div class="hero-desc-line" style="font-size:0.85em;color:${_zoneOverride?_zoneOverride.color:'var(--text-secondary)'};margin-bottom:2px">${_heroDesc}${_zoneOverride?'<span style="display:inline-block;margin-left:6px;font-size:0.65em;font-weight:700;padding:1px 6px;border-radius:4px;background:rgba(255,60,60,0.15);color:'+_zoneOverride.color+';border:1px solid '+_zoneOverride.color+'40;vertical-align:middle;letter-spacing:0.04em">LIVE RADAR</span>':''}</div>
        ${c._source||c._obsInfo?`<div class="hero-source-line" style="font-size:0.55em;color:var(--accent-cyan);opacity:0.7;margin-bottom:2px">${_heroSourceText(c)}</div>`:''}
@@ -4833,9 +4834,26 @@ function _scopeBandClear(la,fe){
   if(!(mi>=_BAND_CLEAR_MI)||(fe.missMi!=null&&fe.missMi<_BAND_CLEAR_MI))return fe;
   return {...fe,etaMin:null,missesYou:true,passesBy:true};
 }
+// v8.72: light echo (under 30 dBZ) more than 30 min out often fades or drifts off: over
+// 931 saved scans (Dec 13-27) rain came on time for 25 of 68 such estimates, against 31 of
+// 54 from 30 dBZ up. It gets no clock time, only "possible later". App tuning.
+const _WEAK_DBZ=30,_WEAK_AFTER_MIN=30;
+function _scopeWeakFar(la){
+  const a=la&&la.arrival;
+  return !!(a&&a.etaMin>_WEAK_AFTER_MIN&&Number.isFinite(a.peakDbz)&&Math.max(a.peakDbz,la.behind&&la.behind.dbz||0)<_WEAK_DBZ);
+}
+// v8.72: beside an echo-path arrival, a connected band counts only when its own rain
+// crosses you and it comes first, or the echo is too weak to time (home, Dec 27: headline
+// 7:29, band 5:53, rain about 5:50). A band off to the side was wrong each time.
+const _BAND_HIT_MI=5,_BAND_SOONER_MIN=10;
+function _scopeBandFor(la,fe){
+  if(!la||!la.arrival)return _scopeBandClear(la,fe);
+  if(!fe||!fe.isLine||fe.etaMin==null||fe.missMi==null||fe.missMi>_BAND_HIT_MI)return null;
+  return _scopeWeakFar(la)||fe.etaMin<la.arrival.etaMin-_BAND_SOONER_MIN?fe:null;
+}
 function _scopeLineEtaKinds(la,fe){
   const estimates=[];
-  if(la&&la.arrival)estimates.push({kind:'echo-path',etaMin:la.arrival.etaMin,dbz:la.minDbz||20,
+  if(la&&la.arrival&&!_scopeWeakFar(la))estimates.push({kind:'echo-path',etaMin:la.arrival.etaMin,dbz:la.minDbz||20,
     pathMi:la.corridorMi||3,radarAgeMin:la.radarAgeMin||0,
     fromDeg:la.arrival.fromDeg,fromDir:la.arrival.fromDir,
     // v8.47: with heavier rain behind it, name the first rain by its own strength
@@ -4878,7 +4896,7 @@ function _scopeStatusStrip(_la,_feLine){
   const nearTxt=d.nearest
     ?((S.radarMetric?Math.round(d.nearest.mi*1.609)+' KM':Math.round(d.nearest.mi)+' MI')+' '+_dirWithDegrees(d.nearest.brg,d.nearest.dir))
     :'';
-  let icon,main,rest,warm,grouped=false,lineEtaActive=false;
+  let icon,main,rest,warm,grouped=false,lineEtaActive=false,weakLater=false;
   const _mi=(v,dp)=>S.radarMetric?(v*1.609).toFixed(dp||0)+' KM':(+v).toFixed(dp||0)+' MI';
   const _nearMi=(d.nearest&&d.radarReady!==false)?d.nearest.mi:null;
   const _w0=(d.windows&&d.windows.length)?d.windows[0]:null;
@@ -4896,6 +4914,9 @@ function _scopeStatusStrip(_la,_feLine){
     // say — not when the cell's center arrives (owner, Dec 23: 18:55 vs 18:53)
     return ' More rain is possible around '+_clock(_w0.startMin)+'.';
   };
+  // v8.72: light rain too far out to time, named beside a later, firmer arrival
+  const _weak=d.radarReady!==false&&!d.stale&&_scopeWeakFar(_la),
+    _sooner=t=>_weak&&_la.arrival.etaMin<t-10?' · LIGHT RAIN POSSIBLE SOONER':'';
   const _bh=d.radarReady===false||d.stale?'':_scopeBehindTxt(_la,_clock),_bhUp=_bh?' · '+_bh.slice(0,-1).toUpperCase():'';
   if(d.awaitingMotion){
     icon='📡';main='DETERMINING STORM MOTION';rest='';warm=false;
@@ -4943,7 +4964,7 @@ function _scopeStatusStrip(_la,_feLine){
     icon='🌦';main='RAIN MAY ARRIVE '+(_le.etaMin<=5?'SOON':'~'+_clock(_le.etaMin));
     rest='· IN '+(lm<60?lm+' MIN':_fmtRingOffset(lm).replace('+','').toUpperCase())
       +' · '+what+(_le.fromDeg!=null?' FROM THE '+_dirWithDegrees(_le.fromDeg,_le.fromDir):'')+(_le.kind==='echo-path'?_bhUp:'')
-      +' · STORM CELL ~'+_clock(_cellT)+(_o0w.mi!=null?', '+_mi(_o0w.mi)+' '+_dirWithDegrees(_o0w.brg,_o0w.dir):'');
+      +' · STORM CELL ~'+_clock(_cellT)+(_o0w.mi!=null?', '+_mi(_o0w.mi)+' '+_dirWithDegrees(_o0w.brg,_o0w.dir):'')+_sooner(_le.etaMin);
     warm=true;
   }else if(d.windows&&d.windows.length){
     const w0=d.windows[0];
@@ -4971,7 +4992,7 @@ function _scopeStatusStrip(_la,_feLine){
     icon=d.forecast?'🌦':'🌧';
     main=(org&&!org.forecast?'CELL CENTER ETA ':'FORECAST RAIN ')+_clock(_ts);
     rest='· IN '+(mins<60?mins+' MIN':_fmtRingOffset(mins).replace('+','').toUpperCase())+_h.from
-      +(_h.pendingMs?' · UPDATING… NEW SCAN SAYS '+_clock((_h.pendingMs-now)/60000):'');
+      +(_h.pendingMs?' · UPDATING… NEW SCAN SAYS '+_clock((_h.pendingMs-now)/60000):'')+_sooner(_ts);
     warm=true;
   }else{
     // v7.43: "NO RAIN ON RADAR" (v7.42) was plainly false — the dial can be
@@ -4996,7 +5017,12 @@ function _scopeStatusStrip(_la,_feLine){
       const lab=_scopeEtaRainLabel(first);
       bits.push(lab.charAt(0).toUpperCase()+lab.slice(1)+(first.fromDeg!=null?' from the '+_dirWithDegrees(first.fromDeg,first.fromDir):'')+'.');
       if(_bh&&first.kind==='echo-path')bits.push(_bh);
+      if(_sooner(earliest))bits.push('Light rain is possible sooner.');
       bits.push(lineEtas.length>1?'Radar timing estimates differ; see Technical Analysis.':'Radar estimate; not a guaranteed arrival.');
+    }else if(_weak){
+      main='RAIN POSSIBLE LATER';weakLater=true;
+      const a=_la.arrival,lab=_scopeEtaRainLabel(a);
+      bits.push(lab.charAt(0).toUpperCase()+lab.slice(1)+(a.mi!=null?' about '+_passDistance(a.mi)+' '+_dirWithDegrees(a.fromDeg,a.fromDir):'')+'. It may fade or shift before it gets here.');
     }else if(_la&&_la.pass&&_feLine&&_feLine.passesBy&&d.radarReady!==false&&!d.radarPartial){
       main='RAIN BAND MAY PASS NEARBY';
       bits.push(`Expected about ${_passDistance(_la.pass.distanceMi??_la.pass.mi)} ${_dirWithDegrees(_la.pass.bearing,_la.pass.dir)} of you. Its path may still shift.`);
@@ -5006,7 +5032,7 @@ function _scopeStatusStrip(_la,_feLine){
     if(typeof falseEchoNote==='function'){const _fe=falseEchoNote();if(_fe)bits.push(_fe)}   // v8.66
     rest=bits.join(' ');
     grouped=true;
-    icon=lineEtaActive?'🌦':d.radarReady===false?'📡':(d.fcFirstMin!=null)?'🌤':'☀️';
+    icon=lineEtaActive||weakLater?'🌦':d.radarReady===false?'📡':(d.fcFirstMin!=null)?'🌤':'☀️';
 
     warm=lineEtaActive;
   }
@@ -5321,12 +5347,13 @@ function _scopeBriefNext(la,fe){
   // band speed/direction already sits in the LINE corner: not repeated here
   if(!next){
     if(d.rainingNow)parts.push('Nothing else is tracked toward you after this rain.');
+    else if(_scopeWeakFar(la))parts.push('Light rain is heading your way, but it is too weak and far off to time.');
     else parts.push('Nothing is tracked toward you.');   // the Watch tile shows where new storms would come from
     // v8.03: the forecast tile can show a model rain time while radar tracks
     // nothing (owner, Dec 14: "Forecast rain 11:59 · 3h27" beside "Nothing is
     // tracked toward you"); say both so the summary matches the tile
     const fcMin=d.fcReady&&d.forecastReady!==false?d.fcFirstMin:null;
-    if(fcMin!=null&&!d.rainingNow){
+    if(fcMin!=null&&!d.rainingNow&&!_scopeWeakFar(la)){
       parts[parts.length-1]=parts[parts.length-1].replace(/\.$/,' on radar.');
       parts.push(fcMin<=5?'The forecast model suggests rain this hour.'
         :'The forecast model suggests rain around '+_scopeBriefClock(fcMin)+' (in '+_scopeBriefIn(fcMin)+').');
@@ -5440,7 +5467,7 @@ function _syncStormScope(){
   if(typeof fc16RenderAll==='function')try{fc16RenderAll()}catch(e){}   // Today tile: "Raining now"
   if(!rc||!ms)return;
   const la=typeof lineArrivalEstimate==='function'?lineArrivalEstimate():null;
-  const fe=_scopeBandClear(la,(!la||!la.arrival)&&typeof lineFrontEta==='function'?lineFrontEta():null);
+  const fe=_scopeBandFor(la,typeof lineFrontEta==='function'?lineFrontEta():null);
   S._scopeBandPass=la&&la.pass&&!(fe&&fe.etaMin!=null)?la.pass:null;
   const combined=_sonarCfg.showTimeRing!==false;
   rc.style.display=combined?'none':'';

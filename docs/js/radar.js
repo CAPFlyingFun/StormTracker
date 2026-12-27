@@ -2781,6 +2781,12 @@ function tickerFirstCellMs(){
   const o=_rcWindowOrigin(w);
   return o&&!o.forecast&&o.centerMin>0?Date.now()+o.centerMin*60000:null;
 }
+// v8.72: when the headline gives a rain arrival from the measured radar path, the bar
+// gives the same one (home, Dec 26: headline 8:34, bar 9:23 from the slower cell speed)
+function tickerLineMs(){
+  const e=S._scopeLineEta,now=Date.now();
+  return e&&now-e.at<20*60000&&e.ms>now-5*60000?e.ms:null;
+}
 function _tickerCellLine(c){
   const s=c.storm,b=c.brief,metric=S.radarMetric;
   const dist=metric?Math.round(s.distance*1.60934)+' km':Math.round(s.distance)+' mi';
@@ -2798,6 +2804,8 @@ function updateThreatTicker(){
   const bar=document.getElementById('threat-ticker');
   const inner=document.getElementById('threat-ticker-inner');
   if(!bar||!inner)return;
+  const _lineMs=S._tickerLineMs=tickerLineMs();
+  const _lineTxt=_lineMs==null?'':_lineMs-Date.now()<=5*60000?'Rain may arrive soon.':`Rain may arrive ~${fmtClockShort(new Date(_lineMs))}.`;
   // v8.42: with the official alerts unknown, nothing here may say "all clear"
   const _unk=typeof nwsAlertsUnknown==='function'&&nwsAlertsUnknown();
   let _lead='';   // v8.41: the top official watch/warning, ahead of the storm summary
@@ -2952,7 +2960,7 @@ function updateThreatTicker(){
   if(allApproaching.length===0){
     if(_nearMissCount>0||_trackingCount>0||_distantCount>0){
       const _further=_nearMissCount+_trackingCount+_distantCount;
-      const msg=`📡 No storms on direct course (≤6 mi miss). Tracking ${_further} cell${_further>1?'s':''} further out${_tierBreakdownStr.replace(' · ',': ')}.`;
+      const msg=`${_lineTxt?'🌦️ '+_lineTxt+' ':''}📡 No storms on direct course (≤6 mi miss). Tracking ${_further} cell${_further>1?'s':''} further out${_tierBreakdownStr.replace(' · ',': ')}.`;
       showTicker(`<span style="color:#60a5fa">${msg}</span>`,'#60a5fa','rgba(96,165,250,0.2)','linear-gradient(90deg,rgba(0,5,20,0.95),rgba(5,10,30,0.95),rgba(0,5,20,0.95))',Math.max(15,Math.round(msg.length*0.2)));
       return;
     }
@@ -3033,7 +3041,7 @@ function updateThreatTicker(){
   const _lEta=_first!=null?`first cell center ETA ⏱️${cdSpan} (~${arrStr})`
     :(_lTier&&_lTier.eta==='live')?`ETA ⏱️${cdSpan} (~${arrStr})`
     :(_lTier&&_lTier.eta==='fixed')?`possible ETA ~${arrStr} (may shift)`:'';
-  const _lEtaDot=_lEta?` ${_lEta.charAt(0).toUpperCase()+_lEta.slice(1)}.`:'';
+  const _lEtaDot=_lineTxt?' '+_lineTxt:_lEta?` ${_lEta.charAt(0).toUpperCase()+_lEta.slice(1)}.`:'';
   // v8.45: counts are whole storms; lighter rain gets no number
   const _sgN=typeof sgOf==='function'?sgOf(allApproaching.map(t=>t.storm)).storms.length:0,_who=_sgN?`${_sgN} storm${_sgN>1?'s':''}`:label.charAt(0).toUpperCase()+label.slice(1);
   const lightMsgs=[

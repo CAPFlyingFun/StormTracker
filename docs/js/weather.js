@@ -4823,6 +4823,16 @@ function _scopeTechnicalAnalysis(la,fe,foot,moved){
   if(technicalFoot)sections.push(`<h4>Additional timing notes</h4><p>${_scopeEscapeHtml(technicalFoot)}</p>`);
   return `<details class="sonar-technical"><summary>Technical Analysis &amp; Data Sources</summary><div class="sonar-technical-body">${moved||''}${sections.join('')}</div></details>`;
 }
+// v8.72: a connected band's straight-line time is dropped when the measured rain path
+// passes well clear of you and so does the band's own rain. In 11 saved scans like
+// that (Dec 14-26) rain never came close on time (home, Dec 26: "10:18 PM", path 27 mi NW).
+const _BAND_CLEAR_MI=10;
+function _scopeBandClear(la,fe){
+  if(!fe||fe.etaMin==null||!la||la.arrival||!la.pass)return fe;
+  const mi=la.pass.distanceMi??la.pass.mi;
+  if(!(mi>=_BAND_CLEAR_MI)||(fe.missMi!=null&&fe.missMi<_BAND_CLEAR_MI))return fe;
+  return {...fe,etaMin:null,missesYou:true,passesBy:true};
+}
 function _scopeLineEtaKinds(la,fe){
   const estimates=[];
   if(la&&la.arrival)estimates.push({kind:'echo-path',etaMin:la.arrival.etaMin,dbz:la.minDbz||20,
@@ -4860,7 +4870,7 @@ function _beamMissTxt(nearMi){
   return ' It may already be raining: radar looks about '+(S.radarMetric?(Math.round(ft/3280.84*10)/10)+' km':(Math.round(ft/500)*500).toLocaleString('en-US')+' ft')+' up here and can miss low rain.';
 }
 function _scopeStatusStrip(_la,_feLine){
-  S._scopeLineApproaching=false;
+  S._scopeLineApproaching=false;S._scopeLineEta=null;
   const d=S._rainClockData;
   if(!d||!d.ready)return '';
   const now=Date.now();
@@ -4927,7 +4937,7 @@ function _scopeStatusStrip(_la,_feLine){
     rest='· IN '+(lm<60?lm+' MIN':_fmtRingOffset(lm).replace('+','').toUpperCase())
       +' · '+_mi(_lc.mi)+' '+_dirWithDegrees(_lc.bearing,_lc.dir)+' · PATH ~'+_mi(_lc.missMi)+' OFF'+_nextBand();
   }else if(_leFirst){
-    lineEtaActive=true;
+    lineEtaActive=true;S._scopeLineEta={ms:Date.now()+_le.etaMin*60000,at:Date.now()};
     const lm=Math.max(1,Math.round(_le.etaMin));
     const what=_scopeEtaRainLabel(_le).toUpperCase();
     icon='🌦';main='RAIN MAY ARRIVE '+(_le.etaMin<=5?'SOON':'~'+_clock(_le.etaMin));
@@ -4979,6 +4989,7 @@ function _scopeStatusStrip(_la,_feLine){
     if(lineEtas.length){
       lineEtaActive=true;
       const earliest=Math.min(...lineEtas.map(e=>e.etaMin));
+      S._scopeLineEta={ms:Date.now()+earliest*60000,at:Date.now()};
       main='RAIN MAY ARRIVE '+(earliest<=5?'SOON':_clock(earliest));
       // v7.94: say what is coming and from where, as the cell-first headline does
       const first=lineEtas.slice().sort((a,b)=>a.etaMin-b.etaMin)[0];
@@ -4986,6 +4997,9 @@ function _scopeStatusStrip(_la,_feLine){
       bits.push(lab.charAt(0).toUpperCase()+lab.slice(1)+(first.fromDeg!=null?' from the '+_dirWithDegrees(first.fromDeg,first.fromDir):'')+'.');
       if(_bh&&first.kind==='echo-path')bits.push(_bh);
       bits.push(lineEtas.length>1?'Radar timing estimates differ; see Technical Analysis.':'Radar estimate; not a guaranteed arrival.');
+    }else if(_la&&_la.pass&&_feLine&&_feLine.passesBy&&d.radarReady!==false&&!d.radarPartial){
+      main='RAIN BAND MAY PASS NEARBY';
+      bits.push(`Expected about ${_passDistance(_la.pass.distanceMi??_la.pass.mi)} ${_dirWithDegrees(_la.pass.bearing,_la.pass.dir)} of you. Its path may still shift.`);
     }else if(_la&&_la.pass){
       bits.push(`Rain echoes are projected to pass ${_passDistance(_la.pass.distanceMi??_la.pass.mi)} ${_dirWithDegrees(_la.pass.bearing,_la.pass.dir)} of you.`);
     }
@@ -5414,13 +5428,19 @@ function _wxSyncBrief(ms,info,html){
   }
   if(typeof renderNextHour==='function'&&!document.getElementById('nexthour-block'))try{renderNextHour()}catch(e){}
 }
+// v8.72: redraw the scrolling bar when the headline's rain time appears, goes or moves
+function _tickerFollowHeadline(){
+  const a=S._scopeLineEta?S._scopeLineEta.ms:null,b=S._tickerLineMs??null;
+  if((a==null)===(b==null)&&(a==null||Math.abs(a-b)<3*60000))return;
+  if(typeof updateThreatTicker==='function')try{updateThreatTicker()}catch(e){}
+}
 function _syncStormScope(){
   const rc=document.getElementById('rain-clock');
   const ms=document.getElementById('mini-sonar-card');
   if(typeof fc16RenderAll==='function')try{fc16RenderAll()}catch(e){}   // Today tile: "Raining now"
   if(!rc||!ms)return;
   const la=typeof lineArrivalEstimate==='function'?lineArrivalEstimate():null;
-  const fe=(!la||!la.arrival)&&typeof lineFrontEta==='function'?lineFrontEta():null;
+  const fe=_scopeBandClear(la,(!la||!la.arrival)&&typeof lineFrontEta==='function'?lineFrontEta():null);
   S._scopeBandPass=la&&la.pass&&!(fe&&fe.etaMin!=null)?la.pass:null;
   const combined=_sonarCfg.showTimeRing!==false;
   rc.style.display=combined?'none':'';
@@ -5438,7 +5458,7 @@ function _syncStormScope(){
     if(info){
       // The instrument headline and fixed three readouts stay adjacent to the
       // dial; a short field brief follows, with deeper diagnostics collapsed.
-      const status=_scopeStatusStrip(la,fe);const details=_scopeWatchLine(la,fe);
+      const status=_scopeStatusStrip(la,fe);_tickerFollowHeadline();const details=_scopeWatchLine(la,fe);
       // v8.13: card layout puts the Next Hour block between the readouts and the brief
       const _cards=typeof wxCardsOn==='function'&&wxCardsOn();
       const _mh=typeof mixHint==='function'?mixHint():'';

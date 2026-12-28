@@ -1,0 +1,938 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8e64088b6c826b74a408b24f6434b4c3d80504e5.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8e64088b6c826b74a408b24f6434b4c3d80504e5.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.8e64088b6c826b74a408b24f6434b4c3d80504e5.001.1",
+                "areaDesc": "Tippecanoe; Clinton; Montgomery; Boone; Putnam; Hendricks; Owen; Sullivan; Greene",
+                "geocode": {
+                    "SAME": [
+                        "018157",
+                        "018023",
+                        "018107",
+                        "018011",
+                        "018133",
+                        "018063",
+                        "018119",
+                        "018153",
+                        "018055"
+                    ],
+                    "UGC": [
+                        "INZ029",
+                        "INZ030",
+                        "INZ036",
+                        "INZ037",
+                        "INZ045",
+                        "INZ046",
+                        "INZ053",
+                        "INZ060",
+                        "INZ061"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/INZ029",
+                    "https://api.weather.gov/zones/forecast/INZ030",
+                    "https://api.weather.gov/zones/forecast/INZ036",
+                    "https://api.weather.gov/zones/forecast/INZ037",
+                    "https://api.weather.gov/zones/forecast/INZ045",
+                    "https://api.weather.gov/zones/forecast/INZ046",
+                    "https://api.weather.gov/zones/forecast/INZ053",
+                    "https://api.weather.gov/zones/forecast/INZ060",
+                    "https://api.weather.gov/zones/forecast/INZ061"
+                ],
+                "references": [],
+                "sent": "2026-12-28T06:52:00-05:00",
+                "effective": "2026-12-28T06:52:00-05:00",
+                "onset": "2026-12-28T06:52:00-05:00",
+                "expires": "2026-12-28T10:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Indianapolis IN",
+                "headline": "Special Weather Statement issued December 28 at 6:52AM EST by NWS Indianapolis IN",
+                "description": "Patchy fog has developed across western portions of central\nIndiana. Fog may be locally dense, with visibilities as low as a\nquarter of a mile. Use extra caution if traveling and be ready for\nsudden drops in visibility.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSIND"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KIND 281152"
+                    ],
+                    "NWSheadline": [
+                        "PATCHY DENSE FOG THIS MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.5ef488458321d8f029f50729673f60ff3bc585b7.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.5ef488458321d8f029f50729673f60ff3bc585b7.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.5ef488458321d8f029f50729673f60ff3bc585b7.001.1",
+                "areaDesc": "Walworth; Racine; Kenosha",
+                "geocode": {
+                    "SAME": [
+                        "055127",
+                        "055101",
+                        "055059"
+                    ],
+                    "UGC": [
+                        "WIZ070",
+                        "WIZ071",
+                        "WIZ072"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WIZ070",
+                    "https://api.weather.gov/zones/forecast/WIZ071",
+                    "https://api.weather.gov/zones/forecast/WIZ072"
+                ],
+                "references": [],
+                "sent": "2026-12-28T05:31:00-06:00",
+                "effective": "2026-12-28T05:31:00-06:00",
+                "onset": "2026-12-28T05:31:00-06:00",
+                "expires": "2026-12-28T07:45:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Milwaukee/Sullivan WI",
+                "headline": "Special Weather Statement issued December 28 at 5:31AM CST by NWS Milwaukee/Sullivan WI",
+                "description": "Areas of freezing fog may reduce visibilities to around 1 mile on\nlocalized basis this morning. With temperatures below freezing,\nsome slicks spots may develop, particularly on untreated and\nelevated surfaces. Motorists should use caution if traveling this\nmorning.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSMKX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KMKX 281131"
+                    ],
+                    "NWSheadline": [
+                        "Patchy Freezing Fog This Morning"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.131138ef55c5427f235ca8d4c9e4b89a7f064d06.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.131138ef55c5427f235ca8d4c9e4b89a7f064d06.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.131138ef55c5427f235ca8d4c9e4b89a7f064d06.001.1",
+                "areaDesc": "Boone; McHenry; Lake; De Kalb; Kane; DuPage; La Salle; Kendall; Northern Cook; Southern Cook; Northern Will",
+                "geocode": {
+                    "SAME": [
+                        "017007",
+                        "017111",
+                        "017097",
+                        "017037",
+                        "017089",
+                        "017043",
+                        "017099",
+                        "017093",
+                        "017031",
+                        "017197"
+                    ],
+                    "UGC": [
+                        "ILZ004",
+                        "ILZ005",
+                        "ILZ006",
+                        "ILZ011",
+                        "ILZ012",
+                        "ILZ013",
+                        "ILZ019",
+                        "ILZ020",
+                        "ILZ103",
+                        "ILZ105",
+                        "ILZ106"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ILZ004",
+                    "https://api.weather.gov/zones/forecast/ILZ005",
+                    "https://api.weather.gov/zones/forecast/ILZ006",
+                    "https://api.weather.gov/zones/forecast/ILZ011",
+                    "https://api.weather.gov/zones/forecast/ILZ012",
+                    "https://api.weather.gov/zones/forecast/ILZ013",
+                    "https://api.weather.gov/zones/forecast/ILZ019",
+                    "https://api.weather.gov/zones/forecast/ILZ020",
+                    "https://api.weather.gov/zones/forecast/ILZ103",
+                    "https://api.weather.gov/zones/forecast/ILZ105",
+                    "https://api.weather.gov/zones/forecast/ILZ106"
+                ],
+                "references": [],
+                "sent": "2026-12-28T05:16:00-06:00",
+                "effective": "2026-12-28T05:16:00-06:00",
+                "onset": "2026-12-28T05:16:00-06:00",
+                "expires": "2026-12-28T09:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Chicago IL",
+                "headline": "Special Weather Statement issued December 28 at 5:16AM CST by NWS Chicago IL",
+                "description": "Areas of freezing fog may reduce visibilities to under one half\nmile on a localized basis this morning. With temperatures in the\n20s, some slick spots may develop, particularly on untreated\nsurfaces, overpasses, and bridge decks. Motorists should use extra\ncaution if traveling this morning. Slow down, use low beam\nheadlights, and leave extra distance ahead of you.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSLOT"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KLOT 281116"
+                    ],
+                    "NWSheadline": [
+                        "PATCHY FREEZING FOG THIS MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.712e5c1ba3a4fe1fa2d5339d1608767beb2942d4.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.712e5c1ba3a4fe1fa2d5339d1608767beb2942d4.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.712e5c1ba3a4fe1fa2d5339d1608767beb2942d4.001.1",
+                "areaDesc": "McDowell; Wyoming; Northwest Raleigh",
+                "geocode": {
+                    "SAME": [
+                        "054047",
+                        "054109",
+                        "054081"
+                    ],
+                    "UGC": [
+                        "WVZ033",
+                        "WVZ034",
+                        "WVZ515"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WVZ033",
+                    "https://api.weather.gov/zones/forecast/WVZ034",
+                    "https://api.weather.gov/zones/forecast/WVZ515"
+                ],
+                "references": [],
+                "sent": "2026-12-28T06:00:00-05:00",
+                "effective": "2026-12-28T06:00:00-05:00",
+                "onset": "2026-12-28T06:00:00-05:00",
+                "expires": "2026-12-28T08:30:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Charleston WV",
+                "headline": "Special Weather Statement issued December 28 at 6:00AM EST by NWS Charleston WV",
+                "description": "While the heaviest of the snowfall has ended, lingering slick\nroadways remain possible for the morning commute across portions\nof the area from prior overnight snowfall. Use caution when traveling\nthis morning.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSRLX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KRLX 281100"
+                    ],
+                    "NWSheadline": [
+                        "Slick Travel Possible For the Morning Commute"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.328af9c2eb2d795e51720fe4d029798037f499b6.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.328af9c2eb2d795e51720fe4d029798037f499b6.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.328af9c2eb2d795e51720fe4d029798037f499b6.001.1",
+                "areaDesc": "Braxton; Lewis; Harrison; Taylor",
+                "geocode": {
+                    "SAME": [
+                        "054007",
+                        "054041",
+                        "054033",
+                        "054091"
+                    ],
+                    "UGC": [
+                        "WVZ028",
+                        "WVZ030",
+                        "WVZ031",
+                        "WVZ032"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WVZ028",
+                    "https://api.weather.gov/zones/forecast/WVZ030",
+                    "https://api.weather.gov/zones/forecast/WVZ031",
+                    "https://api.weather.gov/zones/forecast/WVZ032"
+                ],
+                "references": [],
+                "sent": "2026-12-28T04:18:00-05:00",
+                "effective": "2026-12-28T04:18:00-05:00",
+                "onset": "2026-12-28T04:18:00-05:00",
+                "expires": "2026-12-28T08:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Charleston WV",
+                "headline": "Special Weather Statement issued December 28 at 4:18AM EST by NWS Charleston WV",
+                "description": "Light snow continues across portions of the area, with up to an\nadditional inch or so possible in some locations, before drier\nconditions move in after dawn. While snow will mainly accumulate\non grassy surfaces, slick conditions could occur on some roadways,\nespecially on bridges or overpasses. Use caution if out traveling\nthis morning.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSRLX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KRLX 280918"
+                    ],
+                    "NWSheadline": [
+                        "Light Snow and Slick Travel Possible This Morning"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f9688514cf5832493c5c4e1dbbd74a776409e940.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f9688514cf5832493c5c4e1dbbd74a776409e940.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.f9688514cf5832493c5c4e1dbbd74a776409e940.001.1",
+                "areaDesc": "McKean; Potter; Elk; Cameron; Northern Clinton; Clearfield; Northern Centre; Southern Centre; Cambria; Blair; Mifflin; Juniata; Southern Clinton; Union; Snyder; Perry",
+                "geocode": {
+                    "SAME": [
+                        "042083",
+                        "042105",
+                        "042047",
+                        "042023",
+                        "042035",
+                        "042033",
+                        "042027",
+                        "042021",
+                        "042013",
+                        "042087",
+                        "042067",
+                        "042119",
+                        "042109",
+                        "042099"
+                    ],
+                    "UGC": [
+                        "PAZ005",
+                        "PAZ006",
+                        "PAZ010",
+                        "PAZ011",
+                        "PAZ012",
+                        "PAZ017",
+                        "PAZ018",
+                        "PAZ019",
+                        "PAZ024",
+                        "PAZ025",
+                        "PAZ027",
+                        "PAZ028",
+                        "PAZ045",
+                        "PAZ049",
+                        "PAZ050",
+                        "PAZ056"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/PAZ005",
+                    "https://api.weather.gov/zones/forecast/PAZ006",
+                    "https://api.weather.gov/zones/forecast/PAZ010",
+                    "https://api.weather.gov/zones/forecast/PAZ011",
+                    "https://api.weather.gov/zones/forecast/PAZ012",
+                    "https://api.weather.gov/zones/forecast/PAZ017",
+                    "https://api.weather.gov/zones/forecast/PAZ018",
+                    "https://api.weather.gov/zones/forecast/PAZ019",
+                    "https://api.weather.gov/zones/forecast/PAZ024",
+                    "https://api.weather.gov/zones/forecast/PAZ025",
+                    "https://api.weather.gov/zones/forecast/PAZ027",
+                    "https://api.weather.gov/zones/forecast/PAZ028",
+                    "https://api.weather.gov/zones/forecast/PAZ045",
+                    "https://api.weather.gov/zones/forecast/PAZ049",
+                    "https://api.weather.gov/zones/forecast/PAZ050",
+                    "https://api.weather.gov/zones/forecast/PAZ056"
+                ],
+                "references": [],
+                "sent": "2026-12-28T02:50:00-05:00",
+                "effective": "2026-12-28T02:50:00-05:00",
+                "onset": "2026-12-28T02:50:00-05:00",
+                "expires": "2026-12-28T10:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS State College PA",
+                "headline": "Special Weather Statement issued December 28 at 2:50AM EST by NWS State College PA",
+                "description": "Pockets of slushy snow accumulation this morning may result in slick\nspots on roadways and untreated surfaces during the morning commute.\nSnow accumulations of a coating to around 2 inches are expected\nacross portions of this area, with little snow accumulation expected\nin the valleys. Although lower elevations may receive little\nsnowfall, road conditions may deteriorate along routes that cross\nover higher terrain.\n\nAfter daybreak, accumulated snow and slush will begin to melt as\ntemperatures creep above freezing, with precipitation type becoming\npredominately rain outside from occasional wet snowflakes that may\nmix in throughout the day.",
+                "instruction": "Monitor road conditions closely and allow for extra travel time. Use\ncaution on untreated sidewalk and roadways.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSCTP"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KCTP 280750"
+                    ],
+                    "NWSheadline": [
+                        "SLUSHY SPOTS POSSIBLE THIS MORNING ON UNTREATED ROADWAYS AND HIGHER TERRAIN"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.255692d9ff69009b25644ce9e7101d10aff2ecb8.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.255692d9ff69009b25644ce9e7101d10aff2ecb8.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.255692d9ff69009b25644ce9e7101d10aff2ecb8.001.1",
+                "areaDesc": "Murray; Fannin; Gilmer; Union; Towns; Pickens; Dawson; Lumpkin; White",
+                "geocode": {
+                    "SAME": [
+                        "013213",
+                        "013111",
+                        "013123",
+                        "013291",
+                        "013281",
+                        "013227",
+                        "013085",
+                        "013187",
+                        "013311"
+                    ],
+                    "UGC": [
+                        "GAZ005",
+                        "GAZ006",
+                        "GAZ007",
+                        "GAZ008",
+                        "GAZ009",
+                        "GAZ013",
+                        "GAZ014",
+                        "GAZ015",
+                        "GAZ016"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/GAZ005",
+                    "https://api.weather.gov/zones/forecast/GAZ006",
+                    "https://api.weather.gov/zones/forecast/GAZ007",
+                    "https://api.weather.gov/zones/forecast/GAZ008",
+                    "https://api.weather.gov/zones/forecast/GAZ009",
+                    "https://api.weather.gov/zones/forecast/GAZ013",
+                    "https://api.weather.gov/zones/forecast/GAZ014",
+                    "https://api.weather.gov/zones/forecast/GAZ015",
+                    "https://api.weather.gov/zones/forecast/GAZ016"
+                ],
+                "references": [],
+                "sent": "2026-12-27T22:40:00-05:00",
+                "effective": "2026-12-27T22:40:00-05:00",
+                "onset": "2026-12-27T22:40:00-05:00",
+                "expires": "2026-12-28T11:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Peachtree City GA",
+                "headline": "Special Weather Statement issued December 27 at 10:40PM EST by NWS Peachtree City GA",
+                "description": "Temperatures will drop to right around or just below freezing\ntonight into Monday morning. Leftover moisture on the roads from\nprecipitation earlier in the day may freeze, leading to slick\nspots. Bridges, overpasses, and less-traveled secondary and\ntertiary roads will be most likely to have slick spots. Any black\nice should melt after mid-morning Monday as temperatures warm\nabove freezing.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSFFC"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS82 KFFC 280340"
+                    ],
+                    "NWSheadline": [
+                        "PATCHY BLACK ICE POSSIBLE IN THE NORTHEAST GEORGIA MOUNTAINS TONIGHT INTO MONDAY MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.3af7131ffde2ef046f167e717e37433dd0f5c3c0.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.3af7131ffde2ef046f167e717e37433dd0f5c3c0.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.3af7131ffde2ef046f167e717e37433dd0f5c3c0.001.1",
+                "areaDesc": "Rabun; Habersham; Avery; Madison; Yancey; Mitchell; Swain; Haywood; Buncombe; Graham; Northern Jackson; Macon; Southern Jackson; Transylvania; Henderson; Caldwell Mountains; Burke Mountains; McDowell Mountains; Rutherford Mountains; Polk Mountains",
+                "geocode": {
+                    "SAME": [
+                        "013241",
+                        "013137",
+                        "037011",
+                        "037115",
+                        "037199",
+                        "037121",
+                        "037173",
+                        "037087",
+                        "037021",
+                        "037075",
+                        "037099",
+                        "037113",
+                        "037175",
+                        "037089",
+                        "037027",
+                        "037023",
+                        "037111",
+                        "037161",
+                        "037149"
+                    ],
+                    "UGC": [
+                        "GAZ010",
+                        "GAZ017",
+                        "NCZ033",
+                        "NCZ048",
+                        "NCZ049",
+                        "NCZ050",
+                        "NCZ051",
+                        "NCZ052",
+                        "NCZ053",
+                        "NCZ058",
+                        "NCZ059",
+                        "NCZ062",
+                        "NCZ063",
+                        "NCZ064",
+                        "NCZ065",
+                        "NCZ501",
+                        "NCZ503",
+                        "NCZ505",
+                        "NCZ507",
+                        "NCZ509"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/GAZ010",
+                    "https://api.weather.gov/zones/forecast/GAZ017",
+                    "https://api.weather.gov/zones/forecast/NCZ033",
+                    "https://api.weather.gov/zones/forecast/NCZ048",
+                    "https://api.weather.gov/zones/forecast/NCZ049",
+                    "https://api.weather.gov/zones/forecast/NCZ050",
+                    "https://api.weather.gov/zones/forecast/NCZ051",
+                    "https://api.weather.gov/zones/forecast/NCZ052",
+                    "https://api.weather.gov/zones/forecast/NCZ053",
+                    "https://api.weather.gov/zones/forecast/NCZ058",
+                    "https://api.weather.gov/zones/forecast/NCZ059",
+                    "https://api.weather.gov/zones/forecast/NCZ062",
+                    "https://api.weather.gov/zones/forecast/NCZ063",
+                    "https://api.weather.gov/zones/forecast/NCZ064",
+                    "https://api.weather.gov/zones/forecast/NCZ065",
+                    "https://api.weather.gov/zones/forecast/NCZ501",
+                    "https://api.weather.gov/zones/forecast/NCZ503",
+                    "https://api.weather.gov/zones/forecast/NCZ505",
+                    "https://api.weather.gov/zones/forecast/NCZ507",
+                    "https://api.weather.gov/zones/forecast/NCZ509"
+                ],
+                "references": [],
+                "sent": "2026-12-27T22:33:00-05:00",
+                "effective": "2026-12-27T22:33:00-05:00",
+                "onset": "2026-12-27T22:33:00-05:00",
+                "expires": "2026-12-28T11:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Greenville-Spartanburg SC",
+                "headline": "Special Weather Statement issued December 27 at 10:33PM EST by NWS Greenville-Spartanburg SC",
+                "description": "Roads remain wet across the North Carolina and Georgia mountains\nfollowing earlier precipitation. As temperatures fall below\nfreezing tonight, any remaining moisture on the roads may freeze,\nforming black ice and leading to slippery conditions in spots.\nBridges and overpasses will be most likely to become slippery, but\ndrivers on all roads should take extra caution and be prepared to\nencounter slick spots. Any black ice that forms is likely to\npersist until road surfaces warm mid to late morning on Monday.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSGSP"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS82 KGSP 280333"
+                    ],
+                    "NWSheadline": [
+                        "PATCHY BLACK ICE POSSIBLE TONIGHT INTO MONDAY MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.3251b55af76a9ecbcc035682adec26e1a9c77914.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.3251b55af76a9ecbcc035682adec26e1a9c77914.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.3251b55af76a9ecbcc035682adec26e1a9c77914.001.1",
+                "areaDesc": "San Juan County; Foothills and Valleys of the North Cascades; Foothills and Valleys of Snohomish and Northern King Counties; Foothills and Valleys of Central King County; Foothills and Valleys of Pierce and Southern King Counties; Foothills and Valleys of Thurston and Lewis Counties; Lowlands of Western Whatcom County; Lowlands of Western Skagit and Northwestern Snohomish Counties; Downtown Everett / Marysville Area; Shoreline / Lynnwood / South Everett Area; Eastside; City of Seattle; Lowlands of Pierce and Southern King Counties; Olympia and Southern Puget Sound; Lowlands of Lewis and Southern Thurston Counties; Middle Chehalis River Valley; Willapa and Black Hills; Southern Hood Canal; Northern Hood Canal; Eastern Kitsap County; Port Townsend Area; Eastern Strait of Juan de Fuca; Western Strait of Juan de Fuca; Lake Crescent Area Including US 101; Foothills of the Western and Southern Olympic Peninsula; Northern Washington Coast; Grays Harbor County Coast; Lower Chehalis River Valley; Island County",
+                "geocode": {
+                    "SAME": [
+                        "053055",
+                        "053073",
+                        "053057",
+                        "053061",
+                        "053033",
+                        "053053",
+                        "053067",
+                        "053041",
+                        "053045",
+                        "053027",
+                        "053031",
+                        "053035",
+                        "053009",
+                        "053029"
+                    ],
+                    "UGC": [
+                        "WAZ001",
+                        "WAZ305",
+                        "WAZ306",
+                        "WAZ307",
+                        "WAZ308",
+                        "WAZ309",
+                        "WAZ310",
+                        "WAZ311",
+                        "WAZ312",
+                        "WAZ313",
+                        "WAZ314",
+                        "WAZ315",
+                        "WAZ316",
+                        "WAZ317",
+                        "WAZ318",
+                        "WAZ319",
+                        "WAZ320",
+                        "WAZ321",
+                        "WAZ322",
+                        "WAZ323",
+                        "WAZ324",
+                        "WAZ325",
+                        "WAZ326",
+                        "WAZ327",
+                        "WAZ329",
+                        "WAZ330",
+                        "WAZ331",
+                        "WAZ332",
+                        "WAZ333"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WAZ001",
+                    "https://api.weather.gov/zones/forecast/WAZ305",
+                    "https://api.weather.gov/zones/forecast/WAZ306",
+                    "https://api.weather.gov/zones/forecast/WAZ307",
+                    "https://api.weather.gov/zones/forecast/WAZ308",
+                    "https://api.weather.gov/zones/forecast/WAZ309",
+                    "https://api.weather.gov/zones/forecast/WAZ310",
+                    "https://api.weather.gov/zones/forecast/WAZ311",
+                    "https://api.weather.gov/zones/forecast/WAZ312",
+                    "https://api.weather.gov/zones/forecast/WAZ313",
+                    "https://api.weather.gov/zones/forecast/WAZ314",
+                    "https://api.weather.gov/zones/forecast/WAZ315",
+                    "https://api.weather.gov/zones/forecast/WAZ316",
+                    "https://api.weather.gov/zones/forecast/WAZ317",
+                    "https://api.weather.gov/zones/forecast/WAZ318",
+                    "https://api.weather.gov/zones/forecast/WAZ319",
+                    "https://api.weather.gov/zones/forecast/WAZ320",
+                    "https://api.weather.gov/zones/forecast/WAZ321",
+                    "https://api.weather.gov/zones/forecast/WAZ322",
+                    "https://api.weather.gov/zones/forecast/WAZ323",
+                    "https://api.weather.gov/zones/forecast/WAZ324",
+                    "https://api.weather.gov/zones/forecast/WAZ325",
+                    "https://api.weather.gov/zones/forecast/WAZ326",
+                    "https://api.weather.gov/zones/forecast/WAZ327",
+                    "https://api.weather.gov/zones/forecast/WAZ329",
+                    "https://api.weather.gov/zones/forecast/WAZ330",
+                    "https://api.weather.gov/zones/forecast/WAZ331",
+                    "https://api.weather.gov/zones/forecast/WAZ332",
+                    "https://api.weather.gov/zones/forecast/WAZ333"
+                ],
+                "references": [],
+                "sent": "2026-12-27T14:20:00-08:00",
+                "effective": "2026-12-27T14:20:00-08:00",
+                "onset": "2026-12-27T14:20:00-08:00",
+                "expires": "2026-12-28T16:00:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Seattle WA",
+                "headline": "Special Weather Statement issued December 27 at 2:20PM PST by NWS Seattle WA",
+                "description": "Heavier rainfall over the past week, combined with areas of snow\nmelt, have increased soil moisture to high levels across western\nWashington.\n\nThis combination of rain and snow melt will put extra pressure on\nsoil instability, leading to an increased threat of landslides\nand debris flows, especially from recent burned areas.\n\nAreas most susceptible to landslides under these conditions are\nsteep coastal bluffs, other steep hillsides or road cuts, and recent\nburned areas. Additional rainfall will keep the landslide threat\nelevated through at least Monday.\n\nFor more information about current conditions, visit\nwww.weather.gov/seattle, select Hydrology, and then scroll down\nfor the links to the landslide information pages.\n\nFor more information on landslides, visit the website for the\nWashington State Department of Natural Resources landslide\ngeologic hazards at: http://bit.ly/2mtA3wn",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSSEW"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KSEW 272220"
+                    ],
+                    "NWSheadline": [
+                        "RAINFALL WILL CONTINUE TO LEAD TO AN INCREASED THREAT OF LANDSLIDES IN WESTERN WASHINGTON"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-28T12:15:45+00:00"
+}

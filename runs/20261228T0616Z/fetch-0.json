@@ -1,0 +1,1252 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.45bd845ebdafd512f3e9c836a388475c613e9b41.002.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -75.39,
+                            36.22
+                        ],
+                        [
+                            -75.2,
+                            35.89
+                        ],
+                        [
+                            -75.15,
+                            35.71
+                        ],
+                        [
+                            -75.31,
+                            35.9
+                        ],
+                        [
+                            -75.74,
+                            36.12
+                        ],
+                        [
+                            -75.77,
+                            36.23
+                        ],
+                        [
+                            -75.39,
+                            36.22
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.45bd845ebdafd512f3e9c836a388475c613e9b41.002.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.45bd845ebdafd512f3e9c836a388475c613e9b41.002.1",
+                "areaDesc": "S of Currituck Beach Light NC to Oregon Inlet NC out to 20 NM; S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM",
+                "geocode": {
+                    "SAME": [
+                        "075150",
+                        "075152"
+                    ],
+                    "UGC": [
+                        "AMZ150",
+                        "AMZ152"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AMZ150",
+                    "https://api.weather.gov/zones/forecast/AMZ152"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.596f38209a5dcee596bfa3d1c45255f5f9179a43.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.596f38209a5dcee596bfa3d1c45255f5f9179a43.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-28T00:17:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-28T01:15:00-05:00",
+                "effective": "2026-12-28T01:15:00-05:00",
+                "onset": "2026-12-28T01:15:00-05:00",
+                "expires": "2026-12-28T01:45:00-05:00",
+                "ends": "2026-12-28T01:45:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Likely",
+                "urgency": "Immediate",
+                "event": "Special Marine Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Newport/Morehead City NC",
+                "headline": "Special Marine Warning issued December 28 at 1:15AM EST until December 28 at 1:45AM EST by NWS Newport/Morehead City NC",
+                "description": "For the following areas...\nS of Currituck Beach Light NC to Oregon Inlet NC out to 20 NM...\nS of Oregon Inlet NC to Cape Hatteras NC out to 20 NM...\n\nAt 115 AM EST, severe thunderstorms capable of producing waterspouts\nwere located along a line extending from near Kitty Hawk to near\nAr145 to 19 nm east of Ar160, moving north at 40 knots.\n\nHAZARD...Waterspouts and wind gusts to nearly 50 knots.\n\nSOURCE...Radar indicated.\n\nIMPACT...Waterspouts can easily overturn boats and create locally\nhazardous seas. Small craft could be damaged in briefly\nhigher winds and suddenly higher waves.\n\nLocations impacted include...\nDuck and Kill Devil Hills.",
+                "instruction": "Move to safe harbor immediately as gusty winds and high waves are\nexpected.\n\nThunderstorms can produce sudden waterspouts. Waterspouts can easily\noverturn boats and create locally hazardous seas. Seek safe harbor\nimmediately.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWSMHX"
+                    ],
+                    "WMOidentifier": [
+                        "FZUS72 KMHX 280615"
+                    ],
+                    "NWSheadline": [
+                        "A SPECIAL MARINE WARNING REMAINS IN EFFECT UNTIL 145 AM EST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-28T06:15:00-00:00...storm...192DEG...42KT...36.12,-75.66 35.95,-75.31 35.64,-75.05"
+                    ],
+                    "waterspoutDetection": [
+                        "POSSIBLE"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KMHX.MA.W.0439.000000T0000Z-261228T0645Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-28T01:45:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "MAW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fc04ca91dfbbe535e9441b3e4d091355716fc9f2.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -74.25,
+                            35.48
+                        ],
+                        [
+                            -75.07,
+                            35.1
+                        ],
+                        [
+                            -75.12,
+                            35.12
+                        ],
+                        [
+                            -75.17,
+                            35.28
+                        ],
+                        [
+                            -75.13,
+                            35.53
+                        ],
+                        [
+                            -75.16,
+                            35.77
+                        ],
+                        [
+                            -75.2,
+                            35.89
+                        ],
+                        [
+                            -75.39,
+                            36.22
+                        ],
+                        [
+                            -74.5,
+                            36.23
+                        ],
+                        [
+                            -74.26,
+                            35.83
+                        ],
+                        [
+                            -74.23,
+                            35.6
+                        ],
+                        [
+                            -74.25,
+                            35.48
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fc04ca91dfbbe535e9441b3e4d091355716fc9f2.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.fc04ca91dfbbe535e9441b3e4d091355716fc9f2.001.1",
+                "areaDesc": "Waters from Currituck Beach Light to Oregon Inlet NC from 20 to 60 NM; Waters from Oregon Inlet to Cape Hatteras NC from 20 to 60 NM",
+                "geocode": {
+                    "SAME": [
+                        "075180",
+                        "075182"
+                    ],
+                    "UGC": [
+                        "AMZ180",
+                        "AMZ182"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AMZ180",
+                    "https://api.weather.gov/zones/forecast/AMZ182"
+                ],
+                "references": [],
+                "sent": "2026-12-28T00:48:00-05:00",
+                "effective": "2026-12-28T00:48:00-05:00",
+                "onset": "2026-12-28T00:48:00-05:00",
+                "expires": "2026-12-28T02:15:00-05:00",
+                "ends": "2026-12-28T02:15:00-05:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Likely",
+                "urgency": "Immediate",
+                "event": "Special Marine Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Newport/Morehead City NC",
+                "headline": "Special Marine Warning issued December 28 at 12:48AM EST until December 28 at 2:15AM EST by NWS Newport/Morehead City NC",
+                "description": "SMWMHX\n\nThe National Weather Service in Newport has issued a\n\n* Special Marine Warning for...\nWaters from Currituck Beach Light to Oregon Inlet NC from 20 to 60\nNM...\nWaters from Oregon Inlet to Cape Hatteras NC from 20 to 60 NM...\n\n* Until 215 AM EST.\n\n* At 1248 AM EST, severe thunderstorms capable of producing\nwaterspouts were located along a line extending from near Ar160 to\n17 nm east of Diamond Shoals, moving north at 50 knots.\n\nHAZARD...Waterspouts and wind gusts in excess of 50 knots.\n\nSOURCE...Radar.\n\nIMPACT...Waterspouts can easily overturn boats and create locally\nhazardous seas. Boats could suffer significant structural\ndamage in high winds. Small craft could capsize in\nsuddenly higher waves.\n\n* Severe thunderstorms will remain over mainly open waters.",
+                "instruction": "Move to safe harbor immediately as gusty winds and high waves are\nexpected.\n\nThunderstorms can produce sudden waterspouts. Waterspouts can easily\noverturn boats and create locally hazardous seas. Seek safe harbor\nimmediately.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SMWMHX"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS52 KMHX 280548"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-28T05:48:00-00:00...storm...200DEG...50KT...35.76,-75.4 35.22,-75.0"
+                    ],
+                    "waterspoutDetection": [
+                        "POSSIBLE"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KMHX.MA.W.0440.261228T0548Z-261228T0715Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-28T02:15:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SMW"
+                    ],
+                    "NationalWeatherService": [
+                        "MAW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.568319c17a2643561e8e40df399574e4b3ea5011.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.568319c17a2643561e8e40df399574e4b3ea5011.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.568319c17a2643561e8e40df399574e4b3ea5011.001.1",
+                "areaDesc": "Upshur; Barbour; Northwest Nicholas; Northwest Webster",
+                "geocode": {
+                    "SAME": [
+                        "054097",
+                        "054001",
+                        "054067",
+                        "054101"
+                    ],
+                    "UGC": [
+                        "WVZ039",
+                        "WVZ040",
+                        "WVZ519",
+                        "WVZ521"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WVZ039",
+                    "https://api.weather.gov/zones/forecast/WVZ040",
+                    "https://api.weather.gov/zones/forecast/WVZ519",
+                    "https://api.weather.gov/zones/forecast/WVZ521"
+                ],
+                "references": [],
+                "sent": "2026-12-28T00:36:00-05:00",
+                "effective": "2026-12-28T00:36:00-05:00",
+                "onset": "2026-12-28T00:36:00-05:00",
+                "expires": "2026-12-28T06:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Charleston WV",
+                "headline": "Special Weather Statement issued December 28 at 12:36AM EST by NWS Charleston WV",
+                "description": "Snow will continue overnight across the area, with an additional 1\nto 3 inches possible across the higher elevations, before drier\nconditions move in towards dawn. Reduced visibilities and slick\ntravel conditions remain possible overnight, particularly at\nelevations above 1,500 feet and along less traveled roads. Use\ncaution if out traveling.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSRLX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KRLX 280536"
+                    ],
+                    "NWSheadline": [
+                        "Snow and Slick Travel Possible Overnight"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f8d91249cb9e08cf72873d70870c77ba67e2df1b.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f8d91249cb9e08cf72873d70870c77ba67e2df1b.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.f8d91249cb9e08cf72873d70870c77ba67e2df1b.001.1",
+                "areaDesc": "McDowell; Wyoming; Northwest Raleigh; Northwest Fayette",
+                "geocode": {
+                    "SAME": [
+                        "054047",
+                        "054109",
+                        "054081",
+                        "054019"
+                    ],
+                    "UGC": [
+                        "WVZ033",
+                        "WVZ034",
+                        "WVZ515",
+                        "WVZ517"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WVZ033",
+                    "https://api.weather.gov/zones/forecast/WVZ034",
+                    "https://api.weather.gov/zones/forecast/WVZ515",
+                    "https://api.weather.gov/zones/forecast/WVZ517"
+                ],
+                "references": [],
+                "sent": "2026-12-28T00:34:00-05:00",
+                "effective": "2026-12-28T00:34:00-05:00",
+                "onset": "2026-12-28T00:34:00-05:00",
+                "expires": "2026-12-28T06:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Charleston WV",
+                "headline": "Special Weather Statement issued December 28 at 12:34AM EST by NWS Charleston WV",
+                "description": "Light snow continues across portions of the area, with up to an\nadditional inch or so possible across the higher elevations, before\ndrier conditions move in towards dawn. Reduced visibilities, and the\npotential for slick travel conditions will be possible overnight,\nprimarily at elevations above 1,500 feet and along less traveled\nroads. Use caution if out traveling.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSRLX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KRLX 280534"
+                    ],
+                    "NWSheadline": [
+                        "Light Snow and Slick Travel Possible Overnight"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.631f2955f8090c04b7831700e1f9036a29da810d.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.631f2955f8090c04b7831700e1f9036a29da810d.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.631f2955f8090c04b7831700e1f9036a29da810d.001.1",
+                "areaDesc": "Dickenson; Buchanan",
+                "geocode": {
+                    "SAME": [
+                        "051051",
+                        "051027"
+                    ],
+                    "UGC": [
+                        "VAZ003",
+                        "VAZ004"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/VAZ003",
+                    "https://api.weather.gov/zones/forecast/VAZ004"
+                ],
+                "references": [],
+                "sent": "2026-12-28T00:32:00-05:00",
+                "effective": "2026-12-28T00:32:00-05:00",
+                "onset": "2026-12-28T00:32:00-05:00",
+                "expires": "2026-12-28T04:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Charleston WV",
+                "headline": "Special Weather Statement issued December 28 at 12:32AM EST by NWS Charleston WV",
+                "description": "Light snow showers are possible overnight, especially across the\nhigher terrain, where slick travel conditions will be possible in a\nfew areas, primarily above 2,000 feet. Use caution if out traveling.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSRLX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KRLX 280532"
+                    ],
+                    "NWSheadline": [
+                        "Light Snow and Slick Travel Possible Overnight"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.bb3135c8d6a20dcf1395b15086d51e27131fc492.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.bb3135c8d6a20dcf1395b15086d51e27131fc492.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.bb3135c8d6a20dcf1395b15086d51e27131fc492.001.1",
+                "areaDesc": "Bell; Harlan; Letcher; Pike",
+                "geocode": {
+                    "SAME": [
+                        "021013",
+                        "021095",
+                        "021133",
+                        "021195"
+                    ],
+                    "UGC": [
+                        "KYZ087",
+                        "KYZ088",
+                        "KYZ118",
+                        "KYZ120"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/KYZ087",
+                    "https://api.weather.gov/zones/forecast/KYZ088",
+                    "https://api.weather.gov/zones/forecast/KYZ118",
+                    "https://api.weather.gov/zones/forecast/KYZ120"
+                ],
+                "references": [],
+                "sent": "2026-12-27T23:45:00-05:00",
+                "effective": "2026-12-27T23:45:00-05:00",
+                "onset": "2026-12-27T23:45:00-05:00",
+                "expires": "2026-12-28T03:30:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Jackson KY",
+                "headline": "Special Weather Statement issued December 27 at 11:45PM EST by NWS Jackson KY",
+                "description": "Periods of light snow will affect locations at 2000 feet\nelevations and above through around 3 AM EST. Accumulations\nshould range from a dusting to less than 1 inch.\n\nImpacts are expected to be minimal, but travellers who are\nheading over any of the higher passes should be aware of the\npotential for slush or snow on untreated roads. The accumulating\nsnow threat will come to an end towards 3 AM EST.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSJKL"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KJKL 280445 AAA"
+                    ],
+                    "NWSheadline": [
+                        "Light Snow At Higher Elevations Into the Early Morning Hours"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.255692d9ff69009b25644ce9e7101d10aff2ecb8.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.255692d9ff69009b25644ce9e7101d10aff2ecb8.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.255692d9ff69009b25644ce9e7101d10aff2ecb8.001.1",
+                "areaDesc": "Murray; Fannin; Gilmer; Union; Towns; Pickens; Dawson; Lumpkin; White",
+                "geocode": {
+                    "SAME": [
+                        "013213",
+                        "013111",
+                        "013123",
+                        "013291",
+                        "013281",
+                        "013227",
+                        "013085",
+                        "013187",
+                        "013311"
+                    ],
+                    "UGC": [
+                        "GAZ005",
+                        "GAZ006",
+                        "GAZ007",
+                        "GAZ008",
+                        "GAZ009",
+                        "GAZ013",
+                        "GAZ014",
+                        "GAZ015",
+                        "GAZ016"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/GAZ005",
+                    "https://api.weather.gov/zones/forecast/GAZ006",
+                    "https://api.weather.gov/zones/forecast/GAZ007",
+                    "https://api.weather.gov/zones/forecast/GAZ008",
+                    "https://api.weather.gov/zones/forecast/GAZ009",
+                    "https://api.weather.gov/zones/forecast/GAZ013",
+                    "https://api.weather.gov/zones/forecast/GAZ014",
+                    "https://api.weather.gov/zones/forecast/GAZ015",
+                    "https://api.weather.gov/zones/forecast/GAZ016"
+                ],
+                "references": [],
+                "sent": "2026-12-27T22:40:00-05:00",
+                "effective": "2026-12-27T22:40:00-05:00",
+                "onset": "2026-12-27T22:40:00-05:00",
+                "expires": "2026-12-28T11:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Peachtree City GA",
+                "headline": "Special Weather Statement issued December 27 at 10:40PM EST by NWS Peachtree City GA",
+                "description": "Temperatures will drop to right around or just below freezing\ntonight into Monday morning. Leftover moisture on the roads from\nprecipitation earlier in the day may freeze, leading to slick\nspots. Bridges, overpasses, and less-traveled secondary and\ntertiary roads will be most likely to have slick spots. Any black\nice should melt after mid-morning Monday as temperatures warm\nabove freezing.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSFFC"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS82 KFFC 280340"
+                    ],
+                    "NWSheadline": [
+                        "PATCHY BLACK ICE POSSIBLE IN THE NORTHEAST GEORGIA MOUNTAINS TONIGHT INTO MONDAY MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.3af7131ffde2ef046f167e717e37433dd0f5c3c0.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.3af7131ffde2ef046f167e717e37433dd0f5c3c0.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.3af7131ffde2ef046f167e717e37433dd0f5c3c0.001.1",
+                "areaDesc": "Rabun; Habersham; Avery; Madison; Yancey; Mitchell; Swain; Haywood; Buncombe; Graham; Northern Jackson; Macon; Southern Jackson; Transylvania; Henderson; Caldwell Mountains; Burke Mountains; McDowell Mountains; Rutherford Mountains; Polk Mountains",
+                "geocode": {
+                    "SAME": [
+                        "013241",
+                        "013137",
+                        "037011",
+                        "037115",
+                        "037199",
+                        "037121",
+                        "037173",
+                        "037087",
+                        "037021",
+                        "037075",
+                        "037099",
+                        "037113",
+                        "037175",
+                        "037089",
+                        "037027",
+                        "037023",
+                        "037111",
+                        "037161",
+                        "037149"
+                    ],
+                    "UGC": [
+                        "GAZ010",
+                        "GAZ017",
+                        "NCZ033",
+                        "NCZ048",
+                        "NCZ049",
+                        "NCZ050",
+                        "NCZ051",
+                        "NCZ052",
+                        "NCZ053",
+                        "NCZ058",
+                        "NCZ059",
+                        "NCZ062",
+                        "NCZ063",
+                        "NCZ064",
+                        "NCZ065",
+                        "NCZ501",
+                        "NCZ503",
+                        "NCZ505",
+                        "NCZ507",
+                        "NCZ509"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/GAZ010",
+                    "https://api.weather.gov/zones/forecast/GAZ017",
+                    "https://api.weather.gov/zones/forecast/NCZ033",
+                    "https://api.weather.gov/zones/forecast/NCZ048",
+                    "https://api.weather.gov/zones/forecast/NCZ049",
+                    "https://api.weather.gov/zones/forecast/NCZ050",
+                    "https://api.weather.gov/zones/forecast/NCZ051",
+                    "https://api.weather.gov/zones/forecast/NCZ052",
+                    "https://api.weather.gov/zones/forecast/NCZ053",
+                    "https://api.weather.gov/zones/forecast/NCZ058",
+                    "https://api.weather.gov/zones/forecast/NCZ059",
+                    "https://api.weather.gov/zones/forecast/NCZ062",
+                    "https://api.weather.gov/zones/forecast/NCZ063",
+                    "https://api.weather.gov/zones/forecast/NCZ064",
+                    "https://api.weather.gov/zones/forecast/NCZ065",
+                    "https://api.weather.gov/zones/forecast/NCZ501",
+                    "https://api.weather.gov/zones/forecast/NCZ503",
+                    "https://api.weather.gov/zones/forecast/NCZ505",
+                    "https://api.weather.gov/zones/forecast/NCZ507",
+                    "https://api.weather.gov/zones/forecast/NCZ509"
+                ],
+                "references": [],
+                "sent": "2026-12-27T22:33:00-05:00",
+                "effective": "2026-12-27T22:33:00-05:00",
+                "onset": "2026-12-27T22:33:00-05:00",
+                "expires": "2026-12-28T11:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Greenville-Spartanburg SC",
+                "headline": "Special Weather Statement issued December 27 at 10:33PM EST by NWS Greenville-Spartanburg SC",
+                "description": "Roads remain wet across the North Carolina and Georgia mountains\nfollowing earlier precipitation. As temperatures fall below\nfreezing tonight, any remaining moisture on the roads may freeze,\nforming black ice and leading to slippery conditions in spots.\nBridges and overpasses will be most likely to become slippery, but\ndrivers on all roads should take extra caution and be prepared to\nencounter slick spots. Any black ice that forms is likely to\npersist until road surfaces warm mid to late morning on Monday.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSGSP"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS82 KGSP 280333"
+                    ],
+                    "NWSheadline": [
+                        "PATCHY BLACK ICE POSSIBLE TONIGHT INTO MONDAY MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8f1b8895e9ee4cccba13b1d98682b58ddbcadce8.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8f1b8895e9ee4cccba13b1d98682b58ddbcadce8.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.8f1b8895e9ee4cccba13b1d98682b58ddbcadce8.001.1",
+                "areaDesc": "City and Borough of Yakutat",
+                "geocode": {
+                    "SAME": [
+                        "002282"
+                    ],
+                    "UGC": [
+                        "AKZ317"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ317"
+                ],
+                "references": [],
+                "sent": "2026-12-27T17:34:00-09:00",
+                "effective": "2026-12-27T17:34:00-09:00",
+                "onset": "2026-12-27T17:34:00-09:00",
+                "expires": "2026-12-27T22:00:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Juneau AK",
+                "headline": "Special Weather Statement issued December 27 at 5:34PM AKST by NWS Juneau AK",
+                "description": "As of 4pm Sunday, an estimated 5 inches of snow were reported in\nthe Yakutat area. The band of snow that had settled over the\nnorthern Gulf coast will shift away to the west through the\nevening with decreasing snowfall rates, then ending between 8pm\nand midnight. Some mixing with rain is possible that will limit\nadditional snowfall accumulations somewhat and compact snow that\nalready fell.\n\nMixed precipitation will move back into the area Monday morning.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAJK"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK87 PAJK 280234"
+                    ],
+                    "NWSheadline": [
+                        "SUNDAY EVENING SNOWFALL"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.3251b55af76a9ecbcc035682adec26e1a9c77914.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.3251b55af76a9ecbcc035682adec26e1a9c77914.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.3251b55af76a9ecbcc035682adec26e1a9c77914.001.1",
+                "areaDesc": "San Juan County; Foothills and Valleys of the North Cascades; Foothills and Valleys of Snohomish and Northern King Counties; Foothills and Valleys of Central King County; Foothills and Valleys of Pierce and Southern King Counties; Foothills and Valleys of Thurston and Lewis Counties; Lowlands of Western Whatcom County; Lowlands of Western Skagit and Northwestern Snohomish Counties; Downtown Everett / Marysville Area; Shoreline / Lynnwood / South Everett Area; Eastside; City of Seattle; Lowlands of Pierce and Southern King Counties; Olympia and Southern Puget Sound; Lowlands of Lewis and Southern Thurston Counties; Middle Chehalis River Valley; Willapa and Black Hills; Southern Hood Canal; Northern Hood Canal; Eastern Kitsap County; Port Townsend Area; Eastern Strait of Juan de Fuca; Western Strait of Juan de Fuca; Lake Crescent Area Including US 101; Foothills of the Western and Southern Olympic Peninsula; Northern Washington Coast; Grays Harbor County Coast; Lower Chehalis River Valley; Island County",
+                "geocode": {
+                    "SAME": [
+                        "053055",
+                        "053073",
+                        "053057",
+                        "053061",
+                        "053033",
+                        "053053",
+                        "053067",
+                        "053041",
+                        "053045",
+                        "053027",
+                        "053031",
+                        "053035",
+                        "053009",
+                        "053029"
+                    ],
+                    "UGC": [
+                        "WAZ001",
+                        "WAZ305",
+                        "WAZ306",
+                        "WAZ307",
+                        "WAZ308",
+                        "WAZ309",
+                        "WAZ310",
+                        "WAZ311",
+                        "WAZ312",
+                        "WAZ313",
+                        "WAZ314",
+                        "WAZ315",
+                        "WAZ316",
+                        "WAZ317",
+                        "WAZ318",
+                        "WAZ319",
+                        "WAZ320",
+                        "WAZ321",
+                        "WAZ322",
+                        "WAZ323",
+                        "WAZ324",
+                        "WAZ325",
+                        "WAZ326",
+                        "WAZ327",
+                        "WAZ329",
+                        "WAZ330",
+                        "WAZ331",
+                        "WAZ332",
+                        "WAZ333"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WAZ001",
+                    "https://api.weather.gov/zones/forecast/WAZ305",
+                    "https://api.weather.gov/zones/forecast/WAZ306",
+                    "https://api.weather.gov/zones/forecast/WAZ307",
+                    "https://api.weather.gov/zones/forecast/WAZ308",
+                    "https://api.weather.gov/zones/forecast/WAZ309",
+                    "https://api.weather.gov/zones/forecast/WAZ310",
+                    "https://api.weather.gov/zones/forecast/WAZ311",
+                    "https://api.weather.gov/zones/forecast/WAZ312",
+                    "https://api.weather.gov/zones/forecast/WAZ313",
+                    "https://api.weather.gov/zones/forecast/WAZ314",
+                    "https://api.weather.gov/zones/forecast/WAZ315",
+                    "https://api.weather.gov/zones/forecast/WAZ316",
+                    "https://api.weather.gov/zones/forecast/WAZ317",
+                    "https://api.weather.gov/zones/forecast/WAZ318",
+                    "https://api.weather.gov/zones/forecast/WAZ319",
+                    "https://api.weather.gov/zones/forecast/WAZ320",
+                    "https://api.weather.gov/zones/forecast/WAZ321",
+                    "https://api.weather.gov/zones/forecast/WAZ322",
+                    "https://api.weather.gov/zones/forecast/WAZ323",
+                    "https://api.weather.gov/zones/forecast/WAZ324",
+                    "https://api.weather.gov/zones/forecast/WAZ325",
+                    "https://api.weather.gov/zones/forecast/WAZ326",
+                    "https://api.weather.gov/zones/forecast/WAZ327",
+                    "https://api.weather.gov/zones/forecast/WAZ329",
+                    "https://api.weather.gov/zones/forecast/WAZ330",
+                    "https://api.weather.gov/zones/forecast/WAZ331",
+                    "https://api.weather.gov/zones/forecast/WAZ332",
+                    "https://api.weather.gov/zones/forecast/WAZ333"
+                ],
+                "references": [],
+                "sent": "2026-12-27T14:20:00-08:00",
+                "effective": "2026-12-27T14:20:00-08:00",
+                "onset": "2026-12-27T14:20:00-08:00",
+                "expires": "2026-12-28T16:00:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Seattle WA",
+                "headline": "Special Weather Statement issued December 27 at 2:20PM PST by NWS Seattle WA",
+                "description": "Heavier rainfall over the past week, combined with areas of snow\nmelt, have increased soil moisture to high levels across western\nWashington.\n\nThis combination of rain and snow melt will put extra pressure on\nsoil instability, leading to an increased threat of landslides\nand debris flows, especially from recent burned areas.\n\nAreas most susceptible to landslides under these conditions are\nsteep coastal bluffs, other steep hillsides or road cuts, and recent\nburned areas. Additional rainfall will keep the landslide threat\nelevated through at least Monday.\n\nFor more information about current conditions, visit\nwww.weather.gov/seattle, select Hydrology, and then scroll down\nfor the links to the landslide information pages.\n\nFor more information on landslides, visit the website for the\nWashington State Department of Natural Resources landslide\ngeologic hazards at: http://bit.ly/2mtA3wn",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSSEW"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KSEW 272220"
+                    ],
+                    "NWSheadline": [
+                        "RAINFALL WILL CONTINUE TO LEAD TO AN INCREASED THREAT OF LANDSLIDES IN WESTERN WASHINGTON"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.47fcef72e4d541dc5733f8cafb473d8dc25d680c.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.47fcef72e4d541dc5733f8cafb473d8dc25d680c.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.47fcef72e4d541dc5733f8cafb473d8dc25d680c.001.1",
+                "areaDesc": "City and Borough of Yakutat",
+                "geocode": {
+                    "SAME": [
+                        "002282"
+                    ],
+                    "UGC": [
+                        "AKZ317"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ317"
+                ],
+                "references": [],
+                "sent": "2026-12-27T13:03:00-09:00",
+                "effective": "2026-12-27T13:03:00-09:00",
+                "onset": "2026-12-27T13:03:00-09:00",
+                "expires": "2026-12-28T01:15:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Juneau AK",
+                "headline": "Special Weather Statement issued December 27 at 1:03PM AKST by NWS Juneau AK",
+                "description": "Moderate snowfall is ongoing for the Yakutat area and is expected\nto continue through the evening. As of 1 PM AKST Sunday, NWS\nstaff located in Yakutat reported snowfall accumulations near 1\nto 2 inches, with an additional 2 inches of snow expected before 8\nPM AKST Sunday. Heavier bands of snow are currently located just\nsouthwest of Yakutat, which could shift east bringing higher snow\ntotals.\n\nMonday evening snow will fall apart bringing a short break. Expect\nlight snow to begin impacting the area early Monday morning, with\nmore substantial snowfall moving into the area by Monday\nafternoon. The current forecast suggests an additional 2 to 3\ninches for the town. Stay tuned to weather.gov/juneau as we\nmonitor the developing system.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAJK"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK87 PAJK 272203"
+                    ],
+                    "NWSheadline": [
+                        "SNOWFALL SUNDAY INTO MONDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.86578e207b70497a8bf82936555fde783373fdba.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.86578e207b70497a8bf82936555fde783373fdba.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.86578e207b70497a8bf82936555fde783373fdba.001.1",
+                "areaDesc": "McLean; Logan; De Witt; Piatt; Champaign; Vermilion; Sangamon; Christian; Macon; Moultrie; Douglas; Coles; Edgar; Shelby; Cumberland; Clark; Effingham; Jasper; Crawford; Clay; Richland; Lawrence",
+                "geocode": {
+                    "SAME": [
+                        "017113",
+                        "017107",
+                        "017039",
+                        "017147",
+                        "017019",
+                        "017183",
+                        "017167",
+                        "017021",
+                        "017115",
+                        "017139",
+                        "017041",
+                        "017029",
+                        "017045",
+                        "017173",
+                        "017035",
+                        "017023",
+                        "017049",
+                        "017079",
+                        "017033",
+                        "017025",
+                        "017159",
+                        "017101"
+                    ],
+                    "UGC": [
+                        "ILZ038",
+                        "ILZ042",
+                        "ILZ043",
+                        "ILZ044",
+                        "ILZ045",
+                        "ILZ046",
+                        "ILZ051",
+                        "ILZ052",
+                        "ILZ053",
+                        "ILZ054",
+                        "ILZ055",
+                        "ILZ056",
+                        "ILZ057",
+                        "ILZ061",
+                        "ILZ062",
+                        "ILZ063",
+                        "ILZ066",
+                        "ILZ067",
+                        "ILZ068",
+                        "ILZ071",
+                        "ILZ072",
+                        "ILZ073"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ILZ038",
+                    "https://api.weather.gov/zones/forecast/ILZ042",
+                    "https://api.weather.gov/zones/forecast/ILZ043",
+                    "https://api.weather.gov/zones/forecast/ILZ044",
+                    "https://api.weather.gov/zones/forecast/ILZ045",
+                    "https://api.weather.gov/zones/forecast/ILZ046",
+                    "https://api.weather.gov/zones/forecast/ILZ051",
+                    "https://api.weather.gov/zones/forecast/ILZ052",
+                    "https://api.weather.gov/zones/forecast/ILZ053",
+                    "https://api.weather.gov/zones/forecast/ILZ054",
+                    "https://api.weather.gov/zones/forecast/ILZ055",
+                    "https://api.weather.gov/zones/forecast/ILZ056",
+                    "https://api.weather.gov/zones/forecast/ILZ057",
+                    "https://api.weather.gov/zones/forecast/ILZ061",
+                    "https://api.weather.gov/zones/forecast/ILZ062",
+                    "https://api.weather.gov/zones/forecast/ILZ063",
+                    "https://api.weather.gov/zones/forecast/ILZ066",
+                    "https://api.weather.gov/zones/forecast/ILZ067",
+                    "https://api.weather.gov/zones/forecast/ILZ068",
+                    "https://api.weather.gov/zones/forecast/ILZ071",
+                    "https://api.weather.gov/zones/forecast/ILZ072",
+                    "https://api.weather.gov/zones/forecast/ILZ073"
+                ],
+                "references": [],
+                "sent": "2026-12-27T14:05:00-06:00",
+                "effective": "2026-12-27T14:05:00-06:00",
+                "onset": "2026-12-27T14:05:00-06:00",
+                "expires": "2026-12-28T04:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Lincoln IL",
+                "headline": "Special Weather Statement issued December 27 at 2:05PM CST by NWS Lincoln IL",
+                "description": "Visibility may fall below one mile at times through early Monday morning,\nleading to potentially hazardous travel conditions. With temperatures\nexpected to drop below freezing, a few slick spots may develop on\nuntreated roads during the Monday morning commute.\n\nExpect rapid changes in visibility over short distances.\n\nBe sure to slow down if you encounter dense fog. Use low beam headlights if\ndriving, and leave plenty of distance between you and the vehicle ahead.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSILX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KILX 272005"
+                    ],
+                    "NWSheadline": [
+                        "PATCHY DENSE FOG MAY AFFECT TRAVEL OVER PARTS OF CENTRAL AND SOUTHEAST ILLINOIS OVERNIGHT TONIGHT"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-28T06:15:51+00:00"
+}

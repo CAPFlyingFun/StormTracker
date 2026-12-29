@@ -1,0 +1,389 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8b9d56ae6ddd4d85da3c1ca531c7e8a018751d52.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8b9d56ae6ddd4d85da3c1ca531c7e8a018751d52.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.8b9d56ae6ddd4d85da3c1ca531c7e8a018751d52.001.1",
+                "areaDesc": "Marathon; Wood; Portage; Waupaca; Waushara",
+                "geocode": {
+                    "SAME": [
+                        "055073",
+                        "055141",
+                        "055097",
+                        "055135",
+                        "055137"
+                    ],
+                    "UGC": [
+                        "WIZ030",
+                        "WIZ035",
+                        "WIZ036",
+                        "WIZ037",
+                        "WIZ045"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WIZ030",
+                    "https://api.weather.gov/zones/forecast/WIZ035",
+                    "https://api.weather.gov/zones/forecast/WIZ036",
+                    "https://api.weather.gov/zones/forecast/WIZ037",
+                    "https://api.weather.gov/zones/forecast/WIZ045"
+                ],
+                "references": [],
+                "sent": "2026-12-29T12:03:00-06:00",
+                "effective": "2026-12-29T12:03:00-06:00",
+                "onset": "2026-12-29T12:03:00-06:00",
+                "expires": "2026-12-29T15:15:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Green Bay WI",
+                "headline": "Special Weather Statement issued December 29 at 12:03PM CST by NWS Green Bay WI",
+                "description": "Patchy fog remains in place across the region, which will reduce\nvisibility to a mile or less at times. Be prepared for changes in\nvisibility across the region.\n\nIf you encounter dense fog while driving, be sure to use your\nlow-beam headlights and maintain plenty of distance between your\nvehicle and other vehicles. Allow extra time to reach your\ndestination, and drive at a speed that will allow you to safely\nmaneuver your vehicle around any object or animal you unexpectedly\nencounter on the road.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSGRB"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KGRB 291803"
+                    ],
+                    "NWSheadline": [
+                        "PATCHY DENSE FOG THIS AFTERNOON"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8cca5cd5ebd1e0f211bcfcb3244d2e67fb1286de.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8cca5cd5ebd1e0f211bcfcb3244d2e67fb1286de.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.8cca5cd5ebd1e0f211bcfcb3244d2e67fb1286de.001.1",
+                "areaDesc": "Oneida; Forest; Florence; Northern Marinette County; Lincoln; Langlade; Menominee; Northern Oconto County; Shawano; Outagamie; Brown; Winnebago; Calumet; Southern Marinette County; Southern Oconto County",
+                "geocode": {
+                    "SAME": [
+                        "055085",
+                        "055041",
+                        "055037",
+                        "055075",
+                        "055069",
+                        "055067",
+                        "055078",
+                        "055083",
+                        "055115",
+                        "055087",
+                        "055009",
+                        "055139",
+                        "055015"
+                    ],
+                    "UGC": [
+                        "WIZ010",
+                        "WIZ011",
+                        "WIZ012",
+                        "WIZ013",
+                        "WIZ018",
+                        "WIZ019",
+                        "WIZ020",
+                        "WIZ021",
+                        "WIZ031",
+                        "WIZ038",
+                        "WIZ039",
+                        "WIZ048",
+                        "WIZ049",
+                        "WIZ073",
+                        "WIZ074"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WIZ010",
+                    "https://api.weather.gov/zones/forecast/WIZ011",
+                    "https://api.weather.gov/zones/forecast/WIZ012",
+                    "https://api.weather.gov/zones/forecast/WIZ013",
+                    "https://api.weather.gov/zones/forecast/WIZ018",
+                    "https://api.weather.gov/zones/forecast/WIZ019",
+                    "https://api.weather.gov/zones/forecast/WIZ020",
+                    "https://api.weather.gov/zones/forecast/WIZ021",
+                    "https://api.weather.gov/zones/forecast/WIZ031",
+                    "https://api.weather.gov/zones/forecast/WIZ038",
+                    "https://api.weather.gov/zones/forecast/WIZ039",
+                    "https://api.weather.gov/zones/forecast/WIZ048",
+                    "https://api.weather.gov/zones/forecast/WIZ049",
+                    "https://api.weather.gov/zones/forecast/WIZ073",
+                    "https://api.weather.gov/zones/forecast/WIZ074"
+                ],
+                "references": [],
+                "sent": "2026-12-29T11:12:00-06:00",
+                "effective": "2026-12-29T11:12:00-06:00",
+                "onset": "2026-12-29T11:12:00-06:00",
+                "expires": "2026-12-29T14:15:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Green Bay WI",
+                "headline": "Special Weather Statement issued December 29 at 11:12AM CST by NWS Green Bay WI",
+                "description": "Fog will persist across the region this afternoon, bringing\nvisibility to below a mile at times. With some temperatures in\nthe remaining in the mid to upper 20s, freezing fog is possible\nand may create isolated icy spots.\n\nIf you encounter dense fog while driving, be sure to use your\nlow-beam headlights and maintain plenty of distance between your\nvehicle and other vehicles. Allow extra time to reach your\ndestination, and drive at a speed that will allow you to safely\nmaneuver your vehicle around any object or animal you unexpectedly\nencounter on the road.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSGRB"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KGRB 291712"
+                    ],
+                    "NWSheadline": [
+                        "PATCHY DENSE FOG INTO THIS AFTERNOON"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a4c96866a5683f87978b3807751afe8bbe3f77b3.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a4c96866a5683f87978b3807751afe8bbe3f77b3.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.a4c96866a5683f87978b3807751afe8bbe3f77b3.001.1",
+                "areaDesc": "Avery; Madison; Yancey; Mitchell; Swain; Haywood; Graham",
+                "geocode": {
+                    "SAME": [
+                        "037011",
+                        "037115",
+                        "037199",
+                        "037121",
+                        "037173",
+                        "037087",
+                        "037075"
+                    ],
+                    "UGC": [
+                        "NCZ033",
+                        "NCZ048",
+                        "NCZ049",
+                        "NCZ050",
+                        "NCZ051",
+                        "NCZ052",
+                        "NCZ058"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/NCZ033",
+                    "https://api.weather.gov/zones/forecast/NCZ048",
+                    "https://api.weather.gov/zones/forecast/NCZ049",
+                    "https://api.weather.gov/zones/forecast/NCZ050",
+                    "https://api.weather.gov/zones/forecast/NCZ051",
+                    "https://api.weather.gov/zones/forecast/NCZ052",
+                    "https://api.weather.gov/zones/forecast/NCZ058"
+                ],
+                "references": [],
+                "sent": "2026-12-29T10:33:00-05:00",
+                "effective": "2026-12-29T10:33:00-05:00",
+                "onset": "2026-12-29T10:33:00-05:00",
+                "expires": "2026-12-29T19:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Greenville-Spartanburg SC",
+                "headline": "Special Weather Statement issued December 29 at 10:33AM EST by NWS Greenville-Spartanburg SC",
+                "description": "A brief period of snow showers is expected across the mountains\nalong the Tennessee border this afternoon. The heaviest snowfall\nrates are expected to occur between noon and 3 PM with snow\nshowers tapering off by this evening. The highest snowfall totals\nof 2-4\" will be confined to the highest peaks generally above\n4,000 feet with isolated totals near 6\". Otherwise generally 1-2\"\nof snow will be possible along the immediate Tennessee border with\na dusting to 0.5\" in lower elevations east of the border. High\nelevation roads and mountain passes may become slick.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSGSP"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS82 KGSP 291533"
+                    ],
+                    "NWSheadline": [
+                        "LIGHT SNOW ACCUMULATIONS EXPECTED THIS AFTERNOON"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.9ac3d9d5012dfeb6e2002e7c922f53c4a77f3379.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.9ac3d9d5012dfeb6e2002e7c922f53c4a77f3379.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.9ac3d9d5012dfeb6e2002e7c922f53c4a77f3379.001.1",
+                "areaDesc": "Murray; Fannin; Gilmer; Union; Towns",
+                "geocode": {
+                    "SAME": [
+                        "013213",
+                        "013111",
+                        "013123",
+                        "013291",
+                        "013281"
+                    ],
+                    "UGC": [
+                        "GAZ005",
+                        "GAZ006",
+                        "GAZ007",
+                        "GAZ008",
+                        "GAZ009"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/GAZ005",
+                    "https://api.weather.gov/zones/forecast/GAZ006",
+                    "https://api.weather.gov/zones/forecast/GAZ007",
+                    "https://api.weather.gov/zones/forecast/GAZ008",
+                    "https://api.weather.gov/zones/forecast/GAZ009"
+                ],
+                "references": [],
+                "sent": "2026-12-29T09:44:00-05:00",
+                "effective": "2026-12-29T09:44:00-05:00",
+                "onset": "2026-12-29T09:44:00-05:00",
+                "expires": "2026-12-29T19:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Peachtree City GA",
+                "headline": "Special Weather Statement issued December 29 at 9:44AM EST by NWS Peachtree City GA",
+                "description": "Light snow showers will be possible above 2000 ft in the north\nGeorgia mountains through the evening hours today. Snowfall\namounts of up to one-half inch may be seen for areas above 3000 ft\nand create locally slippery travel conditions.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSFFC"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS82 KFFC 291444"
+                    ],
+                    "NWSheadline": [
+                        "LIGHT SNOW IN THE NORTH GEORGIA MOUNTAINS TODAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-29T18:15:57+00:00"
+}

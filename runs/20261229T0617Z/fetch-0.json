@@ -1,0 +1,303 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.56621a6c259639092505c24e5e41f552e7c7fbad.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.56621a6c259639092505c24e5e41f552e7c7fbad.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.56621a6c259639092505c24e5e41f552e7c7fbad.001.1",
+                "areaDesc": "Eastern Rensselaer; Eastern Columbia; Eastern Dutchess",
+                "geocode": {
+                    "SAME": [
+                        "036083",
+                        "036021",
+                        "036027"
+                    ],
+                    "UGC": [
+                        "NYZ054",
+                        "NYZ061",
+                        "NYZ066"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/NYZ054",
+                    "https://api.weather.gov/zones/forecast/NYZ061",
+                    "https://api.weather.gov/zones/forecast/NYZ066"
+                ],
+                "references": [],
+                "sent": "2026-12-29T00:06:00-05:00",
+                "effective": "2026-12-29T00:06:00-05:00",
+                "onset": "2026-12-29T00:06:00-05:00",
+                "expires": "2026-12-29T03:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Albany NY",
+                "headline": "Special Weather Statement issued December 29 at 12:06AM EST by NWS Albany NY",
+                "description": "At 1206 AM EST, Doppler radar and trained spotter reports indicate an\narea of moderate to heavy wet snow.\n\nLocations impacted include...\nHoosick Falls, Pawling, Chatham, Amenia, Copake, Stephentown, Pine\nPlains, New Lebanon, Grafton, Berlin, Austerlitz, Ancram,\nMillbrook, Millerton, Stanfordville, Dover Plains, Wingdale,\nBeekman and Hoosick.\n\nTrained spotter reports show snow covered roads and reduced\nvisibility during periods of heavy snow in the Taconics. Use caution\nif traveling and allow extra time to reach your destination.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.\n\nConditions can deteriorate rapidly in winter weather situations. Be\nprepared for snow covered roads and reduced visibility. Slow down and\nallow extra time when traveling.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSALY"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KALY 290506"
+                    ],
+                    "NWSheadline": [
+                        "PERIODS OF MODERATE TO HEAVY WET SNOW WILL IMPACT EASTERN RENSSELAER...EASTERN COLUMBIA AND EASTERN DUTCHESS COUNTIES UNTIL 3 AM EST"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0be9193b3570729eb170bb05fa9c7a230201193b.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0be9193b3570729eb170bb05fa9c7a230201193b.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.0be9193b3570729eb170bb05fa9c7a230201193b.001.1",
+                "areaDesc": "White; Cass; Miami; Grant; Blackford",
+                "geocode": {
+                    "SAME": [
+                        "018181",
+                        "018017",
+                        "018103",
+                        "018053",
+                        "018009"
+                    ],
+                    "UGC": [
+                        "INZ020",
+                        "INZ022",
+                        "INZ023",
+                        "INZ032",
+                        "INZ033"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/INZ020",
+                    "https://api.weather.gov/zones/forecast/INZ022",
+                    "https://api.weather.gov/zones/forecast/INZ023",
+                    "https://api.weather.gov/zones/forecast/INZ032",
+                    "https://api.weather.gov/zones/forecast/INZ033"
+                ],
+                "references": [],
+                "sent": "2026-12-29T00:01:00-05:00",
+                "effective": "2026-12-29T00:01:00-05:00",
+                "onset": "2026-12-29T00:01:00-05:00",
+                "expires": "2026-12-29T02:15:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Northern Indiana",
+                "headline": "Special Weather Statement issued December 29 at 12:01AM EST by NWS Northern Indiana",
+                "description": "Patchy freezing fog, dense in a few spots, has developed and will\ncontinue through the early morning. Visibility will be highly\nvariable, dropping below one quarter mile at times. In addition,\nwith temperatures below freezing, slick spots may develop,\nparticularly on untreated and elevated surfaces such as bridges\nand overpasses.\n\nIf traveling, be prepared for sudden changes in visibility and\npossible slick spots. Slow down and allow extra time to reach your\ndestination.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSIWX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KIWX 290501"
+                    ],
+                    "NWSheadline": [
+                        "PATCHY FREEZING FOG"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.38e0c985817fd68bd273a8e85549cf7c9f541149.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.38e0c985817fd68bd273a8e85549cf7c9f541149.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.38e0c985817fd68bd273a8e85549cf7c9f541149.001.1",
+                "areaDesc": "Carroll; Warren; Tippecanoe; Clinton; Howard; Fountain; Montgomery; Boone; Tipton; Hamilton; Madison; Vermillion; Parke; Putnam; Hendricks; Vigo; Clay; Owen",
+                "geocode": {
+                    "SAME": [
+                        "018015",
+                        "018171",
+                        "018157",
+                        "018023",
+                        "018067",
+                        "018045",
+                        "018107",
+                        "018011",
+                        "018159",
+                        "018057",
+                        "018095",
+                        "018165",
+                        "018121",
+                        "018133",
+                        "018063",
+                        "018167",
+                        "018021",
+                        "018119"
+                    ],
+                    "UGC": [
+                        "INZ021",
+                        "INZ028",
+                        "INZ029",
+                        "INZ030",
+                        "INZ031",
+                        "INZ035",
+                        "INZ036",
+                        "INZ037",
+                        "INZ038",
+                        "INZ039",
+                        "INZ040",
+                        "INZ043",
+                        "INZ044",
+                        "INZ045",
+                        "INZ046",
+                        "INZ051",
+                        "INZ052",
+                        "INZ053"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/INZ021",
+                    "https://api.weather.gov/zones/forecast/INZ028",
+                    "https://api.weather.gov/zones/forecast/INZ029",
+                    "https://api.weather.gov/zones/forecast/INZ030",
+                    "https://api.weather.gov/zones/forecast/INZ031",
+                    "https://api.weather.gov/zones/forecast/INZ035",
+                    "https://api.weather.gov/zones/forecast/INZ036",
+                    "https://api.weather.gov/zones/forecast/INZ037",
+                    "https://api.weather.gov/zones/forecast/INZ038",
+                    "https://api.weather.gov/zones/forecast/INZ039",
+                    "https://api.weather.gov/zones/forecast/INZ040",
+                    "https://api.weather.gov/zones/forecast/INZ043",
+                    "https://api.weather.gov/zones/forecast/INZ044",
+                    "https://api.weather.gov/zones/forecast/INZ045",
+                    "https://api.weather.gov/zones/forecast/INZ046",
+                    "https://api.weather.gov/zones/forecast/INZ051",
+                    "https://api.weather.gov/zones/forecast/INZ052",
+                    "https://api.weather.gov/zones/forecast/INZ053"
+                ],
+                "references": [],
+                "sent": "2026-12-28T19:24:00-05:00",
+                "effective": "2026-12-28T19:24:00-05:00",
+                "onset": "2026-12-28T19:24:00-05:00",
+                "expires": "2026-12-29T04:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Indianapolis IN",
+                "headline": "Special Weather Statement issued December 28 at 7:24PM EST by NWS Indianapolis IN",
+                "description": "Patchy to areas of fog will continue to develop across portions\nof central Indiana tonight. Fog may be locally dense, with\nvisibilities as low as a quarter of a mile. With temperatures\nbelow freezing, slick spots may develop on untreated surfaces in\nany dense fog. Use extra caution if traveling, and be ready for\nsudden drops in visibility.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSIND"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KIND 290024"
+                    ],
+                    "NWSheadline": [
+                        "PATCHY DENSE FOG TONIGHT"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-29T06:15:50+00:00"
+}

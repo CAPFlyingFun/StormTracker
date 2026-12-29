@@ -1,0 +1,763 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.25ad998143925b041972726e000a6fae3aba99cc.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -124.08,
+                            40.05
+                        ],
+                        [
+                            -123.57,
+                            40.08
+                        ],
+                        [
+                            -123.45,
+                            39.67
+                        ],
+                        [
+                            -123.54,
+                            39.39
+                        ],
+                        [
+                            -123.82,
+                            39.38
+                        ],
+                        [
+                            -123.81,
+                            39.43
+                        ],
+                        [
+                            -123.82,
+                            39.44
+                        ],
+                        [
+                            -123.77,
+                            39.56
+                        ],
+                        [
+                            -123.79,
+                            39.6
+                        ],
+                        [
+                            -123.79,
+                            39.68
+                        ],
+                        [
+                            -123.81,
+                            39.71
+                        ],
+                        [
+                            -123.83,
+                            39.72
+                        ],
+                        [
+                            -123.85,
+                            39.83
+                        ],
+                        [
+                            -123.9,
+                            39.86
+                        ],
+                        [
+                            -123.93,
+                            39.91
+                        ],
+                        [
+                            -124.02,
+                            40
+                        ],
+                        [
+                            -124.06,
+                            40.02
+                        ],
+                        [
+                            -124.07,
+                            40.02
+                        ],
+                        [
+                            -124.08,
+                            40.05
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.25ad998143925b041972726e000a6fae3aba99cc.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.25ad998143925b041972726e000a6fae3aba99cc.001.1",
+                "areaDesc": "Southwestern Humboldt; Southeastern Interior Humboldt; Coastal Mendocino; Northwestern Interior Mendocino; Southwestern Interior Mendocino",
+                "geocode": {
+                    "SAME": [
+                        "006023",
+                        "006045"
+                    ],
+                    "UGC": [
+                        "CAZ104",
+                        "CAZ106",
+                        "CAZ109",
+                        "CAZ110",
+                        "CAZ112"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/CAZ104",
+                    "https://api.weather.gov/zones/forecast/CAZ106",
+                    "https://api.weather.gov/zones/forecast/CAZ109",
+                    "https://api.weather.gov/zones/forecast/CAZ110",
+                    "https://api.weather.gov/zones/forecast/CAZ112"
+                ],
+                "references": [],
+                "sent": "2026-12-29T14:05:00-08:00",
+                "effective": "2026-12-29T14:05:00-08:00",
+                "onset": "2026-12-29T14:05:00-08:00",
+                "expires": "2026-12-29T14:30:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Eureka CA",
+                "headline": "Special Weather Statement issued December 29 at 2:05PM PST by NWS Eureka CA",
+                "description": "At 205 PM PST, Doppler radar was tracking a line of showers extending\nfrom near Whitehorn to 9 miles west of Fort Bragg, or extending from\n6 miles southeast of Shelter Cove to 9 miles west of Fort Bragg,\nmoving east at 40 mph.\n\nHAZARD...Wind gusts up to 40 mph and pea size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Gusty winds could knock down tree limbs and blow around\nunsecured objects. Minor damage to outdoor objects is\npossible.\n\nLocations impacted include...\nFort Bragg, Laytonville, Richardson Grove State Park, Shelter Cove,\nLeggett, Rockport, Richardson Grove, Whitehorn, Branscomb and\nPiercy.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSEKA"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KEKA 292205"
+                    ],
+                    "NWSheadline": [
+                        "A LINE OF SHOWERS WILL IMPACT NORTHWESTERN MENDOCINO AND SOUTH CENTRAL HUMBOLDT COUNTIES UNTIL 230 PM PST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-29T22:04:00-00:00...storm...270DEG...33KT...39.97,-123.97 39.68,-123.85 39.41,-123.98"
+                    ],
+                    "maxWindGust": [
+                        "40 MPH"
+                    ],
+                    "maxHailSize": [
+                        "0.25"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0344c6ffda03609f56cdefcfd97ff74c7fb16261.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0344c6ffda03609f56cdefcfd97ff74c7fb16261.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.0344c6ffda03609f56cdefcfd97ff74c7fb16261.001.1",
+                "areaDesc": "Menominee; Northern Oconto County; Door; Shawano; Outagamie; Brown; Kewaunee; Winnebago; Calumet; Manitowoc; Southern Marinette County; Southern Oconto County",
+                "geocode": {
+                    "SAME": [
+                        "055078",
+                        "055083",
+                        "055029",
+                        "055115",
+                        "055087",
+                        "055009",
+                        "055061",
+                        "055139",
+                        "055015",
+                        "055071",
+                        "055075"
+                    ],
+                    "UGC": [
+                        "WIZ020",
+                        "WIZ021",
+                        "WIZ022",
+                        "WIZ031",
+                        "WIZ038",
+                        "WIZ039",
+                        "WIZ040",
+                        "WIZ048",
+                        "WIZ049",
+                        "WIZ050",
+                        "WIZ073",
+                        "WIZ074"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WIZ020",
+                    "https://api.weather.gov/zones/forecast/WIZ021",
+                    "https://api.weather.gov/zones/forecast/WIZ022",
+                    "https://api.weather.gov/zones/forecast/WIZ031",
+                    "https://api.weather.gov/zones/forecast/WIZ038",
+                    "https://api.weather.gov/zones/forecast/WIZ039",
+                    "https://api.weather.gov/zones/forecast/WIZ040",
+                    "https://api.weather.gov/zones/forecast/WIZ048",
+                    "https://api.weather.gov/zones/forecast/WIZ049",
+                    "https://api.weather.gov/zones/forecast/WIZ050",
+                    "https://api.weather.gov/zones/forecast/WIZ073",
+                    "https://api.weather.gov/zones/forecast/WIZ074"
+                ],
+                "references": [],
+                "sent": "2026-12-29T15:51:00-06:00",
+                "effective": "2026-12-29T15:51:00-06:00",
+                "onset": "2026-12-29T15:51:00-06:00",
+                "expires": "2026-12-29T19:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Green Bay WI",
+                "headline": "Special Weather Statement issued December 29 at 3:51PM CST by NWS Green Bay WI",
+                "description": "Areas of fog are being observed over much of northeast and east-\ncentral Wisconsin. Visibility for many areas has improved to\naround 1 mile, but there are still pockets of visibility down to\none-quarter mile at times.\n\nBy later this evening, dense fog is expected to become more\nwidespread again. Road temperatures that are well above freezing\nright now will be falling as well, so slippery spots may form on\nuntreated roads where dense fog occurs. If traveling this evening,\nbe prepared for rapidly changing visibility. Use the low-beam\nsetting on headlights, and increase following distance.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSGRB"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KGRB 292151"
+                    ],
+                    "NWSheadline": [
+                        "PATCHY DENSE FOG INTO EARLY THIS EVENING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78347bb62afa0b64c9dcf336c2eadfbc2c71dbd9.002.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78347bb62afa0b64c9dcf336c2eadfbc2c71dbd9.002.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.78347bb62afa0b64c9dcf336c2eadfbc2c71dbd9.002.1",
+                "areaDesc": "Kodiak Island Northeast; Kodiak Island Southwest",
+                "geocode": {
+                    "SAME": [
+                        "002150"
+                    ],
+                    "UGC": [
+                        "AKZ771",
+                        "AKZ772"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ771",
+                    "https://api.weather.gov/zones/forecast/AKZ772"
+                ],
+                "references": [],
+                "sent": "2026-12-29T12:46:00-09:00",
+                "effective": "2026-12-29T12:46:00-09:00",
+                "onset": "2026-12-29T12:46:00-09:00",
+                "expires": "2026-12-30T05:00:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Anchorage AK",
+                "headline": "Special Weather Statement issued December 29 at 12:46PM AKST by NWS Anchorage AK",
+                "description": "Gusty northwesterly winds will continue to increase across Kodiak\nIsland with the strongest winds and gusts expected between mid-\nmorning Wednesday and mid-morning Thursday. Sustained winds of 20\nto 40 mph are likely during this time along with winds gusts\nbetween 40 and 55 mph. Winds area expected to rapidly diminish in\nintensity by mid to late Thursday afternoon.\n\nA surface front will try to push a band of snow northeast to\nsouthwest over Afognak and Kodiak Islands by Wednesday night\nbefore moving back to the north Thursday morning. There is a lot\nof uncertainty as to the southern extent of this band of snow. But\nit is likely (60% chance) that this band of snow, or at the very\nleast, the heaviest snow, stay north of Ouzinkie. Any snow that\ndoes move south (40% chance) over Ouzinkie, Kodiak City, Women's\nBay, will likely result in a period of blowing snow and reduced\nvisibilities due to the strong winds.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAER"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK81 PAFC 292146"
+                    ],
+                    "NWSheadline": [
+                        "STRONG NORTHWESTERLY WINDS THROUGH THURSDAY AFTERNOON WITH SNOW POSSIBLE WEDNESDAY NIGHT THROUGH THURSDAY MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78347bb62afa0b64c9dcf336c2eadfbc2c71dbd9.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78347bb62afa0b64c9dcf336c2eadfbc2c71dbd9.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.78347bb62afa0b64c9dcf336c2eadfbc2c71dbd9.001.1",
+                "areaDesc": "Portage; Southern Kenai Mtns; Turnagain Pass; West Prince William Sound & Whittier",
+                "geocode": {
+                    "SAME": [
+                        "002020",
+                        "002122",
+                        "002063"
+                    ],
+                    "UGC": [
+                        "AKZ704",
+                        "AKZ725",
+                        "AKZ727",
+                        "AKZ728"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ704",
+                    "https://api.weather.gov/zones/forecast/AKZ725",
+                    "https://api.weather.gov/zones/forecast/AKZ727",
+                    "https://api.weather.gov/zones/forecast/AKZ728"
+                ],
+                "references": [],
+                "sent": "2026-12-29T12:46:00-09:00",
+                "effective": "2026-12-29T12:46:00-09:00",
+                "onset": "2026-12-29T12:46:00-09:00",
+                "expires": "2026-12-30T05:00:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Anchorage AK",
+                "headline": "Special Weather Statement issued December 29 at 12:46PM AKST by NWS Anchorage AK",
+                "description": "A series of weather fronts moving across the northern Gulf of\nAlaska will bring periods of snow to the eastern and southern\nKenai Peninsula through Thursday. The first round is expected\nthis afternoon and evening with a second round Tuesday night\nthrough Wednesday morning. A third round of snow is likely\nWednesday afternoon and evening with yet another round of snow\nlikely Thursday morning. Snow accumulations of up to 12\" are\nlikely for Whittier and Portage with 3\" to 7\" likely from Seward\nto Turnagain Pass, with the highest amounts in Turnagain Pass. For\nSeward, gusty northerly winds will persist through midweek,\nlikely resulting in localized areas of blowing snow at times. For\nWhittier, gusty westerly winds will also continue at times,\nalthough lulls in the wind are possible. Any gusty winds will\nlikely result in localized areas of blowing snow.\n\nTravel may be difficult at times. The dry and fluffy nature of the\nsnow may result in easily lofted snow, reducing visibilities on\narea roadways due to vehicular traffic. Slow down and use caution\nwhile traveling. For the latest road conditions call 5 1 1 or\nvisit 511.alaska.gov.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAER"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK81 PAFC 292146"
+                    ],
+                    "NWSheadline": [
+                        "SEVERAL ROUNDS OF SNOW AND GUSTY WINDS ACROSS EASTERN AND SOUTHERN KENAI PENINSULA THROUGH THURSDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.9c80f13472f16b0ce28211df70053f1e0fe5da94.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.9c80f13472f16b0ce28211df70053f1e0fe5da94.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.9c80f13472f16b0ce28211df70053f1e0fe5da94.001.1",
+                "areaDesc": "Northern St. Lawrence; Northern Franklin; Eastern Clinton; Southeastern St. Lawrence; Southern Franklin; Western Clinton; Western Essex; Eastern Essex; Southwestern St. Lawrence; Grand Isle; Western Franklin; Orleans; Essex; Western Chittenden; Lamoille; Caledonia; Washington; Western Addison; Orange; Western Rutland; Eastern Franklin; Eastern Chittenden; Eastern Addison; Eastern Rutland; Western Windsor; Eastern Windsor",
+                "geocode": {
+                    "SAME": [
+                        "036089",
+                        "036033",
+                        "036019",
+                        "036031",
+                        "050013",
+                        "050011",
+                        "050019",
+                        "050009",
+                        "050007",
+                        "050015",
+                        "050005",
+                        "050023",
+                        "050001",
+                        "050017",
+                        "050021",
+                        "050027"
+                    ],
+                    "UGC": [
+                        "NYZ026",
+                        "NYZ027",
+                        "NYZ028",
+                        "NYZ029",
+                        "NYZ030",
+                        "NYZ031",
+                        "NYZ034",
+                        "NYZ035",
+                        "NYZ087",
+                        "VTZ001",
+                        "VTZ002",
+                        "VTZ003",
+                        "VTZ004",
+                        "VTZ005",
+                        "VTZ006",
+                        "VTZ007",
+                        "VTZ008",
+                        "VTZ009",
+                        "VTZ010",
+                        "VTZ011",
+                        "VTZ016",
+                        "VTZ017",
+                        "VTZ018",
+                        "VTZ019",
+                        "VTZ020",
+                        "VTZ021"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/NYZ026",
+                    "https://api.weather.gov/zones/forecast/NYZ027",
+                    "https://api.weather.gov/zones/forecast/NYZ028",
+                    "https://api.weather.gov/zones/forecast/NYZ029",
+                    "https://api.weather.gov/zones/forecast/NYZ030",
+                    "https://api.weather.gov/zones/forecast/NYZ031",
+                    "https://api.weather.gov/zones/forecast/NYZ034",
+                    "https://api.weather.gov/zones/forecast/NYZ035",
+                    "https://api.weather.gov/zones/forecast/NYZ087",
+                    "https://api.weather.gov/zones/forecast/VTZ001",
+                    "https://api.weather.gov/zones/forecast/VTZ002",
+                    "https://api.weather.gov/zones/forecast/VTZ003",
+                    "https://api.weather.gov/zones/forecast/VTZ004",
+                    "https://api.weather.gov/zones/forecast/VTZ005",
+                    "https://api.weather.gov/zones/forecast/VTZ006",
+                    "https://api.weather.gov/zones/forecast/VTZ007",
+                    "https://api.weather.gov/zones/forecast/VTZ008",
+                    "https://api.weather.gov/zones/forecast/VTZ009",
+                    "https://api.weather.gov/zones/forecast/VTZ010",
+                    "https://api.weather.gov/zones/forecast/VTZ011",
+                    "https://api.weather.gov/zones/forecast/VTZ016",
+                    "https://api.weather.gov/zones/forecast/VTZ017",
+                    "https://api.weather.gov/zones/forecast/VTZ018",
+                    "https://api.weather.gov/zones/forecast/VTZ019",
+                    "https://api.weather.gov/zones/forecast/VTZ020",
+                    "https://api.weather.gov/zones/forecast/VTZ021"
+                ],
+                "references": [],
+                "sent": "2026-12-29T13:52:00-05:00",
+                "effective": "2026-12-29T13:52:00-05:00",
+                "onset": "2026-12-29T13:52:00-05:00",
+                "expires": "2026-12-29T22:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Burlington VT",
+                "headline": "Special Weather Statement issued December 29 at 1:52PM EST by NWS Burlington VT",
+                "description": "Pockets of freezing drizzle mixing with light snow have developed\nacross the area. The freezing drizzle will make untreated surfaces\nslick, including during the afternoon commute.",
+                "instruction": "The freezing drizzle may quickly coat roadways with a thin layer\nof ice that may be undetectable. Please use extreme\ncaution...especially on bridges...overpasses and around curves.\nAllow plenty of stopping distance and avoid braking suddenly.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSBTV"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KBTV 291852"
+                    ],
+                    "NWSheadline": [
+                        "Slick Conditions Possible This Evening"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a4c96866a5683f87978b3807751afe8bbe3f77b3.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a4c96866a5683f87978b3807751afe8bbe3f77b3.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.a4c96866a5683f87978b3807751afe8bbe3f77b3.001.1",
+                "areaDesc": "Avery; Madison; Yancey; Mitchell; Swain; Haywood; Graham",
+                "geocode": {
+                    "SAME": [
+                        "037011",
+                        "037115",
+                        "037199",
+                        "037121",
+                        "037173",
+                        "037087",
+                        "037075"
+                    ],
+                    "UGC": [
+                        "NCZ033",
+                        "NCZ048",
+                        "NCZ049",
+                        "NCZ050",
+                        "NCZ051",
+                        "NCZ052",
+                        "NCZ058"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/NCZ033",
+                    "https://api.weather.gov/zones/forecast/NCZ048",
+                    "https://api.weather.gov/zones/forecast/NCZ049",
+                    "https://api.weather.gov/zones/forecast/NCZ050",
+                    "https://api.weather.gov/zones/forecast/NCZ051",
+                    "https://api.weather.gov/zones/forecast/NCZ052",
+                    "https://api.weather.gov/zones/forecast/NCZ058"
+                ],
+                "references": [],
+                "sent": "2026-12-29T10:33:00-05:00",
+                "effective": "2026-12-29T10:33:00-05:00",
+                "onset": "2026-12-29T10:33:00-05:00",
+                "expires": "2026-12-29T19:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Greenville-Spartanburg SC",
+                "headline": "Special Weather Statement issued December 29 at 10:33AM EST by NWS Greenville-Spartanburg SC",
+                "description": "A brief period of snow showers is expected across the mountains\nalong the Tennessee border this afternoon. The heaviest snowfall\nrates are expected to occur between noon and 3 PM with snow\nshowers tapering off by this evening. The highest snowfall totals\nof 2-4\" will be confined to the highest peaks generally above\n4,000 feet with isolated totals near 6\". Otherwise generally 1-2\"\nof snow will be possible along the immediate Tennessee border with\na dusting to 0.5\" in lower elevations east of the border. High\nelevation roads and mountain passes may become slick.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSGSP"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS82 KGSP 291533"
+                    ],
+                    "NWSheadline": [
+                        "LIGHT SNOW ACCUMULATIONS EXPECTED THIS AFTERNOON"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.9ac3d9d5012dfeb6e2002e7c922f53c4a77f3379.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.9ac3d9d5012dfeb6e2002e7c922f53c4a77f3379.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.9ac3d9d5012dfeb6e2002e7c922f53c4a77f3379.001.1",
+                "areaDesc": "Murray; Fannin; Gilmer; Union; Towns",
+                "geocode": {
+                    "SAME": [
+                        "013213",
+                        "013111",
+                        "013123",
+                        "013291",
+                        "013281"
+                    ],
+                    "UGC": [
+                        "GAZ005",
+                        "GAZ006",
+                        "GAZ007",
+                        "GAZ008",
+                        "GAZ009"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/GAZ005",
+                    "https://api.weather.gov/zones/forecast/GAZ006",
+                    "https://api.weather.gov/zones/forecast/GAZ007",
+                    "https://api.weather.gov/zones/forecast/GAZ008",
+                    "https://api.weather.gov/zones/forecast/GAZ009"
+                ],
+                "references": [],
+                "sent": "2026-12-29T09:44:00-05:00",
+                "effective": "2026-12-29T09:44:00-05:00",
+                "onset": "2026-12-29T09:44:00-05:00",
+                "expires": "2026-12-29T19:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Peachtree City GA",
+                "headline": "Special Weather Statement issued December 29 at 9:44AM EST by NWS Peachtree City GA",
+                "description": "Light snow showers will be possible above 2000 ft in the north\nGeorgia mountains through the evening hours today. Snowfall\namounts of up to one-half inch may be seen for areas above 3000 ft\nand create locally slippery travel conditions.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSFFC"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS82 KFFC 291444"
+                    ],
+                    "NWSheadline": [
+                        "LIGHT SNOW IN THE NORTH GEORGIA MOUNTAINS TODAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-29T22:15:38+00:00"
+}

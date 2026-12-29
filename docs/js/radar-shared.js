@@ -307,8 +307,84 @@ function isClutterCells(cells){
 //  2. Echoes within 60 mi: all under 40 dBZ, few and scattered. Scatter = occupied
 //     4-mi squares touching each occupied square. Saved scans: that morning 1.6-1.8;
 //     real light rain or snow 2.9-6 over 37+ squares.
+// v8.73: the same cold air also lights up a tight ring of ground around a radar SITE
+// (home, Dec 29 2026: 46 of 47 echoes within 25 mi of the Mobile radar, clear and calm,
+// yet the app said "CELL CENTER ETA 8:18 AM"). Such a bunch, centred on the site and
+// small, no longer counts as a real patch. Rain is seldom centred on a radar, and any
+// echo of 40+ dBZ or a real patch away from the site still keeps everything.
+// "Few clouds" (18%) also passes the sky test since v8.73: same morning, 22 min later.
 // The limits are APP TUNING from those saved scans.
-const FE_RADIUS_MI=60,FE_MAX_DBZ=40,FE_BIN_MI=4,FE_MAX_BINS=60,FE_MAX_TOUCH=2.2,FE_WIND_KMH=8,FE_STATION_MI=30,FE_AGE_MIN=90;
+const FE_RADIUS_MI=60,FE_MAX_DBZ=40,FE_BIN_MI=4,FE_MAX_BINS=60,FE_MAX_TOUCH=2.2,FE_WIND_KMH=8,FE_STATION_MI=30,FE_AGE_MIN=90,FE_CLOUD_PCT=20;
+const FE_SITE_MI=25,FE_SITE_CENTRE_MI=10,FE_SITE_BINS=20;
+const RADAR_SITES=[
+    {id:'BMX',lat:33.172,lon:-86.770},{id:'EOX',lat:31.460,lon:-85.459},
+    {id:'MOB',lat:30.679,lon:-88.240},{id:'EVX',lat:30.565,lon:-85.921},
+    {id:'TLH',lat:30.397,lon:-84.329},{id:'JAX',lat:30.485,lon:-81.702},
+    {id:'LIX',lat:30.337,lon:-89.825},{id:'SHV',lat:32.451,lon:-93.841},
+    {id:'POE',lat:31.156,lon:-92.976},{id:'LCH',lat:30.125,lon:-93.216},
+    {id:'HGX',lat:29.472,lon:-95.079},{id:'CRP',lat:27.784,lon:-97.511},
+    {id:'EWX',lat:29.704,lon:-98.029},{id:'SJT',lat:31.371,lon:-100.492},
+    {id:'MAF',lat:31.943,lon:-102.189},{id:'LBB',lat:33.654,lon:-101.814},
+    {id:'AMA',lat:35.233,lon:-101.709},{id:'FDR',lat:34.362,lon:-98.977},
+    {id:'TLX',lat:35.333,lon:-97.278},{id:'INX',lat:36.175,lon:-95.564},
+    {id:'SGF',lat:37.235,lon:-93.400},{id:'LSX',lat:38.699,lon:-90.683},
+    {id:'EAX',lat:38.810,lon:-94.264},{id:'ICT',lat:37.655,lon:-97.443},
+    {id:'DDC',lat:37.761,lon:-99.969},{id:'GLD',lat:39.367,lon:-101.700},
+    {id:'UEX',lat:40.321,lon:-98.442},{id:'OAX',lat:41.320,lon:-96.367},
+    {id:'ABR',lat:45.456,lon:-98.413},{id:'MPX',lat:44.849,lon:-93.565},
+    {id:'DMX',lat:41.731,lon:-93.723},{id:'DVN',lat:41.612,lon:-90.581},
+    {id:'LOT',lat:41.604,lon:-88.085},{id:'MKX',lat:42.968,lon:-88.551},
+    {id:'GRB',lat:44.498,lon:-88.111},{id:'ARX',lat:43.823,lon:-91.191},
+    {id:'DLH',lat:46.837,lon:-92.210},{id:'FGF',lat:47.528,lon:-97.093},
+    {id:'BIS',lat:46.771,lon:-100.760},{id:'MBX',lat:48.393,lon:-100.865},
+    {id:'GGW',lat:48.206,lon:-106.625},{id:'TFX',lat:47.460,lon:-111.385},
+    {id:'MSX',lat:47.041,lon:-113.986},{id:'SFX',lat:43.106,lon:-112.686},
+    {id:'CBX',lat:43.491,lon:-116.236},{id:'MTX',lat:41.263,lon:-112.448},
+    {id:'GJX',lat:39.062,lon:-108.214},{id:'PUX',lat:38.460,lon:-104.181},
+    {id:'FTG',lat:39.787,lon:-104.546},{id:'CYS',lat:41.152,lon:-104.806},
+    {id:'RIW',lat:43.066,lon:-108.477},{id:'UNR',lat:44.125,lon:-105.100},
+    {id:'ABX',lat:35.150,lon:-106.824},{id:'FDX',lat:34.635,lon:-103.630},
+    {id:'EPZ',lat:31.873,lon:-106.698},{id:'HDX',lat:33.076,lon:-106.120},
+    {id:'PHX',lat:33.422,lon:-112.166},{id:'IWA',lat:33.289,lon:-111.670},
+    {id:'EMX',lat:31.894,lon:-110.630},{id:'YUX',lat:32.495,lon:-114.657},
+    {id:'FSX',lat:34.574,lon:-111.198},{id:'TWX',lat:38.997,lon:-96.232},
+    {id:'FWS',lat:32.573,lon:-97.303},{id:'DFX',lat:29.273,lon:-100.281},
+    {id:'GRK',lat:30.722,lon:-97.383},{id:'DYX',lat:32.538,lon:-99.254},
+    {id:'ATX',lat:48.195,lon:-122.496},{id:'LGX',lat:47.117,lon:-124.107},
+    {id:'OTX',lat:47.681,lon:-117.627},{id:'PDT',lat:45.691,lon:-118.853},
+    {id:'RTX',lat:45.715,lon:-122.965},{id:'MAX',lat:42.081,lon:-122.717},
+    {id:'RGX',lat:39.754,lon:-119.462},{id:'ESX',lat:35.701,lon:-114.891},
+    {id:'VBX',lat:34.836,lon:-120.397},{id:'HNX',lat:36.314,lon:-119.632},
+    {id:'DAX',lat:38.501,lon:-121.678},{id:'MUX',lat:37.155,lon:-121.898},
+    {id:'SOX',lat:33.818,lon:-117.636},{id:'NKX',lat:32.919,lon:-117.042},
+    {id:'VTX',lat:34.412,lon:-119.179},{id:'BRO',lat:25.916,lon:-97.419},
+    {id:'DTX',lat:42.700,lon:-83.472},{id:'APX',lat:44.907,lon:-84.720},
+    {id:'GRR',lat:42.894,lon:-85.545},{id:'IWX',lat:41.359,lon:-85.700},
+    {id:'IND',lat:39.708,lon:-86.280},{id:'VWX',lat:38.260,lon:-87.724},
+    {id:'ILX',lat:40.151,lon:-89.337},{id:'CLE',lat:41.413,lon:-81.860},
+    {id:'ILN',lat:39.420,lon:-83.822},{id:'JKL',lat:37.591,lon:-83.313},
+    {id:'LMK',lat:38.178,lon:-85.791},{id:'HPX',lat:36.737,lon:-87.285},
+    {id:'OHX',lat:36.247,lon:-86.563},{id:'MRX',lat:36.169,lon:-83.402},
+    {id:'HTX',lat:34.931,lon:-86.084},{id:'GWX',lat:33.897,lon:-88.329},
+    {id:'DGX',lat:32.280,lon:-89.984},{id:'JAN',lat:32.318,lon:-90.080},
+    {id:'FFC',lat:33.363,lon:-84.566},{id:'GSP',lat:34.883,lon:-82.220},
+    {id:'CLX',lat:32.656,lon:-81.042},{id:'CAE',lat:33.949,lon:-81.119},
+    {id:'RAX',lat:35.665,lon:-78.490},{id:'MHX',lat:34.776,lon:-76.876},
+    {id:'LTX',lat:33.989,lon:-78.429},{id:'AKQ',lat:36.984,lon:-77.007},
+    {id:'LWX',lat:38.975,lon:-77.478},{id:'DOX',lat:38.826,lon:-75.440},
+    {id:'PHI',lat:39.947,lon:-75.078},{id:'DIX',lat:39.947,lon:-74.411},
+    {id:'OKX',lat:40.866,lon:-72.864},{id:'BOX',lat:41.956,lon:-71.137},
+    {id:'ENX',lat:42.586,lon:-74.064},{id:'BGM',lat:42.200,lon:-75.985},
+    {id:'BUF',lat:42.949,lon:-78.737},{id:'TYX',lat:43.756,lon:-75.680},
+    {id:'GYX',lat:43.891,lon:-70.257},{id:'CXX',lat:44.511,lon:-73.166},
+    {id:'CBW',lat:46.039,lon:-67.806},{id:'MLB',lat:28.113,lon:-80.654},
+    {id:'AMX',lat:25.611,lon:-80.413},{id:'TBW',lat:27.706,lon:-82.402},
+    {id:'BYX',lat:24.597,lon:-81.703},{id:'KEY',lat:24.553,lon:-81.781},
+    {id:'TAE',lat:30.397,lon:-84.329},{id:'VAX',lat:30.890,lon:-83.002},
+    {id:'JGX',lat:32.675,lon:-83.351},{id:'NQA',lat:35.345,lon:-89.873},
+    {id:'LZK',lat:34.836,lon:-92.262},{id:'SRX',lat:35.290,lon:-94.362},
+    {id:'KJK',lat:30.632,lon:-91.220}
+  ];
 // weather words that go with a clear, still morning (ground fog included); any other word keeps the echoes
 const FE_CALM_WX=/^(clear|sunny|fair|mostly clear|mostly sunny|haze|mist|fog|fog\/mist|shallow fog|patches of fog|(VC|MI|BC|PR|FZ)?(BR|FG|HZ))$/i;
 // stations: [{cloudPct,windKmh,gustKmh,wx,ageMin,dist}]; dry: true only when the forecast is known and dry
@@ -316,18 +392,23 @@ function falseEchoSky(stations,dry,lightning){
   if(dry!==true||lightning)return false;
   const near=(stations||[]).filter(s=>s&&s.dist!=null&&s.dist<=FE_STATION_MI&&s.ageMin!=null&&s.ageMin<=FE_AGE_MIN);
   if(near.some(s=>s.wx&&!FE_CALM_WX.test(String(s.wx).trim())))return false;
-  if(near.some(s=>s.cloudPct>10||s.windKmh>FE_WIND_KMH||s.gustKmh>FE_WIND_KMH*2))return false;
+  if(near.some(s=>s.cloudPct>FE_CLOUD_PCT||s.windKmh>FE_WIND_KMH||s.gustKmh>FE_WIND_KMH*2))return false;
   return near.some(s=>s.cloudPct!=null&&s.windKmh!=null);
 }
 function falseEchoField(pts,lat,lon,radiusMi=FE_RADIUS_MI,maxBins=FE_MAX_BINS){
-  const kx=69*Math.cos(lat*Math.PI/180),bins=new Set();
+  const kx=69*Math.cos(lat*Math.PI/180),bins=new Set(),atSite=new Map();
   for(const p of pts||[]){
     const y=(p.lat-lat)*69,x=(p.lng-lon)*kx;
     if(Math.hypot(x,y)>radiusMi)continue;
     if(p.dbz>=FE_MAX_DBZ)return false;
-    bins.add(Math.floor(y/FE_BIN_MI)+','+Math.floor(x/FE_BIN_MI));
+    const k=Math.floor(y/FE_BIN_MI)+','+Math.floor(x/FE_BIN_MI);
+    bins.add(k);
     if(bins.size>maxBins)return false;
+    let site=null,best=FE_SITE_MI;
+    for(const r of RADAR_SITES){if(Math.abs(r.lat-p.lat)>0.5||Math.abs(r.lon-p.lng)>1)continue;const d=haversine(r.lat,r.lon,p.lat,p.lng);if(d<=best){best=d;site=r}}
+    if(site){const g=atSite.get(site)||{n:0,lat:0,lng:0,bins:new Set()};g.n++;g.lat+=p.lat;g.lng+=p.lng;g.bins.add(k);atSite.set(site,g)}
   }
+  for(const [r,g] of atSite)if(g.bins.size<=FE_SITE_BINS&&haversine(r.lat,r.lon,g.lat/g.n,g.lng/g.n)<=FE_SITE_CENTRE_MI)for(const k of g.bins)bins.delete(k);
   let touch=0;
   for(const k of bins){const [y,x]=k.split(',').map(Number);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)if((i||j)&&bins.has((y+i)+','+(x+j)))touch++}
   return !bins.size||touch/bins.size<=FE_MAX_TOUCH;
@@ -395,7 +476,7 @@ if (typeof module !== 'undefined' && module.exports) {
     NEXRAD_PAL, NEXRAD_RAMP, nexradRampDbz, nexradToDbz,
     RV_UB, RV_RAIN_HEX, RV_SNOW_HEX, rvTableDbz, rvToDbz,
     STORM_MIN_DBZ, OVERHEAD_MI, MOTION_MIN_MPH, isClutterCells, radarTileCorrupt,
-    falseEchoSky, falseEchoField, falseEchoReach, FE_RADIUS_MI,
+    falseEchoSky, falseEchoField, falseEchoReach, FE_RADIUS_MI, RADAR_SITES,
     ALERT_BAND_DEFS, BAND_CADENCE_OPTS, bandForDbz, XTRK_DIRECT_MI,
     dedupeNwsAlerts
   };

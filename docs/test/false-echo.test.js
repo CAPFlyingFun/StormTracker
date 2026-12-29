@@ -26,6 +26,25 @@ test('field: specks pass, a patch of light snow or one strong echo does not', ()
   assert.equal(falseEchoField([...specks, at(30, 5, 44)], LAT, LON), false);
   assert.equal(falseEchoField([...specks, at(90, 5, 60)], LAT, LON), true);   // beyond 60 mi is not judged
 });
+// home, Dec 29 2026, 7:20 and 7:22 AM: echoes within 60 mi, 8 to 46 of them around the Mobile radar
+const HOME = [30.5, -87.4], MOB = R.RADAR_SITES.find(r => r.id === 'MOB');
+const dec29 = [[30.6379, -88.2642, 25], [30.7513, -88.2312, 35], [30.7371, -88.2312, 35], [30.7229, -88.2147, 36], [30.7088, -88.2147, 34], [30.6804, -88.1982, 26], [30.6521, -88.1653, 27], [30.5954, -88.1158, 27], [30.3681, -88.1158, 25], [30.5812, -88.0994, 35], [30.5528, -88.0994, 39], [30.5, -88.0994, 31]].map(([lat, lng, dbz]) => ({ lat, lng, dbz }));
+test('field: a small bunch centred on a radar site is ground, the same bunch elsewhere is not', () => {
+  assert.equal(falseEchoField(dec29, ...HOME), true); assert.equal(falseEchoReach(dec29, ...HOME) >= 60, true);
+  const moved = dec29.map(p => ({ ...p, lng: p.lng + 48 / (69 * Math.cos(HOME[0] * Math.PI / 180)) }));   // 12 squares east, same shape
+  assert.equal(falseEchoField(moved, ...HOME), false, 'no radar there');
+  assert.equal(falseEchoField([...dec29, { lat: 30.6, lng: -88.1, dbz: 44 }], ...HOME), false, 'one strong echo');
+});
+test('field: real rain over or beside a radar site is kept', () => {
+  const grid = (dx, dy, w) => { const o = []; for (let x = -w; x <= w; x += 3) for (let y = -w; y <= w; y += 3) o.push({ lat: MOB.lat + (y + dy) / 69, lng: MOB.lon + (x + dx) / 59.4, dbz: 28 }); return o; };
+  assert.equal(falseEchoField(grid(0, 0, 21), ...HOME), false, 'wide rain right over the site');
+  assert.equal(falseEchoField(grid(18, 0, 6), ...HOME), false, 'a shower 18 mi to one side');
+  assert.equal(falseEchoField([...dec29, ...grid(40, 20, 8)], ...HOME), false, 'the bunch plus a real patch');
+});
+test('sky: few clouds pass, scattered clouds do not', () => {
+  assert.equal(falseEchoSky([{ ...clear, cloudPct: 18, wx: 'Shallow Fog' }], true, false), true);
+  assert.equal(falseEchoSky([{ ...clear, cloudPct: 44 }], true, false), false);
+});
 test('reach: thin scatter everywhere goes; real rain farther out stays', () => {
   const farSpecks = [at(80, 9), at(-92, 13), at(120, -40)], farRain = patch.map(p => ({ ...p, lng: p.lng + 1.4 }));
   assert.equal(falseEchoReach([...specks, ...farSpecks], LAT, LON), Infinity);
@@ -47,6 +66,10 @@ test('the app hides them, keeps far echoes, and says so', () => {
   assert.equal(JSON.stringify(c._screenFalseEchoes([...specks, far])), JSON.stringify([far]));
   assert.equal(S._falseEcho.n, 7); assert.equal(S._scanAll.length, 8);
   assert.match(c.falseEchoNote(), /60 mi are likely false echoes: KAAA reports clear, calm weather/);
+});
+test('few clouds: the note says mostly clear', () => {
+  const S = state(); S._skyObs.list = [{ ...clear, cloudPct: 18 }]; const { c } = app(S); c._screenFalseEchoes(specks);
+  assert.match(c.falseEchoNote(), /KAAA reports mostly clear, calm weather/);
 });
 test('LINE is hidden with only specks left, and kept when real rain is farther out', () => {
   const lm = fs.readFileSync(new URL('../js/linemotion.js', import.meta.url), 'utf8');

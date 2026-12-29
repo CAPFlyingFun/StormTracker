@@ -44,6 +44,13 @@ test('radar vs model: agree, model misses, model early, both dry', () => {
   assert.match(r.text, /25 min earlier/);
   assert.equal(c.pwCompare(z(61), Array(61).fill(0.05)).kind, 'radar-dry');
 });
+test('one side dry is never "agree", and a different start is said', () => {
+  const brief = [...z(55), ...Array(6).fill(35)];   // home, Dec 29: radar rain at 8:16, model dry
+  const r = c.pwCompare(brief, z(61)); assert.equal(r.kind, 'model-dry'); assert.match(r.text, /Only radar shows rain coming; the model stays dry/);
+  assert.match(c.pwCompare([35, 35, 35, ...z(58)], z(61)).text, /Go by the radar/);
+  assert.equal(c.pwCompare(z(61), [...z(58), 0.05, 0.05, 0.05]).kind, 'radar-dry');
+  assert.equal(c.pwCompare([...z(5), ...Array(5).fill(35), ...z(51)], [...z(50), ...Array(5).fill(0.05), ...z(6)]).kind, 'timing');
+});
 test('both wet now: each source says when its own rain stops', () => {
   const r = c.pwCompare([...Array(40).fill(40), ...z(21)], [...Array(20).fill(0.05), ...z(41)]);
   assert.equal(r.kind, 'timing');

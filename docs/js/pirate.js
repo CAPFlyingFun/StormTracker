@@ -68,10 +68,11 @@ function pwCompare(radarDbz,modelIn){
   const rAny=rw.some(Boolean),mAny=mw.some(Boolean);
   if(!rAny&&!mAny)return{kind:'agree-dry',text:'Radar and model agree: dry for the next hour.'};
   const same=rw.filter((w,i)=>w===mw[i]).length/n;
-  if(same>=0.8)return{kind:'agree',text:'Radar and model agree on when it rains.'};
-  if(rAny&&!mAny)return{kind:'model-dry',text:'Radar is tracking rain the model does not show. Go by the radar.'};
+  // v8.73: one side dry is never "agree", however short the rain (home, Dec 29: radar had 6 min of it)
+  if(rAny&&!mAny)return{kind:'model-dry',text:rw[0]?'Radar shows rain the model does not. Go by the radar.':'Only radar shows rain coming; the model stays dry. Check again as it gets closer.'};
   if(!rAny&&mAny)return{kind:'radar-dry',text:'The model expects rain that radar does not see yet. It may form nearby, or the model may be early.'};
   const rs=rw.indexOf(true),ms=mw.indexOf(true);
+  if(same>=0.8&&Math.abs(ms-rs)<5)return{kind:'agree',text:'Radar and model agree on when it rains.'};
   if(rs===0&&ms===0){
     // v8.51: a gap under 4 min (PW_SEQ_MIN) is not an end; when rain comes back later it is a break
     const stop=a=>{let i=0;for(;;){const s=a.indexOf(false,i);if(s<0)return null;let e=a.indexOf(true,s);if(e<0)return{at:s,back:false};if(e-s>=4)return{at:s,back:true};i=e}};

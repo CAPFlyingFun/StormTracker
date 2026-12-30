@@ -55,7 +55,7 @@ test('the main-screen line starts at 101 and says it is an estimate', () => {
 
 test('tile: number, category, main pollutant, smoke, dust, estimate label and credit', () => {
   const w = load(state(74)), h = w.aqTileHtml(w.aqNow(NOW));
-  for (const re of [/>74</, /Moderate/, /Mainly fine particles \(PM2\.5\)/, /9\.4 µg\/m³/, /0\.0 µg\/m³/, /Estimated/, /not a monitor/, /Open-Meteo/, /Copernicus CAMS/]) assert.match(h, re);
+  for (const re of [/>74</, /Moderate/, /Mainly fine particles \(PM2\.5\)/, /9\.4 µg\/m³/, /0\.0 µg\/m³/, /Estimated/, /Right now:/, /averages particles over about a day/, /not a monitor/, /Open-Meteo/, /Copernicus CAMS/]) assert.match(h, re);
   assert.equal(w.aqTileHtml(null), '');
   // a value the model does not give shows as a gap, not zero
   const g = load(state(74, { dust: null }));

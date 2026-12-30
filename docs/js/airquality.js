@@ -3,7 +3,8 @@
 // The US Air Quality Index for your spot from Open-Meteo's air quality API: free,
 // no key. It is a MODEL (Copernicus CAMS, cells about 28 mi / 45 km wide over the
 // US), not a monitor reading, so it is always labelled "Estimated": it follows
-// regional smoke, haze, dust and ozone but can miss a local spike.
+// regional smoke, haze, dust and ozone but can miss a local spike. The particle
+// parts of the index are 24-hour means, so the "right now" amounts can disagree with it.
 //   • Now card: a box with the index (.aq-cell-mount); tapping it opens the
 //     details under the boxes — main pollutant, smoke/haze, dust and the highest
 //     index expected on each of the next days (.aq-detail-mount).
@@ -62,9 +63,9 @@
         <span class="station-val" style="font-size:1.5em;color:${q.cat.color}">${q.v}</span>
         <span style="text-align:left;line-height:1.25"><b style="font-size:0.85em;color:${q.cat.color}">${q.cat.name}</b>${q.main?`<br><span class="text-muted-65">Mainly ${q.main.name.toLowerCase().replace("pm","PM")}</span>`:''}</span>
       </div>
-      <div class="text-muted-65" style="margin-top:4px">🌫️ Smoke &amp; haze <b style="color:var(--text-primary)">${_ug(q.pm25)}</b> · 🏜️ Dust <b style="color:var(--text-primary)">${_ug(q.dust)}</b></div>
+      <div class="text-muted-65" style="margin-top:4px">Right now: 🌫️ Smoke &amp; haze <b style="color:var(--text-primary)">${_ug(q.pm25)}</b> · 🏜️ Dust <b style="color:var(--text-primary)">${_ug(q.dust)}</b></div>
       ${days?`<div class="text-hint" style="margin-top:8px">Highest expected each day</div><div style="display:flex;gap:4px;margin-top:3px">${days}</div>`:''}
-      <div class="text-hint" style="margin-top:7px">Computer model for your area, not a monitor · <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener" style="color:var(--accent-cyan)">Open-Meteo</a> / <a href="https://atmosphere.copernicus.eu" target="_blank" rel="noopener" style="color:var(--accent-cyan)">Copernicus CAMS</a></div>
+      <div class="text-hint" style="margin-top:7px">The index averages particles over about a day, so it can lag a quick change.<br>Computer model for your area, not a monitor · <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener" style="color:var(--accent-cyan)">Open-Meteo</a> / <a href="https://atmosphere.copernicus.eu" target="_blank" rel="noopener" style="color:var(--accent-cyan)">Copernicus CAMS</a></div>
     </div>`;
   }
   // the main-screen line: empty below 101

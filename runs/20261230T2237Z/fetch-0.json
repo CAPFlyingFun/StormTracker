@@ -1,0 +1,395 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.45dbfb7f1b942a46ccf94de54836e42386cff477.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -123.43,
+                            39.87
+                        ],
+                        [
+                            -123.78,
+                            39.76
+                        ],
+                        [
+                            -123.87,
+                            39.9
+                        ],
+                        [
+                            -123.56,
+                            40
+                        ],
+                        [
+                            -123.54,
+                            39.97
+                        ],
+                        [
+                            -123.41,
+                            39.97
+                        ],
+                        [
+                            -123.43,
+                            39.87
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.45dbfb7f1b942a46ccf94de54836e42386cff477.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.45dbfb7f1b942a46ccf94de54836e42386cff477.001.1",
+                "areaDesc": "Coastal Mendocino; Northwestern Interior Mendocino; Northeastern Interior Mendocino",
+                "geocode": {
+                    "SAME": [
+                        "006045"
+                    ],
+                    "UGC": [
+                        "CAZ109",
+                        "CAZ110",
+                        "CAZ111"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/CAZ109",
+                    "https://api.weather.gov/zones/forecast/CAZ110",
+                    "https://api.weather.gov/zones/forecast/CAZ111"
+                ],
+                "references": [],
+                "sent": "2026-12-30T14:21:00-08:00",
+                "effective": "2026-12-30T14:21:00-08:00",
+                "onset": "2026-12-30T14:21:00-08:00",
+                "expires": "2026-12-30T14:45:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Eureka CA",
+                "headline": "Special Weather Statement issued December 30 at 2:21PM PST by NWS Eureka CA",
+                "description": "At 221 PM PST, Doppler radar was tracking a strong thunderstorm near\nLeggett, or 13 miles south of Richardson Grove State Park, moving\nnortheast at 40 mph.\n\nHAZARD...Wind gusts up to 40 mph and pea size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Small hail can cause slick roadways. Slow down if you see\ndark clouds ahead.\n\nLocations impacted include...\nLeggett.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSEKA"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KEKA 302221"
+                    ],
+                    "NWSheadline": [
+                        "A STRONG THUNDERSTORM WILL IMPACT NORTHWESTERN MENDOCINO COUNTY UNTIL 245 PM PST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-30T22:20:00-00:00...storm...239DEG...33KT...39.83,-123.75"
+                    ],
+                    "maxWindGust": [
+                        "40 MPH"
+                    ],
+                    "maxHailSize": [
+                        "0.25"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.23c961e4d305395c9e5697b1f17d8e1a0e19dafd.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -123.96,
+                            41
+                        ],
+                        [
+                            -124.01,
+                            41.22
+                        ],
+                        [
+                            -124,
+                            41.31
+                        ],
+                        [
+                            -123.97,
+                            41.32
+                        ],
+                        [
+                            -124,
+                            41.39
+                        ],
+                        [
+                            -123.93,
+                            41.51
+                        ],
+                        [
+                            -123.94,
+                            41.73
+                        ],
+                        [
+                            -123.54,
+                            41.98
+                        ],
+                        [
+                            -123.56,
+                            41.91
+                        ],
+                        [
+                            -123.64,
+                            41.89
+                        ],
+                        [
+                            -123.7,
+                            41.83
+                        ],
+                        [
+                            -123.66,
+                            41.72
+                        ],
+                        [
+                            -123.72,
+                            41.6
+                        ],
+                        [
+                            -123.68,
+                            41.59
+                        ],
+                        [
+                            -123.69,
+                            41.55
+                        ],
+                        [
+                            -123.65,
+                            41.54
+                        ],
+                        [
+                            -123.61,
+                            41.46
+                        ],
+                        [
+                            -123.66,
+                            41.38
+                        ],
+                        [
+                            -123.48,
+                            41.37
+                        ],
+                        [
+                            -123.43,
+                            41.21
+                        ],
+                        [
+                            -123.96,
+                            41
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.23c961e4d305395c9e5697b1f17d8e1a0e19dafd.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.23c961e4d305395c9e5697b1f17d8e1a0e19dafd.001.1",
+                "areaDesc": "Interior Del Norte; Northeastern Interior Humboldt",
+                "geocode": {
+                    "SAME": [
+                        "006015",
+                        "006023"
+                    ],
+                    "UGC": [
+                        "CAZ102",
+                        "CAZ105"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/CAZ102",
+                    "https://api.weather.gov/zones/forecast/CAZ105"
+                ],
+                "references": [],
+                "sent": "2026-12-30T14:17:00-08:00",
+                "effective": "2026-12-30T14:17:00-08:00",
+                "onset": "2026-12-30T14:17:00-08:00",
+                "expires": "2026-12-30T15:00:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Eureka CA",
+                "headline": "Special Weather Statement issued December 30 at 2:17PM PST by NWS Eureka CA",
+                "description": "At 217 PM PST, Doppler radar was tracking a line of strong\nthunderstorms extending from 13 miles east of Jedediah Smith State\nPark to 12 miles west of Hoopa, moving northeast at 40 mph.\n\nHAZARD...Wind gusts up to 40 mph and pea size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Small hail can cause slick roadways. Slow down if you see\ndark clouds ahead\n\nLocations impacted include...\nOrleans and Weitchpec.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSEKA"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KEKA 302217"
+                    ],
+                    "NWSheadline": [
+                        "A LINE OF STRONG THUNDERSTORMS WILL IMPACT EASTERN DEL NORTE AND NORTHEASTERN HUMBOLDT COUNTIES UNTIL 3 PM PST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-30T22:16:00-00:00...storm...239DEG...33KT...41.72,-123.86 41.33,-123.93 41.02,-123.9"
+                    ],
+                    "maxWindGust": [
+                        "40 MPH"
+                    ],
+                    "maxHailSize": [
+                        "0.25"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f8cbcc3636cf39f444c5a78e44335bb8455fa4d4.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f8cbcc3636cf39f444c5a78e44335bb8455fa4d4.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.f8cbcc3636cf39f444c5a78e44335bb8455fa4d4.001.1",
+                "areaDesc": "Winnebago; Boone; McHenry; Ogle; De Kalb",
+                "geocode": {
+                    "SAME": [
+                        "017201",
+                        "017007",
+                        "017111",
+                        "017141",
+                        "017037"
+                    ],
+                    "UGC": [
+                        "ILZ003",
+                        "ILZ004",
+                        "ILZ005",
+                        "ILZ008",
+                        "ILZ011"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ILZ003",
+                    "https://api.weather.gov/zones/forecast/ILZ004",
+                    "https://api.weather.gov/zones/forecast/ILZ005",
+                    "https://api.weather.gov/zones/forecast/ILZ008",
+                    "https://api.weather.gov/zones/forecast/ILZ011"
+                ],
+                "references": [],
+                "sent": "2026-12-30T14:55:00-06:00",
+                "effective": "2026-12-30T14:55:00-06:00",
+                "onset": "2026-12-30T14:55:00-06:00",
+                "expires": "2026-12-30T17:30:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Chicago IL",
+                "headline": "Special Weather Statement issued December 30 at 2:55PM CST by NWS Chicago IL",
+                "description": "Areas of freezing fog will persist across portions of northwest\nIllinois for the next couple of hours. This will result in\nlocalized visibilities below 1 mile and slippery road conditions,\nespecially on elevated surfaces such as bridges and overpasses.\n\nIf traveling in this area use caution, slow down, and use your low\nbeams so others can see you.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSLOT"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KLOT 302055"
+                    ],
+                    "NWSheadline": [
+                        "LOCALLY DENSE FREEZING FOG AND SLIPPERY TRAVEL CONDITIONS"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-30T22:32:53+00:00"
+}

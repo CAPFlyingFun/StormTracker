@@ -1,0 +1,170 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d794c3a670e2d6c06b83b3abf8cb89d1c12d2a26.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d794c3a670e2d6c06b83b3abf8cb89d1c12d2a26.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.d794c3a670e2d6c06b83b3abf8cb89d1c12d2a26.001.1",
+                "areaDesc": "Northwest Pocahontas; Northwest Randolph; Southeast Randolph",
+                "geocode": {
+                    "SAME": [
+                        "054075",
+                        "054083"
+                    ],
+                    "UGC": [
+                        "WVZ523",
+                        "WVZ525",
+                        "WVZ526"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WVZ523",
+                    "https://api.weather.gov/zones/forecast/WVZ525",
+                    "https://api.weather.gov/zones/forecast/WVZ526"
+                ],
+                "references": [],
+                "sent": "2026-12-30T12:20:00-05:00",
+                "effective": "2026-12-30T12:20:00-05:00",
+                "onset": "2026-12-30T12:20:00-05:00",
+                "expires": "2026-12-30T15:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Charleston WV",
+                "headline": "Special Weather Statement issued December 30 at 12:20PM EST by NWS Charleston WV",
+                "description": "Patches of freezing fog and drizzle have been noted across the\narea today, and may continue into early this afternoon before\nclouds erode.\n\nAny untreated road surface may become slick and thus hazardous to\ntravel. Please exercise caution if driving on the roads this\nafternoon.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSRLX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KRLX 301720"
+                    ],
+                    "NWSheadline": [
+                        "FREEZING FOG AND DRIZZLE POSSIBLE THIS AFTERNOON"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6c40dd2003b8a2f12fa3c5d35c40540ea2f5d271.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6c40dd2003b8a2f12fa3c5d35c40540ea2f5d271.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.6c40dd2003b8a2f12fa3c5d35c40540ea2f5d271.001.1",
+                "areaDesc": "Central Washington; Coastal Washington; Northern Washington",
+                "geocode": {
+                    "SAME": [
+                        "023029"
+                    ],
+                    "UGC": [
+                        "MEZ017",
+                        "MEZ030",
+                        "MEZ032"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MEZ017",
+                    "https://api.weather.gov/zones/forecast/MEZ030",
+                    "https://api.weather.gov/zones/forecast/MEZ032"
+                ],
+                "references": [],
+                "sent": "2026-12-30T11:59:00-05:00",
+                "effective": "2026-12-30T11:59:00-05:00",
+                "onset": "2026-12-30T11:59:00-05:00",
+                "expires": "2026-12-30T15:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Caribou ME",
+                "headline": "Special Weather Statement issued December 30 at 11:59AM EST by NWS Caribou ME",
+                "description": "Doppler radar and webcams continues to show a band of moderate\nsnow falling across portions of Eastern Washington County. Snow is\nexpected to continue to impact the area through mid afternoon.\nRapidly changing conditions with total snowfall accumulations 2 to\n5 inches can be expected. The heaviest snowfall is mainly\nimpacting areas along Route 1 from Whiting northward to Topsfield\nincluding the Calais area.\n\nWashington County Emergency Management is requesting residents to\nstay off the roads if possible. If you must travel be prepared\nfor brief whiteouts with near zero visibility and slick road\nconditions.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSCAR"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KCAR 301659"
+                    ],
+                    "NWSheadline": [
+                        "Snow leading to Slick Travel in Eastern Washington County"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-30T19:37:47+00:00"
+}

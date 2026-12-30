@@ -35,3 +35,16 @@ test('weak echoes past 130 mi are not inbound once the nearer ones read as groun
   assert.equal(far({ reach: 60 }, [28]), false, 'cells just past 60 mi still count');
   assert.equal(far(null, [28]), false, 'no false echoes');
 });
+test('light rain more than 6 hours off is watched, not inbound', () => {
+  const a = radar.indexOf('const TICKER_WATCH_MIN'), src3 = radar.slice(a, radar.indexOf('function _tickerCellLine'));
+  const run = (code, S = {}) => vm.runInContext(src3 + ';' + code, vm.createContext({ S, Math, degToDir: d => DIRS[Math.round(d / 22.5) % 16] }));
+  const split = list => JSON.parse(run(`JSON.stringify(tickerSplitFar(${JSON.stringify(list)},s=>s.m))`));
+  const r = split([{ dbz: 31, m: 918 }, { dbz: 27, m: 905 }, { dbz: 30, m: 360 }, { dbz: 41, m: 900 }, { dbz: 28, m: null }]);
+  assert.deepEqual(r.far.map(s => s.m), [918, 905]);
+  assert.deepEqual(r.near.map(s => s.m), [360, 900, null], '6 h or less, strong cells, and no time given all stay');
+  // home, Dec 30, 3:20 PM
+  const line = (dbz, S) => run(`_tickerFarLine([{dbz:${dbz},distance:198.8,bearing:259},{dbz:27,distance:196.1,bearing:258.6}],()=>({spd:${S && S.radarMetric ? 20.9 : 13}}))`, S);
+  assert.equal(line(31), '📡 Watching moderate rain 196 mi WSW of you, moving at 13 mph. It is more than 6 hours away, too far off to say if it will arrive.');
+  assert.match(line(28), /Watching light rain/); assert.match(line(31, { radarMetric: true }), /316 km WSW of you, moving at 21 km\/h/);
+  for (const w of [/_keepFar=!!_lineTxt\|\|!!activeHazardAlert\(S\.alerts\)\|\|_unk\|\|tickerFirstCellMs\(\)!=null/]) assert.match(radar, w);
+});

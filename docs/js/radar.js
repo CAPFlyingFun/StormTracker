@@ -2745,6 +2745,21 @@ function tickerFarWeak(storms){
   const f=S._falseEcho;
   return !!(f&&f.reach>FE_RADIUS_MI&&tickerFirstCellMs()==null&&storms.every(s=>s.dbz<40));
 }
+// v8.77: light rain more than 6 h away is watched, not "inbound" with a clock (home, Dec 30
+// 2026: 31 dBZ cells 195 mi off at 13 mph read "inbound, ~6:32 AM", 15 h ahead, on a 1% day).
+// 40+ dBZ cells, and any arrival the headline gives, stay. APP TUNING: 6 h.
+const TICKER_WATCH_MIN=360;
+function tickerSplitFar(storms,minutesTo){
+  const near=[],far=[];
+  for(const s of storms){const m=minutesTo(s);(s.dbz<40&&m!=null&&m>TICKER_WATCH_MIN?far:near).push(s)}
+  return{near,far};
+}
+function _tickerFarLine(far,moveOf){
+  const s=far.reduce((a,b)=>b.distance<a.distance?b:a),metric=S.radarMetric;
+  const dist=metric?Math.round(s.distance*1.60934)+' km':Math.round(s.distance)+' mi';
+  const dir=s.bearing!=null?degToDir(s.bearing)+' ':'',spd=moveOf(s).spd;
+  return `📡 Watching ${far.some(x=>x.dbz>=30)?'moderate':'light'} rain ${dist} ${dir}of you${spd?`, moving at ${Math.round(spd)} ${metric?'km/h':'mph'}`:''}. It is more than 6 hours away, too far off to say if it will arrive.`;
+}
 function _tickerCellLine(c){
   const s=c.storm,b=c.brief,metric=S.radarMetric;
   const dist=metric?Math.round(s.distance*1.60934)+' km':Math.round(s.distance)+' mi';
@@ -2865,7 +2880,12 @@ function updateThreatTicker(){
   if(typeof _stormSortFn==='function'){
     _filteredInbound.sort((a,b)=>{const r=_stormSortFn(a,b,_sf.sort1);return r!==0?r:_stormSortFn(a,b,_sf.sort2)});
   }
-  const topStorms=_filteredInbound.slice(0,12);
+  const _keepFar=!!_lineTxt||!!activeHazardAlert(S.alerts)||_unk||tickerFirstCellMs()!=null;
+  const _split=_keepFar?{near:_filteredInbound,far:[]}:tickerSplitFar(_filteredInbound,s=>{
+    const at=typeof stormArrivalMs==='function'?stormArrivalMs(s):null;
+    return at!=null?(at-Date.now())/60000:(s._eta||calcStormETA(s)).eta;
+  });
+  const topStorms=_split.near.slice(0,12);
   let gridZoneCount=0,gridZoneMaxDbz=0;
   if(S._rawScanPts&&S._rawScanPts.length&&S.lat!=null){
     const gzCells=hexGridBin(S._rawScanPts,S.lat,S.lon,S.scanRadius||80);
@@ -2915,7 +2935,15 @@ function updateThreatTicker(){
   if(_trackingCount>0)_tierBreakdown.push(`🔵 ${_trackingCount} tracking (12-48 mi)`);
   if(_distantCount>0)_tierBreakdown.push(`⚪ ${_distantCount} distant (48+ mi)`);
   const _tierBreakdownStr=_tierBreakdown.length?` · ${_tierBreakdown.join(' · ')}`:'';
+  const spdUnit=S.radarMetric?'km/h':'mph';
+  const spdVal=(v)=>S.radarMetric?Math.round(v*1.60934):v;
   if(allApproaching.length===0){
+    // echoes already judged ground (tickerFarWeak) are not "rain being watched"
+    if(_split.far.length&&!topStorms.length&&!tickerFarWeak(_split.far)){
+      const msg=_tickerFarLine(_split.far,_stormMv)+_tierBreakdownStr;
+      showTicker(`<span style="color:#60a5fa">${msg}</span>`,'#60a5fa','rgba(96,165,250,0.2)','linear-gradient(90deg,rgba(0,5,20,0.95),rgba(5,10,30,0.95),rgba(0,5,20,0.95))',Math.max(15,Math.round(msg.length*0.2)));
+      return;
+    }
     if(_nearMissCount>0||_trackingCount>0||_distantCount>0){
       const _further=_nearMissCount+_trackingCount+_distantCount;
       const msg=`${_lineTxt?'🌦️ '+_lineTxt+' ':''}📡 No storms on direct course (≤6 mi miss). Tracking ${_further} cell${_further>1?'s':''} further out${_tierBreakdownStr.replace(' · ',': ')}.`;
@@ -2927,8 +2955,6 @@ function updateThreatTicker(){
     showTicker(`<span style="color:#60a5fa">${msg}</span>`,'#60a5fa','rgba(96,165,250,0.2)','linear-gradient(90deg,rgba(0,5,20,0.95),rgba(5,10,30,0.95),rgba(0,5,20,0.95))',Math.max(15,Math.round(msg.length*0.2)));
     return;
   }
-  const spdUnit=S.radarMetric?'km/h':'mph';
-  const spdVal=(v)=>S.radarMetric?Math.round(v*1.60934):v;
   function _stormMv(storm){
     const h=typeof getHybridMovement==='function'?getHybridMovement(storm):null;
     if(h&&h.speed>=2){const fd=(h.direction+180)%360;return{dir:degToDir(fd)+' ('+String(Math.round(fd)).padStart(3,'0')+'°)',spd:spdVal(h.speed)}}

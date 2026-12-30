@@ -2645,24 +2645,38 @@ function _tickerWeatherPool(){
   pool.push('📚 Virga is precipitation that evaporates before reaching the ground. It shows up on radar but you won\'t feel a drop! 🌫️');
   return pool;
 }
-function _tickerNearbyPool(sigStormCount){
+// v8.75: where the cells really are. These lines said "nearby" and "in your area"
+// for everything in the scan (Dec 30: "10 cells detected nearby", closest 63 mi, most
+// past 185 mi). Now: how many, inside what distance, and how far the closest one is.
+function tickerCellsWhere(storms){
+  const mi=v=>S.radarMetric?Math.round(v*1.60934)+' km':Math.round(v)+' mi';
+  const list=(storms||[]).filter(s=>s&&Number.isFinite(s.distance));
+  const n=(storms||[]).length;
+  const count=`${n} cell${n===1?'':'s'} within ${mi(S.scanRadius||80)}`;
+  if(!list.length)return{count,where:count,closest:''};
+  const c=list.reduce((a,b)=>b.distance<a.distance?b:a);
+  const closest=mi(c.distance)+(Number.isFinite(c.bearing)?' '+degToDir(c.bearing):'')+' of you';
+  return{count,closest,where:n===1?`${count}, ${closest}`:`${count}, closest ${closest}`};
+}
+function _tickerNearbyPool(storms){
   const pool=[];
-  pool.push(`🔔 ${sigStormCount} storm ☔️ area${sigStormCount>1?'s':''} detected, but currently not on track to your location. Keep an eye 👁️ out and monitor conditions.`);
-  pool.push(`🔔 ${sigStormCount} precipitation cell${sigStormCount>1?'s':''} in your area — none currently heading your way. Stay aware, weather can shift quickly. 🌦️`);
-  pool.push(`🔔 Tracking ${sigStormCount} storm cell${sigStormCount>1?'s':''} nearby. None approaching at this time, but keep monitoring. 🌩️`);
+  const {where,closest}=tickerCellsWhere(storms);
+  pool.push(`🔔 ${where}. None approaching — keep an eye 👁️ out and monitor conditions.`);
+  pool.push(`🔔 ${where}. None heading your way right now. Stay aware, weather can shift quickly. 🌦️`);
+  pool.push(`🔔 Tracking ${where}. None approaching at this time. 🌩️`);
   const w=S.weather;
   if(w){
     const tc=w.temperature_2m;
-    if(tc!=null)pool.push(`🔔 ${sigStormCount} cell${sigStormCount>1?'s':''} detected nearby · Currently ${fmtTemp(tc)} and ${wmoDesc(w.weather_code||0,w.is_day===1)}. Storms not approaching. 📊`);
+    if(tc!=null)pool.push(`🔔 ${where}. None approaching · Currently ${fmtTemp(tc)} and ${wmoDesc(w.weather_code||0,w.is_day===1)}. 📊`);
     const wSpd=w.wind_speed_10m;
-    if(wSpd!=null&&wSpd>5)pool.push(`🔔 ${sigStormCount} cell${sigStormCount>1?'s':''} in area · Winds ${degToDir(w.wind_direction_10m||0)} at ${fmtWind(wSpd)}. Storms holding position or drifting away. 💨`);
+    if(wSpd!=null&&wSpd>5)pool.push(`🔔 ${where}. None approaching · Winds ${degToDir(w.wind_direction_10m||0)} at ${fmtWind(wSpd)}. 💨`);
   }
   if(S.scanTime){
     const ago=Math.round((Date.now()-S.scanTime)/60000);
-    pool.push(`🔔 ${sigStormCount} storm${sigStormCount>1?'s':''} on radar · Last scan ${ago<1?'just now':ago+' min ago'}. None approaching — continuing to monitor. 📡`);
+    pool.push(`🔔 ${where} · Last scan ${ago<1?'just now':ago+' min ago'}. None approaching — continuing to monitor. 📡`);
   }
-  pool.push(`🔔 Storm activity nearby but no threats heading your way. Weather changes fast — we\'ll alert you if anything shifts. 👀`);
-  pool.push(`🔔 Radar shows ${sigStormCount} cell${sigStormCount>1?'s':''} in range. All moving away or stationary. Keeping watch for you. 🛰️`);
+  pool.push(`🔔 No storms heading your way.${closest?` The closest cell is ${closest}.`:''} Weather changes fast — we\'ll alert you if anything shifts. 👀`);
+  pool.push(`🔔 Radar shows ${where}. None approaching. Keeping watch for you. 🛰️`);
   return pool;
 }
 // v8.40: the most serious active NWS watch/warning for the point, so the storm
@@ -2857,7 +2871,7 @@ function updateThreatTicker(){
     }else if(gridZoneCount>0){
       if(gridZoneMaxDbz>=40){
         pool.unshift(`⚠️ ${gridZoneCount} radar grid zone${gridZoneCount>1?'s':''} detected (peak ${gridZoneMaxDbz} dBZ). Strong returns — not moving toward you currently. 🌧️`);
-        pool.unshift(`⚠️ Radar shows ${gridZoneCount} zone${gridZoneCount>1?'s':''} with up to ${gridZoneMaxDbz} dBZ returns. Active weather nearby but not approaching. 🛰️`);
+        pool.unshift(`⚠️ Radar shows ${gridZoneCount} zone${gridZoneCount>1?'s':''} with up to ${gridZoneMaxDbz} dBZ returns within ${S.radarMetric?Math.round((S.scanRadius||80)*1.60934)+' km':(S.scanRadius||80)+' mi'}. Not approaching. 🛰️`);
         pool.unshift(`⚠️ ${gridZoneCount} active zone${gridZoneCount>1?'s':''} on radar (${gridZoneMaxDbz} dBZ peak). Storms present but not inbound. Monitoring. 👀`);
       }else if(gridZoneMaxDbz>=31){
         pool.unshift(`📡 ${gridZoneCount} radar grid zone${gridZoneCount>1?'s':''} showing returns (peak ${gridZoneMaxDbz} dBZ). Light to moderate activity, not approaching. 🌥️`);
@@ -2896,7 +2910,7 @@ function updateThreatTicker(){
       showTicker(`<span style="color:#60a5fa">${msg}</span>`,'#60a5fa','rgba(96,165,250,0.2)','linear-gradient(90deg,rgba(0,5,20,0.95),rgba(5,10,30,0.95),rgba(0,5,20,0.95))',Math.max(15,Math.round(msg.length*0.2)));
       return;
     }
-    const pool=_tickerNearbyPool(sigStormCount);
+    const pool=_tickerNearbyPool(_filteredStorms);
     const msg=pool[Math.floor(Date.now()/60000)%pool.length];
     showTicker(`<span style="color:#60a5fa">${msg}</span>`,'#60a5fa','rgba(96,165,250,0.2)','linear-gradient(90deg,rgba(0,5,20,0.95),rgba(5,10,30,0.95),rgba(0,5,20,0.95))',Math.max(15,Math.round(msg.length*0.2)));
     return;

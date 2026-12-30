@@ -69,7 +69,7 @@ function _shareLoadLib(){
   };
   _share.lib=new Promise((res,rej)=>{
     if(window.htmlToImage)return res(window.htmlToImage);
-    const src='js/vendor/html-to-image.js?v=972';
+    const src='js/vendor/html-to-image.js?v=973';
     load(src,res,()=>setTimeout(()=>load(src+'&retry=1',res,e=>{_share.lib=null;rej(e)}),1500));
   });
   return _share.lib;

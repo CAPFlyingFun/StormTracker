@@ -60,11 +60,11 @@
       <div class="tile-label-upper">😷 Air Quality · US index · Estimated</div>
       <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0">
         <span class="station-val" style="font-size:1.5em;color:${q.cat.color}">${q.v}</span>
-        <span style="text-align:left;line-height:1.25"><b style="font-size:0.85em;color:${q.cat.color}">${q.cat.name}</b>${q.main?`<br><span class="text-muted-65">Mainly ${q.main.name}</span>`:''}</span>
+        <span style="text-align:left;line-height:1.25"><b style="font-size:0.85em;color:${q.cat.color}">${q.cat.name}</b>${q.main?`<br><span class="text-muted-65">Mainly ${q.main.name.toLowerCase().replace("pm","PM")}</span>`:''}</span>
       </div>
       <div class="text-muted-65" style="margin-top:4px">🌫️ Smoke &amp; haze <b style="color:var(--text-primary)">${_ug(q.pm25)}</b> · 🏜️ Dust <b style="color:var(--text-primary)">${_ug(q.dust)}</b></div>
       ${days?`<div class="text-hint" style="margin-top:8px">Highest expected each day</div><div style="display:flex;gap:4px;margin-top:3px">${days}</div>`:''}
-      <div class="text-hint" style="margin-top:7px">Computer model for your area, not a monitor · <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener">Open-Meteo</a> / <a href="https://atmosphere.copernicus.eu" target="_blank" rel="noopener">Copernicus CAMS</a></div>
+      <div class="text-hint" style="margin-top:7px">Computer model for your area, not a monitor · <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener" style="color:var(--accent-cyan)">Open-Meteo</a> / <a href="https://atmosphere.copernicus.eu" target="_blank" rel="noopener" style="color:var(--accent-cyan)">Copernicus CAMS</a></div>
     </div>`;
   }
   // the main-screen line: empty below 101

@@ -14,7 +14,7 @@ const patch = []; for (let x = 10; x < 50; x += 3) for (let y = -10; y < 20; y +
 test('sky: every reading must be there and agree', () => {
   assert.equal(falseEchoSky([clear], true, false), true);
   assert.equal(falseEchoSky([{ ...clear, wx: 'Fog/Mist' }], true, false), true);
-  for (const [why, s] of Object.entries({ cloud: { cloudPct: 44 }, 'cloud unknown': { cloudPct: null }, wind: { windKmh: 15 }, 'wind unknown': { windKmh: null }, snow: { wx: 'Light Snow' }, 'coded snow': { wx: '-SN' }, old: { ageMin: 120 }, far: { dist: 45 }, 'no distance': { dist: null } }))
+  for (const [why, s] of Object.entries({ cloud: { cloudPct: 44 }, 'cloud unknown': { cloudPct: null }, wind: { windKmh: 15 }, gust: { gustKmh: 24 }, 'wind unknown': { windKmh: null }, snow: { wx: 'Light Snow' }, 'coded snow': { wx: '-SN' }, old: { ageMin: 120 }, far: { dist: 45 }, 'no distance': { dist: null } }))
     assert.equal(falseEchoSky([{ ...clear, ...s }], true, false), false, why);
   assert.equal(falseEchoSky([clear, { ...clear, cloudPct: 100 }], true, false), false, 'two stations disagree');
   assert.equal(falseEchoSky([clear], false, false), false); assert.equal(falseEchoSky([clear], null, false), false); assert.equal(falseEchoSky([clear], true, true), false);
@@ -49,8 +49,30 @@ test('reach: thin scatter everywhere goes; real rain farther out stays', () => {
   const farSpecks = [at(80, 9), at(-92, 13), at(120, -40)], farRain = patch.map(p => ({ ...p, lng: p.lng + 1.4 }));
   assert.equal(falseEchoReach([...specks, ...farSpecks], LAT, LON), Infinity);
   assert.equal(falseEchoReach([...specks, ...farRain], LAT, LON), 60);
-  assert.equal(falseEchoReach(farSpecks, LAT, LON), 60);   // nothing near: nothing to remove
+  assert.equal(falseEchoReach(farSpecks, LAT, LON), Infinity);   // v8.75: judged with nothing near too
   assert.equal(falseEchoReach(patch, LAT, LON), 0);
+});
+// v8.75: Dec 30 2026, both places clear with 0% rain chance, yet both showed an arrival time
+test('sky: a light wind passes only when fully clear', () => {
+  assert.equal(falseEchoSky([{ ...clear, windKmh: 9.25 }], true, false), true, '6 mph at home');
+  assert.equal(falseEchoSky([{ ...clear, windKmh: 12.96, gustKmh: 19 }], true, false), true, '7 kt');
+  assert.equal(falseEchoSky([{ ...clear, windKmh: 14.8 }], true, false), false, '8 kt');
+  assert.equal(falseEchoSky([{ ...clear, windKmh: 9.25, cloudPct: 18 }], true, false), false, 'few clouds and a light wind');
+  assert.equal(falseEchoSky([{ ...clear, windKmh: 9.25 }, { ...clear, cloudPct: 18 }], true, false), false, 'a second station sees cloud');
+});
+test('reach 130: specks past 60 mi go when none are nearer; real rain in or past the ring stays', () => {
+  const far = [at(-66, 24, 30), at(-90, 40, 33), at(100, -30, 27), at(20, 95, 28)], wall = []; for (let x = 150; x < 190; x += 3) for (let y = -30; y < 40; y += 3) wall.push(at(x, y, 45));
+  assert.equal(falseEchoReach([...far, ...wall], LAT, LON), 130);
+  const ring = patch.map(p => ({ ...p, lng: p.lng + 60 / KX }));   // the same light rain, 70 to 110 mi out
+  assert.equal(falseEchoReach([...far, ...ring], LAT, LON), 60);
+  assert.equal(falseEchoReach([...far, at(-80, 0, 44)], LAT, LON), 60, 'one strong echo');
+  const S = state({}), { c } = app(S); assert.equal(c._screenFalseEchoes([...far, ...wall]).length, wall.length);
+  assert.match(c.falseEchoNote(), /within 130 mi are likely false echoes: KAAA reports clear, calm weather/);
+  S.radarMetric = true; assert.match(c.falseEchoNote(), /within 209 km/);
+});
+test('light wind: the note does not call it calm', () => {
+  const S = state(); S._skyObs.list = [{ ...clear, windKmh: 9.25 }]; const { c } = app(S); c._screenFalseEchoes(specks);
+  assert.match(c.falseEchoNote(), /KAAA reports clear skies and light wind\.$/);
 });
 // the app's own code, cut from radar.js
 const s = fs.readFileSync(new URL('../js/radar.js', import.meta.url), 'utf8');

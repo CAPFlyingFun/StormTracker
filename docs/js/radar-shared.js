@@ -313,7 +313,12 @@ function isClutterCells(cells){
 // small, no longer counts as a real patch. Rain is seldom centred on a radar, and any
 // echo of 40+ dBZ or a real patch away from the site still keeps everything.
 // "Few clouds" (18%) also passes the sky test since v8.73: same morning, 22 min later.
+// v8.75, Dec 30 2026, clear and 0% rain at both places: home had a 6 mph wind, just over the
+// old 5 mph limit ("CELL CENTER ETA 10:51 AM"); the lodge had nothing within 60 mi, so specks
+// at 61+ mi were never judged ("CELL CENTER ETA 9:13 AM", next to the Huntsville radar). So a
+// fully clear sky may now have up to 8 mph (7 kt), and the same field test is also tried at 130 mi.
 // The limits are APP TUNING from those saved scans.
+const FE_LIGHT_WIND_KMH=13,FE_GUST_KMH=20,FE_CLEAR_PCT=10,FE_FAR_MI=130;
 const FE_RADIUS_MI=60,FE_MAX_DBZ=40,FE_BIN_MI=4,FE_MAX_BINS=60,FE_MAX_TOUCH=2.2,FE_WIND_KMH=8,FE_STATION_MI=30,FE_AGE_MIN=90,FE_CLOUD_PCT=20;
 const FE_SITE_MI=25,FE_SITE_CENTRE_MI=10,FE_SITE_BINS=20;
 const RADAR_SITES=[
@@ -392,7 +397,10 @@ function falseEchoSky(stations,dry,lightning){
   if(dry!==true||lightning)return false;
   const near=(stations||[]).filter(s=>s&&s.dist!=null&&s.dist<=FE_STATION_MI&&s.ageMin!=null&&s.ageMin<=FE_AGE_MIN);
   if(near.some(s=>s.wx&&!FE_CALM_WX.test(String(s.wx).trim())))return false;
-  if(near.some(s=>s.cloudPct>FE_CLOUD_PCT||s.windKmh>FE_WIND_KMH||s.gustKmh>FE_WIND_KMH*2))return false;
+  if(near.some(s=>s.cloudPct>FE_CLOUD_PCT||s.gustKmh>FE_GUST_KMH))return false;
+  // calm, or a light wind when every cloud report says fully clear
+  const wind=Math.max(0,...near.map(s=>s.windKmh||0));
+  if(wind>FE_LIGHT_WIND_KMH||(wind>FE_WIND_KMH&&near.some(s=>s.cloudPct>FE_CLEAR_PCT)))return false;
   return near.some(s=>s.cloudPct!=null&&s.windKmh!=null);
 }
 function falseEchoField(pts,lat,lon,radiusMi=FE_RADIUS_MI,maxBins=FE_MAX_BINS){
@@ -413,13 +421,13 @@ function falseEchoField(pts,lat,lon,radiusMi=FE_RADIUS_MI,maxBins=FE_MAX_BINS){
   for(const k of bins){const [y,x]=k.split(',').map(Number);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)if((i||j)&&bins.has((y+i)+','+(x+j)))touch++}
   return !bins.size||touch/bins.size<=FE_MAX_TOUCH;
 }
-// How far out the echoes read as false: 0 = keep them all; 60 mi; or the whole scan when
-// everything beyond is the same thin scatter (Dec 25: such specks at 67 mi still gave a
+// How far out the echoes read as false: 0 = keep them all; 60 mi; 130 mi; or the whole scan
+// when everything beyond is the same thin scatter (Dec 25: such specks at 67 mi still gave a
 // "projected rain pass"). Any real rain farther out breaks the scatter and is kept.
 function falseEchoReach(pts,lat,lon){
   if(!falseEchoField(pts,lat,lon))return 0;
-  const near=(pts||[]).some(p=>haversine(lat,lon,p.lat,p.lng)<=FE_RADIUS_MI);
-  return near&&falseEchoField(pts,lat,lon,Infinity,FE_MAX_BINS*2)?Infinity:FE_RADIUS_MI;
+  if(falseEchoField(pts,lat,lon,Infinity,FE_MAX_BINS*2))return Infinity;
+  return falseEchoField(pts,lat,lon,FE_FAR_MI,FE_MAX_BINS*2)?FE_FAR_MI:FE_RADIUS_MI;
 }
 
 // Intensity BANDS (light/moderate/heavy/severe) — v6.58: the value-identical

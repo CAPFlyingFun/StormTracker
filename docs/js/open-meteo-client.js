@@ -321,7 +321,9 @@
           body: JSON.stringify({ path: url.pathname, query: url.searchParams.toString(), kind: policy.kind }),
           signal: init && init.signal,
         });
-      } catch (_) {
+      } catch (error) {
+        // v8.76: our own time limit ran out (slow link). Not a server error, so no 503.
+        if (init && init.signal && init.signal.aborted) throw error;
         return errorResponse(503, 'Shared weather cache unavailable; request deferred.', {
           'X-StormTracker-Budget-Deferred': '1',
           'Retry-After': '60',
@@ -448,7 +450,14 @@
       const hasKey = url.searchParams.has('apikey') || new Headers(init.headers || {}).has('x-api-key');
       if (customerHost && !hasKey) return errorResponse(401, 'Customer endpoint requires a subscription API key.');
 
-      let response = await proxyFetch(url, init, key, policy);
+      let response;
+      try { response = await proxyFetch(url, init, key, policy); }
+      catch (error) {
+        if (staleEntry && now() - staleEntry.fetchedAt <= policy.maxStaleMs) {
+          return responseFromEntry(staleEntry, now(), true);
+        }
+        throw error;
+      }
       const proxied = !!response;
       let reserved = false;
       if (!response) {

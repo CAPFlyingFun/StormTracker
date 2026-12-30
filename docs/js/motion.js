@@ -55,7 +55,7 @@ async function _fmNexradFrames(spanMin, stepMin) {
   var pad = function (n) { return String(n).padStart(2, '0'); };
   var iso = function (d) { return d.toISOString().slice(0, 19) + 'Z'; };
   var end = new Date(), start = new Date(end.getTime() - spanMin * 60000);
-  var r = await fetch('https://mesonet.agron.iastate.edu/json/radar.py?operation=list&radar=USCOMP&product=N0Q&start=' + iso(start) + '&end=' + iso(end), { signal: AbortSignal.timeout(9000) });
+  var r = await fetch('https://mesonet.agron.iastate.edu/json/radar.py?operation=list&radar=USCOMP&product=N0Q&start=' + iso(start) + '&end=' + iso(end), { signal: netTimeout(9000) });
   if (!r.ok) return null;
   var j = await r.json();
   var all = (j && j.scans || []).map(function (sc) {
@@ -104,7 +104,7 @@ async function _fmFetchGridUncached(path, z, tx0, ty0, n) {
   var jobs = [];
   for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) {
     (function (i, j) {
-      jobs.push(fetch(_fmTileUrl(path, z, tx0 + i, ty0 + j), { signal: AbortSignal.timeout(_FM_TILE_TIMEOUT) })
+      jobs.push(fetch(_fmTileUrl(path, z, tx0 + i, ty0 + j), { signal: netTimeout(_FM_TILE_TIMEOUT) })
         .then(function (r) { return r.ok ? r.arrayBuffer() : null; })
         .then(function (b) { return b ? decodeRvRgba(b) : null; })
         .then(function (t) { return { i: i, j: j, t: t }; })

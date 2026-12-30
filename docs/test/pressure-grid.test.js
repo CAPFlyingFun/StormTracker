@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+globalThis.netTimeout = ms => AbortSignal.timeout(ms);   // v8.76: net.js
 const src = readFileSync(new URL('../js/fronts.js', import.meta.url), 'utf8');
 const a = src.indexOf('const _PG_N='), b = src.indexOf('function maybeFetchPressureGrid');
 const load = fetch => new Function('fetch', 'console', src.slice(a, b) + ';return fetchPressureGrid')(fetch, { log() {} });

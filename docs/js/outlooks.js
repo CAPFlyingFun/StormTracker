@@ -109,7 +109,7 @@ function hwoBody(text) {
 }
 
 async function _olJson(url, ms) {
-  const r = await fetch(url, { signal: AbortSignal.timeout(ms || 9000) });
+  const r = await fetch(url, { signal: netTimeout(ms || 9000) });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }

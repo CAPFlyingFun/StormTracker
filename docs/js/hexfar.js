@@ -250,7 +250,7 @@ function hfTiles(lat,lon,inner,range,z){
   return out;
 }
 async function _hfPixels(url,rv){
-  if(rv){try{const r=await fetch(url,{signal:AbortSignal.timeout(15000)});if(!r.ok)return null;return await decodeRvRgba(await r.arrayBuffer())}catch(e){return null}}
+  if(rv){try{const r=await fetch(url,{signal:netTimeout(15000)});if(!r.ok)return null;return await decodeRvRgba(await r.arrayBuffer())}catch(e){return null}}
   const img=await loadTileImage(url,20000);if(!img)return null;
   const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d',{willReadFrequently:true});if(!x)return null;
   try{x.drawImage(img,0,0);const d=x.getImageData(0,0,256,256).data;c.width=c.height=0;return{w:256,h:256,data:d}}catch(e){return null}

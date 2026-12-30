@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+globalThis.netTimeout = ms => AbortSignal.timeout(ms);   // v8.76: net.js
 const src = readFileSync(new URL('../js/alerts.js', import.meta.url), 'utf8');
 const a = src.indexOf("let _alertsTtl="), b = src.indexOf('setInterval(()=>{refreshNwsAlerts()');
 const watch = { properties: { event: 'Tornado Watch', ends: new Date(Date.now() + 3600e3).toISOString() } };

@@ -95,7 +95,7 @@ async function _fetchOMModels(host,omPath,isUS){
   // v7.12: read as text and parse ourselves — a 200 carrying a non-JSON body
   // (edge/challenge/maintenance page) is a provider failure with a readable
   // reason, not Safari's opaque "string did not match the expected pattern"
-  const _getJSON=url=>fetch(url,{signal:AbortSignal.timeout(12000)}).then(async r=>{
+  const _getJSON=url=>fetch(url,{signal:netTimeout(12000)}).then(async r=>{
     if(!r.ok){
       const err=new Error('HTTP '+r.status+(r.headers.get('X-StormTracker-Budget-Deferred')?' (shared budget deferred)':''));
       err.status=r.status;
@@ -371,7 +371,7 @@ function _metNoToOm(json,lat,lon){
 }
 async function _fetchMetNo(lat,lon){
   const url='https://api.met.no/weatherapi/locationforecast/2.0/complete?lat='+(+lat).toFixed(4)+'&lon='+(+lon).toFixed(4);
-  const r=await fetch(url,{signal:AbortSignal.timeout(8000)});
+  const r=await fetch(url,{signal:netTimeout(8000)});
   if(!r.ok)throw new Error('HTTP '+r.status);
   const txt=await r.text();
   let j=null;try{j=JSON.parse(txt)}catch(e){console.warn('MET Norway non-JSON body: '+JSON.stringify(String(txt).slice(0,120)));throw new Error('non-JSON body (HTTP '+r.status+')')}
@@ -419,7 +419,7 @@ async function fetchWeather(){
     // Norway is requested alongside Open-Meteo from the start; inside the US it
     // is only fetched lazily, after a miss, and back-fills the partial render.
     const _metP=_isUSLoc?null:_fetchMetNo(S.lat,S.lon).catch(e=>{console.log('MET Norway failed: '+e.message);return null});
-    const _omBudget=(typeof netIsSlow==='function'&&netIsSlow())?7000:9000;
+    const _omBudget=Math.min(20000,netWaitMs(9000));   // v8.76: a slow link gets longer, not shorter
     const _omCapped=Promise.race([_omP,new Promise(r=>setTimeout(()=>r('__om_pending'),_omBudget))]);
     const all=await Promise.allSettled([_omCapped,..._otherP]);
     if(reqId!==S._locReqId)return;
@@ -691,11 +691,11 @@ async function awcFetch(kind,query,timeoutMs){
   const base=(typeof _pushApiUrl==='function'?_pushApiUrl():'')||'';
   if(base){
     try{
-      const r=await fetch(base.replace(/\/+$/,'')+'/'+kind+'?'+query,{signal:AbortSignal.timeout(timeoutMs||8000)});
+      const r=await fetch(base.replace(/\/+$/,'')+'/'+kind+'?'+query,{signal:netTimeout(timeoutMs||8000)});
       if(r.ok)return r;
     }catch(e){console.log('AWC via worker failed: '+e.message)}
   }
-  return fetch('https://aviationweather.gov/api/data/'+kind+'?'+query,{signal:AbortSignal.timeout(timeoutMs||8000)});
+  return fetch('https://aviationweather.gov/api/data/'+kind+'?'+query,{signal:netTimeout(timeoutMs||8000)});
 }
 if(typeof window!=='undefined')window.awcFetch=awcFetch;
 // v8.02: the nearest station WITH A FRESH REPORT, using each station's newest
@@ -1140,7 +1140,7 @@ async function fetchNWSCurrent(){
     if(!pt.properties)return null;
     const stUrl=pt.properties?.observationStations;
     if(!stUrl)return null;
-    const stRes=await fetch(stUrl,{...NWS_HDR,signal:AbortSignal.timeout(6000)});
+    const stRes=await fetch(stUrl,{...NWS_HDR,signal:netTimeout(6000)});
     if(!stRes.ok)return null;
     const stData=await stRes.json();
     // v8.02: the nearest station whose latest report is fresh (a field that
@@ -1149,7 +1149,7 @@ async function fetchNWSCurrent(){
     let nearest=null,obs=null;
     for(const f of (stData.features||[]).slice(0,4)){
       const id=f.properties&&f.properties.stationIdentifier;if(!id)continue;
-      const r=await fetch(`https://api.weather.gov/stations/${id}/observations/latest`,{...NWS_HDR,signal:AbortSignal.timeout(6000)}).catch(()=>null);
+      const r=await fetch(`https://api.weather.gov/stations/${id}/observations/latest`,{...NWS_HDR,signal:netTimeout(6000)}).catch(()=>null);
       if(!r||!r.ok)continue;
       const o=await r.json().catch(()=>null),pp=o&&o.properties;
       if(!pp)continue;
@@ -1185,7 +1185,7 @@ async function _nwsForecastOnce(ptTimeout,fcTimeout){
   if(!pt.properties)return null;
   const fcUrl=pt.properties?.forecast;
   if(!fcUrl)return null;
-  const fcRes=await fetch(fcUrl,{...NWS_HDR,signal:AbortSignal.timeout(fcTimeout)});
+  const fcRes=await fetch(fcUrl,{...NWS_HDR,signal:netTimeout(fcTimeout)});
   if(!fcRes.ok)return null;
   const fc=await fcRes.json();
   return(fc.properties?.periods||[]).slice(0,14).map(p=>{
@@ -1238,7 +1238,7 @@ async function _nwsQpfOnce(ptTimeout,fcTimeout){
   if(!pt.properties)return null;
   const gridUrl=pt.properties?.forecastGridData;
   if(!gridUrl)return null;
-  const gRes=await fetch(gridUrl,{...NWS_HDR,signal:AbortSignal.timeout(fcTimeout)});
+  const gRes=await fetch(gridUrl,{...NWS_HDR,signal:netTimeout(fcTimeout)});
   if(!gRes.ok)return null;
   const g=await gRes.json();
   // v8.32: keep the whole grid — fronts.js reads its hourly temperature, dew

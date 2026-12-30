@@ -13,7 +13,7 @@ function _velFmt(d){const p=n=>String(n).padStart(2,'0');return d.getUTCFullYear
 async function _velLatest(site){
   const end=new Date(),start=new Date(end.getTime()-45*60000);
   const u='https://mesonet.agron.iastate.edu/json/radar.py?operation=list&radar='+site+'&product=N0S&start='+_velFmt(start)+'&end='+_velFmt(end);
-  const r=await fetch(u,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw new Error('HTTP '+r.status);
+  const r=await fetch(u,{signal:netTimeout(10000)});if(!r.ok)throw new Error('HTTP '+r.status);
   const j=await r.json();const sc=(j.scans||[]);return sc.length?sc[sc.length-1].ts:null;
 }
 function _velTileTs(ts){const d=new Date(ts),p=n=>String(n).padStart(2,'0');return ''+d.getUTCFullYear()+p(d.getUTCMonth()+1)+p(d.getUTCDate())+p(d.getUTCHours())+p(d.getUTCMinutes())}

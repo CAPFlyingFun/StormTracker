@@ -9,7 +9,7 @@ const lm = fs.readFileSync(new URL('../js/linemotion.js', import.meta.url), 'utf
 const mo = fs.readFileSync(new URL('../js/motion.js', import.meta.url), 'utf8');
 function ctx(extra) {
   const logs = [];
-  const c = vm.createContext(Object.assign({ Math, Date, Float32Array, Uint8Array, Number, String, isNaN, AbortSignal, Map,
+  const c = vm.createContext(Object.assign({ Math, Date, Float32Array, Uint8Array, Number, String, isNaN, AbortSignal, netTimeout: ms => AbortSignal.timeout(ms), Map,
     console: { log: m => logs.push(m) }, S: { scanRadius: 200, lat: 30.4, lon: -87.2 },
     corfidiVectors: () => ({ mean: { speed: 45 } }), steeringNow: () => ({ speed: 40 }) }, extra || {}));
   vm.runInContext(mo, c);

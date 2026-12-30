@@ -109,7 +109,7 @@ async function _refreshLiveUsers(){
   try{
     const base=(typeof _pushApiUrl==='function')?_pushApiUrl():'https://stormtracker-proxy.joshua-622.workers.dev';
     const opts={};
-    if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)opts.signal=AbortSignal.timeout(6000);
+    if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)opts.signal=netTimeout(6000);
     const r=await fetch(base+'/stats',opts);
     if(!r.ok)throw new Error('HTTP '+r.status);
     const j=await r.json();

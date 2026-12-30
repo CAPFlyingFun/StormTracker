@@ -12,7 +12,7 @@ function ctx(fetchImpl, census) {
   const el = () => box;
   const document = { getElementById: el, querySelectorAll: () => [], addEventListener() {}, createElement: () => ({ style: {}, remove() {} }), head: { appendChild() {} }, body: { appendChild() {} } };
   const c = vm.createContext({ console: { log() {}, warn() {} }, document, window: {}, navigator: {}, localStorage: { getItem: () => null, setItem() {} },
-    fetch: fetchImpl, AbortSignal: { timeout: () => undefined }, setTimeout, clearTimeout, Math, Date, JSON, String, Number, Object, Array, RegExp, encodeURIComponent, Promise, S: {} });
+    fetch: fetchImpl, AbortSignal: { timeout: () => undefined }, netTimeout: () => undefined, setTimeout, clearTimeout, Math, Date, JSON, String, Number, Object, Array, RegExp, encodeURIComponent, Promise, S: {} });
   vm.runInContext(src, c);
   if (census) c.censusSearch = census;
   c.box = box;

@@ -1,5 +1,5 @@
 // Version: v7.88 (display) | cache-bust counter: 886 (used in ?v= query strings and SW cache name)
-const CACHE_NAME = 'stormtracker-v973';
+const CACHE_NAME = 'stormtracker-v974';
 const APP_BASE = new URL('.', self.location.href).pathname;
 const STATIC_ASSETS = [
   '/StormTracker/',
@@ -9,6 +9,7 @@ const STATIC_ASSETS = [
   '/StormTracker/manifest.json',
   '/StormTracker/icons/icon-192x192.png',
   '/StormTracker/icons/icon-512x512.png',
+  '/StormTracker/js/net.js',
   '/StormTracker/js/radar-shared.js',
   '/StormTracker/js/core.js',
   '/StormTracker/js/gauges.js',

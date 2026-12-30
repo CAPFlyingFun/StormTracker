@@ -747,7 +747,7 @@ async function toggleAirportMarkers(map){
       if(pt.properties){
         const stUrl=pt.properties?.observationStations;
         if(stUrl){
-          const sr=await fetch(stUrl,{...NWS_HDR,signal:AbortSignal.timeout(5000)});
+          const sr=await fetch(stUrl,{...NWS_HDR,signal:netTimeout(5000)});
           if(sr.ok){
             const sd=await sr.json();
             const features=sd.features||[];
@@ -764,7 +764,7 @@ async function toggleAirportMarkers(map){
       const radii=[1.5,3.0,5.0];
       for(const deg of radii){
         try{
-          const r2=await fetch(`https://aviationweather.gov/api/data/stationinfo?bbox=${(S.lat-deg).toFixed(2)},${(S.lon-deg).toFixed(2)},${(S.lat+deg).toFixed(2)},${(S.lon+deg).toFixed(2)}&format=json`,{signal:AbortSignal.timeout(8000)});
+          const r2=await fetch(`https://aviationweather.gov/api/data/stationinfo?bbox=${(S.lat-deg).toFixed(2)},${(S.lon-deg).toFixed(2)},${(S.lat+deg).toFixed(2)},${(S.lon+deg).toFixed(2)}&format=json`,{signal:netTimeout(8000)});
           if(r2.ok){
             const body=await r2.json();
             if(Array.isArray(body)){
@@ -819,7 +819,7 @@ async function plotAirportMarkers(map,stations,useNWS){
     const ids=stations.map(s=>s.icao).join(',');
     let metars=[];
     try{
-      const mr=await (typeof awcFetch==='function'?awcFetch('metar',`ids=${ids}&format=json&hours=3`,10000):fetch(`https://aviationweather.gov/api/data/metar?ids=${ids}&format=json&hours=3`,{signal:AbortSignal.timeout(10000)}));
+      const mr=await (typeof awcFetch==='function'?awcFetch('metar',`ids=${ids}&format=json&hours=3`,10000):fetch(`https://aviationweather.gov/api/data/metar?ids=${ids}&format=json&hours=3`,{signal:netTimeout(10000)}));
       if(mr.ok)metars=await mr.json();
     }catch(e){console.log('Map airports AWC metar batch error:',e.message)}
     const metarMap=new Map();
@@ -992,14 +992,19 @@ function _startRadarWatchdog(lat,lon){
   const request=_radarRequestContext(lat,lon);
   if(!_radarRequestCurrent(request))return;
   S._radarRequestAt=Date.now();
+  // v8.76: the clock runs from the speed test's answer, at the speed it measured
+  if(netIsReady())_armRadarClocks(request);
+  else netReady().then(()=>{if(_radarRequestCurrent(request)&&!S._nexradProvenAt)_armRadarClocks(request)});
+}
+function _armRadarClocks(request){
   _radarWatchdogTimer=setTimeout(()=>{
     if(_radarRequestCurrent(request))_radarWatchdogFire(request);
-  },RADAR_WATCHDOG_MS);
+  },netWaitMs(RADAR_WATCHDOG_MS));
   _radarProbeTimer=setTimeout(()=>{
     _radarProbeTimer=null;
     if(!_radarRequestCurrent(request)||S.radarSource!=='nexrad'||S._nexradProvenAt)return;
     if(typeof probeNoaaRadar==='function')probeNoaaRadar().catch(()=>{});
-  },RADAR_PROBE_AT_MS);
+  },netWaitMs(RADAR_PROBE_AT_MS));
 }
 function _radarWatchdogFire(request){
   _radarWatchdogTimer=null;
@@ -1224,7 +1229,7 @@ async function _fetchRvScanFrames(forceRefresh){
     return{frames:_rvScanFramesCache.frames,tilePath:_rvScanFramesCache.tilePath};
   }
   try{
-    const opts={signal:AbortSignal.timeout(6000),...(forceRefresh?{cache:'no-store'}:{})};
+    const opts={signal:netTimeout(6000),...(forceRefresh?{cache:'no-store'}:{})};
     const rv=await fetch('https://api.rainviewer.com/public/weather-maps.json',opts).then(r=>r.json());
     const past=rv.radar?.past||[];
     const nowcast=rv.radar?.nowcast||[];
@@ -3324,7 +3329,7 @@ async function fetchMpingReports(){
   const fmt=d=>`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}T${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}:00Z`;
   const url=`https://mesonet.agron.iastate.edu/geojson/mping.geojson?sts=${fmt(sts)}&ets=${fmt(ets)}`;
   try{
-    const r=await fetch(url,{signal:AbortSignal.timeout(10000)});
+    const r=await fetch(url,{signal:netTimeout(10000)});
     if(!r.ok)throw new Error('HTTP '+r.status);
     const data=await r.json();
     const features=(data.features||[]).filter(f=>{

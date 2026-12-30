@@ -292,3 +292,21 @@ test('Open-Meteo can be disabled without blocking NWS, MET Norway, or NEXRAD', a
   assert.equal(openMeteoCalls, 0);
   assert.equal(fallbackCalls, 3);
 });
+
+test('v8.76: our own time limit on the shared cache is not turned into a server error or a pause', async () => {
+  const winds = 'https://api.open-meteo.com/v1/forecast?latitude=30&longitude=-90&current=wind_speed_925hPa,wind_direction_925hPa&forecast_days=1';
+  let slow = true;
+  const client = createOpenMeteoClient({
+    target: {}, workerUrl: 'https://worker.example', storage: memoryStorage(), cache: memoryCache(),
+    fetchImpl: async (url, init) => {
+      if (slow) return new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason)));
+      return response(200, { current: { wind_speed_925hPa: 4 } });
+    },
+  });
+  const hold = setTimeout(() => {}, 2000);   // AbortSignal.timeout alone does not keep Node running
+  await assert.rejects(client.request(winds, { signal: AbortSignal.timeout(20) }), /timeout|abort/i);
+  clearTimeout(hold);
+  assert.ok(!(client.status('weather').blockedUntil > Date.now()), 'no pause after a slow link');
+  slow = false;
+  assert.equal((await client.request(winds)).status, 200, 'the next try goes straight out');
+});

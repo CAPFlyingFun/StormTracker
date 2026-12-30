@@ -342,7 +342,7 @@ async function _pushPost(url, body, { timeout = 20000, retries = 1 } = {}) {
       return await fetch(url, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(timeout),
+        signal: netTimeout(timeout),
       });
     } catch (e) {
       lastErr = e;

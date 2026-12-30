@@ -58,7 +58,7 @@ async function _fetchPressureGridVars(lat,lon,vars){
   // this app has no Open-Meteo customer credential, so don't waste a retry there.
   for(const host of ['api.open-meteo.com']){
     try{
-      const r=await fetch('https://'+host+'/v1/forecast?'+q,{signal:AbortSignal.timeout(15000)});
+      const r=await fetch('https://'+host+'/v1/forecast?'+q,{signal:netTimeout(15000)});
       if(!r.ok){lastErr=_frontApiError(r,host);break}
       const metadata=typeof OpenMeteoClient!=='undefined'?OpenMeteoClient.metadata(r):{fetchedAt:Date.now(),ageMs:0,cache:'MISS'};
       const arr=await r.json();
@@ -534,7 +534,7 @@ function _readFrontMeteogramCache(lat,lon){
 async function fetchPointMeteogram(lat,lon){
   const q='latitude='+lat.toFixed(3)+'&longitude='+lon.toFixed(3)+'&hourly='+_PM_VARS.join(',')+'&past_hours=12&forecast_hours=72&wind_speed_unit=mph&timezone=GMT';
   const host='api.open-meteo.com';
-  const r=await fetch('https://'+host+'/v1/forecast?'+q,{signal:AbortSignal.timeout(12000)});
+  const r=await fetch('https://'+host+'/v1/forecast?'+q,{signal:netTimeout(12000)});
   if(!r.ok)throw _frontApiError(r,host);
   const metadata=typeof OpenMeteoClient!=='undefined'?OpenMeteoClient.metadata(r):{fetchedAt:Date.now(),ageMs:0,cache:'MISS'};
   const j=await r.json(),h=j.hourly;if(!h||!h.time)throw new Error('Open-Meteo returned no hourly block');

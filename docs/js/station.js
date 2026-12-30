@@ -10,7 +10,7 @@ const NWS_HDR={headers:{'User-Agent':'StormTracker/1.50','Accept':'application/g
 
 async function _fetchStationElev(lat,lon){
   try{
-    const r=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`,{signal:AbortSignal.timeout(5000)});
+    const r=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`,{signal:netTimeout(5000)});
     if(r.ok){const d=await r.json();if(d.elevation&&d.elevation[0]!=null&&S.station){S.station.elev=d.elevation[0];renderStation()}}
   }catch(e){console.log('Station elev fetch error:',e.message)}
 }
@@ -19,7 +19,7 @@ let _globalAirports=null;
 async function _loadGlobalAirports(){
   if(_globalAirports)return _globalAirports;
   try{
-    const r=await fetch('data/airports.json',{signal:AbortSignal.timeout(10000)});
+    const r=await fetch('data/airports.json',{signal:netTimeout(10000)});
     if(!r.ok)return null;
     const data=await r.json();
     _globalAirports=data.map(a=>({icao:a[0],iata:a[1]||null,name:a[2],lat:a[3],lon:a[4]}));
@@ -44,7 +44,7 @@ async function fetchStation(){
     if(!ptData.properties)throw new Error('NWS_INTL');
     const stationsUrl=ptData.properties?.observationStations;
     if(!stationsUrl)throw new Error('No observation stations URL');
-    const stRes=await fetch(stationsUrl,{...NWS_HDR,signal:AbortSignal.timeout(6000)});
+    const stRes=await fetch(stationsUrl,{...NWS_HDR,signal:netTimeout(6000)});
     if(!stRes.ok)throw new Error('NWS stations returned '+stRes.status);
     const stData=await stRes.json();
     const features=stData.features||stData.observationStations||[];
@@ -89,7 +89,7 @@ async function fetchStationAWC(){
     const minLat=(S.lat-degSpan).toFixed(2),maxLat=(S.lat+degSpan).toFixed(2);
     const minLon=(S.lon-degSpan).toFixed(2),maxLon=(S.lon+degSpan).toFixed(2);
     try{
-      const r=await fetch(`https://aviationweather.gov/api/data/stationinfo?bbox=${minLat},${minLon},${maxLat},${maxLon}&format=json`,{signal:AbortSignal.timeout(8000)});
+      const r=await fetch(`https://aviationweather.gov/api/data/stationinfo?bbox=${minLat},${minLon},${maxLat},${maxLon}&format=json`,{signal:netTimeout(8000)});
       if(r.ok){
         const body=await r.json();
         if(Array.isArray(body)){
@@ -111,7 +111,7 @@ async function fetchStationAWC(){
     let metarLoaded=false;
     for(const hrs of [3,6,12]){
       try{
-        const mr=await (typeof awcFetch==='function'?awcFetch('metar',`ids=${icao}&format=json&hours=${hrs}`,8000):fetch(`https://aviationweather.gov/api/data/metar?ids=${icao}&format=json&hours=${hrs}`,{signal:AbortSignal.timeout(8000)}));
+        const mr=await (typeof awcFetch==='function'?awcFetch('metar',`ids=${icao}&format=json&hours=${hrs}`,8000):fetch(`https://aviationweather.gov/api/data/metar?ids=${icao}&format=json&hours=${hrs}`,{signal:netTimeout(8000)}));
         if(mr.ok){
           const md=await mr.json();
           if(md.length){
@@ -150,7 +150,7 @@ async function fetchStationAWC(){
     let metarLoaded=false;
     for(const hrs of [3,6,12]){
       try{
-        const mr=await (typeof awcFetch==='function'?awcFetch('metar',`ids=${icao}&format=json&hours=${hrs}`,8000):fetch(`https://aviationweather.gov/api/data/metar?ids=${icao}&format=json&hours=${hrs}`,{signal:AbortSignal.timeout(8000)}));
+        const mr=await (typeof awcFetch==='function'?awcFetch('metar',`ids=${icao}&format=json&hours=${hrs}`,8000):fetch(`https://aviationweather.gov/api/data/metar?ids=${icao}&format=json&hours=${hrs}`,{signal:netTimeout(8000)}));
         if(mr.ok){const md=await mr.json();if(md.length){
           console.log('Tier 3: METAR found for',icao);
           S.stationId=icao;S.station=parseAWCobs(md[0]);
@@ -378,7 +378,7 @@ async function loadStationObs(icao){
   const sLon=stInfo?.lon||S.lon;
   let awcOk=false;
   try{
-    const ar=await (typeof awcFetch==='function'?awcFetch('metar',`ids=${icao}&format=json&hours=3`,4000):fetch(`https://aviationweather.gov/api/data/metar?ids=${icao}&format=json&hours=3`,{signal:AbortSignal.timeout(4000)}));
+    const ar=await (typeof awcFetch==='function'?awcFetch('metar',`ids=${icao}&format=json&hours=3`,4000):fetch(`https://aviationweather.gov/api/data/metar?ids=${icao}&format=json&hours=3`,{signal:netTimeout(4000)}));
     if(ar.ok){
       const ad=await ar.json();
       if(ad.length&&ad[0].rawOb){
@@ -473,7 +473,7 @@ async function loadStationObsAWC(icao){
   let data=[];
   for(const hrs of [3,6,12]){
     try{
-      const r=await (typeof awcFetch==='function'?awcFetch('metar',`ids=${icao}&format=json&hours=${hrs}`,8000):fetch(`https://aviationweather.gov/api/data/metar?ids=${icao}&format=json&hours=${hrs}`,{signal:AbortSignal.timeout(8000)}));
+      const r=await (typeof awcFetch==='function'?awcFetch('metar',`ids=${icao}&format=json&hours=${hrs}`,8000):fetch(`https://aviationweather.gov/api/data/metar?ids=${icao}&format=json&hours=${hrs}`,{signal:netTimeout(8000)}));
       if(r.ok){data=await r.json();if(data.length)break}
     }catch(e){console.log('AWC obs fetch error ('+hrs+'h):',e.message)}
   }
@@ -641,7 +641,7 @@ async function switchStation(code){
       if(dbMatch){icao=dbMatch.icao}
       else{
         try{
-          const infoR=await fetch(`https://aviationweather.gov/api/data/stationinfo?ids=K${icao},C${icao},E${icao},L${icao},S${icao}&format=json`,{signal:AbortSignal.timeout(5000)});
+          const infoR=await fetch(`https://aviationweather.gov/api/data/stationinfo?ids=K${icao},C${icao},E${icao},L${icao},S${icao}&format=json`,{signal:netTimeout(5000)});
           if(infoR.ok){const infoD=await infoR.json();if(infoD.length)icao=infoD[0].icaoId}
           else icao='K'+icao;
         }catch(e){icao='K'+icao}

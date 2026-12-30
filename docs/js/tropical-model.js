@@ -82,7 +82,7 @@ function _stDest(lat,lon,brg,distMi){
 async function _stFetchWinds(lat,lon){
   const vars=_ST_LEVELS.map(p=>`wind_speed_${p}hPa,wind_direction_${p}hPa`).join(',');
   const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=${vars}&forecast_days=6&wind_speed_unit=mph&timezone=UTC`;
-  const r=await fetch(url,{signal:AbortSignal.timeout(12000)});
+  const r=await fetch(url,{signal:netTimeout(12000)});
   if(!r.ok)throw new Error('winds HTTP '+r.status);
   const j=await r.json();
   if(!j.hourly||!j.hourly.time||!j.hourly.time.length)throw new Error('no hourly winds');
@@ -99,7 +99,7 @@ async function _stFetchWinds(lat,lon){
 async function _stFetchMarine(lat,lon){
   try{
     const url=`https://marine-api.open-meteo.com/v1/marine?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=sea_surface_temperature&forecast_days=6&cell_selection=sea&timezone=UTC`;
-    const r=await fetch(url,{signal:AbortSignal.timeout(10000)});
+    const r=await fetch(url,{signal:netTimeout(10000)});
     if(!r.ok)return null;
     const j=await r.json();
     if(!j.hourly||!j.hourly.time||!j.hourly.sea_surface_temperature)return null;
@@ -169,7 +169,7 @@ async function _stEnsureFronts(){
   if(c&&Date.now()-c.at<30*60000)return c;
   try{
     const url='https://mapservices.weather.noaa.gov/vector/rest/services/obs/surface_fronts/MapServer/0/query?where=1%3D1&outFields=*&f=geojson';
-    const r=await fetch(url,{signal:AbortSignal.timeout(12000)});
+    const r=await fetch(url,{signal:netTimeout(12000)});
     if(!r.ok)throw new Error('HTTP '+r.status);
     const j=await r.json();
     if(!j.features||!Array.isArray(j.features))throw new Error('no features');

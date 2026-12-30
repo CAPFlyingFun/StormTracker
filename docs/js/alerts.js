@@ -118,7 +118,7 @@ function alertsAfterFailure(prev,samePlace,now){
 }
 async function loadNwsAlerts(reqId,place){
   try{
-    const res=await fetch(`https://api.weather.gov/alerts/active?point=${S.lat.toFixed(4)},${S.lon.toFixed(4)}`,{headers:{'User-Agent':'StormTracker/1.50'},signal:AbortSignal.timeout(8000)});
+    const res=await fetch(`https://api.weather.gov/alerts/active?point=${S.lat.toFixed(4)},${S.lon.toFixed(4)}`,{headers:{'User-Agent':'StormTracker/1.50'},signal:netTimeout(8000)});
     if(!res.ok)throw new Error('HTTP '+res.status);
     const data=await res.json();
     if(!Array.isArray(data.features))throw new Error('no alert list');
@@ -436,7 +436,7 @@ function _extractUSState(){
 async function _fetchRecentPrecip(){
   try{
     const url=`https://api.open-meteo.com/v1/forecast?latitude=${S.lat}&longitude=${S.lon}&daily=precipitation_sum&past_days=30&forecast_days=0&timezone=auto`;
-    const res=await fetch(url,{signal:AbortSignal.timeout(6000)});
+    const res=await fetch(url,{signal:netTimeout(6000)});
     if(!res.ok)throw new Error('HTTP '+res.status);
     const data=await res.json();
     const daily=data.daily?.precipitation_sum||[];
@@ -482,7 +482,7 @@ async function fetchHazards(){
 
 async function _fetchEarthquakes(){
   try{
-    const res=await fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson',{signal:AbortSignal.timeout(8000)});
+    const res=await fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson',{signal:netTimeout(8000)});
     const data=await res.json();
     const quakes=(data.features||[]).filter(f=>f.geometry&&f.geometry.coordinates&&f.properties).map(f=>{
       const [lon,lat,depth]=f.geometry.coordinates;
@@ -495,7 +495,7 @@ async function _fetchEarthquakes(){
 
 async function _fetchVolcanoes(){
   try{
-    const res=await fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&category=volcanoes',{signal:AbortSignal.timeout(8000)});
+    const res=await fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&category=volcanoes',{signal:netTimeout(8000)});
     if(!res.ok)throw new Error('HTTP '+res.status);
     const data=await res.json();
     const volcanoes=(data.events||[]).map(e=>{
@@ -520,7 +520,7 @@ async function _fetchDrought(){
   try{
     const d=0.01;
     const url=`https://ndmcgeodata.unl.edu/cgi-bin/mapserv.exe?map=/ms4w/apps/usdm/map/usdm_current_wms.map&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=usdm_current&QUERY_LAYERS=usdm_current&STYLES=default&CRS=EPSG:4326&BBOX=${S.lat-d},${S.lon-d},${S.lat+d},${S.lon+d}&WIDTH=2&HEIGHT=2&I=1&J=1&INFO_FORMAT=text/plain&FEATURE_COUNT=10`;
-    const res=await fetch(url,{signal:AbortSignal.timeout(10000)});
+    const res=await fetch(url,{signal:netTimeout(10000)});
     if(!res.ok)throw new Error('HTTP '+res.status);
     const txt=await res.text();
     const dmMatches=[...txt.matchAll(/DM\s*=\s*'(\d+)'/g)].map(m=>parseInt(m[1]));
@@ -543,7 +543,7 @@ async function _fetchWildfires(){
   if(isUS){
     try{
       const url=`https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters/FeatureServer/0/query?where=1%3D1&outFields=poly_IncidentName,attr_IncidentName,poly_GISAcres,poly_DateCurrent,attr_PercentContained,attr_FireDiscoveryDateTime,attr_InitialLatitude,attr_InitialLongitude,attr_POOState&returnGeometry=false&f=json&resultRecordCount=2000`;
-      const res=await fetch(url,{signal:AbortSignal.timeout(10000)});
+      const res=await fetch(url,{signal:netTimeout(10000)});
       if(!res.ok)throw new Error('HTTP '+res.status);
       const data=await res.json();
       if(data.error){_hazardData.wildfires={error:'api'};console.log('Wildfire API error:',data.error.message);return}
@@ -559,7 +559,7 @@ async function _fetchWildfires(){
     }catch(e){_hazardData.wildfires=[];console.log('Wildfire fetch error (NIFC):',e.message)}
   }else{
     try{
-      const res=await fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&category=wildfires&limit=200',{signal:AbortSignal.timeout(8000)});
+      const res=await fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&category=wildfires&limit=200',{signal:netTimeout(8000)});
       if(!res.ok)throw new Error('HTTP '+res.status);
       const data=await res.json();
       const maxDist=300;
@@ -583,7 +583,7 @@ async function _fetchRiverGauges(){
   try{
     const bBox=`${(S.lon-0.5).toFixed(4)},${(S.lat-0.5).toFixed(4)},${(S.lon+0.5).toFixed(4)},${(S.lat+0.5).toFixed(4)}`;
     const url=`https://waterservices.usgs.gov/nwis/iv/?format=json&bBox=${bBox}&parameterCd=00065&siteStatus=active&siteType=ST`;
-    const res=await fetch(url,{signal:AbortSignal.timeout(8000)});
+    const res=await fetch(url,{signal:netTimeout(8000)});
     if(!res.ok)throw new Error('HTTP '+res.status);
     const data=await res.json();
     const ts=data.value?.timeSeries||[];

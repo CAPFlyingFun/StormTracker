@@ -122,9 +122,15 @@ function showLoadingScreen(locName){
   if(msgEl)msgEl.textContent='Fetching weather data…';
   el.classList.remove('fade-out');
   el.style.display='flex';
-  // Safety auto-hide after 15s in case something goes wrong
-  clearTimeout(_loadingScreenTimer);
-  _loadingScreenTimer=setTimeout(()=>hideLoadingScreen(),15000);
+  // Safety auto-hide in case something goes wrong: 15 s, counted from the speed test's
+  // answer and longer on a slow link (20 s at most)
+  const arm=ms=>{clearTimeout(_loadingScreenTimer);_loadingScreenTimer=setTimeout(()=>hideLoadingScreen(),ms)};
+  if(netIsReady())arm(Math.min(20000,netWaitMs(15000)));
+  else{
+    if(msgEl)msgEl.textContent='Testing connection…';
+    arm(NET_PING_MAX_MS+15000);
+    netReady().then(()=>{if(el.style.display==='none')return;if(msgEl)msgEl.textContent='Fetching weather data…';arm(Math.min(20000,netWaitMs(15000)))});
+  }
 }
 function hideLoadingScreen(){
   clearTimeout(_loadingScreenTimer);
@@ -178,24 +184,20 @@ function _bootStepFail(id,label){
 async function _runConnectionSpeedTest(){
   S._netRttMs=null;S._netSpeed='unknown';
   if(typeof _bootStep==='function')_bootStep('net','Testing connection…');
-  const t0=performance.now();
+  const first=typeof netIsReady!=='function'||!netIsReady();   // v8.76: every launch download waits for this one answer
   try{
-    const ctrl=new AbortController();
-    const to=setTimeout(()=>ctrl.abort(),12000);   // v5.53: was 8s — give slow links a chance to finish before we give up
-    const r=await fetch('https://api.rainviewer.com/public/weather-maps.json',{signal:ctrl.signal,cache:'no-store'});
-    clearTimeout(to);
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    const _rvTxt=await r.text();
-    // v6.57 (QW2): this download used to be timing-only and thrown away — while
-    // radar paths re-fetched the SAME catalog seconds later. Seed the shared
-    // 60-s cache (_rvScanFramesCache, radar.js) so the byte cost buys data too.
-    try{
-      const rv=JSON.parse(_rvTxt);
+    if(first&&typeof navigator!=='undefined'&&navigator.onLine===false)throw new Error('offline');
+    const ping=await netPing(first?NET_PING_MAX_MS:12000),ms=ping.ms;
+    // v6.57 (QW2): the radar list seeds the shared 60-s cache (_rvScanFramesCache,
+    // radar.js), so the test's bytes buy data too.
+    ping.list.then(text=>{
+      if(!text)return;
+      const rv=JSON.parse(text);
       const fr=(rv.radar?.past||[]).concat(rv.radar?.nowcast||[]);
       const tp=fr.length?fr[fr.length-1].path:null;
       if(tp&&typeof _rvScanFramesCache!=='undefined')_rvScanFramesCache={ts:Date.now(),frames:fr,tilePath:tp};
-    }catch(e){}
-    const ms=Math.round(performance.now()-t0);
+    }).catch(()=>{});
+    netMeasured(ms,true);
     S._netRttMs=ms;
     S._netSpeed=ms<500?'fast':ms<1500?'medium':ms<4000?'slow':'verySlow';
     console.log('[Net] Speed test:',ms,'ms →',S._netSpeed);
@@ -209,6 +211,7 @@ async function _runConnectionSpeedTest(){
     const online=(typeof navigator!=='undefined')?navigator.onLine!==false:true;
     S._netRttMs=null;
     S._netSpeed=online?'verySlow':'offline';
+    netMeasured(null,online);
     console.log('[Net] Speed test:',online?'slow (timed out, still online)':'offline','—',e.message);
     if(online){ if(typeof _bootStepDone==='function')_bootStepDone('net','Connection: slow'); }
     else { if(typeof _bootStepFail==='function')_bootStepFail('net','Offline — using cached data'); }
@@ -1282,7 +1285,7 @@ async function _syncFetch(path, opts = {}) {
   if (!base) throw new Error('Sync server URL not configured');
   const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
   if (_syncToken) headers['Authorization'] = 'Bearer ' + _syncToken;
-  const res = await fetch(base + path, { ...opts, headers, signal: AbortSignal.timeout(10000) });
+  const res = await fetch(base + path, { ...opts, headers, signal: netTimeout(10000) });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Request failed');
   return data;

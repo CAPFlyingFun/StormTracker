@@ -852,7 +852,7 @@ async function getNwsPointProps(timeoutMs){
   if(_nwsPtCache.key===key&&_nwsPtCache.inflight)return _nwsPtCache.inflight;
   const hdr=(typeof NWS_HDR!=='undefined')?NWS_HDR:{headers:{'User-Agent':'StormTracker/1.50'}};
   const p=(async()=>{
-    const r=await fetch('https://api.weather.gov/points/'+key,{...hdr,signal:AbortSignal.timeout(timeoutMs||6000)});
+    const r=await fetch('https://api.weather.gov/points/'+key,{...hdr,signal:netTimeout(timeoutMs||6000)});
     if(!r.ok)throw new Error('points '+r.status);
     const j=await r.json();
     _nwsPtCache={key,ts:Date.now(),props:j.properties||{},inflight:null};

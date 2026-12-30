@@ -237,12 +237,12 @@ async function smartGeoSearch(raw,limit){
   return done({data:best||[],parsed:p});
 }
 async function nomSearch(q,limit){
-  const res=await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=${limit}&addressdetails=1`,{signal:AbortSignal.timeout(5000)});
+  const res=await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=${limit}&addressdetails=1`,{signal:netTimeout(5000)});
   if(!res.ok)throw new Error('Nominatim '+res.status);
   return res.json();
 }
 async function photonSearch(q,limit){
-  const res=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=${limit}&lang=en`,{signal:AbortSignal.timeout(5000)});
+  const res=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=${limit}&lang=en`,{signal:netTimeout(5000)});
   if(!res.ok)throw new Error('Photon '+res.status);
   const data=await res.json();
   return(data.features||[]).map(f=>{
@@ -252,7 +252,7 @@ async function photonSearch(q,limit){
   });
 }
 async function omGeoSearch(q,limit){
-  const res=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=${limit}&language=en`,{signal:AbortSignal.timeout(5000)});
+  const res=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=${limit}&language=en`,{signal:netTimeout(5000)});
   if(!res.ok)throw new Error('OM Geo '+res.status);
   const data=await res.json();
   return(data.results||[]).map(r=>({lat:String(r.latitude),lon:String(r.longitude),display_name:[r.name,r.admin1||'',r.country||''].filter(Boolean).join(', '),
@@ -613,11 +613,11 @@ async function searchLoc(){
 async function reverseGeo(lat,lon){
   const fallback=`${lat.toFixed(4)}, ${lon.toFixed(4)}`;
   try{
-    const res=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&addressdetails=1`,{headers:{'Accept-Language':'en'},signal:AbortSignal.timeout(5000)});
+    const res=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&addressdetails=1`,{headers:{'Accept-Language':'en'},signal:netTimeout(5000)});
     if(res.ok){const data=await res.json();const addr=data.address||{};setLoc(lat,lon,fmtLocName(addr,fallback));checkLocationUnits(addr.country_code);return}
   }catch(e){console.log('Nominatim reverse failed:',e.message)}
   try{
-    const res=await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&lang=en`,{signal:AbortSignal.timeout(5000)});
+    const res=await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&lang=en`,{signal:netTimeout(5000)});
     if(res.ok){const data=await res.json();const f=data.features?.[0];if(f){const p=f.properties||{};
       const addr={city:p.city,town:p.town,village:p.village,suburb:p.suburb,district:p.district,state:p.state,country:p.country,country_code:p.countrycode,road:p.street,house_number:p.housenumber,administrative:p.district,county:p.county};
       setLoc(lat,lon,fmtLocName(addr,fallback));checkLocationUnits(p.countrycode);return}}
@@ -775,18 +775,19 @@ function setLoc(lat,lon,name,opts){
   if(typeof _showBottomNav==='function')_showBottomNav();
   if(typeof _showHeaderBtns==='function')_showHeaderBtns();
   const wEl=document.getElementById('page-weather');if(wEl)showSkel(wEl,6);
-  if(typeof fetchPirate==='function')setTimeout(()=>fetchPirate(true),1500);
+  const _net=netReady();   // v8.76: at launch, downloads start once the speed test answers; afterwards this is instant
+  if(typeof fetchPirate==='function')_net.then(()=>setTimeout(()=>fetchPirate(true),1500));
   if(typeof showLoadingScreen==='function')showLoadingScreen(S.locName);
   if(typeof _bootStep==='function'){_bootStep('loc','Location: '+S.locName);_bootStepDone('loc','Location: '+S.locName)}
   S._locReqId=(S._locReqId||0)+1;
   const _reqId=S._locReqId;
   setStatusLoc(fromTravel?'🧭 Travel Mode · ':'Live · ',S.locName);
-  fetchAlerts(true);
+  _net.then(()=>{if(_reqId===S._locReqId)fetchAlerts(true)});
   // Start essential radar independently of the forecast provider. A failed
   // forecast must not stop the first radar scan or its later refreshes.
-  const _weatherDone=Promise.resolve().then(()=>_reqId===S._locReqId&&fetchWeather())
+  const _weatherDone=_net.then(()=>_reqId===S._locReqId&&fetchWeather())
     .catch(e=>console.error('[Location] weather load failed',e));
-  const _radarDone=Promise.resolve().then(()=>_reqId===S._locReqId&&scanRadarForStorms())
+  const _radarDone=_net.then(()=>_reqId===S._locReqId&&scanRadarForStorms())
     .catch(e=>console.error('[Location] radar load failed',e));
   const _refreshDone=Promise.allSettled([_weatherDone,_radarDone]).then(()=>{
     if(_reqId!==S._locReqId)return;
@@ -1317,11 +1318,11 @@ function onTravelPosition(pos){
 async function reverseGeocode(lat,lon){
   const fb=`${lat.toFixed(4)}, ${lon.toFixed(4)}`;
   try{
-    const res=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=14&addressdetails=1`,{headers:{'Accept-Language':'en'},signal:AbortSignal.timeout(5000)});
+    const res=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=14&addressdetails=1`,{headers:{'Accept-Language':'en'},signal:netTimeout(5000)});
     if(res.ok){const d=await res.json();if(d&&d.address)return fmtLocName(d.address,d.display_name);}
   }catch(e){}
   try{
-    const res=await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&lang=en`,{signal:AbortSignal.timeout(5000)});
+    const res=await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&lang=en`,{signal:netTimeout(5000)});
     if(res.ok){const d=await res.json();const f=d.features?.[0];if(f){const p=f.properties||{};
       return fmtLocName({city:p.city,town:p.town,village:p.village,suburb:p.suburb,district:p.district,state:p.state,country:p.country,country_code:p.countrycode,road:p.street,administrative:p.district,county:p.county},fb);}}
   }catch(e){}

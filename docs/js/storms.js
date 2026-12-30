@@ -69,7 +69,7 @@ function loadTileImage(url,timeoutMs=15000){
     // (FAILED, not clear skies). NEXRAD gets the same 30s as its watchdog.
     let done=false;
     const finish=(v)=>{if(done)return;done=true;clearTimeout(to);resolve(v)};
-    const to=setTimeout(()=>{try{img.src=''}catch(e){}finish(null)},timeoutMs);
+    const to=setTimeout(()=>{try{img.src=''}catch(e){}finish(null)},netWaitMs(timeoutMs));
     img.onload=()=>finish(img);
     img.onerror=()=>finish(null);
     img.src=url;
@@ -151,7 +151,7 @@ async function scanTileForPoints(url,tx,ty,zoom,colorFn,minDbz,scanRadius,stepOv
   const isRV=url.includes('rainviewer');
   if(isRV){
     try{
-      const res=await fetch(url,{signal:AbortSignal.timeout(15000)});
+      const res=await fetch(url,{signal:netTimeout(15000)});
       if(!res.ok)return null;
       const buf=await res.arrayBuffer();
       const{w,h,data}=await decodeRvRgba(buf);
@@ -303,7 +303,7 @@ async function _ltgZoneCreate(lat,lon,mode){
       center_lat:+lat.toFixed(4),center_lon:+lon.toFixed(4),
       radius_km:LTG_ZONE_RADIUS_KM,cooldown_minutes:5,
       webhook_url:base+'/lightning-webhook'})};
-  if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)opts.signal=AbortSignal.timeout(12000);
+  if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)opts.signal=netTimeout(12000);
   const r=await fetch(base+'/zones',opts);
   const j=await r.json().catch(()=>null);
   // The pre-v6.68 worker answers unknown paths (incl. /zones) with HTTP 200 +
@@ -572,7 +572,7 @@ async function _ltgFetchWarPulse(now){
     // own quota, pure relay, no cache.
     const opts={headers:{}};
     if(key)opts.headers['X-API-Key']=key;
-    if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)opts.signal=AbortSignal.timeout(12000);
+    if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)opts.signal=netTimeout(12000);
     const r=await fetch(base+'/lightning?'+_ltgBboxQS(),opts);
     if(!key&&r.status===503){
       // Shared key not provisioned on the worker yet — quietly fall through to
@@ -635,7 +635,7 @@ async function _ltgFetchGLM(now){
   try{
     const base=(typeof _pushApiUrl==='function')?_pushApiUrl():'https://stormtracker-proxy.joshua-622.workers.dev';
     const opts={};
-    if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)opts.signal=AbortSignal.timeout(10000);
+    if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)opts.signal=netTimeout(10000);
     const r=await fetch(base+'/glm?'+_ltgBboxQS(),opts);
     if(r.status===404){_glmUnavailUntil=now+10*60000;console.log('[ltg] GLM: no snapshot yet (pipeline not running?) — retry in 10 min');return false}
     if(!r.ok)throw new Error('HTTP '+r.status);
@@ -675,7 +675,7 @@ async function refreshViewLightning(){
     const key2=getLightningKey();
     const opts={headers:{}};
     if(key2)opts.headers['X-API-Key']=key2;
-    if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)opts.signal=AbortSignal.timeout(12000);
+    if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)opts.signal=netTimeout(12000);
     const r=await fetch(base+'/lightning?'+_ltgBboxQS(box),opts);
     if(!r.ok){console.log('[ltg] view fetch HTTP '+r.status);return}
     let j=await r.json();
@@ -728,7 +728,7 @@ async function fetchWindsAloftSkylink(lat,lon){
   const r=await fetch(url,{
     method:'GET',
     headers:{'X-RapidAPI-Key':key,'X-RapidAPI-Host':'skylinkapi.p.rapidapi.com','Accept':'application/json'},
-    signal:AbortSignal.timeout(7000)
+    signal:netTimeout(7000)
   });
   if(r.status===401||r.status===403)throw new Error('bad key (HTTP '+r.status+')');
   if(r.status===429)throw new Error('quota exhausted (HTTP 429)');
@@ -793,7 +793,7 @@ async function fetchWindsAloftGSL(lat,lon){
     +'data_source=GFS&latest=latest&n_hrs=1&fcst_len=shortest'
     +'&airport='+lat.toFixed(4)+','+lon.toFixed(4)
     +'&start=latest&text=Ascii%20text%20%28GSL%20format%29&hydrometeors=false';
-  const r=await fetch(url,{signal:AbortSignal.timeout(8000)});
+  const r=await fetch(url,{signal:netTimeout(8000)});
   if(!r.ok)throw new Error('HTTP '+r.status);
   const txt=await r.text();
   if(!txt||txt.length<100)throw new Error('empty response');
@@ -1009,7 +1009,7 @@ async function _omAloftTry(host,params,timeoutMs){
   }
   const url='https://'+host.fqdn+'/v1/forecast?'+params;
   try{
-    const rr=await fetch(url,{signal:AbortSignal.timeout(timeoutMs)});
+    const rr=await fetch(url,{signal:netTimeout(timeoutMs)});
     if(!rr.ok){
       const status=rr.status;
       if(status===429)S._omAloft429Count=(S._omAloft429Count||0)+1;
@@ -1082,6 +1082,9 @@ const _ALOFT_NOTICE_MS=60000;
 function _aloftOutageNotice(msg){
   if(S._aloftOutage)return;                       // already told them
   S._aloftOutage=true;
+  // v8.76: when the link is the reason, say so instead of naming a weather service
+  if(typeof navigator!=='undefined'&&navigator.onLine===false){if(typeof toast==='function')toast('\uD83D\uDCE1 Offline \u2014 winds aloft will load once you are back online');return}
+  if(typeof netMeasuredSlow==='function'&&netMeasuredSlow()){if(typeof toast==='function')toast('\uD83D\uDC22 Slow connection \u2014 still loading winds aloft');return}
   if(typeof toast==='function')toast('\u26A0\uFE0F Winds aloft unavailable'+(msg?' ('+msg+')':'')+' \u2014 retrying quietly in the background');
 }
 function _aloftRestoredNotice(label){
@@ -1228,7 +1231,8 @@ async function fetchWindsAloft(overrideLat,overrideLon){
       // measured storm motion instead of nothing.
       if(typeof maybeStartFrameMotion==='function')maybeStartFrameMotion('winds aloft unavailable');
       if(!S._aloftStale&&_useStaleWindsAloft(lat,lon)){_scheduleWindsAloftRetry(lat,lon,0);return}
-      if(typeof _bootStepFail==='function')_bootStepFail('wind','Winds aloft failed ('+msg+')');
+      if(typeof netMeasuredSlow==='function'&&netMeasuredSlow()){if(typeof _bootStep==='function')_bootStep('wind','Slow connection: still loading winds aloft…')}
+      else if(typeof _bootStepFail==='function')_bootStepFail('wind','Winds aloft failed ('+msg+')');
       _scheduleWindsAloftRetry(lat,lon,0);
       return;
     }
@@ -1368,7 +1372,7 @@ async function ensureWindsAloft(lat,lon,reqId){
   // call must NOT inherit a gate aimed at the old coordinates.
   if(S._waGatePromise&&S._waGateReqId===reqId&&S._waGateLat!=null&&haversine(lat,lon,S._waGateLat,S._waGateLon)<25)return S._waGatePromise;
   const gate=(async()=>{
-    const deadline=Date.now()+_WA_GATE_BUDGET_MS;
+    const deadline=Date.now()+netWaitMs(_WA_GATE_BUDGET_MS);
     let attempt=0;
     while(Date.now()<deadline){
       if(reqId!=null&&reqId!==S._locReqId)return false; // user moved on
@@ -1407,7 +1411,7 @@ async function fetchAFD(){
     if(!office){S._afd=null;return;}
     const prodRes=await fetch(`https://api.weather.gov/products/types/AFD/locations/${office}`,{
       headers:{'User-Agent':'StormTracker/2.30','Accept':'application/ld+json'},
-      signal:AbortSignal.timeout(6000)
+      signal:netTimeout(6000)
     });
     if(!prodRes.ok){S._afd=null;return;}
     const prodData=await prodRes.json();
@@ -1416,7 +1420,7 @@ async function fetchAFD(){
     const latest=products[0];
     const afdRes=await fetch(latest['@id'],{
       headers:{'User-Agent':'StormTracker/2.30','Accept':'application/ld+json'},
-      signal:AbortSignal.timeout(6000)
+      signal:netTimeout(6000)
     });
     if(!afdRes.ok){S._afd=null;return;}
     const afdData=await afdRes.json();
@@ -2087,7 +2091,7 @@ async function fetchTerrainGrid(){
     }
     const lats=pts.map(p=>p.lat.toFixed(4)).join(',');
     const lons=pts.map(p=>p.lon.toFixed(4)).join(',');
-    const res=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lons}`,{signal:AbortSignal.timeout(8000)});
+    const res=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lons}`,{signal:netTimeout(8000)});
     const data=await res.json();
     const elevs=data.elevation||[];
     if(elevs.length!==gridN*gridN)return;
@@ -3035,7 +3039,7 @@ function userInSpcWatch(w) {
 }
 async function _fetchSPCWatches() {
   try {
-    const res = await fetch('https://api.weather.gov/alerts/active?event=' + encodeURIComponent('Tornado Watch,Severe Thunderstorm Watch'), { signal: AbortSignal.timeout(10000) });
+    const res = await fetch('https://api.weather.gov/alerts/active?event=' + encodeURIComponent('Tornado Watch,Severe Thunderstorm Watch'), { signal: netTimeout(10000) });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     if (!Array.isArray(data.features)) throw new Error('no watch list');
@@ -3053,7 +3057,7 @@ async function _fetchSPCReports() {
     const today = new Date();
     const ymd = today.getFullYear().toString().slice(2) + String(today.getMonth() + 1).padStart(2, '0') + String(today.getDate()).padStart(2, '0');
     const csvUrl = `https://www.spc.noaa.gov/climo/reports/${ymd}_rpts_filtered.csv`;
-    const res = await fetch(csvUrl, { signal: AbortSignal.timeout(8000) });
+    const res = await fetch(csvUrl, { signal: netTimeout(8000) });
     if (!res.ok) {
       _spcData.reports = [];
       return;
@@ -3099,7 +3103,7 @@ async function _fetchSPCReports() {
 }
 async function _fetchSPCMesoscale() {
   try {
-    const res = await fetch('https://www.spc.noaa.gov/products/md/', { signal: AbortSignal.timeout(8000) });
+    const res = await fetch('https://www.spc.noaa.gov/products/md/', { signal: netTimeout(8000) });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const html = await res.text();
     const mdList = [];
@@ -3114,7 +3118,7 @@ async function _fetchSPCMesoscale() {
     }
     const detailPromises = mdList.slice(0, 10).map(async (md) => {
       try {
-        const dRes = await fetch(`https://www.spc.noaa.gov/products/md/md${md.number}.html`, { signal: AbortSignal.timeout(6000) });
+        const dRes = await fetch(`https://www.spc.noaa.gov/products/md/md${md.number}.html`, { signal: netTimeout(6000) });
         if (!dRes.ok) return md;
         const dHtml = await dRes.text();
         const titleMatch = dHtml.match(/<title[^>]*>([^<]+)<\/title>/i);
@@ -3381,7 +3385,7 @@ async function fetchNHCData() {
     const [gisRes, rssRes, surgeRes, jtwcRes, gdacsRes] = await Promise.allSettled([
       _fetchNHCGIS(),
       _fetchNHCActiveStorms(),
-      fetch('https://www.nhc.noaa.gov/CurrentSurges.json', { signal: AbortSignal.timeout(10000) }).then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch('https://www.nhc.noaa.gov/CurrentSurges.json', { signal: netTimeout(10000) }).then(r => r.ok ? r.json() : null).catch(() => null),
       _fetchJTWCStorms(),
       _fetchGDACSStorms()
     ]);
@@ -3612,14 +3616,14 @@ async function _fetchNHCGIS() {
     // correct time order. We draw THIS as the past track (v6.22) so it matches the
     // official NOAA tracker exactly, instead of reconstructing it from points.
     const [posRes, pastRes, trkRes, obsTrkRes, coneRes, wr34Res, wr50Res, wr64Res] = await Promise.allSettled([
-      fetch(`${base}/0/query?${q}`, { signal: AbortSignal.timeout(10000) }).then(r => r.ok ? r.json() : null),
-      fetch(`${base}/1/query?${q}`, { signal: AbortSignal.timeout(10000) }).then(r => r.ok ? r.json() : null),
-      fetch(`${base}/2/query?${q}`, { signal: AbortSignal.timeout(10000) }).then(r => r.ok ? r.json() : null),
-      fetch(`${base}/3/query?${q}`, { signal: AbortSignal.timeout(10000) }).then(r => r.ok ? r.json() : null),
-      fetch(`${base}/4/query?${q}`, { signal: AbortSignal.timeout(10000) }).then(r => r.ok ? r.json() : null),
-      fetch(`${base}/7/query?${q}`, { signal: AbortSignal.timeout(10000) }).then(r => r.ok ? r.json() : null),
-      fetch(`${base}/8/query?${q}`, { signal: AbortSignal.timeout(10000) }).then(r => r.ok ? r.json() : null),
-      fetch(`${base}/9/query?${q}`, { signal: AbortSignal.timeout(10000) }).then(r => r.ok ? r.json() : null)
+      fetch(`${base}/0/query?${q}`, { signal: netTimeout(10000) }).then(r => r.ok ? r.json() : null),
+      fetch(`${base}/1/query?${q}`, { signal: netTimeout(10000) }).then(r => r.ok ? r.json() : null),
+      fetch(`${base}/2/query?${q}`, { signal: netTimeout(10000) }).then(r => r.ok ? r.json() : null),
+      fetch(`${base}/3/query?${q}`, { signal: netTimeout(10000) }).then(r => r.ok ? r.json() : null),
+      fetch(`${base}/4/query?${q}`, { signal: netTimeout(10000) }).then(r => r.ok ? r.json() : null),
+      fetch(`${base}/7/query?${q}`, { signal: netTimeout(10000) }).then(r => r.ok ? r.json() : null),
+      fetch(`${base}/8/query?${q}`, { signal: netTimeout(10000) }).then(r => r.ok ? r.json() : null),
+      fetch(`${base}/9/query?${q}`, { signal: netTimeout(10000) }).then(r => r.ok ? r.json() : null)
     ]);
     const posData = posRes.status === 'fulfilled' ? posRes.value : null;
     const pastData = pastRes.status === 'fulfilled' ? pastRes.value : null;
@@ -3779,7 +3783,7 @@ async function _fetchNHCActiveStorms() {
   ];
   for (const basin of basins) {
     try {
-      const res = await fetch(basin.url, { signal: AbortSignal.timeout(8000) });
+      const res = await fetch(basin.url, { signal: netTimeout(8000) });
       if (!res.ok) continue;
       const text = await res.text();
       const parser = new DOMParser();
@@ -3832,7 +3836,7 @@ async function _fetchJTWCStorms() {
   try {
     const jtwcUrl = 'https://www.metoc.navy.mil/jtwc/rss/jtwc.rss';
     const proxyUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(jtwcUrl);
-    const res = await fetch(proxyUrl, { signal: AbortSignal.timeout(12000) });
+    const res = await fetch(proxyUrl, { signal: netTimeout(12000) });
     if (!res.ok) return storms;
     const text = await res.text();
     const parser = new DOMParser();
@@ -3918,7 +3922,7 @@ async function _fetchGDACSStorms() {
   try {
     // v7.54: GDACS now requires the SINGULAR 'eventtype' (the plural alone gets
     // HTTP 400 "Eventtype is required."); both are sent so either spelling works.
-    const res = await fetch('https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtypes=TC&eventtype=TC', { signal: AbortSignal.timeout(12000) });
+    const res = await fetch('https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtypes=TC&eventtype=TC', { signal: netTimeout(12000) });
     if (!res.ok) return out;
     const data = await res.json();
     const byEvent = {};
@@ -4553,7 +4557,7 @@ async function fetchWarningMotions(force){
   _wmFetch.running=true;_wmFetch.at=Date.now();
   try{
     const r=await fetch('https://api.weather.gov/alerts/active?event='+encodeURIComponent(_WM_EVENTS.join(',')),
-      {headers:{'Accept':'application/geo+json'},signal:AbortSignal.timeout(10000)});
+      {headers:{'Accept':'application/geo+json'},signal:netTimeout(10000)});
     if(!r.ok)throw new Error('HTTP '+r.status);
     const d=await r.json();
     S._warnMotions=(d.features||[]).map(parseWarningMotion).filter(m=>m&&m.points.length);

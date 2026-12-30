@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+globalThis.netTimeout = ms => AbortSignal.timeout(ms);   // v8.76: net.js
 const src = readFileSync(new URL('../js/storms.js', import.meta.url), 'utf8');
 const a = src.indexOf('function parseNwsWatches'), b = src.indexOf('async function _fetchSPCReports');
 const NOW = Date.now(), end = h => new Date(NOW + h * 3600e3).toISOString();

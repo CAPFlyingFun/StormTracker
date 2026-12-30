@@ -1525,6 +1525,7 @@ function renderWeather(data){
       <div class="hero-icon-showcase">${animEmoji(_heroWCode,isDay,'340px',_heroPic)}</div>
       <div class="hero-temp-line" style="font-size:2.8em;font-weight:800;line-height:1;background:linear-gradient(180deg,var(--text-primary) 0%,var(--text-secondary) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin:6px 0 2px">${_tempOk?fmtTempShort(tempC):'--'}<span style="-webkit-text-fill-color:initial;background:none">${_taC(_hv('temperature_2m'),_hv1('temperature_2m'),1)}</span></div>
       <div class="hero-desc-line" style="font-size:0.85em;color:${_zoneOverride?_zoneOverride.color:'var(--text-secondary)'};margin-bottom:2px">${_heroDesc}${_zoneOverride?'<span style="display:inline-block;margin-left:6px;font-size:0.65em;font-weight:700;padding:1px 6px;border-radius:4px;background:rgba(255,60,60,0.15);color:'+_zoneOverride.color+';border:1px solid '+_zoneOverride.color+'40;vertical-align:middle;letter-spacing:0.04em">LIVE RADAR</span>':''}</div>
+      <div class="aq-line-mount"></div>
        ${c._source||c._obsInfo?`<div class="hero-source-line" style="font-size:0.55em;color:var(--accent-cyan);opacity:0.7;margin-bottom:2px">${_heroSourceText(c)}</div>`:''}
        <div class="hero-source-line" style="font-size:0.49em;color:var(--text-muted);opacity:0.9;margin-bottom:4px">${_weatherMetaAgeText(data)}</div>
       <div class="hero-stats-grid">
@@ -1589,6 +1590,7 @@ function renderWeather(data){
   setTimeout(()=>{startSonarSweep();_syncSonarZoomBtns()},50);
   // v8.24: 16-day strip (fc16.js): paint from what we have, then fetch the 16 days (hourly cache)
   setTimeout(()=>{if(typeof fc16RenderAll==='function')try{fc16RenderAll();fc16Fetch()}catch(e){}},0);
+  setTimeout(()=>{if(typeof aqFetch==='function')try{aqRenderAll();aqFetch()}catch(e){}},0);   // v8.74: air quality (hourly cache)
   setTimeout(()=>{if(typeof maybeFetchOutlooks==='function')try{maybeFetchOutlooks()}catch(e){}},0);   // v8.35: SPC / WPC / HWO outlooks
   // v8.24: the Cards 48 h timeline was drawn only while the cards were being
   // assembled; a re-render (e.g. the Open-Meteo back-fill) left it missing

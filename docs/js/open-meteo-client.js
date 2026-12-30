@@ -59,7 +59,7 @@
     const path = url.pathname;
     const locations = locationCount(params);
     if (/\/v1\/elevation$/.test(path)) return locations;
-    if (/\/v1\/forecast$|\/v1\/marine$/.test(path)) {
+    if (/\/v1\/forecast$|\/v1\/marine$|\/v1\/air-quality$/.test(path)) {
       const models = (params.get('models') || '').split(',').filter(Boolean).length || 1;
       const effectiveVariables = variableCount(params) * models;
       const days = dateRangeDays(params);
@@ -82,6 +82,10 @@
     }
     if (/\/v1\/marine$/.test(path)) {
       return { scope: 'weather', kind: 'marine', ttlMs: 30 * 60000, maxStaleMs: 6 * 3600000 };
+    }
+    // own scope: an air quality failure must never pause the weather requests
+    if (/\/v1\/air-quality$/.test(path)) {
+      return { scope: 'air', kind: 'air-quality', ttlMs: 3600000, maxStaleMs: 3 * 3600000 };
     }
     if (/\/v1\/forecast$/.test(path)) {
       if (locations > 1) return { scope: 'grid', kind: 'pressure-grid', ttlMs: 2 * 3600000, maxStaleMs: 6 * 3600000 };

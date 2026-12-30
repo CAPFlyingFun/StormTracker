@@ -67,6 +67,7 @@ html.wx-station #page-weather>#stn{column-span:all;-webkit-column-span:all;break
 #stn .stn-strip{display:flex;gap:1px;height:16px;align-items:flex-end;margin-top:2px}
 #stn .stn-strip i{flex:1;border-radius:1px;min-height:2px}
 #stn .stn-alert{font-size:0.66em;font-weight:700;color:#fbbf24;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stn .stn-air{white-space:normal;line-height:1.25}
 #stn .stn-hours{display:flex;justify-content:space-between;text-align:center;gap:2px;margin:3px 0}
 #stn .stn-hours div{flex:1;font-size:0.62em;color:var(--muted)}
 #stn .stn-hours i{display:block;font-style:normal;font-size:1.5em;line-height:1.3}

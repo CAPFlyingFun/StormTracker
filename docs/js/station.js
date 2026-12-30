@@ -569,6 +569,8 @@ function renderStation(){
         </div>
       </div>
 
+      <div class="aq-mount"></div>
+
       ${(()=>{
         if(tempC==null||dpC==null)return'';
         const _sp=tempC-dpC;const _wk=windKmh!=null?(windKmh/1.852):null;
@@ -609,6 +611,7 @@ function renderStation(){
       ${raw?`<div class="metar-raw" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'" style="cursor:pointer">${raw} <span style="font-size:0.75em;color:var(--text-muted)">▼ tap to decode</span></div><div class="metar-decoded" style="display:none">${decodeMetar(raw)}</div>`:''}
     </div>
     ${renderNearbyStations()}`;
+  if(typeof aqRenderAll==='function')try{aqRenderAll()}catch(e){}   // v8.74: air quality tile
   // Keep Weather tab cloud base color in sync with latest station data
   if(typeof updateWeatherCloudBaseColor==='function')updateWeatherCloudBaseColor();
 }

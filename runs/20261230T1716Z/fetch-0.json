@@ -1,0 +1,510 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.492d56c2dc2117fe4a08a882e7dccb79b698d38a.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.492d56c2dc2117fe4a08a882e7dccb79b698d38a.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.492d56c2dc2117fe4a08a882e7dccb79b698d38a.001.1",
+                "areaDesc": "Western Tucker; Eastern Tucker",
+                "geocode": {
+                    "SAME": [
+                        "054093"
+                    ],
+                    "UGC": [
+                        "WVZ513",
+                        "WVZ514"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WVZ513",
+                    "https://api.weather.gov/zones/forecast/WVZ514"
+                ],
+                "references": [],
+                "sent": "2026-12-30T12:06:00-05:00",
+                "effective": "2026-12-30T12:06:00-05:00",
+                "onset": "2026-12-30T12:06:00-05:00",
+                "expires": "2026-12-30T14:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Pittsburgh PA",
+                "headline": "Special Weather Statement issued December 30 at 12:06PM EST by NWS Pittsburgh PA",
+                "description": "Freezing fog remains in place in portions of Tucker County. With\ntemperatures in the 20s and lingering low-level moisture, ongoing\ninstances of ice accretion are likely into early afternoon, with\nvisibility slowly improving.\n\nExpect continued slick roadways and sidewalks, and thus use\ncaution while driving or walking outdoors through the early\nafternoon hours.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSPBZ"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KPBZ 301706"
+                    ],
+                    "NWSheadline": [
+                        "FREEZING FOG WILL BEGIN TO LIFT DURING THE EARLY AFTERNOON"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6c40dd2003b8a2f12fa3c5d35c40540ea2f5d271.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6c40dd2003b8a2f12fa3c5d35c40540ea2f5d271.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.6c40dd2003b8a2f12fa3c5d35c40540ea2f5d271.001.1",
+                "areaDesc": "Central Washington; Coastal Washington; Northern Washington",
+                "geocode": {
+                    "SAME": [
+                        "023029"
+                    ],
+                    "UGC": [
+                        "MEZ017",
+                        "MEZ030",
+                        "MEZ032"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MEZ017",
+                    "https://api.weather.gov/zones/forecast/MEZ030",
+                    "https://api.weather.gov/zones/forecast/MEZ032"
+                ],
+                "references": [],
+                "sent": "2026-12-30T11:59:00-05:00",
+                "effective": "2026-12-30T11:59:00-05:00",
+                "onset": "2026-12-30T11:59:00-05:00",
+                "expires": "2026-12-30T15:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Caribou ME",
+                "headline": "Special Weather Statement issued December 30 at 11:59AM EST by NWS Caribou ME",
+                "description": "Doppler radar and webcams continues to show a band of moderate\nsnow falling across portions of Eastern Washington County. Snow is\nexpected to continue to impact the area through mid afternoon.\nRapidly changing conditions with total snowfall accumulations 2 to\n5 inches can be expected. The heaviest snowfall is mainly\nimpacting areas along Route 1 from Whiting northward to Topsfield\nincluding the Calais area.\n\nWashington County Emergency Management is requesting residents to\nstay off the roads if possible. If you must travel be prepared\nfor brief whiteouts with near zero visibility and slick road\nconditions.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSCAR"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KCAR 301659"
+                    ],
+                    "NWSheadline": [
+                        "Snow leading to Slick Travel in Eastern Washington County"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d9be520a3dbac95e3b8c03fc4038cc9bc7d37606.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -123.03,
+                            39.88
+                        ],
+                        [
+                            -123.69,
+                            39.79
+                        ],
+                        [
+                            -123.76,
+                            40.36
+                        ],
+                        [
+                            -123.87,
+                            40.83
+                        ],
+                        [
+                            -123.29,
+                            41.01
+                        ],
+                        [
+                            -123.15,
+                            40.46
+                        ],
+                        [
+                            -123.03,
+                            39.88
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d9be520a3dbac95e3b8c03fc4038cc9bc7d37606.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.d9be520a3dbac95e3b8c03fc4038cc9bc7d37606.001.1",
+                "areaDesc": "Northeastern Interior Humboldt; Southeastern Interior Humboldt; Southern Trinity; Northwestern Interior Mendocino; Northeastern Interior Mendocino; Northwestern and Central Trinity",
+                "geocode": {
+                    "SAME": [
+                        "006023",
+                        "006105",
+                        "006045"
+                    ],
+                    "UGC": [
+                        "CAZ105",
+                        "CAZ106",
+                        "CAZ108",
+                        "CAZ110",
+                        "CAZ111",
+                        "CAZ116"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/CAZ105",
+                    "https://api.weather.gov/zones/forecast/CAZ106",
+                    "https://api.weather.gov/zones/forecast/CAZ108",
+                    "https://api.weather.gov/zones/forecast/CAZ110",
+                    "https://api.weather.gov/zones/forecast/CAZ111",
+                    "https://api.weather.gov/zones/forecast/CAZ116"
+                ],
+                "references": [],
+                "sent": "2026-12-30T08:50:00-08:00",
+                "effective": "2026-12-30T08:50:00-08:00",
+                "onset": "2026-12-30T08:50:00-08:00",
+                "expires": "2026-12-30T09:45:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Eureka CA",
+                "headline": "Special Weather Statement issued December 30 at 8:50AM PST by NWS Eureka CA",
+                "description": "At 850 AM PST, Doppler radar was tracking a line of showers extending\nfrom 8 miles southwest of Willow Creek to 10 miles south of\nAlderpoint, or extending from 8 miles southwest of Willow Creek to 11\nmiles east of Richardson Grove State Park, moving east at 25 mph.\n\nHAZARD...Wind gusts of 50 to 55 mph with locally higher gusts.\n\nSOURCE...Radar indicated. Wind gusts of 50 to 60 mph have been\nreported with locally higher gusts.\n\nIMPACT...Gusty winds could knock down tree limbs and blow around\nunsecured objects.\n\nLocations impacted include...\nHayfork, Willow Creek, Ruth, Forest Glen, Dinsmore, Alderpoint,\nHyampom, Peanut, Big Bar, Del Loma, Burnt Ranch, Salyer, Denny,\nZenia, Blocksburg and Fort Seward.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSEKA"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KEKA 301650"
+                    ],
+                    "NWSheadline": [
+                        "A LINE OF SHOWERS WILL IMPACT NORTH CENTRAL MENDOCINO... SOUTHEASTERN HUMBOLDT AND SOUTHWESTERN TRINITY COUNTIES UNTIL 945 AM PST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-30T16:49:00-00:00...storm...262DEG...20KT...40.77,-123.73 40.38,-123.63 40.03,-123.6"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.77b60b1e06e886dde7106020dd9517b44ceecadd.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.77b60b1e06e886dde7106020dd9517b44ceecadd.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.77b60b1e06e886dde7106020dd9517b44ceecadd.001.1",
+                "areaDesc": "Central Washington; Coastal Washington; Northern Washington",
+                "geocode": {
+                    "SAME": [
+                        "023029"
+                    ],
+                    "UGC": [
+                        "MEZ017",
+                        "MEZ030",
+                        "MEZ032"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MEZ017",
+                    "https://api.weather.gov/zones/forecast/MEZ030",
+                    "https://api.weather.gov/zones/forecast/MEZ032"
+                ],
+                "references": [],
+                "sent": "2026-12-30T10:02:00-05:00",
+                "effective": "2026-12-30T10:02:00-05:00",
+                "onset": "2026-12-30T10:02:00-05:00",
+                "expires": "2026-12-30T13:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Caribou ME",
+                "headline": "Special Weather Statement issued December 30 at 10:02AM EST by NWS Caribou ME",
+                "description": "Doppler radar and webcams show a band of heavy snow falling across\nportions of Eastern Washington County expected to continue to\nimpact the area through midday as it moves north. Rapidly\nchanging conditions with snowfall accumulations 2 to 4 inches can\nbe expected. The heaviest snowfall is mainly impacting areas from\nJonesboro to Northfield to Grand Lake Stream and points east to\nthe New Brunswick border.\n\nBe prepared for whiteouts with near zero visibility...creating\nextremely dangerous driving conditions.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSCAR"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KCAR 301502"
+                    ],
+                    "NWSheadline": [
+                        "Heavy Snow Band Impacting Eastern Washington County"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.77baab36a346a32db1af28f02cf830d8d91a3878.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.77baab36a346a32db1af28f02cf830d8d91a3878.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.77baab36a346a32db1af28f02cf830d8d91a3878.001.1",
+                "areaDesc": "Yakima Valley",
+                "geocode": {
+                    "SAME": [
+                        "053077"
+                    ],
+                    "UGC": [
+                        "WAZ027"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WAZ027"
+                ],
+                "references": [],
+                "sent": "2026-12-30T04:48:00-08:00",
+                "effective": "2026-12-30T04:48:00-08:00",
+                "onset": "2026-12-30T04:48:00-08:00",
+                "expires": "2026-12-30T10:00:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Pendleton OR",
+                "headline": "Special Weather Statement issued December 30 at 4:48AM PST by NWS Pendleton OR",
+                "description": "Patchy dense freezing fog across portions of the Yakima Valley\nwill continue through the early morning. Visibilities will be\nreduced to less than one half mile in spots.\n\nUse caution when traveling as visibility can change quickly. Slow\ndown, use low beam headlights and allow for extra space between\nyour vehicle and those around you.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSPDT"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KPDT 301248"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.77baab36a346a32db1af28f02cf830d8d91a3878.002.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.77baab36a346a32db1af28f02cf830d8d91a3878.002.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.77baab36a346a32db1af28f02cf830d8d91a3878.002.1",
+                "areaDesc": "Kittitas Valley",
+                "geocode": {
+                    "SAME": [
+                        "053037",
+                        "053077"
+                    ],
+                    "UGC": [
+                        "WAZ026"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WAZ026"
+                ],
+                "references": [],
+                "sent": "2026-12-30T04:48:00-08:00",
+                "effective": "2026-12-30T04:48:00-08:00",
+                "onset": "2026-12-30T04:48:00-08:00",
+                "expires": "2026-12-30T10:00:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Pendleton OR",
+                "headline": "Special Weather Statement issued December 30 at 4:48AM PST by NWS Pendleton OR",
+                "description": "Patchy dense freezing fog across portions of the Kittitas Valley\nwill continue through the early morning. Visibilities will be\nreduced to less than one half mile in spots.\n\nUse caution when traveling as visibility can change quickly. Slow\ndown, use low beam headlights and allow for extra space between\nyour vehicle and those around you.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSPDT"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KPDT 301248"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-30T17:15:03+00:00"
+}

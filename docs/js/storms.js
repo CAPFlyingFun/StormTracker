@@ -2573,7 +2573,7 @@ async function scanRadarForStorms(){
       radiusMi:S.scanRadius,
       zoom:result.zoom,
       step:S._scanStep||2,
-      failedTiles:result.failedTiles,
+      failedTiles:result.failedTiles,filledTiles:result.filledTiles,
       totalTiles:result.totalTiles,
       fullDetect:true,
       plotLabel:n=>`Plotting ${n} storm points...`,

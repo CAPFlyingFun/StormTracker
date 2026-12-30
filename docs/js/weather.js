@@ -3659,6 +3659,7 @@ function _rainClockProject(){
   const completeCoverage=!!(sameCoverage&&coverage.total>0&&coverage.failed===0);
   const hasRadar=pts.length>0||completeCoverage;
   out.radarPartial=!!(sameCoverage&&coverage.failed>0&&coverage.failed<coverage.total);
+  out.radarFilled=!!(sameCoverage&&coverage.filled>0);
   const h=S._hourlyData;
   const forecastNow=Date.now();
   let knownForecastHours=0,missingForecastHours=0;
@@ -4751,6 +4752,7 @@ function _scopeBriefUncertainty(){
   if(d.motionUnknown)warnings.push('Storm motion is unknown; radar arrival projections are limited.');
   if(d.radarReady===false&&!d.forecast)warnings.push('Radar data is unavailable; current rain cannot be confirmed.');
   if(d.radarPartial)warnings.push('Radar coverage is partial; precipitation may be missed.');
+  else if(d.radarFilled)warnings.push('Some NOAA radar images did not load; RainViewer radar fills those areas.');
   if(d.forecastReady===false||d.forecastPartial)warnings.push(_scopeForecastState().body);
   // v7.98: back, neutral (owner: only once the radar speed works — LINE now
   // follows RainViewer cores over 20-min pairs). Cells (wind steering) and the

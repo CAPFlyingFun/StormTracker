@@ -1239,6 +1239,41 @@ async function _fetchRvScanFrames(forceRefresh){
     return{frames,tilePath};
   }catch(e){return null}
 }
+// v8.78: holes in a NOAA picture (Dec 30 2026: Iowa State's server refused 10-21 of ~40
+// images per scan for an hour, and the card could only say "coverage partial").
+// 1) each image that failed is asked for once more; 2) what is still missing is read from
+// RainViewer, only inside the missing squares, so the sharper NOAA images stay.
+const RADAR_RETRY_MS=1200,RADAR_RETRY_MAX_MS=12000;
+async function _retryFailedTiles(tiles,results,startedAt,scanOne){
+  const bad=results.reduce((a,r,i)=>{if(r===null)a.push(i);return a},[]);
+  // none loaded: the source is down, so go straight to the next one. Slow failures were
+  // timeouts: asking again would only double the wait.
+  if(!bad.length||bad.length===results.length||Date.now()-startedAt>netWaitMs(RADAR_RETRY_MAX_MS))return 0;
+  await new Promise(r=>setTimeout(r,RADAR_RETRY_MS));
+  S._corruptTiles=0;   // every garbled image is among the ones asked again
+  const again=await Promise.all(bad.map(i=>scanOne(tiles[i],true)));
+  again.forEach((r,k)=>{results[bad[k]]=r});
+  return again.filter(r=>r!==null).length;
+}
+// tiles: the missing squares at `zoom`. Returns the points inside them and the squares
+// RainViewer could not give either.
+async function _fillRadarHoles(tiles,zoom,o){
+  const none={points:[],missing:tiles};
+  const rv=await _fetchRvScanFrames(false);
+  if(!rv||!rv.tilePath)return none;
+  const z=Math.min(zoom,radarMaxNative('rainviewer')),d=zoom-z,key=(x,y)=>x+'/'+y;
+  const parents=new Map();
+  for(const t of tiles){const x=t.tx>>d,y=t.ty>>d,k=key(x,y);if(!parents.has(k))parents.set(k,{x,y})}
+  const garbled=S._corruptTiles;
+  const got=new Map(await Promise.all([...parents].map(async([k,p])=>[k,
+    await scanTileForPoints(`https://tilecache.rainviewer.com${rv.tilePath}/256/${z}/${p.x}/${p.y}/2/1_1.png`,p.x,p.y,z,rvToDbz,o.minDbz,o.radiusMi,o.step,o.lat,o.lon)])));
+  S._corruptTiles=garbled;
+  const want=new Set(),missing=[];
+  for(const t of tiles){if(got.get(key(t.tx>>d,t.ty>>d))===null)missing.push(t);else want.add(key(t.tx,t.ty))}
+  const points=[];
+  for(const pts of got.values())for(const p of pts||[])if(want.has(key(lonToTileX(p.lng,zoom),latToTileY(p.lat,zoom))))points.push(p);
+  return{points,missing};
+}
 async function runRadarScan(opts){
   // v6.87: tell the net monitor our tile burst is in flight so its speed
   // probe doesn't measure OUR traffic and cry "🐢 slow". Refreshed to a
@@ -1303,7 +1338,8 @@ async function runRadarScan(opts){
     :Date.now();
   if(cacheBustNexrad)S._lastNexradScanCacheBust=ts;
   S._corruptTiles=0;   // v6.83: scanTileForPoints bumps this per garbled tile
-  const tilePromises=[];
+  const tilePromises=[],tiles=[],_startedAt=Date.now();
+  const scanOne=(t,again)=>scanTileForPoints(again&&useNexrad?t.url+(t.url.includes('?')?'&':'?')+'r=1':t.url,t.tx,t.ty,zoom,colorFn,minDbz,radiusMi,step,lat,lon);
   if(useNexrad)_startRadarWatchdog(lat,lon);
   for(let tx=minTX;tx<=maxTX;tx++){
     for(let ty=minTY;ty<=maxTY;ty++){
@@ -1312,7 +1348,8 @@ async function runRadarScan(opts){
         :useNexrad
         ?`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/${zoom}/${tx}/${ty}.png${cacheBustNexrad?`?t=${ts}`:''}`
         :`https://tilecache.rainviewer.com${tilePath}/256/${zoom}/${tx}/${ty}/2/1_1.png`;
-      tilePromises.push(scanTileForPoints(url,tx,ty,zoom,colorFn,minDbz,radiusMi,step,lat,lon).then(points=>{
+      tiles.push({tx,ty,url});
+      tilePromises.push(scanOne(tiles[tiles.length-1]).then(points=>{
         // Do not wait for Promise.all: one decoded (possibly dry) tile proves
         // reachability while the rest of a 200-mile scan is still loading.
         if(useNexrad&&points!==null)_radarSourceProved('nexrad',request);
@@ -1321,14 +1358,22 @@ async function runRadarScan(opts){
     }
   }
   const tileResults=await Promise.all(tilePromises);
+  const _again=await _retryFailedTiles(tiles,tileResults,_startedAt,scanOne);
+  if(_again)console.log('[SCAN] '+_again+' radar image(s) loaded on the second try');
   // v6.72: scanTileForPoints returns NULL for a tile that failed at the
   // network level (timeout/error) vs [] for a genuinely dry tile. Count the
   // failures so commitScanResults can tell a broken refresh from clear skies.
-  let failedTiles=0;
+  let failedTiles=0,filledTiles=0;
   const points=[];
   for(const r of tileResults){
     if(r===null){failedTiles++;continue}
     for(const p of r)points.push(p);
+  }
+  if(useHiPal&&failedTiles&&failedTiles<tileResults.length){
+    const fill=await _fillRadarHoles(tiles.filter((t,i)=>tileResults[i]===null),zoom,{minDbz,radiusMi,step,lat,lon});
+    filledTiles=failedTiles-fill.missing.length;failedTiles=fill.missing.length;
+    for(const p of fill.points)points.push(p);
+    if(filledTiles)console.log('[SCAN] RainViewer filled '+filledTiles+' of '+tileResults.length+' squares ('+fill.points.length+' points)');
   }
   if(failedTiles)console.warn('[SCAN] '+failedTiles+'/'+tileResults.length+' tiles failed to load');
   // v7.23: a single decoded tile proves the source is alive — that is what
@@ -1383,7 +1428,7 @@ async function runRadarScan(opts){
   }
   const radarAgeMs=(typeof computeRadarAgeMs==='function')?computeRadarAgeMs(useHiPal,frames):RADAR_LATENCY_MS;
   S._netBusyUntil=Date.now()+8000; // v6.87: short grace so a queued probe still waits out the tail
-  return{points,frames,tilePath,radarAgeMs,zoom,failedTiles,totalTiles:tileResults.length};
+  return{points,frames,tilePath,radarAgeMs,zoom,failedTiles,filledTiles,totalTiles:tileResults.length};
 }
 
 // ---------------------------------------------------------------------------
@@ -1488,7 +1533,7 @@ async function commitScanResults(rawPoints,opts){
     return true;
   }
   // --- full commit ---
-  if(!opts.rescreen){const {abortCheck,plotLabel,sonarZoomReset,map,failedTiles,totalTiles,...keep}=opts;S._lastCommitOpts={lat:S.lat,lon:S.lon,opts:keep}}
+  if(!opts.rescreen){const {abortCheck,plotLabel,sonarZoomReset,map,failedTiles,filledTiles,totalTiles,...keep}=opts;S._lastCommitOpts={lat:S.lat,lon:S.lon,opts:keep}}
   const _was=opts.rescreen?{t:S.scanTime,ms:S.lastScanMs,cov:S._lastRadarCoverage}:null;   // judged again, not scanned again
   rawPoints=_screenFalseEchoes(rawPoints);
   S._rawScanPts=rawPoints;
@@ -1511,11 +1556,12 @@ async function commitScanResults(rawPoints,opts){
   }
   S.scanTime=Date.now();S.lastScanMs=Date.now();S._lastScanWasHiRes=!!opts.hiRes;
   if(typeof fetchWarningMotions==='function')fetchWarningMotions().catch(()=>{});   // v7.97: NWS line motion for LINE
-  S._lastRadarCoverage={lat:S.lat,lon:S.lon,at:S.scanTime,failed:Number(opts.failedTiles)||0,total:Number(opts.totalTiles)||0};
+  S._lastRadarCoverage={lat:S.lat,lon:S.lon,at:S.scanTime,failed:Number(opts.failedTiles)||0,filled:Number(opts.filledTiles)||0,total:Number(opts.totalTiles)||0};
   if(_was){S.scanTime=_was.t;S.lastScanMs=_was.ms;S._lastRadarCoverage=_was.cov}
   S._radarAgeMs=(opts.radarAgeMs!=null)?opts.radarAgeMs:((typeof computeRadarAgeMs==='function')?computeRadarAgeMs(!!opts.useNexrad):RADAR_LATENCY_MS);
   const actualSource=String(opts.actualSource||(opts.useNexrad?S.radarSource:'rainviewer')||'unknown').toLowerCase();
-  const failed=Number(opts.failedTiles)||0,total=Number(opts.totalTiles)||0;
+  // squares read from the other radar must not look like growth, decay or motion
+  const failed=(Number(opts.failedTiles)||0)+(Number(opts.filledTiles)||0),total=Number(opts.totalTiles)||0;
   const lifecycleAge=Math.max(0,S._radarAgeMs||0);
   S._lastLifecycleScanMeta={
     validAt:Date.now()-lifecycleAge,
@@ -1526,7 +1572,7 @@ async function commitScanResults(rawPoints,opts){
     configKey:[actualSource,opts.radiusMi||S.scanRadius||0,!!opts.hiRes,opts.step||S._scanStep||2,opts.zoom||'default'].join('|')
   };
   // v7.55: feed the measured LINE motion (linemotion.js), dated by radar valid time
-  if(!_was&&typeof lineMotionOnScan==='function'&&S.lat!=null){try{lineMotionOnScan(rawPoints,{vt:Date.now()-(S._radarAgeMs||0),
+  if(!_was&&!(total>0&&(Number(opts.filledTiles)||0)/total>0.05)&&typeof lineMotionOnScan==='function'&&S.lat!=null){try{lineMotionOnScan(rawPoints,{vt:Date.now()-(S._radarAgeMs||0),
     src:actualSource,hiRes:!!opts.hiRes,refLat:S.lat,refLon:S.lon})}catch(e){console.warn('[LineMotion]',e.message)}}
   if(typeof maybeLineMotionFromFrames==='function')try{maybeLineMotionFromFrames()}catch(e){}
   computeTopStorms();
@@ -1745,7 +1791,7 @@ async function scanRadarForView(){
       radiusMi:radius,
       zoom:result.zoom,
       step:S._scanStep||2,
-      failedTiles:result.failedTiles,
+      failedTiles:result.failedTiles,filledTiles:result.filledTiles,
       totalTiles:result.totalTiles,
       plotLabel:n=>`Plotting ${n.toLocaleString()} storm points...`
     });
@@ -1812,7 +1858,7 @@ async function scanRadarHiRes(map,fromHome){
       radiusMi:HIRES_RADIUS,
       zoom:result.zoom||hiZoom,
       step:1,
-      failedTiles:result.failedTiles,
+      failedTiles:result.failedTiles,filledTiles:result.filledTiles,
       totalTiles:result.totalTiles,
       hiRes:true,
       sonarZoomReset:true,
@@ -3170,7 +3216,7 @@ async function pollOverheadRain(){
     console.log('[OverheadPoll]',useNexrad?radarSrcLabel():'RV','newPts=',newPts.length,'maxDbz=',maxDbz>-999?maxDbz:'none');
     // v5.46: splice-merge + hero/rain-clock refresh via the unified commit
     // pipeline (spliceRadiusMi mode) — no storm-list rebuild on quick polls.
-    await commitScanResults(newPts,{spliceRadiusMi:POLL_RADIUS_MI,center:{lat:cLat,lon:cLon},failedTiles:result.failedTiles,totalTiles:result.totalTiles});
+    await commitScanResults(newPts,{spliceRadiusMi:POLL_RADIUS_MI,center:{lat:cLat,lon:cLon},failedTiles:result.failedTiles,filledTiles:result.filledTiles,totalTiles:result.totalTiles});
   }catch(e){console.log('[OverheadPoll] failed:',e.message)}
   finally{S._overheadPollBusy=false}
 }

@@ -26,3 +26,12 @@ test('one cell, and kilometres', () => {
 test('no usable distance or no weather: still a clean sentence', () => {
   for (const m of pool([{ dbz: 30 }, { dbz: 31 }], { weather: null, scanTime: null })) assert.doesNotMatch(m, /undefined|NaN|closest/i);
 });
+test('weak echoes past 130 mi are not inbound once the nearer ones read as ground', () => {
+  const a = radar.indexOf('function tickerFarWeak'), src2 = radar.slice(a, radar.indexOf('function _tickerCellLine'));
+  const far = (falseEcho, dbz, first = null) => { const c = vm.createContext({ S: { _falseEcho: falseEcho }, FE_RADIUS_MI: 60, tickerFirstCellMs: () => first, storms: dbz.map(d => ({ dbz: d })) }); return vm.runInContext(src2 + ';tickerFarWeak(storms)', c); };
+  assert.equal(far({ reach: 130 }, [28, 27]), true);
+  assert.equal(far({ reach: 130 }, [28, 41]), false, 'a stronger cell');
+  assert.equal(far({ reach: 130 }, [28], Date.now() + 36e5), false, 'the headline tracks an arrival');
+  assert.equal(far({ reach: 60 }, [28]), false, 'cells just past 60 mi still count');
+  assert.equal(far(null, [28]), false, 'no false echoes');
+});

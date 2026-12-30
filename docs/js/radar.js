@@ -2733,6 +2733,13 @@ function tickerLineMs(){
   const e=S._scopeLineEta,now=Date.now();
   return e&&now-e.at<20*60000&&e.ms>now-5*60000?e.ms:null;
 }
+// v8.75: under a clear, calm, dry sky with the echoes out to 130 mi already read as ground,
+// weak ones even farther off are not "rain inbound" while the headline tracks no arrival
+// (lodge, Dec 30 2026: a 28 dBZ ring by the Huntsville radar, 135+ mi off, had an ETA in the bar)
+function tickerFarWeak(storms){
+  const f=S._falseEcho;
+  return !!(f&&f.reach>FE_RADIUS_MI&&tickerFirstCellMs()==null&&storms.every(s=>s.dbz<40));
+}
 function _tickerCellLine(c){
   const s=c.storm,b=c.brief,metric=S.radarMetric;
   const dist=metric?Math.round(s.distance*1.60934)+' km':Math.round(s.distance)+' mi';
@@ -2896,7 +2903,7 @@ function updateThreatTicker(){
     }
     return;
   }
-  const allApproaching=topStorms.map(s=>({storm:s,eta:s._eta||calcStormETA(s)}));
+  const allApproaching=(!_lineTxt&&!activeHazardAlert(S.alerts)&&!_unk&&tickerFarWeak(topStorms)?[]:topStorms).map(s=>({storm:s,eta:s._eta||calcStormETA(s)}));
   const severeApproaching=allApproaching.filter(t=>t.storm.dbz>=46);
   const _tierBreakdown=[];
   if(_nearMissCount>0)_tierBreakdown.push(`🟡 ${_nearMissCount} near-miss (6-12 mi)`);

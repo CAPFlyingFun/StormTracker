@@ -70,6 +70,12 @@ test('reach 130: specks past 60 mi go when none are nearer; real rain in or past
   assert.match(c.falseEchoNote(), /within 130 mi are likely false echoes: KAAA reports clear, calm weather/);
   S.radarMetric = true; assert.match(c.falseEchoNote(), /within 209 km/);
 });
+test('field: a small tight clump is ground when far off, rain when close or larger', () => {
+  const clump = (x0, w) => { const o = []; for (let x = 0; x < w; x += 4) for (let y = 0; y < 12; y += 4) o.push(at(x0 + x + 1, y + 1, 32)); return o; };
+  assert.equal(falseEchoField(clump(40, 8), LAT, LON), true, '6 squares, 40 mi off');
+  assert.equal(falseEchoField(clump(16, 8), LAT, LON), false, '6 squares, 16 mi off');
+  assert.equal(falseEchoField(clump(40, 12), LAT, LON), false, '9 squares');
+});
 test('light wind: the note does not call it calm', () => {
   const S = state(); S._skyObs.list = [{ ...clear, windKmh: 9.25 }]; const { c } = app(S); c._screenFalseEchoes(specks);
   assert.match(c.falseEchoNote(), /KAAA reports clear skies and light wind\.$/);

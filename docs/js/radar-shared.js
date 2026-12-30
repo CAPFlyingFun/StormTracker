@@ -317,8 +317,10 @@ function isClutterCells(cells){
 // old 5 mph limit ("CELL CENTER ETA 10:51 AM"); the lodge had nothing within 60 mi, so specks
 // at 61+ mi were never judged ("CELL CENTER ETA 9:13 AM", next to the Huntsville radar). So a
 // fully clear sky may now have up to 8 mph (7 kt), and the same field test is also tried at 130 mi.
+// Replayed from 8 mi away, the same echoes passed as rain: a tight clump over the mountains (5 to 7
+// squares) was all that lay inside 60 mi. So a clump of up to 8 squares, 30+ mi off, counts as ground too.
 // The limits are APP TUNING from those saved scans.
-const FE_LIGHT_WIND_KMH=13,FE_GUST_KMH=20,FE_CLEAR_PCT=10,FE_FAR_MI=130;
+const FE_LIGHT_WIND_KMH=13,FE_GUST_KMH=20,FE_CLEAR_PCT=10,FE_FAR_MI=130,FE_CLUMP_BINS=8,FE_CLUMP_MI=30;
 const FE_RADIUS_MI=60,FE_MAX_DBZ=40,FE_BIN_MI=4,FE_MAX_BINS=60,FE_MAX_TOUCH=2.2,FE_WIND_KMH=8,FE_STATION_MI=30,FE_AGE_MIN=90,FE_CLOUD_PCT=20;
 const FE_SITE_MI=25,FE_SITE_CENTRE_MI=10,FE_SITE_BINS=20;
 const RADAR_SITES=[
@@ -417,7 +419,9 @@ function falseEchoField(pts,lat,lon,radiusMi=FE_RADIUS_MI,maxBins=FE_MAX_BINS){
     if(site){const g=atSite.get(site)||{n:0,lat:0,lng:0,bins:new Set()};g.n++;g.lat+=p.lat;g.lng+=p.lng;g.bins.add(k);atSite.set(site,g)}
   }
   for(const [r,g] of atSite)if(g.bins.size<=FE_SITE_BINS&&haversine(r.lat,r.lon,g.lat/g.n,g.lng/g.n)<=FE_SITE_CENTRE_MI)for(const k of g.bins)bins.delete(k);
-  let touch=0;
+  let touch=0,close=false;
+  for(const k of bins){const [y,x]=k.split(',').map(Number);if(Math.hypot((y+.5)*FE_BIN_MI,(x+.5)*FE_BIN_MI)<FE_CLUMP_MI)close=true}
+  if(bins.size<=FE_CLUMP_BINS&&!close)return true;
   for(const k of bins){const [y,x]=k.split(',').map(Number);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)if((i||j)&&bins.has((y+i)+','+(x+j)))touch++}
   return !bins.size||touch/bins.size<=FE_MAX_TOUCH;
 }

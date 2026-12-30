@@ -1,0 +1,100 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f8cbcc3636cf39f444c5a78e44335bb8455fa4d4.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f8cbcc3636cf39f444c5a78e44335bb8455fa4d4.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.f8cbcc3636cf39f444c5a78e44335bb8455fa4d4.001.1",
+                "areaDesc": "Winnebago; Boone; McHenry; Ogle; De Kalb",
+                "geocode": {
+                    "SAME": [
+                        "017201",
+                        "017007",
+                        "017111",
+                        "017141",
+                        "017037"
+                    ],
+                    "UGC": [
+                        "ILZ003",
+                        "ILZ004",
+                        "ILZ005",
+                        "ILZ008",
+                        "ILZ011"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ILZ003",
+                    "https://api.weather.gov/zones/forecast/ILZ004",
+                    "https://api.weather.gov/zones/forecast/ILZ005",
+                    "https://api.weather.gov/zones/forecast/ILZ008",
+                    "https://api.weather.gov/zones/forecast/ILZ011"
+                ],
+                "references": [],
+                "sent": "2026-12-30T14:55:00-06:00",
+                "effective": "2026-12-30T14:55:00-06:00",
+                "onset": "2026-12-30T14:55:00-06:00",
+                "expires": "2026-12-30T17:30:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Chicago IL",
+                "headline": "Special Weather Statement issued December 30 at 2:55PM CST by NWS Chicago IL",
+                "description": "Areas of freezing fog will persist across portions of northwest\nIllinois for the next couple of hours. This will result in\nlocalized visibilities below 1 mile and slippery road conditions,\nespecially on elevated surfaces such as bridges and overpasses.\n\nIf traveling in this area use caution, slow down, and use your low\nbeams so others can see you.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSLOT"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KLOT 302055"
+                    ],
+                    "NWSheadline": [
+                        "LOCALLY DENSE FREEZING FOG AND SLIPPERY TRAVEL CONDITIONS"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-30T22:15:50+00:00"
+}

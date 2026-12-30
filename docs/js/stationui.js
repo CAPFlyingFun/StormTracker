@@ -138,7 +138,7 @@ function stnTiles(r){
     <div><b class="seg stn-l">${_esc(presTxt.split(' ')[0])}</b><span class="stn-mini"> ${_esc(presTxt.split(' ').slice(1).join(' '))}</span></div><div class="stn-mini">${_esc(r.baro&&r.baro.prediction||'')}</div></div>`;
   const al=r.alerts;
   const alerts=`<div class="stn-tile t-alert" onclick="switchPage('alerts')"><div class="stn-row"><span class="stn-lbl">Alerts</span><span class="stn-mini">NWS · ${al.length}</span></div>
-    ${al.length?al.slice(0,3).map(e=>`<div class="stn-alert">⚠️ ${_esc(e)}</div>`).join(''):'<div class="stn-mini">No active alerts</div>'}${r.air?`<div class="stn-alert stn-air">${_esc(r.air)}</div>`:''}</div>`;
+    ${al.length?al.slice(0,3).map(e=>`<div class="stn-alert">⚠️ ${_esc(e)}</div>`).join(''):'<div class="stn-mini">No active alerts</div>'}${r.air?`<div class="stn-alert stn-air" onclick="event.stopPropagation();aqToggle(true)">${_esc(r.air)}</div>`:''}</div>`;
   return{out,wind,rain,bolt,baro,alerts};
 }
 function stnForecast(compact){

@@ -4,9 +4,11 @@
 // no key. It is a MODEL (Copernicus CAMS, cells about 28 mi / 45 km wide over the
 // US), not a monitor reading, so it is always labelled "Estimated": it follows
 // regional smoke, haze, dust and ozone but can miss a local spike.
-//   • Station tab: a tile with the index, main pollutant, smoke/haze, dust and
-//     the highest index expected on each of the next days (.aq-mount).
-//   • Weather tab: one line, only from 101 up (.aq-line-mount, Station console).
+//   • Now card: a box with the index (.aq-cell-mount); tapping it opens the
+//     details under the boxes — main pollutant, smoke/haze, dust and the highest
+//     index expected on each of the next days (.aq-detail-mount).
+//   • One line above the boxes, only from 101 up (.aq-line-mount, Station console).
+//   • Station page (its tab shows only in the "ts" layout): the details (.aq-mount).
 (function(){
   const AQ_TTL_MS=60*60000,AQ_MAX_AGE_MS=4*3600000,AQ_LINE_MIN=101,AQ_DAYS=5;
   // EPA categories; colors lightened where the official one is unreadable on the dark theme
@@ -54,7 +56,7 @@
     if(!q)return'';
     const days=q.days.map((d,i)=>{const c=aqCategory(d.v);
       return`<div style="flex:1;min-width:0"><div class="tile-label-upper" style="margin:0">${i===0?'Today':_WD[new Date(d.date+'T12:00').getDay()]}</div><div style="font-size:0.85em;font-weight:700;color:${c.color}">${Math.round(d.v)}</div></div>`}).join('');
-    return`<div class="station-tile aq-tile" style="padding:10px;margin-bottom:10px;cursor:default">
+    return`<div class="station-tile aq-tile" style="padding:10px;margin:8px 0 10px;cursor:default">
       <div class="tile-label-upper">😷 Air Quality · US index · Estimated</div>
       <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0">
         <span class="station-val" style="font-size:1.5em;color:${q.cat.color}">${q.v}</span>
@@ -69,10 +71,21 @@
   function aqLineText(q){return q&&q.v>=AQ_LINE_MIN?`${q.cat.face} Air quality ${q.v} · ${q.cat.name}`:''}
   function aqLineHtml(q){
     const t=aqLineText(q);if(!t)return'';
-    return`<div onclick="switchPage('station')" style="cursor:pointer;display:inline-block;margin:4px 0;padding:4px 10px;border-radius:8px;font-size:0.72em;font-weight:600;line-height:1.35;color:${q.cat.color};background:${q.cat.color}1a;border:1px solid ${q.cat.color}55">${t}<span style="font-weight:400;opacity:0.85"> · estimated</span></div>`;
+    return`<div onclick="aqToggle(true)" style="cursor:pointer;display:inline-block;margin:4px 0;padding:4px 10px;border-radius:8px;font-size:0.72em;font-weight:600;line-height:1.35;color:${q.cat.color};background:${q.cat.color}1a;border:1px solid ${q.cat.color}55">${t}<span style="font-weight:400;opacity:0.85"> · estimated</span></div>`;
+  }
+  function aqCellHtml(q){
+    if(!q)return'';
+    return`<div class="hero-side-label">😷 Air</div><div class="hero-side-val" style="color:${q.cat.color}">${q.v}</div><div style="font-size:0.38em;color:${q.cat.color};margin-top:1px;line-height:1.2">${q.cat.name}</div><div style="font-size:0.38em;color:var(--text-muted);margin-top:1px;line-height:1.2">Estimated · ${_open?'close ▴':'details ▾'}</div>`;
+  }
+  let _open=false;
+  function aqToggle(on){
+    _open=on===true?true:!_open;aqRenderAll();
+    if(on===true){const m=document.querySelector('.aq-detail-mount');if(m&&m.scrollIntoView)m.scrollIntoView({behavior:'smooth',block:'center'})}
   }
   function aqRenderAll(){
-    const q=aqNow(),tile=aqTileHtml(q),line=aqLineHtml(q);
+    const q=aqNow(),tile=aqTileHtml(q),line=aqLineHtml(q),cell=aqCellHtml(q),detail=_open?tile:'';
+    document.querySelectorAll('.aq-cell-mount').forEach(m=>{if(m._aq!==cell){m._aq=cell;m.innerHTML=cell;m.style.display=cell?'':'none'}});
+    document.querySelectorAll('.aq-detail-mount').forEach(m=>{if(m._aq!==detail){m._aq=detail;m.innerHTML=detail}});
     document.querySelectorAll('.aq-mount').forEach(m=>{if(m._aq!==tile){m._aq=tile;m.innerHTML=tile}});
     document.querySelectorAll('.aq-line-mount').forEach(m=>{if(m._aq!==line){m._aq=line;m.innerHTML=line}});
   }
@@ -99,5 +112,5 @@
     finally{_busy=false}
     if(moved)aqFetch();   // the place changed while we waited
   }
-  Object.assign(window,{aqCategory,aqMain,aqDays,aqNow,aqTileHtml,aqLineText,aqLineHtml,aqRenderAll,aqFetch});
+  Object.assign(window,{aqCategory,aqMain,aqDays,aqNow,aqTileHtml,aqLineText,aqLineHtml,aqCellHtml,aqToggle,aqRenderAll,aqFetch});
 })();

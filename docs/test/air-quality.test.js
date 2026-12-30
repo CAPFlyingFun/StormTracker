@@ -62,6 +62,21 @@ test('tile: number, category, main pollutant, smoke, dust, estimate label and cr
   assert.match(g.aqTileHtml(g.aqNow(NOW)), /Dust <b[^>]*>--/);
 });
 
+test('Now card box: number, category, estimate label; empty without data', () => {
+  const w = load(state(35)), h = w.aqCellHtml(w.aqNow(NOW));
+  assert.match(h, />35</); assert.match(h, /Good/); assert.match(h, /Estimated · details/);
+  assert.equal(w.aqCellHtml(null), '');
+});
+
+test('tapping the box opens and closes the details', () => {
+  const mk = () => ({ style: {}, innerHTML: '' }), m = { '.aq-cell-mount': mk(), '.aq-detail-mount': mk(), '.aq-line-mount': mk() };
+  const now = Date.now(), st = state(35); st._aq.data.utc_offset_seconds = 0; st._aq.data.current.time = new Date(now).toISOString().slice(0, 16);
+  const w = load(st, { document: { querySelectorAll: (q) => (m[q] ? [m[q]] : []), querySelector: () => null } });
+  w.aqRenderAll(); assert.equal(m['.aq-detail-mount'].innerHTML, ''); assert.equal(m['.aq-cell-mount'].style.display, '');
+  w.aqToggle(); assert.match(m['.aq-detail-mount'].innerHTML, /Smoke/); assert.match(m['.aq-cell-mount'].innerHTML, /close/);
+  w.aqToggle(); assert.equal(m['.aq-detail-mount'].innerHTML, '');
+});
+
 test('nothing for another place, an old reading, or no index', () => {
   const moved = state(74); moved.lat = 34.7;
   assert.equal(load(moved).aqNow(NOW), null);

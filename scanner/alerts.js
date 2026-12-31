@@ -159,7 +159,7 @@ async function fetchAwcNearest(lat, lon) {
 async function fetchConditions(lat, lon) {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}`
     + `&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_gusts_10m,uv_index`
-    + `&hourly=pressure_msl,visibility,precipitation,precipitation_probability&past_hours=4&forecast_hours=4`
+    + `&hourly=pressure_msl,visibility,precipitation,precipitation_probability&past_hours=4&forecast_hours=24`
     + `&wind_speed_unit=kmh&temperature_unit=celsius&precipitation_unit=mm&timezone=UTC`;
   const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(12000) });
   if (!r.ok) throw new Error(`open-meteo HTTP ${r.status}`);
@@ -179,7 +179,9 @@ async function fetchConditions(lat, lon) {
   // 3hr pressure trend: latest non-null minus the value 3 hours earlier.
   const pres = (h.pressure_msl || []).slice(0, 5);   // the past 4 hours and this one
   // v8.66: known and dry from now through the next 3 hours?
-  const wet = (h.precipitation || []).slice(4), prob = (h.precipitation_probability || []).slice(4);
+  const wet = (h.precipitation || []).slice(4, 8), prob = (h.precipitation_probability || []).slice(4, 8);
+  // v8.79: the hours ahead, for farWeakArrival (radar-shared.js); times are UTC
+  out._hours = { time: (h.time || []).map(t => Date.parse(t + 'Z')), precipitation: h.precipitation, precipitation_probability: h.precipitation_probability };
   out._dry = c.precipitation === 0 && wet.length >= 3 && wet.every(x => x === 0) && prob.length >= 3 && prob.every(x => x != null && x <= 20);
   out._stations = [];
   let nowIdx = -1;

@@ -29,12 +29,12 @@ import {
   scanLocation, dbzAtPoint, haversine, bearingDeg, calcImpact, calcETA, crossTrackMi, degToDir, watchDirHint,
 } from './detect.js';
 import { activeLocs, MAX_LOCS } from './nws-format.js';
-import { digestTitle, digestFacts, toldItems, aiTextOk } from './digest.js';
+import { digestTitle, digestFacts, toldItems, aiTextOk, digestKinds } from './digest.js';
 import { fetchConditions, evalWx, fetchNws, nwsIcon, nwsWindow } from './alerts.js';
 import { strongCellNear, stormAlertNear, isPriorityAlert, alertRank } from './nearby.js';
 import { fetchTropical, evalTropical } from './tropical.js';
 import { buildRainClock, formatRainClockPush, rainClockSignature, rainClockKeys } from './rainclock.js';
-import { falseEchoSky, falseEchoReach, isClutterCells, ALERT_BAND_DEFS, BAND_CADENCE_OPTS, bandForDbz, XTRK_DIRECT_MI } from './detect.js';   // v6.56 clutter screen; v6.58 shared bands + X-TRK
+import { falseEchoSky, falseEchoReach, farWeakArrival, isClutterCells, ALERT_BAND_DEFS, BAND_CADENCE_OPTS, bandForDbz, XTRK_DIRECT_MI } from './detect.js';   // v6.56 clutter screen; v6.58 shared bands + X-TRK
 
 const WORKER_URL = (process.env.WORKER_URL || '').replace(/\/$/, '');
 const SCANNER_SECRET = process.env.SCANNER_SECRET || '';
@@ -777,7 +777,9 @@ async function run() {
       Object.values(m.thresholds.wx).some(c => c && c.on));
     const wantOver = members.some(m => { const b = bandsFor(m); return b.rovOn || b.drizOn; });
     const reach = raw ? falseEchoReach(raw, o.lat, o.lon) : 0, weak = reach > 0;
-    if (wantWx || (weak && (cells.length || wantOver))) {
+    // v8.79: weak cells more than 6 h away need the forecast too (farWeakArrival below)
+    const farWeak = cells.some(c => c.dbz < 40 && calcETA(c, mv).etaMin > 360);
+    if (wantWx || farWeak || (weak && (cells.length || wantOver))) {
       try { conditions = await fetchConditions(o.lat, o.lon); }
       catch (e) { console.warn(`  conditions ${lbl(key)} failed: ${e.message}`); }
     }
@@ -785,7 +787,7 @@ async function run() {
     const clearSky = weak && !!conditions && falseEchoSky(conditions._stations, conditions._dry, false);
     if (clearSky && cells.length) {
       const n = cells.length; cells = cells.filter(c => c.distance > reach);
-      if (cells.length < n) console.log(`  clear, calm sky: ${n - cells.length} weak echoes read as false`);
+      if (cells.length < n) console.log(`  clear, calm sky: ${n - cells.length} echoes read as false`);
     }
 
     // Adaptive scan cadence (lenient, group-level — err toward scanning MORE when
@@ -898,6 +900,7 @@ async function run() {
         // still show on the radar + Storms tab (and their cones are still drawn),
         // they just don't ping. Cones stay a visual-only awareness layer.
         const hits = personal.filter(c =>
+          !farWeakArrival(c.dbz, c.etaMin, conditions && conditions._hours, now) &&   // v8.79: 6+ h off, dry forecast
           c.distance <= th.radius && c.approaching && c.xtrkMi <= XTRK_DIRECT_MI &&
           c.dbz >= th.dbz && c.impactPct >= th.impact && c.distance <= th.dist &&
           (() => { const bk = bandForDbz(c.dbz); return bk && bands[bk] && bands[bk].on; })()
@@ -1249,7 +1252,8 @@ async function run() {
               lastAlert[digestKey] = now;
               toldItems(ordered, dueItems).forEach(i => i.cks.forEach(ck => { lastAlert[ns + ck] = now; }));
               ordered.forEach(i => { if (i.kind === 'nws' && isPriorityAlert(i.label)) lastAlert[vk(i)] = now; });
-              console.log(`  ✓ ${lbl(key)}: digest ${ordered.length} item(s)${hardEsc || severeEsc ? ' [esc]' : ''}, reset ${dueItems.length} due`);
+              // v8.79: the KINDS sent (no text, place or name: these logs are public), + = due now
+              console.log(`  ✓ ${lbl(key)}: digest ${ordered.length} item(s)${hardEsc || severeEsc ? ' [esc]' : ''}, reset ${dueItems.length} due: ${digestKinds(ordered, dueItems)}`);
             } else if (r === 'dead') { st.dead = true; }
           }
         }

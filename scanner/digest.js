@@ -33,3 +33,13 @@ export function aiTextOk(text, facts) {
     return /\bwatch\b/i.test(f);
   });
 }
+
+// v8.79: what a digest held, for the public log: only the kind of each alert ("rc" rain
+// arrival, "driz" drizzle, "wx:humidHigh" a weather setting...), never its text. + = due now.
+export function digestKinds(ordered, dueItems) {
+  const due = new Set(dueItems);
+  return ordered.map(i => {
+    const k = i.kind === 'wx' ? String((i.cks && i.cks[0]) || 'wx').replace('wx_', 'wx:') : (i.cat || i.kind);
+    return k.replace(/[^A-Za-z:-]/g, '') + (due.has(i) ? '+' : '');
+  }).join(', ');
+}

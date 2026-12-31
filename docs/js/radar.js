@@ -1481,13 +1481,13 @@ function _screenFalseEchoes(all){
   if(!n)return all;
   if(S.showClutter){S._falseEchoShown=true;return all}
   const st=S._skyObs.list.find(s=>s.cloudPct!=null&&s.dist<=30);
-  S._falseEcho={n,reach,all:!kept.length,line:falseEchoField(kept,S.lat,S.lon,Infinity,Infinity),station:st?st.src:'',fewClouds:!!(st&&st.cloudPct>10),breeze:S._skyObs.list.some(s=>s.dist<=30&&s.windKmh>8)};
-  console.log('[FalseEcho] '+n+' weak echoes'+(kept.length?' within '+reach+' mi':'')+' under a clear, calm sky'+(st?' ('+st.src+')':'')+': hidden');
+  S._falseEcho={n,reach,dot:all.some(p=>p.dbz>=40&&haversine(S.lat,S.lon,p.lat,p.lng)<=reach),all:!kept.length,line:falseEchoField(kept,S.lat,S.lon,Infinity,Infinity),station:st?st.src:'',fewClouds:!!(st&&st.cloudPct>10),breeze:S._skyObs.list.some(s=>s.dist<=30&&s.windKmh>8)};
+  console.log('[FalseEcho] '+n+' echoes'+(kept.length?' within '+reach+' mi':'')+' under a clear, calm sky'+(st?' ('+st.src+')':'')+': hidden');
   return kept;
 }
 function falseEchoNote(){
   const f=S._falseEcho;if(!f)return'';
-  return 'Weak radar specks'+(f.all?'':' within '+(S.radarMetric?Math.round(f.reach*1.609)+' km':f.reach+' mi'))+' are likely false echoes: '+(f.station?f.station+' reports':'stations report')+(f.fewClouds?' mostly clear':' clear')+(f.breeze?' skies and light wind.':', calm weather.');
+  return (f.dot?'Small':'Weak')+' radar specks'+(f.all?'':' within '+(S.radarMetric?Math.round(f.reach*1.609)+' km':f.reach+' mi'))+' are likely false echoes: '+(f.station?f.station+' reports':'stations report')+(f.fewClouds?' mostly clear':' clear')+(f.breeze?' skies and light wind.':', calm weather.');
 }
 // Weather often lands after the scan: judge the last scan again with it.
 function recheckFalseEchoes(){

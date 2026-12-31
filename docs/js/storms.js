@@ -2597,7 +2597,8 @@ async function scanRadarForStorms(){
     // fetchWindsAloft already chains _scheduleWindsAloftRetry (backoff + mutual
     // exclusion) on every failure path, and the 10-min watchdog covers staleness.
   }catch(e){hideScanOverlay('failed',reqId);toast('Radar scan failed: '+e.message);console.error('Scan error:',e);if(typeof _bootStepFail==='function')_bootStepFail('scan','Radar scan failed')}
-  finally{S._fullScanActive=false}
+  // v8.79: weather that landed while the scan was still drawing could not judge its echoes
+  finally{S._fullScanActive=false;if(typeof recheckFalseEchoes==='function')setTimeout(recheckFalseEchoes,0)}
 }
 
 let _hiResTierDismissed={15:false,10:false,5:false};

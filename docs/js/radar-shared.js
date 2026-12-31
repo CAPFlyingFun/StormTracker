@@ -322,6 +322,13 @@ function isClutterCells(cells){
 // The limits are APP TUNING from those saved scans.
 const FE_LIGHT_WIND_KMH=13,FE_GUST_KMH=20,FE_CLEAR_PCT=10,FE_FAR_MI=130,FE_CLUMP_BINS=8,FE_CLUMP_MI=30;
 const FE_RADIUS_MI=60,FE_MAX_DBZ=40,FE_BIN_MI=4,FE_MAX_BINS=60,FE_MAX_TOUCH=2.2,FE_WIND_KMH=8,FE_STATION_MI=30,FE_AGE_MIN=90,FE_CLOUD_PCT=20;
+// v8.79, Dec 31 2026: one dot turned all of this off. Home, 2:20 AM, clear and calm: 53 dBZ on a
+// 1-mi dot 24 mi off, and the card read "RAIN NEARBY" for specks around it. So a strong
+// echo with almost nothing around it is ground too: every strong echo within 10 mi lies within 5 mi
+// of it, and 10 mi around it holds at most 6 occupied 2-mi squares. In 1,145 saved scans fewer than 1 in 100
+// strong cores of real rain (49 of 6,426) are that bare. Within 10 mi of you, from 60 dBZ, or
+// with more than 4 such dots, everything is still kept. APP TUNING from those scans.
+const FE_DOT_MI=5,FE_DOT_ROUND_MI=10,FE_DOT_BIN_MI=2,FE_DOT_BINS=6,FE_DOT_NEAR_MI=10,FE_DOT_MAX_DBZ=60,FE_DOT_MAX=4;
 const FE_SITE_MI=25,FE_SITE_CENTRE_MI=10,FE_SITE_BINS=20;
 const RADAR_SITES=[
     {id:'BMX',lat:33.172,lon:-86.770},{id:'EOX',lat:31.460,lon:-85.459},
@@ -405,12 +412,30 @@ function falseEchoSky(stations,dry,lightning){
   if(wind>FE_LIGHT_WIND_KMH||(wind>FE_WIND_KMH&&near.some(s=>s.cloudPct>FE_CLEAR_PCT)))return false;
   return near.some(s=>s.cloudPct!=null&&s.windKmh!=null);
 }
+// q: every echo as {x,y,dbz} in miles from you; strong: those of 40+ dBZ inside the circle judged
+function _feOnlyDots(strong,q){
+  const heads=[];
+  for(const s of strong){
+    if(s.dbz>=FE_DOT_MAX_DBZ||Math.hypot(s.x,s.y)<FE_DOT_NEAR_MI)return false;
+    const sq=new Set();
+    for(const p of q){
+      const dx=p.x-s.x,dy=p.y-s.y;
+      if(Math.abs(dx)>FE_DOT_ROUND_MI||Math.abs(dy)>FE_DOT_ROUND_MI)continue;
+      const d=Math.hypot(dx,dy);if(d>FE_DOT_ROUND_MI)continue;
+      if(p.dbz>=FE_MAX_DBZ&&d>FE_DOT_MI)return false;
+      sq.add(Math.floor(dx/FE_DOT_BIN_MI)+','+Math.floor(dy/FE_DOT_BIN_MI));
+      if(sq.size>FE_DOT_BINS)return false;
+    }
+    if(!heads.some(h=>Math.hypot(h.x-s.x,h.y-s.y)<=FE_DOT_MI)&&heads.push(s)>FE_DOT_MAX)return false;
+  }
+  return true;
+}
 function falseEchoField(pts,lat,lon,radiusMi=FE_RADIUS_MI,maxBins=FE_MAX_BINS){
-  const kx=69*Math.cos(lat*Math.PI/180),bins=new Set(),atSite=new Map();
+  const kx=69*Math.cos(lat*Math.PI/180),bins=new Set(),atSite=new Map(),strong=[];
   for(const p of pts||[]){
     const y=(p.lat-lat)*69,x=(p.lng-lon)*kx;
     if(Math.hypot(x,y)>radiusMi)continue;
-    if(p.dbz>=FE_MAX_DBZ)return false;
+    if(p.dbz>=FE_MAX_DBZ)strong.push({x,y,dbz:p.dbz});
     const k=Math.floor(y/FE_BIN_MI)+','+Math.floor(x/FE_BIN_MI);
     bins.add(k);
     if(bins.size>maxBins)return false;
@@ -418,6 +443,7 @@ function falseEchoField(pts,lat,lon,radiusMi=FE_RADIUS_MI,maxBins=FE_MAX_BINS){
     for(const r of RADAR_SITES){if(Math.abs(r.lat-p.lat)>0.5||Math.abs(r.lon-p.lng)>1)continue;const d=haversine(r.lat,r.lon,p.lat,p.lng);if(d<=best){best=d;site=r}}
     if(site){const g=atSite.get(site)||{n:0,lat:0,lng:0,bins:new Set()};g.n++;g.lat+=p.lat;g.lng+=p.lng;g.bins.add(k);atSite.set(site,g)}
   }
+  if(strong.length&&!_feOnlyDots(strong,pts.map(p=>({x:(p.lng-lon)*kx,y:(p.lat-lat)*69,dbz:p.dbz}))))return false;
   for(const [r,g] of atSite)if(g.bins.size<=FE_SITE_BINS&&haversine(r.lat,r.lon,g.lat/g.n,g.lng/g.n)<=FE_SITE_CENTRE_MI)for(const k of g.bins)bins.delete(k);
   let touch=0,close=false;
   for(const k of bins){const [y,x]=k.split(',').map(Number);if(Math.hypot((y+.5)*FE_BIN_MI,(x+.5)*FE_BIN_MI)<FE_CLUMP_MI)close=true}
@@ -432,6 +458,27 @@ function falseEchoReach(pts,lat,lon){
   if(!falseEchoField(pts,lat,lon))return 0;
   if(falseEchoField(pts,lat,lon,Infinity,FE_MAX_BINS*2))return Infinity;
   return falseEchoField(pts,lat,lon,FE_FAR_MI,FE_MAX_BINS*2)?FE_FAR_MI:FE_RADIUS_MI;
+}
+
+// v8.79: weak rain more than 6 h away gets no arrival time while the hourly forecast is known and
+// dry until 2 h past it (lodge, Dec 31 2026: four 25-29 dBZ specks 167 mi off read "CELL CENTER
+// ETA 1:31 PM", 8 h ahead on a 0% day). The echoes stay on the radar. The bar has used the same
+// 6 h since v8.77. h: {time,precipitation,precipitation_probability}. APP TUNING.
+const FAR_WEAK_MIN=360,FAR_WEAK_PAST_MIN=120,FAR_WEAK_CAP_MIN=1200;
+function dryThrough(h,nowMs,untilMs){
+  if(!h||!Array.isArray(h.time))return false;
+  let last=0;
+  for(let i=0;i<h.time.length;i++){
+    const t=new Date(h.time[i]).getTime();if(!(t>nowMs-3600000)||t>untilMs)continue;
+    const r=h.precipitation&&h.precipitation[i],pr=h.precipitation_probability&&h.precipitation_probability[i];
+    if(r==null||r>0||pr==null||pr>20)return false;
+    last=t;
+  }
+  return last>=untilMs-3600000;
+}
+function farWeakArrival(dbz,etaMin,h,nowMs){
+  return dbz<FE_MAX_DBZ&&etaMin!=null&&etaMin>FAR_WEAK_MIN
+    &&dryThrough(h,nowMs,nowMs+Math.min(etaMin+FAR_WEAK_PAST_MIN,FAR_WEAK_CAP_MIN)*60000);
 }
 
 // Intensity BANDS (light/moderate/heavy/severe) — v6.58: the value-identical
@@ -488,7 +535,7 @@ if (typeof module !== 'undefined' && module.exports) {
     NEXRAD_PAL, NEXRAD_RAMP, nexradRampDbz, nexradToDbz,
     RV_UB, RV_RAIN_HEX, RV_SNOW_HEX, rvTableDbz, rvToDbz,
     STORM_MIN_DBZ, OVERHEAD_MI, MOTION_MIN_MPH, isClutterCells, radarTileCorrupt,
-    falseEchoSky, falseEchoField, falseEchoReach, FE_RADIUS_MI, RADAR_SITES,
+    falseEchoSky, falseEchoField, falseEchoReach, FE_RADIUS_MI, RADAR_SITES, dryThrough, farWeakArrival,
     ALERT_BAND_DEFS, BAND_CADENCE_OPTS, bandForDbz, XTRK_DIRECT_MI,
     dedupeNwsAlerts
   };

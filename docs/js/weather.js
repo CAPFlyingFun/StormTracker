@@ -3717,9 +3717,11 @@ function _rainClockProject(){
   // direct cells it painted 12 and showed one 10-min window under a long band
   // of rain (owner, Dec 14 11:28 AM). The pill keeps its 12.
   const _allDirect=S._stormTiers&&Array.isArray(S._stormTiers.direct)&&S._stormTiers.direct.length?S._stormTiers.direct:null;
-  const inboundSrc=_allDirect?_allDirect:Array.isArray(S._inboundShown)?S._inboundShown
+  const _inboundAll=_allDirect?_allDirect:Array.isArray(S._inboundShown)?S._inboundShown
     :((S._topStormAnalysis&&Array.isArray(S._topStormAnalysis.inbound))?S._topStormAnalysis.inbound
     :(Array.isArray(S._topStorms)?S._topStorms:[]));
+  // v8.79: weak rain 6+ h off on a dry forecast is on the radar, but gets no arrival time
+  const inboundSrc=_inboundAll.filter(s=>!(s&&s._eta&&s._eta.eta!=null&&farWeakArrival(s.dbz,s._eta.eta,h,forecastNow)));
   const cellList=[];
   // v4.70: pick the DYNAMIC dial span from the furthest inbound storm's ETA so
   // every inbound card lands at its real arrival position (no more pinning to a

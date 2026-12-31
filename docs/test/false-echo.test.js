@@ -5,11 +5,13 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 const R = createRequire(import.meta.url)('../js/radar-shared.js');
-const { falseEchoSky, falseEchoField, falseEchoReach, haversine, FE_RADIUS_MI } = R;
+const { falseEchoSky, falseEchoField, falseEchoReach, farWeakArrival, haversine, FE_RADIUS_MI } = R;
 const LAT = 30, LON = -90, KX = 69 * Math.cos(LAT * Math.PI / 180);
 const at = (x, y, dbz = 27) => ({ lat: LAT + y / 69, lng: LON + x / KX, dbz });
 const clear = { cloudPct: 0, windKmh: 0, gustKmh: null, wx: 'Clear', ageMin: 30, dist: 11, src: 'KAAA' };
 const specks = [at(20, 9), at(-22, 13, 33), at(41, -10), at(-44, 20), at(10, -47), at(-12, 50, 35), at(30, 40)];
+// a small real storm: 44 dBZ in the middle, 25-35 dBZ out to 6 mi
+const core = (x0, y0) => { const o = []; for (let x = -6; x <= 6; x += 2) for (let y = -6; y <= 6; y += 2) { const d = Math.hypot(x, y); if (d <= 6) o.push(at(x0 + x, y0 + y, d < 2 ? 44 : d < 4 ? 35 : 26)); } return o; };
 const patch = []; for (let x = 10; x < 50; x += 3) for (let y = -10; y < 20; y += 3) patch.push(at(x, y, 24));
 test('sky: every reading must be there and agree', () => {
   assert.equal(falseEchoSky([clear], true, false), true);
@@ -23,7 +25,7 @@ test('sky: every reading must be there and agree', () => {
 test('field: specks pass, a patch of light snow or one strong echo does not', () => {
   assert.equal(falseEchoField(specks, LAT, LON), true);
   assert.equal(falseEchoField(patch, LAT, LON), false);
-  assert.equal(falseEchoField([...specks, at(30, 5, 44)], LAT, LON), false);
+  assert.equal(falseEchoField([...specks, ...core(30, 5)], LAT, LON), false);
   assert.equal(falseEchoField([...specks, at(90, 5, 60)], LAT, LON), true);   // beyond 60 mi is not judged
 });
 // home, Dec 29 2026, 7:20 and 7:22 AM: echoes within 60 mi, 8 to 46 of them around the Mobile radar
@@ -33,7 +35,7 @@ test('field: a small bunch centred on a radar site is ground, the same bunch els
   assert.equal(falseEchoField(dec29, ...HOME), true); assert.equal(falseEchoReach(dec29, ...HOME) >= 60, true);
   const moved = dec29.map(p => ({ ...p, lng: p.lng + 48 / (69 * Math.cos(HOME[0] * Math.PI / 180)) }));   // 12 squares east, same shape
   assert.equal(falseEchoField(moved, ...HOME), false, 'no radar there');
-  assert.equal(falseEchoField([...dec29, { lat: 30.6, lng: -88.1, dbz: 44 }], ...HOME), false, 'one strong echo');
+  assert.equal(falseEchoField([...dec29, { lat: 30.6, lng: -88.1, dbz: 60 }], ...HOME), false, 'one very strong echo');
 });
 test('field: real rain over or beside a radar site is kept', () => {
   const grid = (dx, dy, w) => { const o = []; for (let x = -w; x <= w; x += 3) for (let y = -w; y <= w; y += 3) o.push({ lat: MOB.lat + (y + dy) / 69, lng: MOB.lon + (x + dx) / 59.4, dbz: 28 }); return o; };
@@ -65,7 +67,7 @@ test('reach 130: specks past 60 mi go when none are nearer; real rain in or past
   assert.equal(falseEchoReach([...far, ...wall], LAT, LON), 130);
   const ring = patch.map(p => ({ ...p, lng: p.lng + 60 / KX }));   // the same light rain, 70 to 110 mi out
   assert.equal(falseEchoReach([...far, ...ring], LAT, LON), 60);
-  assert.equal(falseEchoReach([...far, at(-80, 0, 44)], LAT, LON), 60, 'one strong echo');
+  assert.equal(falseEchoReach([...far, ...core(-80, 0)], LAT, LON), 60, 'one small storm');
   const S = state({}), { c } = app(S); assert.equal(c._screenFalseEchoes([...far, ...wall]).length, wall.length);
   assert.match(c.falseEchoNote(), /within 130 mi are likely false echoes: KAAA reports clear, calm weather/);
   S.radarMetric = true; assert.match(c.falseEchoNote(), /within 209 km/);
@@ -80,6 +82,31 @@ test('light wind: the note does not call it calm', () => {
   const S = state(); S._skyObs.list = [{ ...clear, windKmh: 9.25 }]; const { c } = app(S); c._screenFalseEchoes(specks);
   assert.match(c.falseEchoNote(), /KAAA reports clear skies and light wind\.$/);
 });
+// v8.79: Dec 31 2026, clear and calm: one strong dot 15 to 24 mi off kept every speck, and alerts went out
+test('field: a strong dot with almost nothing around it is ground; a small storm is not', () => {
+  const dot = [at(17, 17, 53), at(17.6, 17.4, 48), at(16.8, 17.8, 46), at(18, 16.6, 49)];
+  assert.equal(falseEchoField([...specks, ...dot], LAT, LON), true); assert.equal(falseEchoReach([...specks, ...dot], LAT, LON), Infinity);
+  assert.equal(falseEchoField([...specks, ...core(17, 17)], LAT, LON), false, 'storm of the same strength');
+  assert.equal(falseEchoField([...specks, at(6, 5, 46)], LAT, LON), false, 'within 10 mi of you');
+  assert.equal(falseEchoField([...specks, at(17, 17, 60)], LAT, LON), false, '60 dBZ');
+  assert.equal(falseEchoField([at(17, 17, 45), at(23, 17, 45)], LAT, LON), false, 'a second one 6 mi off: a broken line');
+  const dots = n => [[30, 0], [-30, 0], [0, 30], [0, -30], [40, 35]].slice(0, n).map(([x, y]) => at(x, y, 45));
+  assert.equal(falseEchoField(dots(4), LAT, LON), true); assert.equal(falseEchoField(dots(5), LAT, LON), false, 'five of them');
+  const S = state(), { c } = app(S); c._screenFalseEchoes([...specks, ...dot]); assert.match(c.falseEchoNote(), /^Small radar specks are likely/);
+});
+test('weak rain 6+ h off gets no arrival time on a known dry forecast', () => {
+  const now = Date.UTC(2026, 11, 31, 11, 17), h = (n, o = {}) => ({ time: Array.from({ length: n }, (_, i) => Date.UTC(2026, 11, 31, 11 + i)), precipitation: Array(n).fill(0).map((v, i) => i === o.wet ? 0.2 : v), precipitation_probability: Array(n).fill(0).map((v, i) => i === o.maybe ? 30 : i === o.unknown ? null : v) });
+  assert.equal(farWeakArrival(26, 495, h(24), now), true, 'the lodge, Dec 31');
+  assert.equal(farWeakArrival(41, 495, h(24), now), false, 'strong'); assert.equal(farWeakArrival(26, 350, h(24), now), false, 'under 6 h');
+  assert.equal(farWeakArrival(26, null, h(24), now), false); assert.equal(farWeakArrival(26, 495, null, now), false, 'no forecast');
+  for (const o of [{ wet: 8 }, { maybe: 9 }, { unknown: 4 }]) assert.equal(farWeakArrival(26, 495, h(24, o), now), false, JSON.stringify(o));
+  assert.equal(farWeakArrival(26, 495, h(24, { wet: 13 }), now), true, 'rain well after it');
+  assert.equal(farWeakArrival(26, 495, h(8), now), false, 'forecast ends too early');
+});
+test('a scan that ends after the weather landed is judged again', () => {
+  const st = fs.readFileSync(new URL('../js/storms.js', import.meta.url), 'utf8');
+  assert.match(st, /finally\{S\._fullScanActive=false;if\(typeof recheckFalseEchoes==='function'\)setTimeout\(recheckFalseEchoes,0\)\}/);
+});
 // the app's own code, cut from radar.js
 const s = fs.readFileSync(new URL('../js/radar.js', import.meta.url), 'utf8');
 const src = s.slice(s.indexOf('function _falseEchoSkyNow'), s.indexOf('async function commitScanResults'));
@@ -90,9 +117,9 @@ function app(S) {
 const hours = (p, pr) => ({ time: [0, 1, 2, 3, 4].map(h => new Date(Date.now() + h * 36e5 - 6e5).toISOString()), precipitation: [0, 0, p, 0, 0], precipitation_probability: [0, 0, pr, 0, 0] });
 const state = o => ({ lat: LAT, lon: LON, weather: { precipitation: 0 }, _hourlyData: hours(0, 0), _skyObs: { lat: LAT, lon: LON, at: Date.now(), list: [clear] }, ...o });
 test('the app hides them, keeps far echoes, and says so', () => {
-  const S = state(), { c } = app(S), far = at(90, 5, 50);
-  assert.equal(JSON.stringify(c._screenFalseEchoes([...specks, far])), JSON.stringify([far]));
-  assert.equal(S._falseEcho.n, 7); assert.equal(S._scanAll.length, 8);
+  const S = state(), { c } = app(S), far = core(90, 5);
+  assert.equal(JSON.stringify(c._screenFalseEchoes([...specks, ...far])), JSON.stringify(far));
+  assert.equal(S._falseEcho.n, 7); assert.equal(S._scanAll.length, 7 + far.length);
   assert.match(c.falseEchoNote(), /60 mi are likely false echoes: KAAA reports clear, calm weather/);
 });
 test('few clouds: the note says mostly clear', () => {

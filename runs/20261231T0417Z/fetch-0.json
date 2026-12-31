@@ -1,0 +1,947 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fc558d1e810af4b0c7ac4620ac66de684c90165d.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fc558d1e810af4b0c7ac4620ac66de684c90165d.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.fc558d1e810af4b0c7ac4620ac66de684c90165d.001.1",
+                "areaDesc": "Winneshiek; Allamakee; Fayette; Clayton; Houston; Taylor; Clark; Jackson; La Crosse; Monroe; Juneau; Adams; Vernon; Crawford; Richland; Grant",
+                "geocode": {
+                    "SAME": [
+                        "019191",
+                        "019005",
+                        "019065",
+                        "019043",
+                        "027055",
+                        "055119",
+                        "055019",
+                        "055053",
+                        "055063",
+                        "055081",
+                        "055057",
+                        "055001",
+                        "055123",
+                        "055023",
+                        "055103",
+                        "055043"
+                    ],
+                    "UGC": [
+                        "IAZ010",
+                        "IAZ011",
+                        "IAZ029",
+                        "IAZ030",
+                        "MNZ096",
+                        "WIZ017",
+                        "WIZ029",
+                        "WIZ034",
+                        "WIZ041",
+                        "WIZ042",
+                        "WIZ043",
+                        "WIZ044",
+                        "WIZ053",
+                        "WIZ054",
+                        "WIZ055",
+                        "WIZ061"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/IAZ010",
+                    "https://api.weather.gov/zones/forecast/IAZ011",
+                    "https://api.weather.gov/zones/forecast/IAZ029",
+                    "https://api.weather.gov/zones/forecast/IAZ030",
+                    "https://api.weather.gov/zones/forecast/MNZ096",
+                    "https://api.weather.gov/zones/forecast/WIZ017",
+                    "https://api.weather.gov/zones/forecast/WIZ029",
+                    "https://api.weather.gov/zones/forecast/WIZ034",
+                    "https://api.weather.gov/zones/forecast/WIZ041",
+                    "https://api.weather.gov/zones/forecast/WIZ042",
+                    "https://api.weather.gov/zones/forecast/WIZ043",
+                    "https://api.weather.gov/zones/forecast/WIZ044",
+                    "https://api.weather.gov/zones/forecast/WIZ053",
+                    "https://api.weather.gov/zones/forecast/WIZ054",
+                    "https://api.weather.gov/zones/forecast/WIZ055",
+                    "https://api.weather.gov/zones/forecast/WIZ061"
+                ],
+                "references": [],
+                "sent": "2026-12-30T22:11:00-06:00",
+                "effective": "2026-12-30T22:11:00-06:00",
+                "onset": "2026-12-30T22:11:00-06:00",
+                "expires": "2026-12-31T00:30:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS La Crosse WI",
+                "headline": "Special Weather Statement issued December 30 at 10:11PM CST by NWS La Crosse WI",
+                "description": "Patchy dense fog has re-developed across portions of Northeast\nIowa, Southwest & West Central Wisconsin this evening. Visibility\nin most locations has stayed at or above 3 miles but there are\nsome places that have dropped to 2 miles or less. In addition,\ntemperatures below freezing could result in some slick spots on\narea roadways, especially on untreated surfaces and overpasses.\n\nIf traveling this evening, be prepared for changing visibilities.\nUse low bean headlights, slow down, and leave extra distance\nbetween you and the car ahead of you.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSARX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KARX 310411"
+                    ],
+                    "NWSheadline": [
+                        "Patchy Dense Fog and Slick Conditions Possible Tonight"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a8cb0cb192333533c42ea35dbc6f377b316ac74d.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -122.11,
+                            37.9
+                        ],
+                        [
+                            -121.89,
+                            38.04
+                        ],
+                        [
+                            -121.88,
+                            38.03
+                        ],
+                        [
+                            -121.87,
+                            38.04
+                        ],
+                        [
+                            -121.86,
+                            38.04
+                        ],
+                        [
+                            -121.87,
+                            38.03
+                        ],
+                        [
+                            -121.85,
+                            38.03
+                        ],
+                        [
+                            -121.74,
+                            37.95
+                        ],
+                        [
+                            -122.06,
+                            37.83
+                        ],
+                        [
+                            -122.11,
+                            37.9
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a8cb0cb192333533c42ea35dbc6f377b316ac74d.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.a8cb0cb192333533c42ea35dbc6f377b316ac74d.001.1",
+                "areaDesc": "East Bay Interior Valleys; East Bay Hills",
+                "geocode": {
+                    "SAME": [
+                        "006001",
+                        "006013"
+                    ],
+                    "UGC": [
+                        "CAZ510",
+                        "CAZ515"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/CAZ510",
+                    "https://api.weather.gov/zones/forecast/CAZ515"
+                ],
+                "references": [],
+                "sent": "2026-12-30T19:59:00-08:00",
+                "effective": "2026-12-30T19:59:00-08:00",
+                "onset": "2026-12-30T19:59:00-08:00",
+                "expires": "2026-12-30T20:30:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS San Francisco CA",
+                "headline": "Special Weather Statement issued December 30 at 7:59PM PST by NWS San Francisco CA",
+                "description": "At 759 PM PST, Doppler radar was tracking a shower over Walnut Creek,\nmoving northeast at 30 mph.\n\nHAZARD...Pea size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Minor damage to outdoor objects is possible. Hail may\naccumulate on roadways causing hazardous travel.\n\nLocations impacted include...\nConcord, Antioch, Walnut Creek, Pittsburg, Lafayette, Clayton,\nAlamo and Waldon.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.\n\nRain showers will be capable of producing large quantities of\naccumulating hail. This may result in slick and hazardous driving\nconditions. Slow down and use caution if driving.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSMTR"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KMTR 310359"
+                    ],
+                    "NWSheadline": [
+                        "A SHOWER WILL IMPACT CENTRAL CONTRA COSTA COUNTY UNTIL 830 PM PST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-31T03:58:00-00:00...storm...237DEG...25KT...37.88,-122.05"
+                    ],
+                    "maxWindGust": [
+                        "Up to 30 MPH"
+                    ],
+                    "maxHailSize": [
+                        "0.25"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.663d09d7f3eb0513ecba220f8e1881ab8e6247ae.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.663d09d7f3eb0513ecba220f8e1881ab8e6247ae.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.663d09d7f3eb0513ecba220f8e1881ab8e6247ae.001.1",
+                "areaDesc": "Fayette; Pickaway; Clinton; Ross; Highland; Adams; Pike; Scioto",
+                "geocode": {
+                    "SAME": [
+                        "039047",
+                        "039129",
+                        "039027",
+                        "039141",
+                        "039071",
+                        "039001",
+                        "039131",
+                        "039145"
+                    ],
+                    "UGC": [
+                        "OHZ063",
+                        "OHZ064",
+                        "OHZ072",
+                        "OHZ073",
+                        "OHZ080",
+                        "OHZ081",
+                        "OHZ082",
+                        "OHZ088"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/OHZ063",
+                    "https://api.weather.gov/zones/forecast/OHZ064",
+                    "https://api.weather.gov/zones/forecast/OHZ072",
+                    "https://api.weather.gov/zones/forecast/OHZ073",
+                    "https://api.weather.gov/zones/forecast/OHZ080",
+                    "https://api.weather.gov/zones/forecast/OHZ081",
+                    "https://api.weather.gov/zones/forecast/OHZ082",
+                    "https://api.weather.gov/zones/forecast/OHZ088"
+                ],
+                "references": [],
+                "sent": "2026-12-30T22:37:00-05:00",
+                "effective": "2026-12-30T22:37:00-05:00",
+                "onset": "2026-12-30T22:37:00-05:00",
+                "expires": "2026-12-31T02:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Wilmington OH",
+                "headline": "Special Weather Statement issued December 30 at 10:37PM EST by NWS Wilmington OH",
+                "description": "Patchy fog has developed and may continue to expand overnight.\nSome of the fog will be locally dense, reducing visibilities to a\nquarter of a mile or less at times.\n\nIf traveling overnight, be prepared for rapidly changing\nvisibilities. Slow down and allow extra time to reach your\ndestination.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSILN"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KILN 310337"
+                    ],
+                    "NWSheadline": [
+                        "PATCHY DENSE FOG POSSIBLE OVERNIGHT"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.9e8c479af3ea77ae0a2afd2ce6440b3c5fc9e59c.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.9e8c479af3ea77ae0a2afd2ce6440b3c5fc9e59c.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.9e8c479af3ea77ae0a2afd2ce6440b3c5fc9e59c.001.1",
+                "areaDesc": "Marquette; Green Lake; Fond Du Lac; Sheboygan; Sauk; Columbia; Dodge; Washington; Ozaukee; Iowa; Dane; Jefferson; Waukesha; Milwaukee; Lafayette; Green; Rock; Walworth; Racine; Kenosha",
+                "geocode": {
+                    "SAME": [
+                        "055077",
+                        "055047",
+                        "055039",
+                        "055117",
+                        "055111",
+                        "055021",
+                        "055027",
+                        "055131",
+                        "055089",
+                        "055049",
+                        "055025",
+                        "055055",
+                        "055133",
+                        "055079",
+                        "055065",
+                        "055045",
+                        "055105",
+                        "055127",
+                        "055101",
+                        "055059"
+                    ],
+                    "UGC": [
+                        "WIZ046",
+                        "WIZ047",
+                        "WIZ051",
+                        "WIZ052",
+                        "WIZ056",
+                        "WIZ057",
+                        "WIZ058",
+                        "WIZ059",
+                        "WIZ060",
+                        "WIZ062",
+                        "WIZ063",
+                        "WIZ064",
+                        "WIZ065",
+                        "WIZ066",
+                        "WIZ067",
+                        "WIZ068",
+                        "WIZ069",
+                        "WIZ070",
+                        "WIZ071",
+                        "WIZ072"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WIZ046",
+                    "https://api.weather.gov/zones/forecast/WIZ047",
+                    "https://api.weather.gov/zones/forecast/WIZ051",
+                    "https://api.weather.gov/zones/forecast/WIZ052",
+                    "https://api.weather.gov/zones/forecast/WIZ056",
+                    "https://api.weather.gov/zones/forecast/WIZ057",
+                    "https://api.weather.gov/zones/forecast/WIZ058",
+                    "https://api.weather.gov/zones/forecast/WIZ059",
+                    "https://api.weather.gov/zones/forecast/WIZ060",
+                    "https://api.weather.gov/zones/forecast/WIZ062",
+                    "https://api.weather.gov/zones/forecast/WIZ063",
+                    "https://api.weather.gov/zones/forecast/WIZ064",
+                    "https://api.weather.gov/zones/forecast/WIZ065",
+                    "https://api.weather.gov/zones/forecast/WIZ066",
+                    "https://api.weather.gov/zones/forecast/WIZ067",
+                    "https://api.weather.gov/zones/forecast/WIZ068",
+                    "https://api.weather.gov/zones/forecast/WIZ069",
+                    "https://api.weather.gov/zones/forecast/WIZ070",
+                    "https://api.weather.gov/zones/forecast/WIZ071",
+                    "https://api.weather.gov/zones/forecast/WIZ072"
+                ],
+                "references": [],
+                "sent": "2026-12-30T21:34:00-06:00",
+                "effective": "2026-12-30T21:34:00-06:00",
+                "onset": "2026-12-30T21:34:00-06:00",
+                "expires": "2026-12-31T00:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Milwaukee/Sullivan WI",
+                "headline": "Special Weather Statement issued December 30 at 9:34PM CST by NWS Milwaukee/Sullivan WI",
+                "description": "The fog re-developed across most of southern Wisconsin this\nevening. Visibility is expected to be one mile or greater, but\nwith occasional drops to less than one mile at times.\n\nIf traveling this evening, be prepared for rapidly changing\nvisibility in short distances. Use the low-beam setting on\nheadlights and increase following distance. Be aware that where\ndense fog is occurring, a few slick spots may form on untreated\nroads since temperatures are below freezing.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSMKX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KMKX 310334"
+                    ],
+                    "NWSheadline": [
+                        "PATCHY FOG THIS EVENING MAY CAUSE SLICK SPOTS ON ROADS"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.06b6be7748b4e6522d99e9b75f40aafdd05889d6.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.06b6be7748b4e6522d99e9b75f40aafdd05889d6.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.06b6be7748b4e6522d99e9b75f40aafdd05889d6.001.1",
+                "areaDesc": "Lincoln; Langlade; Menominee; Marathon; Shawano; Wood; Portage; Waupaca; Outagamie; Waushara; Winnebago",
+                "geocode": {
+                    "SAME": [
+                        "055069",
+                        "055067",
+                        "055078",
+                        "055073",
+                        "055115",
+                        "055141",
+                        "055097",
+                        "055135",
+                        "055087",
+                        "055137",
+                        "055139"
+                    ],
+                    "UGC": [
+                        "WIZ018",
+                        "WIZ019",
+                        "WIZ020",
+                        "WIZ030",
+                        "WIZ031",
+                        "WIZ035",
+                        "WIZ036",
+                        "WIZ037",
+                        "WIZ038",
+                        "WIZ045",
+                        "WIZ048"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WIZ018",
+                    "https://api.weather.gov/zones/forecast/WIZ019",
+                    "https://api.weather.gov/zones/forecast/WIZ020",
+                    "https://api.weather.gov/zones/forecast/WIZ030",
+                    "https://api.weather.gov/zones/forecast/WIZ031",
+                    "https://api.weather.gov/zones/forecast/WIZ035",
+                    "https://api.weather.gov/zones/forecast/WIZ036",
+                    "https://api.weather.gov/zones/forecast/WIZ037",
+                    "https://api.weather.gov/zones/forecast/WIZ038",
+                    "https://api.weather.gov/zones/forecast/WIZ045",
+                    "https://api.weather.gov/zones/forecast/WIZ048"
+                ],
+                "references": [],
+                "sent": "2026-12-30T20:23:00-06:00",
+                "effective": "2026-12-30T20:23:00-06:00",
+                "onset": "2026-12-30T20:23:00-06:00",
+                "expires": "2026-12-31T00:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Green Bay WI",
+                "headline": "Special Weather Statement issued December 30 at 8:23PM CST by NWS Green Bay WI",
+                "description": "Areas of fog remain in place over much of central Wisconsin this\nevening. Visibility for many areas has stayed above one mile, but\nthere are patches where the visibility has dropped to less than\none-half mile. Late this evening or overnight, dense fog may\nbecome more widespread and a Dense Fog Advisory may be needed.\n\nIf traveling this evening, be prepared for rapidly changing\nvisibility in short distances. Use the low-beam setting on\nheadlights, and increase following distance. Be aware that where\ndense fog is occurring, a few slick spots may form on untreated\nroads since temperatures are well below freezing.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSGRB"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KGRB 310223"
+                    ],
+                    "NWSheadline": [
+                        "PATCHY DENSE FOG THIS EVENING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.dc22f9c3e54e536bb0d81ddbd2522720b9cc9275.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.dc22f9c3e54e536bb0d81ddbd2522720b9cc9275.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.dc22f9c3e54e536bb0d81ddbd2522720b9cc9275.001.1",
+                "areaDesc": "Elkhart; Starke; Pulaski; Marshall; Fulton; Whitley; White; Cass; Miami; Wabash; Huntington; Wells; Grant; Blackford; Jay; Northern La Porte; Eastern St. Joseph; Northern Kosciusko; Southern La Porte; Western St. Joseph; Southern Kosciusko; Cass; Northern Berrien; Southern Berrien",
+                "geocode": {
+                    "SAME": [
+                        "018039",
+                        "018149",
+                        "018131",
+                        "018099",
+                        "018049",
+                        "018183",
+                        "018181",
+                        "018017",
+                        "018103",
+                        "018169",
+                        "018069",
+                        "018179",
+                        "018053",
+                        "018009",
+                        "018075",
+                        "018091",
+                        "018141",
+                        "018085",
+                        "026027",
+                        "026021"
+                    ],
+                    "UGC": [
+                        "INZ005",
+                        "INZ012",
+                        "INZ013",
+                        "INZ014",
+                        "INZ015",
+                        "INZ017",
+                        "INZ020",
+                        "INZ022",
+                        "INZ023",
+                        "INZ024",
+                        "INZ025",
+                        "INZ026",
+                        "INZ032",
+                        "INZ033",
+                        "INZ034",
+                        "INZ103",
+                        "INZ104",
+                        "INZ116",
+                        "INZ203",
+                        "INZ204",
+                        "INZ216",
+                        "MIZ078",
+                        "MIZ177",
+                        "MIZ277"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/INZ005",
+                    "https://api.weather.gov/zones/forecast/INZ012",
+                    "https://api.weather.gov/zones/forecast/INZ013",
+                    "https://api.weather.gov/zones/forecast/INZ014",
+                    "https://api.weather.gov/zones/forecast/INZ015",
+                    "https://api.weather.gov/zones/forecast/INZ017",
+                    "https://api.weather.gov/zones/forecast/INZ020",
+                    "https://api.weather.gov/zones/forecast/INZ022",
+                    "https://api.weather.gov/zones/forecast/INZ023",
+                    "https://api.weather.gov/zones/forecast/INZ024",
+                    "https://api.weather.gov/zones/forecast/INZ025",
+                    "https://api.weather.gov/zones/forecast/INZ026",
+                    "https://api.weather.gov/zones/forecast/INZ032",
+                    "https://api.weather.gov/zones/forecast/INZ033",
+                    "https://api.weather.gov/zones/forecast/INZ034",
+                    "https://api.weather.gov/zones/forecast/INZ103",
+                    "https://api.weather.gov/zones/forecast/INZ104",
+                    "https://api.weather.gov/zones/forecast/INZ116",
+                    "https://api.weather.gov/zones/forecast/INZ203",
+                    "https://api.weather.gov/zones/forecast/INZ204",
+                    "https://api.weather.gov/zones/forecast/INZ216",
+                    "https://api.weather.gov/zones/forecast/MIZ078",
+                    "https://api.weather.gov/zones/forecast/MIZ177",
+                    "https://api.weather.gov/zones/forecast/MIZ277"
+                ],
+                "references": [],
+                "sent": "2026-12-30T21:20:00-05:00",
+                "effective": "2026-12-30T21:20:00-05:00",
+                "onset": "2026-12-30T21:20:00-05:00",
+                "expires": "2026-12-31T02:15:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Northern Indiana",
+                "headline": "Special Weather Statement issued December 30 at 9:20PM EST by NWS Northern Indiana",
+                "description": "The combination of light winds and clear skies will allow for fog\nformation again tonight. Through midnight, some localized dense\nfog is possible mainly west of US Route 31 in northern Indiana.\nDuring the overnight hours, fog is expected to become more\nwidespread with the greatest coverage expected roughly south of\nUS Route 30 in northwest and portions of north central Indiana.\nThe potential exists for some of the fog patches to become dense\novernight. In addition, with temperatures in the 20s, slick spots\nmay develop on roadway and sidewalks late tonight into early\nThursday morning if the fog does become dense.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSIWX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KIWX 310220"
+                    ],
+                    "NWSheadline": [
+                        "Fog Developing Overnight"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8d4aa1ce155e95002327df4b987fa6750f739613.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8d4aa1ce155e95002327df4b987fa6750f739613.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.8d4aa1ce155e95002327df4b987fa6750f739613.001.1",
+                "areaDesc": "Delaware; Dubuque; Jones; Jackson; Cedar; Clinton; Scott; Jo Daviess; Stephenson; Carroll; Whiteside; Rock Island; Henry; Bureau; Putnam",
+                "geocode": {
+                    "SAME": [
+                        "019055",
+                        "019061",
+                        "019105",
+                        "019097",
+                        "019031",
+                        "019045",
+                        "019163",
+                        "017085",
+                        "017177",
+                        "017015",
+                        "017195",
+                        "017161",
+                        "017073",
+                        "017011",
+                        "017155"
+                    ],
+                    "UGC": [
+                        "IAZ041",
+                        "IAZ042",
+                        "IAZ053",
+                        "IAZ054",
+                        "IAZ065",
+                        "IAZ066",
+                        "IAZ068",
+                        "ILZ001",
+                        "ILZ002",
+                        "ILZ007",
+                        "ILZ009",
+                        "ILZ015",
+                        "ILZ016",
+                        "ILZ017",
+                        "ILZ018"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/IAZ041",
+                    "https://api.weather.gov/zones/forecast/IAZ042",
+                    "https://api.weather.gov/zones/forecast/IAZ053",
+                    "https://api.weather.gov/zones/forecast/IAZ054",
+                    "https://api.weather.gov/zones/forecast/IAZ065",
+                    "https://api.weather.gov/zones/forecast/IAZ066",
+                    "https://api.weather.gov/zones/forecast/IAZ068",
+                    "https://api.weather.gov/zones/forecast/ILZ001",
+                    "https://api.weather.gov/zones/forecast/ILZ002",
+                    "https://api.weather.gov/zones/forecast/ILZ007",
+                    "https://api.weather.gov/zones/forecast/ILZ009",
+                    "https://api.weather.gov/zones/forecast/ILZ015",
+                    "https://api.weather.gov/zones/forecast/ILZ016",
+                    "https://api.weather.gov/zones/forecast/ILZ017",
+                    "https://api.weather.gov/zones/forecast/ILZ018"
+                ],
+                "references": [],
+                "sent": "2026-12-30T19:14:00-06:00",
+                "effective": "2026-12-30T19:14:00-06:00",
+                "onset": "2026-12-30T19:14:00-06:00",
+                "expires": "2026-12-31T00:30:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Quad Cities IA IL",
+                "headline": "Special Weather Statement issued December 30 at 7:14PM CST by NWS Quad Cities IA IL",
+                "description": "Patchy dense fog continues to be seen through parts of eastern\nIowa and northwest Illinois this evening. Expect the chance for\nquickly reduced visibility from 5 miles or greater down to one\nhalf mile or less. In addition, temperatures below freezing may\nresult in a few slick spots, especially on untreated surfaces and\noverpasses.\n\nMotorists should use extra caution if traveling this evening.\nSlow down, use low beam headlights, and leave extra distance ahead\nof you.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSDVN"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KDVN 310114"
+                    ],
+                    "NWSheadline": [
+                        "Patchy Dense Fog and Slick Conditions Possible Until Midnight"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.bfc0db9ccfa805ae07cadee99ba729095387f056.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.bfc0db9ccfa805ae07cadee99ba729095387f056.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.bfc0db9ccfa805ae07cadee99ba729095387f056.001.1",
+                "areaDesc": "Knox; Stark; Peoria; Marshall; Woodford; Fulton; Tazewell; McLean; Mason; Logan; De Witt",
+                "geocode": {
+                    "SAME": [
+                        "017095",
+                        "017175",
+                        "017143",
+                        "017123",
+                        "017203",
+                        "017057",
+                        "017179",
+                        "017113",
+                        "017125",
+                        "017107",
+                        "017039"
+                    ],
+                    "UGC": [
+                        "ILZ027",
+                        "ILZ028",
+                        "ILZ029",
+                        "ILZ030",
+                        "ILZ031",
+                        "ILZ036",
+                        "ILZ037",
+                        "ILZ038",
+                        "ILZ041",
+                        "ILZ042",
+                        "ILZ043"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ILZ027",
+                    "https://api.weather.gov/zones/forecast/ILZ028",
+                    "https://api.weather.gov/zones/forecast/ILZ029",
+                    "https://api.weather.gov/zones/forecast/ILZ030",
+                    "https://api.weather.gov/zones/forecast/ILZ031",
+                    "https://api.weather.gov/zones/forecast/ILZ036",
+                    "https://api.weather.gov/zones/forecast/ILZ037",
+                    "https://api.weather.gov/zones/forecast/ILZ038",
+                    "https://api.weather.gov/zones/forecast/ILZ041",
+                    "https://api.weather.gov/zones/forecast/ILZ042",
+                    "https://api.weather.gov/zones/forecast/ILZ043"
+                ],
+                "references": [],
+                "sent": "2026-12-30T17:47:00-06:00",
+                "effective": "2026-12-30T17:47:00-06:00",
+                "onset": "2026-12-30T17:47:00-06:00",
+                "expires": "2026-12-31T00:30:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Lincoln IL",
+                "headline": "Special Weather Statement issued December 30 at 5:47PM CST by NWS Lincoln IL",
+                "description": "Areas of dense fog have developed again over portions of central\nIllinois, mainly west of I-39 and along and north of I-74. Visibility\nof a quarter mile or less will occur at times. As the evening\nprogresses, the fog will become more concentrated toward Galesburg\nand Toulon, before diminishing as winds increase.\n\nWith temperatures near or below freezing, scattered slick spots are\nexpected on untreated surfaces, bridges, and overpasses.\n\nBe sure to slow down if you encounter dense fog. Use low beam\nheadlights if driving, and leave plenty of distance between you and\nthe vehicle ahead.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSILX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KILX 302347"
+                    ],
+                    "NWSheadline": [
+                        "AREAS OF DENSE FOG THIS EVENING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-31T04:15:50+00:00"
+}

@@ -103,6 +103,11 @@ test('weak rain 6+ h off gets no arrival time on a known dry forecast', () => {
   assert.equal(farWeakArrival(26, 495, h(24, { wet: 13 }), now), true, 'rain well after it');
   assert.equal(farWeakArrival(26, 495, h(8), now), false, 'forecast ends too early');
 });
+test('a clear METAR reads as 0% cloud, whichever way it is sent', () => {
+  const w = fs.readFileSync(new URL('../js/weather.js', import.meta.url), 'utf8'), c = vm.createContext({}); vm.runInContext(w.slice(w.indexOf('function _metarCloudPct'), w.indexOf('function _metarCloudSummary')), c);
+  assert.equal(c._metarCloudPct({ clouds: [], cover: 'CLR' }), 0); assert.equal(c._metarCloudPct({ clouds: [{ cover: 'FEW' }], cover: 'FEW' }), 18);
+  assert.equal(c._metarCloudPct({ clouds: [{ cover: 'BKN' }], cover: 'CLR' }), 75); assert.equal(c._metarCloudPct({ clouds: [] }), null);
+});
 test('a scan that ends after the weather landed is judged again', () => {
   const st = fs.readFileSync(new URL('../js/storms.js', import.meta.url), 'utf8');
   assert.match(st, /finally\{S\._fullScanActive=false;if\(typeof recheckFalseEchoes==='function'\)setTimeout\(recheckFalseEchoes,0\)\}/);

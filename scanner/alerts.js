@@ -143,7 +143,7 @@ async function fetchAwcNearest(lat, lon) {
     ? (String(nearest.visib).includes('+') ? 16093 : (Number(nearest.visib) > 100 ? Number(nearest.visib) : Number(nearest.visib) * 1609.34))
     : null;
   return {
-    ...skyOf(nearest.clouds, 'cover', nearest.wxString, Number(nearest.obsTime) * 1000), dist: bd,
+    ...skyOf(nearest.clouds && nearest.clouds.length ? nearest.clouds : [{ cover: nearest.cover }], 'cover', nearest.wxString, Number(nearest.obsTime) * 1000), dist: bd,
     temp: nearest.temp,
     dewp: nearest.dewp != null ? nearest.dewp : null,
     windKmh: nearest.wspd != null ? nearest.wspd * 1.852 : null,

@@ -754,7 +754,9 @@ async function _fetchAWCOnce(){
   };
 }
 function _metarCloudPct(m){
-  const layers=m.clouds||(m.cldCvg1?[{cover:m.cldCvg1},{cover:m.cldCvg2},{cover:m.cldCvg3}]:null);
+  let layers=m.clouds||(m.cldCvg1?[{cover:m.cldCvg1},{cover:m.cldCvg2},{cover:m.cldCvg3}]:null);
+  // v8.79: a clear sky comes as clouds:[] with cover:"CLR" (KAJR, Dec 31 2026)
+  if((!layers||!layers.length)&&m.cover)layers=[{cover:m.cover}];
   if(!layers||!layers.length)return null;
   const map={SKC:0,CLR:0,NCD:0,NSC:0,CAVOK:0,FEW:18,SCT:44,BKN:75,OVC:100,VV:100};
   let max=null;

@@ -1,54 +1,35 @@
 {
- "target": "branch",
- "places": [
-  "6725 Highway 17, Clarkesville, GA 30523",
-  "Seattle, WA"
- ],
- "zooms": [
-  200
- ],
- "tabs": [
-  "weather"
- ],
- "sizes": [
-  "phone"
- ],
- "fetchSave": true,
- "note": "v8.79 false echoes",
- "velocity": false,
- "dumpMet": false,
- "logMatch": "HBQ",
- "evalShots": [
-  {
-   "name": "live",
-   "js": "(async()=>{try{const W=ms=>new Promise(r=>setTimeout(r,ms));const L2=o=>console.log('[HBQ] '+JSON.stringify(o));\nconst strip=()=>((document.getElementById('mini-sonar-rc-info')||{}).innerText||'').replace(/\\s+/g,' ').slice(0,150);\nconst bar=()=>((document.getElementById('threat-ticker-inner')||{}).innerText||'').replace(/\\s+/g,' ').slice(0,150);\nconst st=n=>L2({n,sky:_falseEchoSkyNow(),all:(S._scanAll||[]).length,left:(S._rawScanPts||[]).length,fe:S._falseEcho&&S._falseEcho.reach+'',strip:strip(),pill:(document.getElementById('header-storm-count')||{}).textContent});\nconst at=(mi,brg,dbz)=>{const t=brg*Math.PI/180;return{lat:S.lat+mi*Math.cos(t)/69,lng:S.lon+mi*Math.sin(t)/(69*Math.cos(S.lat*Math.PI/180)),dbz}};\nconst O=()=>({stormMinDbz:25,useNexrad:true,radarAgeMs:120000,actualSource:'nexrad',radiusMi:200,zoom:8,step:2,failedTiles:0,totalTiles:50,fullDetect:true});\nconst obs=(c,k)=>{S._skyObs={lat:S.lat,lon:S.lon,at:Date.now(),list:[{src:'KAJR',cloudPct:c,windKmh:k,gustKmh:null,wx:'Clear',ageMin:20,dist:8}]}};\nconst specks=()=>[at(20,65,27),at(24,300,33),at(42,100,29),at(48,220,26),at(47,10,28),at(33,150,30)];\nconst mv=()=>{const m=steeringNow();return m?m.direction:300};\nswitchPage('weather');await W(1500);st('live');L2({bar0:bar(),cells:(S.storms||[]).length});updateThreatTicker();L2({bar1:bar()});const h=S._hourlyData||{};const i=(h.time||[]).findIndex(t=>new Date(t).getTime()>Date.now()-36e5);L2({pr:(h.precipitation||[]).slice(i,i+4),pp:(h.precipitation_probability||[]).slice(i,i+4),t0:(h.time||[])[i],ob:(S._skyObs||{list:[]}).list.map(x=>[x.src,x.cloudPct,x.windKmh,x.wx,Math.round(x.ageMin)])});const f=_metarCloudPct;_metarCloudPct=m=>{const r=f(m);if(m.icaoId)L2({awc:m.icaoId,clouds:m.clouds,cover:m.cover,raw:(m.rawOb||'').slice(0,90),r});return r};await fetchAWCNearest();_metarCloudPct=f;const c=document.getElementById('mini-sonar-rc-info');if(c)c.scrollIntoView({block:'center'});}catch(e){console.log('[HBQ] ERR '+e.message)}})()",
-   "wait": 6000
-  },
-  {
-   "name": "dot",
-   "js": "(async()=>{try{const W=ms=>new Promise(r=>setTimeout(r,ms));const L2=o=>console.log('[HBQ] '+JSON.stringify(o));\nconst strip=()=>((document.getElementById('mini-sonar-rc-info')||{}).innerText||'').replace(/\\s+/g,' ').slice(0,150);\nconst bar=()=>((document.getElementById('threat-ticker-inner')||{}).innerText||'').replace(/\\s+/g,' ').slice(0,150);\nconst st=n=>L2({n,sky:_falseEchoSkyNow(),all:(S._scanAll||[]).length,left:(S._rawScanPts||[]).length,fe:S._falseEcho&&S._falseEcho.reach+'',strip:strip(),pill:(document.getElementById('header-storm-count')||{}).textContent});\nconst at=(mi,brg,dbz)=>{const t=brg*Math.PI/180;return{lat:S.lat+mi*Math.cos(t)/69,lng:S.lon+mi*Math.sin(t)/(69*Math.cos(S.lat*Math.PI/180)),dbz}};\nconst O=()=>({stormMinDbz:25,useNexrad:true,radarAgeMs:120000,actualSource:'nexrad',radiusMi:200,zoom:8,step:2,failedTiles:0,totalTiles:50,fullDetect:true});\nconst obs=(c,k)=>{S._skyObs={lat:S.lat,lon:S.lon,at:Date.now(),list:[{src:'KAJR',cloudPct:c,windKmh:k,gustKmh:null,wx:'Clear',ageMin:20,dist:8}]}};\nconst specks=()=>[at(20,65,27),at(24,300,33),at(42,100,29),at(48,220,26),at(47,10,28),at(33,150,30)];\nconst mv=()=>{const m=steeringNow();return m?m.direction:300};\nobs(0,0);await commitScanResults([...specks(),at(24,62,53),at(24.6,63,48),at(23.6,61,46)],O());await W(1500);updateThreatTicker();st('dot');L2({note:falseEchoNote(),bar:bar()});const c=document.getElementById('mini-sonar-rc-info');if(c)c.scrollIntoView({block:'center'});}catch(e){console.log('[HBQ] ERR '+e.message)}})()",
-   "wait": 3000
-  },
-  {
-   "name": "storm",
-   "js": "(async()=>{try{const W=ms=>new Promise(r=>setTimeout(r,ms));const L2=o=>console.log('[HBQ] '+JSON.stringify(o));\nconst strip=()=>((document.getElementById('mini-sonar-rc-info')||{}).innerText||'').replace(/\\s+/g,' ').slice(0,150);\nconst bar=()=>((document.getElementById('threat-ticker-inner')||{}).innerText||'').replace(/\\s+/g,' ').slice(0,150);\nconst st=n=>L2({n,sky:_falseEchoSkyNow(),all:(S._scanAll||[]).length,left:(S._rawScanPts||[]).length,fe:S._falseEcho&&S._falseEcho.reach+'',strip:strip(),pill:(document.getElementById('header-storm-count')||{}).textContent});\nconst at=(mi,brg,dbz)=>{const t=brg*Math.PI/180;return{lat:S.lat+mi*Math.cos(t)/69,lng:S.lon+mi*Math.sin(t)/(69*Math.cos(S.lat*Math.PI/180)),dbz}};\nconst O=()=>({stormMinDbz:25,useNexrad:true,radarAgeMs:120000,actualSource:'nexrad',radiusMi:200,zoom:8,step:2,failedTiles:0,totalTiles:50,fullDetect:true});\nconst obs=(c,k)=>{S._skyObs={lat:S.lat,lon:S.lon,at:Date.now(),list:[{src:'KAJR',cloudPct:c,windKmh:k,gustKmh:null,wx:'Clear',ageMin:20,dist:8}]}};\nconst specks=()=>[at(20,65,27),at(24,300,33),at(42,100,29),at(48,220,26),at(47,10,28),at(33,150,30)];\nconst mv=()=>{const m=steeringNow();return m?m.direction:300};\nobs(0,0);const o=[];const cc=at(24,62,0);for(let x=-6;x<=6;x+=2)for(let y=-6;y<=6;y+=2){const q=Math.hypot(x,y);if(q<=6)o.push({lat:cc.lat+y/69,lng:cc.lng+x/57,dbz:q<2?46:q<4?35:26})}await commitScanResults([...specks(),...o],O());await W(1500);updateThreatTicker();st('storm');const c=document.getElementById('mini-sonar-rc-info');if(c)c.scrollIntoView({block:'center'});}catch(e){console.log('[HBQ] ERR '+e.message)}})()",
-   "wait": 3000
-  },
-  {
-   "name": "far",
-   "js": "(async()=>{try{const W=ms=>new Promise(r=>setTimeout(r,ms));const L2=o=>console.log('[HBQ] '+JSON.stringify(o));\nconst strip=()=>((document.getElementById('mini-sonar-rc-info')||{}).innerText||'').replace(/\\s+/g,' ').slice(0,150);\nconst bar=()=>((document.getElementById('threat-ticker-inner')||{}).innerText||'').replace(/\\s+/g,' ').slice(0,150);\nconst st=n=>L2({n,sky:_falseEchoSkyNow(),all:(S._scanAll||[]).length,left:(S._rawScanPts||[]).length,fe:S._falseEcho&&S._falseEcho.reach+'',strip:strip(),pill:(document.getElementById('header-storm-count')||{}).textContent});\nconst at=(mi,brg,dbz)=>{const t=brg*Math.PI/180;return{lat:S.lat+mi*Math.cos(t)/69,lng:S.lon+mi*Math.sin(t)/(69*Math.cos(S.lat*Math.PI/180)),dbz}};\nconst O=()=>({stormMinDbz:25,useNexrad:true,radarAgeMs:120000,actualSource:'nexrad',radiusMi:200,zoom:8,step:2,failedTiles:0,totalTiles:50,fullDetect:true});\nconst obs=(c,k)=>{S._skyObs={lat:S.lat,lon:S.lon,at:Date.now(),list:[{src:'KAJR',cloudPct:c,windKmh:k,gustKmh:null,wx:'Clear',ageMin:20,dist:8}]}};\nconst specks=()=>[at(20,65,27),at(24,300,33),at(42,100,29),at(48,220,26),at(47,10,28),at(33,150,30)];\nconst mv=()=>{const m=steeringNow();return m?m.direction:300};\nobs(100,20);const b=(mv()+180)%360;await commitScanResults([at(167,b,26),at(168,b+0.4,27),at(166,b-0.4,25),at(170,b+0.2,29)],O());await W(1500);updateThreatTicker();st('far');L2({mv:steeringNow(),bar:bar(),eta:(S.storms||[]).map(s=>s._eta&&Math.round(s._eta.eta))});const c=document.getElementById('mini-sonar-rc-info');if(c)c.scrollIntoView({block:'center'});}catch(e){console.log('[HBQ] ERR '+e.message)}})()",
-   "wait": 3000
-  },
-  {
-   "name": "farwet",
-   "js": "(async()=>{try{const W=ms=>new Promise(r=>setTimeout(r,ms));const L2=o=>console.log('[HBQ] '+JSON.stringify(o));\nconst strip=()=>((document.getElementById('mini-sonar-rc-info')||{}).innerText||'').replace(/\\s+/g,' ').slice(0,150);\nconst bar=()=>((document.getElementById('threat-ticker-inner')||{}).innerText||'').replace(/\\s+/g,' ').slice(0,150);\nconst st=n=>L2({n,sky:_falseEchoSkyNow(),all:(S._scanAll||[]).length,left:(S._rawScanPts||[]).length,fe:S._falseEcho&&S._falseEcho.reach+'',strip:strip(),pill:(document.getElementById('header-storm-count')||{}).textContent});\nconst at=(mi,brg,dbz)=>{const t=brg*Math.PI/180;return{lat:S.lat+mi*Math.cos(t)/69,lng:S.lon+mi*Math.sin(t)/(69*Math.cos(S.lat*Math.PI/180)),dbz}};\nconst O=()=>({stormMinDbz:25,useNexrad:true,radarAgeMs:120000,actualSource:'nexrad',radiusMi:200,zoom:8,step:2,failedTiles:0,totalTiles:50,fullDetect:true});\nconst obs=(c,k)=>{S._skyObs={lat:S.lat,lon:S.lon,at:Date.now(),list:[{src:'KAJR',cloudPct:c,windKmh:k,gustKmh:null,wx:'Clear',ageMin:20,dist:8}]}};\nconst specks=()=>[at(20,65,27),at(24,300,33),at(42,100,29),at(48,220,26),at(47,10,28),at(33,150,30)];\nconst mv=()=>{const m=steeringNow();return m?m.direction:300};\nobs(100,20);const b=(mv()+180)%360,h=S._hourlyData,k=h.precipitation_probability;h.precipitation_probability=k.map(()=>60);await commitScanResults([at(167,b,26),at(168,b+0.4,27),at(166,b-0.4,25),at(170,b+0.2,29)],O());await W(1500);updateThreatTicker();st('farwet');L2({bar:bar()});h.precipitation_probability=k;}catch(e){console.log('[HBQ] ERR '+e.message)}})()",
-   "wait": 2000
-  },
-  {
-   "name": "race",
-   "js": "(async()=>{try{const W=ms=>new Promise(r=>setTimeout(r,ms));const L2=o=>console.log('[HBQ] '+JSON.stringify(o));\nconst strip=()=>((document.getElementById('mini-sonar-rc-info')||{}).innerText||'').replace(/\\s+/g,' ').slice(0,150);\nconst bar=()=>((document.getElementById('threat-ticker-inner')||{}).innerText||'').replace(/\\s+/g,' ').slice(0,150);\nconst st=n=>L2({n,sky:_falseEchoSkyNow(),all:(S._scanAll||[]).length,left:(S._rawScanPts||[]).length,fe:S._falseEcho&&S._falseEcho.reach+'',strip:strip(),pill:(document.getElementById('header-storm-count')||{}).textContent});\nconst at=(mi,brg,dbz)=>{const t=brg*Math.PI/180;return{lat:S.lat+mi*Math.cos(t)/69,lng:S.lon+mi*Math.sin(t)/(69*Math.cos(S.lat*Math.PI/180)),dbz}};\nconst O=()=>({stormMinDbz:25,useNexrad:true,radarAgeMs:120000,actualSource:'nexrad',radiusMi:200,zoom:8,step:2,failedTiles:0,totalTiles:50,fullDetect:true});\nconst obs=(c,k)=>{S._skyObs={lat:S.lat,lon:S.lon,at:Date.now(),list:[{src:'KAJR',cloudPct:c,windKmh:k,gustKmh:null,wx:'Clear',ageMin:20,dist:8}]}};\nconst specks=()=>[at(20,65,27),at(24,300,33),at(42,100,29),at(48,220,26),at(47,10,28),at(33,150,30)];\nconst mv=()=>{const m=steeringNow();return m?m.direction:300};\nconst real=S._skyObs;let hit=0;const ss=scanStep;S._skyObs=null;scanStep=(n,t)=>{if(n===3&&!hit){hit=1;obs(0,0);renderWeather(S._lastWeatherData);setTimeout(()=>L2({during:S._fullScanActive,left:(S._rawScanPts||[]).length}),60)}return ss(n,t)};await scanRadarForStorms();L2({atEnd:(S._rawScanPts||[]).length,hit});await W(2500);scanStep=ss;st('race');}catch(e){console.log('[HBQ] ERR '+e.message)}})()",
-   "wait": 4000
-  }
- ],
- "extraShots": []
+  "target": "branch",
+  "places": [
+    "Pensacola, FL"
+  ],
+  "zooms": [
+    200
+  ],
+  "tabs": [
+    "weather",
+    "storms"
+  ],
+  "sizes": [
+    "phone"
+  ],
+  "dumpScan": true,
+  "archive": true,
+  "fetch": [
+    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+    "https://api.weather.gov/stations/KPNS/observations/latest"
+  ],
+  "fetchSave": true,
+  "note": "v8.02 storms tab check",
+  "velocity": false,
+  "sonarCard": true,
+  "dumpMet": false,
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp|STal|STaw",
+  "evalShots": [
+    {
+      "name": "stcmp",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o));for(let i=0;i<20&&!(S.alerts&&S.alerts.length);i++)await W(500);\nconst al=(S.alerts||[]).map(a=>{const p=a.properties||a;return p.event+' to '+String(p.ends||p.expires||'').slice(5,16)});\nconsole.log('[STal] '+JSON.stringify({AL:al.slice(0,8),BAR:t((document.getElementById('threat-ticker-inner')||{}).innerText).slice(0,150)}));try{const h=await (await fetch('https://stormtracker-proxy.joshua-622.workers.dev/alert-watch',{signal:AbortSignal.timeout(8000)})).json();console.log('[STaw] '+JSON.stringify(h))}catch(e){console.log('[STaw] {\"err\":\"'+e.name+'\"}')}})()",
+      "wait": 9000
+    }
+  ]
 }

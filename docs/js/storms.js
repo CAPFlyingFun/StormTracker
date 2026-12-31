@@ -6289,6 +6289,7 @@ function _renderStormsCore(){
   // instead of showing 0 (the old inbound set used a different approach calc).
   inboundCapped=pickInboundShown(gDirect);
   S._inboundShown=inboundCapped;
+  const _inN=typeof stormFarWeak==='function'?inboundCapped.filter(s=>!stormFarWeak(s)).length:inboundCapped.length;   // v8.80: same count as the badge
   const _GRP_CAP=25;
   // Accordion open-state: undefined (first render) → open highest-priority
   // non-empty tier; null (user collapsed all) → stay collapsed; a chosen tab that
@@ -6394,7 +6395,7 @@ function _renderStormsCore(){
   el.innerHTML=`${zoneAlert}${tsLayout?tsStormSummary(storms):''}
     <div class="alert-banner ${sev}">
       <span class="alert-icon">${sev==='danger'?'🚨':sev==='warning'?'⚠️':'📡'}</span>
-      <div class="alert-text"><span class="alert-title">${storms.length} Cell${storms.length>1?'s':''} Detected${storms.length?' <span class="c-muted-85">(Min: '+Math.min(...storms.map(s=>s.dbz))+' dBZ | Max: '+Math.max(...storms.map(s=>s.dbz))+' dBZ)</span>':''}${stormCount?' · '+stormCount+' Storm'+(stormCount>1?'s':''):''}</span>${filterNote}${inboundCapped.length?' · <span style="color:#ef4444">'+inboundCapped.length+' inbound</span>':''}${_coneLineHtml}<br>Within ${S.radarMetric?(S.scanRadius*1.60934).toFixed(0)+' km':S.scanRadius+' mi'}${mv&&mv.speed>=2?' · Moving '+degToDir(mv.direction)+' ('+Math.round(mv.direction)+'°) at '+(S.radarMetric?Math.round(mv.speed*1.60934)+' km/h':mv.speed+' mph'):''}<br><span id="auto-scan-status" class="c-muted-sm"></span></div>
+      <div class="alert-text"><span class="alert-title">${storms.length} Cell${storms.length>1?'s':''} Detected${storms.length?' <span class="c-muted-85">(Min: '+Math.min(...storms.map(s=>s.dbz))+' dBZ | Max: '+Math.max(...storms.map(s=>s.dbz))+' dBZ)</span>':''}${stormCount?' · '+stormCount+' Storm'+(stormCount>1?'s':''):''}</span>${filterNote}${_inN?' · <span style="color:#ef4444">'+_inN+' inbound</span>':''}${_coneLineHtml}<br>Within ${S.radarMetric?(S.scanRadius*1.60934).toFixed(0)+' km':S.scanRadius+' mi'}${mv&&mv.speed>=2?' · Moving '+degToDir(mv.direction)+' ('+Math.round(mv.direction)+'°) at '+(S.radarMetric?Math.round(mv.speed*1.60934)+' km/h':mv.speed+' mph'):''}<br><span id="auto-scan-status" class="c-muted-sm"></span></div>
     </div>
     ${noWindBanner}${smartSummary}
     ${typeof sgCardHtml==='function'?sgCardHtml():''}

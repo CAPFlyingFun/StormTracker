@@ -215,7 +215,7 @@ function renderNextHour(){
   const model=sixty.map(m=>Number(m.precipIntensity)||0);
   const peak=model.reduce((m,x)=>Math.max(m,x),0);
   const rc=S._rainClockData;
-  const radar=rc&&rc.ready&&Array.isArray(rc.minutes)&&!rc.awaitingMotion?rc.minutes.slice(0,61).map(v=>Number(v)||0):null;
+  const radar=rc&&rc.ready&&Array.isArray(rc.minutes)&&!rc.awaitingMotion&&rc.radarReady!==false?rc.minutes.slice(0,61).map(v=>Number(v)||0):null;
   const cmp=radar?pwCompare(radar,model):null;
   let radarNow=null;try{radarNow=typeof rainOverUserNow==='function'?rainOverUserNow():null}catch(e){}
   const summary=(p.data.minutely.summary||pwNextHourLine(sixty)).replace(/[<>&]/g,'');

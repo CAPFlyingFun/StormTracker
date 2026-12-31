@@ -651,7 +651,7 @@ function toggleRadarSource(map){
   S.stormMarkers.forEach(m=>map.removeLayer(m));
   S.stormMarkers=[];
   if(typeof hexFarForget==='function')hexFarForget();   // the area past 150 mi is its own scan
-  S._lastRadarCoverage=null;_setRadarNoPicture('checking');
+  S._lastRadarCoverage=null;S._rcHold=null;_setRadarNoPicture('checking');
   renderStorms();updateStormBadges();
   showRadarLayer(map);
   // the main scan asks for the outer one when it ends; ask again in case it failed

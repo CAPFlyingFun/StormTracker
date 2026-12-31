@@ -60,6 +60,7 @@ test('v8.80: while there is no picture, nothing says all clear', () => {
   const S = { lat: 1, lon: 2, _radarNoPic: { state: 'failed', lat: 1, lon: 2 } }, c = vm.createContext({ S }); vm.runInContext(cut(radar, 'function radarNoPicture', 'function radarSwitchMark'), c);
   assert.equal(c.radarNoPicture(), 'failed'); S.lat = 5; assert.equal(c.radarNoPicture(), '', 'another place starts fresh');
   const commit = cut(radar, 'async function commitScanResults', 'function _ltgShown'); assert.ok(commit.indexOf('S._radarNoPic=null') > commit.indexOf('return false') && commit.indexOf('S._radarNoPic=null') < commit.indexOf('_clusterSonarPoints()'));
+  assert.match(read('pirate.js'), /!rc\.awaitingMotion&&rc\.radarReady!==false\?/, 'no radar row without a radar picture');
   assert.match(storms, /if\(!storms\.length&&_noPic\)\{/);
 });
 test('v8.80: weak rain 6+ h off gets no countdown on the Storms tab either', () => {

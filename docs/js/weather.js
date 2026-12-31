@@ -5375,7 +5375,7 @@ function _scopeBriefNext(la,fe){
     // tracked toward you"); say both so the summary matches the tile
     const fcMin=d.fcReady&&d.forecastReady!==false?d.fcFirstMin:null;
     if(fcMin!=null&&!d.rainingNow&&!_scopeWeakFar(la)){
-      parts[parts.length-1]=parts[parts.length-1].replace(/\.$/,' on radar.');
+      if(d.radarReady!==false)parts[parts.length-1]=parts[parts.length-1].replace(/\.$/,' on radar.');
       parts.push(fcMin<=5?'The forecast model suggests rain this hour.'
         :'The forecast model suggests rain around '+_scopeBriefClock(fcMin)+' (in '+_scopeBriefIn(fcMin)+').');
     }

@@ -5872,7 +5872,10 @@ function buildStormForecastLines(plain){
   // (S._inboundShown), so the banner count agrees with the cards and the header
   // pill. Fall back to the raw approaching scan only before the tab first renders.
   const _shown=Array.isArray(S._inboundShown)?S._inboundShown:null;
-  const approaching=(_shown?_shown.slice():storms.filter(s=>{const e=s._eta;return e&&e.approaching&&e.eta!=null})).filter(s=>s&&s._eta&&s._eta.eta!=null);
+  const _timed=(_shown?_shown.slice():storms.filter(s=>{const e=s._eta;return e&&e.approaching&&e.eta!=null})).filter(s=>s&&s._eta&&s._eta.eta!=null);
+  const approaching=typeof stormFarWeak==='function'?_timed.filter(s=>!stormFarWeak(s)):_timed;
+  // v8.80: no countdown for weak rain 6+ h off on a dry forecast, as on the rain card
+  if(_timed.length&&!approaching.length)return{lines:[plain?'🔵 Light rain is more than 6 hours away, too far off to time':'<span style="color:#00F8FF">🔵 Light rain</span> is more than 6 hours away, too far off to time'],empty:false};
   if(!approaching.length)return{lines:[],empty:true};
   approaching.sort((a,b)=>stormArrivalMin(a)-stormArrivalMin(b));
   const light=approaching.filter(s=>s.dbz<40);
@@ -6009,6 +6012,11 @@ function _renderStormsCore(){
   const storms=S.storms;
   const userZones=checkUserInZone();
   const zoneAlert=userZones?`<div class="alert-banner danger" style="border-left:4px solid ${userZones[0].color}"><span class="alert-icon"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="${userZones[0].color}" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/></svg></span><div class="alert-text"><span class="alert-title">You are inside ${userZones.map(z=>z.label).join(' + ')}</span><br>Your location is within an active precipitation zone.</div></div>`:'';
+  const _noPic=typeof radarNoPicture==='function'?radarNoPicture():'';   // v8.80
+  if(!storms.length&&_noPic){
+    el.innerHTML=`${zoneAlert}<div class="alert-banner"><span class="alert-icon">${_noPic==='checking'?'📡':'⚠️'}</span><div class="alert-text"><span class="alert-title">${_noPic==='checking'?'Checking the new radar…':'No radar picture'}</span><br>${_noPic==='checking'?'Storms show here as soon as its first scan is in.':radarSrcLabel()+' did not answer, so storms are unknown. Switch radars or scan again.'}</div></div>`;
+    return;
+  }
   if(!storms.length){
     el.innerHTML=`${zoneAlert}
       <div class="alert-banner safe"><span class="alert-icon">✅</span><div class="alert-text"><span class="alert-title">All Clear</span><br>No storm cells detected within ${S.radarMetric?(S.scanRadius*1.60934).toFixed(0)+' km':S.scanRadius+' mi'}.</div></div>

@@ -2353,8 +2353,10 @@ function drawMiniSonar(){
       for(const st of shown){
         let b;try{b=calcStormETAForBriefing(st)}catch(e){continue}
         if(!b||b.classification==='unknown')continue;
+        // v8.80: weak rain 6+ h off on a dry forecast is not "DIRECT": the card and badge leave it out
+        const _fw=typeof stormFarWeak==='function'&&stormFarWeak(st);
         const sc=stormClass(b.classification);
-        const col=sc.color;
+        const col=_fw?'#94a3b8':sc.color;
         const stAng=((st.bearing||0)-90)*Math.PI/180;
         const dist=st.distance||0;
         const r=Math.min(maxR-6,maxR*(dist/viewR));
@@ -2378,7 +2380,7 @@ function drawMiniSonar(){
           // of an opaque sub-% ("list how close to the user").
           const _xd=(typeof XTRK_DIRECT_MI!=='undefined')?XTRK_DIRECT_MI:1.5;
           const pctStr=sc.showPct?((b.classification==='direct'&&b.perpMissMi!=null&&b.perpMissMi<=_xd)?` ${Math.round(100-(b.perpMissMi/_xd)*50)}%`:(b.perpMissMi!=null?` ${b.perpMissMi}mi`:'')):'';
-          const lbl=b.classification==='direct'?`${sc.badge}${pctStr} @ ${b.closingMph} mph`
+          const lbl=_fw?'6+ h away':b.classification==='direct'?`${sc.badge}${pctStr} @ ${b.closingMph} mph`
                    :b.classification==='near_miss'?`${sc.badge}${pctStr}`
                    :b.classification==='passing'?sc.badge:'';
           if(lbl){
@@ -4063,7 +4065,9 @@ function _rainClockProject(){
   const _radarRain=out.radarReady&&(out.rainingNow||out.nearest!=null||out.windows.length>0);
   if(_radarRain&&!_motionKnown){if(S._rcAwaitSince==null)S._rcAwaitSince=Date.now();}
   else S._rcAwaitSince=null;
-  out.awaitingMotion=(S._rcAwaitSince!=null)&&((Date.now()-S._rcAwaitSince)<32000);
+  // v8.80: same hold while a radar you just switched to is still loading
+  out.radarChecking=typeof radarNoPicture==='function'&&radarNoPicture()==='checking';
+  out.awaitingMotion=out.radarChecking||(S._rcAwaitSince!=null)&&((Date.now()-S._rcAwaitSince)<32000);
   if(out.awaitingMotion){
     const _z=(out.span||_RC_TOTAL_MIN)+1;
     out.windows=[];out.minutes=new Array(_z).fill(0);out.fcMinutes=new Array(_z).fill(0);
@@ -4218,6 +4222,7 @@ function renderRainClock(){
   let centerLines=[];
   if(data.noLoc){centerLines=['Location','needed'];_phrases.push({title:'Location needed',body:'Allow location access or pick a spot manually so the Rain Clock can pull forecast and radar for you.'});}
   else if(data.loading){centerLines=['Loading','rain forecast…'];_phrases.push({title:'Loading…',body:'Pulling forecast and radar — give it a few seconds.'});}
+  else if(data.radarChecking){centerLines=['Checking','new radar…'];_phrases.push({title:'Checking the new radar',body:'You switched radars. Rain shows again as soon as its first scan is in.'});}
   else if(data.awaitingMotion){centerLines=['Scanning…','storm motion'];_phrases.push({title:'Determining storm motion',body:'Holding the projection until the scan resolves which way the storms are moving — so a nearby echo isn\'t shown as if it were right over you, then corrected a moment later.'});}
   else if(!data.windows.length){
     if(data.stale&&!data.forecastReady){centerLines=['Radar stale','run a scan'];_phrases.push({title:'Radar is stale',body:'Run a fresh scan to update the Rain Clock with the latest radar.'});}
@@ -4754,7 +4759,7 @@ function _scopeBriefUncertainty(){
   const warnings=[];
   if(d.stale&&!d.forecast)warnings.push('Radar data is stale; arrival timing needs a fresh scan.');
   if(d.motionUnknown)warnings.push('Storm motion is unknown; radar arrival projections are limited.');
-  if(d.radarReady===false&&!d.forecast)warnings.push('Radar data is unavailable; current rain cannot be confirmed.');
+  if(d.radarReady===false&&!d.forecast&&!d.radarChecking)warnings.push('Radar data is unavailable; current rain cannot be confirmed.');
   if(d.radarPartial)warnings.push('Radar coverage is partial; precipitation may be missed.');
   else if(d.radarFilled)warnings.push('Some NOAA radar images did not load; RainViewer radar fills those areas.');
   if(d.forecastReady===false||d.forecastPartial)warnings.push(_scopeForecastState().body);
@@ -4934,7 +4939,7 @@ function _scopeStatusStrip(_la,_feLine){
     _sooner=t=>_weak&&_la.arrival.etaMin<t-10?' · LIGHT RAIN POSSIBLE SOONER':'';
   const _bh=d.radarReady===false||d.stale?'':_scopeBehindTxt(_la,_clock),_bhUp=_bh?' · '+_bh.slice(0,-1).toUpperCase():'';
   if(d.awaitingMotion){
-    icon='📡';main='DETERMINING STORM MOTION';rest='';warm=false;
+    icon='📡';main=d.radarChecking?'CHECKING THE NEW RADAR…':'DETERMINING STORM MOTION';rest='';warm=false;
   }else if(d.rainingNow){
     // v6.89: "0 mi N" tells you nothing you can't see out the window — what you
     // want mid-storm is when it lets up. The projection already anchors a window
@@ -5080,16 +5085,16 @@ function _scopeSummaryCells(){
   const _scopeTxt='within '+(S.radarMetric?Math.round((S.scanRadius||200)*1.609)+' km':(S.scanRadius||200)+' mi');
   // while storm motion is being resolved the projection is blanked on purpose:
   // that is "still scanning", not "no rain"
-  const _scan=!!d.awaitingMotion;
+  const _scan=!!d.awaitingMotion,_scanTxt=d.radarChecking?'checking the new radar':'resolving storm motion';
   const nearVal=d.nearest?(S.radarMetric?Math.round(d.nearest.mi*1.609)+' km':Math.round(d.nearest.mi)+' mi'):(_scan?'Scanning…':_covered?'None in range':'No coverage');
   // v7.41: "13 mi WNW" beside a Watch tile reading SE is not wrong, but it is
   // unreadable without knowing whether a nearby cell track supports a direction.
   const _rel=_rcNearestRelation(d.nearest);
   const nearSub=d.nearest
     ?(_dirWithDegrees(d.nearest.brg,d.nearest.dir)+' · '+_scopeRelationShort(_rel))
-    :(_scan?'resolving storm motion':_covered?_scopeTxt:'radar unavailable or incomplete');
+    :(_scan?_scanTxt:_covered?_scopeTxt:'radar unavailable or incomplete');
   const nearCol=d.nearest?(d.nearest.mi<=15?'#fb923c':'#4ade80'):'var(--text-muted)';
-  let arrLab='Radar rain window',arrVal=_scan?'Scanning…':_covered?'None':'No coverage',arrSub=_scan?'resolving storm motion':_covered?'No rain projected':'radar unavailable or incomplete',arrCol='var(--text-muted)';
+  let arrLab='Radar rain window',arrVal=_scan?'Scanning…':_covered?'None':'No coverage',arrSub=_scan?_scanTxt:_covered?'No rain projected':'radar unavailable or incomplete',arrCol='var(--text-muted)';
   if(d.rainingNow){
     const nw=_scopeNowWindow(d);
     arrLab='Rain ends';arrCol='#facc15';

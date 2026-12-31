@@ -39,12 +39,13 @@ test('a switch drops the old outer echoes and close-up detail straight away', ()
   assert.equal(S._hexFar, null); assert.equal(S._fineHex, null); assert.ok(S.cleared && S.redrawn);
 });
 test('the switch button marks running scans old, forgets the outer area, then scans', async () => {
-  const log = [], S = { radarSource: 'nexrad', lat: 34.6, lon: -83.5, stormMarkers: [] }, n = k => () => { log.push(k); };
+  const log = [], S = { radarSource: 'nexrad', lat: 34.6, lon: -83.5, stormMarkers: [], _lastRadarCoverage: {} }, n = k => () => { log.push(k); };
   const c = vm.createContext({ S, toast() {}, _clearRadarWatchdog() {}, armRadarWatchdog() {}, clearStormCone() {}, clearStormZones() {}, isUSLocation: () => true, clearRadarSourceBench() {}, renderStorms() {}, updateStormBadges() {}, showRadarLayer: n('layer'), hexFarForget: n('forget'), maybeRunOuterScan: n('outer'), scanRadarForStorms: async () => { log.push('scan'); } });
-  vm.runInContext(cut(radar, 'function radarSwitchMark', 'function showScanOverlay'), c);
+  vm.runInContext(cut(radar, 'function radarNoPicture', 'function showScanOverlay'), c);
   const old = c.radarSwitchMark(); assert.equal(old(), false);
   c.toggleRadarSource({}); assert.equal(old(), true); assert.equal(S.radarSource, 'rainviewer'); assert.equal(c.radarSwitchMark()(), false);
-  await new Promise(r => setImmediate(r)); assert.deepEqual(log, ['forget', 'layer', 'scan', 'outer']);
+  assert.equal(c.radarNoPicture(), 'checking', 'no picture yet, so no "all clear"'); assert.equal(S._lastRadarCoverage, null);
+  await new Promise(r => setImmediate(r)); assert.equal(c.radarNoPicture(), 'failed', 'this scan never landed'); assert.deepEqual(log, ['forget', 'layer', 'scan', 'outer']);
 });
 test('every scan checks the mark before it puts echoes on the map', () => {
   for (const [src, a, b] of [[storms, 'async function scanRadarForStorms', 'let _hiResTierDismissed'], [radar, 'async function scanRadarForView', 'async function scanRadarHiRes'], [radar, 'async function scanRadarHiRes', 'function stormArrowSvg'], [radar, 'async function pollOverheadRain', 'function stopOverheadPoll']]) {
@@ -52,4 +53,17 @@ test('every scan checks the mark before it puts echoes on the map', () => {
     assert.ok(mark > 0 && mark < scan && scan < check && check < commit, a);
     if (!a.includes('Overhead')) assert.match(f, /abortCheck:\(\)=>[^\n]*!_switched\(\)/, a);
   }
+});
+test('v8.80: while there is no picture, nothing says all clear', () => {
+  const pool = no => { const c = vm.createContext({ S: { storms: [] }, radarNoPicture: () => no }); vm.runInContext(cut(radar, 'function _tickerWeatherPool', '  if(w){') + 'return pool}', c); return c._tickerWeatherPool().join(' '); };
+  assert.match(pool(''), /All clear/); for (const s of ['checking', 'failed']) assert.doesNotMatch(pool(s), /clear|No storms|clean/i, s);
+  const S = { lat: 1, lon: 2, _radarNoPic: { state: 'failed', lat: 1, lon: 2 } }, c = vm.createContext({ S }); vm.runInContext(cut(radar, 'function radarNoPicture', 'function radarSwitchMark'), c);
+  assert.equal(c.radarNoPicture(), 'failed'); S.lat = 5; assert.equal(c.radarNoPicture(), '', 'another place starts fresh');
+  const commit = cut(radar, 'async function commitScanResults', 'function _ltgShown'); assert.ok(commit.indexOf('S._radarNoPic=null') > commit.indexOf('return false') && commit.indexOf('S._radarNoPic=null') < commit.indexOf('_clusterSonarPoints()'));
+  assert.match(storms, /if\(!storms\.length&&_noPic\)\{/);
+});
+test('v8.80: weak rain 6+ h off gets no countdown on the Storms tab either', () => {
+  const far = { dbz: 28, _eta: { eta: 500, approaching: true } }, near = { dbz: 28, _eta: { eta: 60, approaching: true } };
+  const run = list => { const c = vm.createContext({ S: { storms: list, _inboundShown: list }, getSteeringMv: () => ({ speed: 20 }), stormFarWeak: s => s === far, stormArrivalMin: s => s._eta.eta, fmtClockShort: () => 'T', Date, Math }); vm.runInContext(cut(storms, 'function buildStormForecastLines', "if(typeof window!=='undefined')window.buildStormForecastLines"), c); return c.buildStormForecastLines(true).lines.join(' '); };
+  assert.match(run([far]), /too far off to time/); assert.doesNotMatch(run([far]), /ETA/); assert.match(run([far, near]), /inbound.*ETA/s); assert.doesNotMatch(run([far, near]), /cells/);
 });

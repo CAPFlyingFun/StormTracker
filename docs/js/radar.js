@@ -622,6 +622,14 @@ function _showRvLayer(map,lbl,btn,isFallback){
 
 // v8.79: every scan notes this number when it starts. A scan begun before you switched radars is
 // thrown away, or it would put the old radar's echoes back under the new radar's name.
+// v8.80: from the switch until the new radar's scan lands there is no picture at all. 'checking', then
+// 'failed' if it never came; '' otherwise. Nothing may read an empty map as "all clear" meanwhile.
+function radarNoPicture(){const n=S._radarNoPic;return n&&n.lat===S.lat&&n.lon===S.lon?n.state:''}
+function _setRadarNoPicture(state){
+  S._radarNoPic=state?{state,lat:S.lat,lon:S.lon}:null;
+  if(typeof refreshRainClock==='function')refreshRainClock(true);
+  if(typeof updateThreatTicker==='function')updateThreatTicker();
+}
 function radarSwitchMark(){const n=S._radarSwitchN||0;return()=>n!==(S._radarSwitchN||0)}
 function toggleRadarSource(map){
   S._radarSwitchN=(S._radarSwitchN||0)+1;
@@ -643,11 +651,16 @@ function toggleRadarSource(map){
   S.stormMarkers.forEach(m=>map.removeLayer(m));
   S.stormMarkers=[];
   if(typeof hexFarForget==='function')hexFarForget();   // the area past 150 mi is its own scan
+  S._lastRadarCoverage=null;_setRadarNoPicture('checking');
   renderStorms();updateStormBadges();
   showRadarLayer(map);
   // the main scan asks for the outer one when it ends; ask again in case it failed
   const _switched=radarSwitchMark();
-  scanRadarForStorms().finally(()=>{if(!_switched()&&typeof maybeRunOuterScan==='function')maybeRunOuterScan()});
+  scanRadarForStorms().finally(()=>{
+    if(_switched())return;
+    if(radarNoPicture()){_setRadarNoPicture('failed');renderStorms()}   // a scan that landed cleared it
+    if(typeof maybeRunOuterScan==='function')maybeRunOuterScan();
+  });
 }
 
 function showScanOverlay(skipIfNoMap){
@@ -1542,6 +1555,7 @@ async function commitScanResults(rawPoints,opts){
     return true;
   }
   // --- full commit ---
+  S._radarNoPic=null;
   if(!opts.rescreen){const {abortCheck,plotLabel,sonarZoomReset,map,failedTiles,filledTiles,totalTiles,...keep}=opts;S._lastCommitOpts={lat:S.lat,lon:S.lon,opts:keep}}
   const _was=opts.rescreen?{t:S.scanTime,ms:S.lastScanMs,cov:S._lastRadarCoverage}:null;   // judged again, not scanned again
   rawPoints=_screenFalseEchoes(rawPoints);
@@ -2593,7 +2607,8 @@ function _tickerWeatherPool(){
   const pool=[];
   const w=S.weather;
   const fc=S.forecast;
-  const stormCount=S.storms?S.storms.length:0;
+  const stormCount=S.storms?S.storms.length:0,_noPic=typeof radarNoPicture==='function'?radarNoPicture():'';
+  if(_noPic)return[_noPic==='checking'?'📡 Checking the new radar…':'⚠️ The new radar did not answer, so rain and storms are unknown. Switch radars again or scan again.'];
   if(stormCount===0){
     pool.push('✅ No storms detected nearby. Clear skies and smooth sailing! 🌤️');
     pool.push('✅ All clear! No storm activity in your area. Perfect time to enjoy the weather. ☀️');
@@ -3830,8 +3845,8 @@ function buildRelMotionLayers(map){
   storms.forEach(s=>{
     let b;try{b=calcStormETAForBriefing(s)}catch(e){return}
     if(!b||b.classification==='unknown')return;
-    const sc=stormClass(b.classification);
-    const col=sc.color;
+    const _fw=stormFarWeak(s),sc=stormClass(b.classification);   // v8.80: as on the round radar
+    const col=_fw?'#94a3b8':sc.color;
     const opa=sc.opacity;
     if(b.closingMph>0){
       const projMi=Math.min(s.distance,Math.max(2,b.closingMph*30/60));
@@ -3846,7 +3861,7 @@ function buildRelMotionLayers(map){
       const _dirCls=(b.classification==='direct'||b.classification==='near_direct');
       const pctStr=sc.showPct?((_dirCls&&b.perpMissMi!=null&&b.perpMissMi<=_xd)?` ${Math.round(100-(b.perpMissMi/_xd)*50)}%`:(b.perpMissMi!=null?` ${b.perpMissMi}mi`:'')):'';
       const _rmEta=(b.etaMin!=null)?Math.round(Math.max(0,b.etaMin-radarAgeMin())):null;
-      const lbl=(b.classification==='direct'||b.classification==='near_direct')?`${sc.badge}${pctStr} · ≈${b.closingMph} mph · ETA ${_rmEta}m`
+      const lbl=_fw?'6+ h away':(b.classification==='direct'||b.classification==='near_direct')?`${sc.badge}${pctStr} · ≈${b.closingMph} mph · ETA ${_rmEta}m`
                :(b.classification==='near_miss'||b.classification==='miss'||b.classification==='distant'||b.classification==='far')?`${sc.badge}${pctStr} · ≈${b.closingMph} mph`
                :`${sc.badge}`;
       // v7.70: arrows converge on you, so labels stacked into an unreadable pile;

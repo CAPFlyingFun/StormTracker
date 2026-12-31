@@ -101,7 +101,10 @@ function sgOf(points){
   return{storms:[...set],rain:!set.size&&!!(points&&points.length)};
 }
 // "Inbound" = storms with a point in the Direct tab, so the filters still apply.
-function sgInbound(){return sgOf(S._stormTiers&&Array.isArray(S._inboundShown)?S._stormTiers.direct:S._inboundShown||S._topStorms)}
+function sgInbound(){
+  const list=S._stormTiers&&Array.isArray(S._inboundShown)?S._stormTiers.direct:S._inboundShown||S._topStorms;
+  return sgOf(list&&typeof stormFarWeak==='function'?list.filter(s=>!stormFarWeak(s)):list);
+}
 const SG_ORDER={direct:0,nearby:1,near_miss:2,tracking:3,distant:4,away:5};
 function sgRanked(){return stormGroups().slice().sort((a,b)=>(b.over-a.over)||(SG_ORDER[a.tier]-SG_ORDER[b.tier])||((a.arr||Infinity)-(b.arr||Infinity)||0)||(b.peak-a.peak)||(a.near-b.near))}
 function _sgSize(g){return S.radarMetric?Math.round(g.len*1.60934)+' × '+Math.round(g.wid*1.60934)+' km':g.len+' × '+g.wid+' mi'}

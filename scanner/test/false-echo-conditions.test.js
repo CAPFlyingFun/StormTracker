@@ -6,9 +6,9 @@ let W;
 globalThis.fetch = async u => {
   u = String(u instanceof Request ? u.url : u);
   if (u.includes('/points/')) return J({ properties: { observationStations: 'https://api.weather.gov/st' } });
-  if (u.endsWith('/st')) return J({ features: [{ properties: { stationIdentifier: 'KAAA' }, geometry: { coordinates: [-87.2, 30.4] } }] });
+  if (u.endsWith('/st')) return J({ features: [{ properties: { stationIdentifier: 'KAAA' }, geometry: { coordinates: [-87.2, lat] } }] });
   if (u.includes('/observations/latest')) return J({ properties: { timestamp: new Date(now - 18e5).toISOString(), textDescription: W.text, temperature: { value: -2 }, dewpoint: { value: -3 }, windSpeed: { value: W.wind }, windGust: { value: null }, cloudLayers: [{ amount: W.cloud }] } });
-  if (u.includes('aviationweather')) return J(W.awc ? [{ icaoId: 'KAAA', lat: 30.4, lon: -87.2, temp: -2, dewp: -3, wspd: 0, obsTime: Math.floor(now / 1000) - 600, clouds: [], cover: W.awc }] : []);
+  if (u.includes('aviationweather')) return J(W.awc ? [{ icaoId: 'KAAA', lat, lon: -87.2, temp: -2, dewp: -3, wspd: 0, obsTime: Math.floor(now / 1000) - 600, clouds: [], cover: W.awc }] : []);
   if (u.includes('open-meteo')) return J({ current: { temperature_2m: -2, precipitation: 0, wind_speed_10m: 0 }, hourly: { pressure_msl: [1010, 1011, 1012, 1013, 1014, 1030, 1031, 1032], precipitation: [9, 0, 0, 0, 0, 0, W.rain, 0], precipitation_probability: [90, 0, 0, 0, 0, 0, W.prob, 0] } });
   throw new Error('offline ' + u);
 };

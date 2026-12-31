@@ -3723,7 +3723,7 @@ function _rainClockProject(){
     :((S._topStormAnalysis&&Array.isArray(S._topStormAnalysis.inbound))?S._topStormAnalysis.inbound
     :(Array.isArray(S._topStorms)?S._topStorms:[]));
   // v8.79: weak rain 6+ h off on a dry forecast is on the radar, but gets no arrival time
-  const inboundSrc=_inboundAll.filter(s=>!(s&&s._eta&&s._eta.eta!=null&&farWeakArrival(s.dbz,s._eta.eta,h,forecastNow)));
+  const inboundSrc=typeof stormFarWeak==='function'?_inboundAll.filter(s=>!stormFarWeak(s)):_inboundAll;
   const cellList=[];
   // v4.70: pick the DYNAMIC dial span from the furthest inbound storm's ETA so
   // every inbound card lands at its real arrival position (no more pinning to a

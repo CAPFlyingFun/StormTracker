@@ -211,6 +211,7 @@ function checkStormCellAlerts(){
     storm.impactTier=_m?_m.impactTier:'none';
     const bandKey=bandForDbz(storm.dbz);
     if(!bandKey||!bandEnabled(bandKey))return;
+    if(typeof stormFarWeak==='function'&&stormFarWeak(storm))return;   // v8.79
     const cellKey='sc_'+Math.round(storm.bearing/10)+'_'+Math.round(storm.distance/3);
     const lastFired=_STORM_ALERT_COOLDOWN[cellKey]||0;
     if(now-lastFired<bandCadenceMin(bandKey)*60000)return;

@@ -1489,6 +1489,8 @@ function falseEchoNote(){
   const f=S._falseEcho;if(!f)return'';
   return (f.dot?'Small':'Weak')+' radar specks'+(f.all?'':' within '+(S.radarMetric?Math.round(f.reach*1.609)+' km':f.reach+' mi'))+' are likely false echoes: '+(f.station?f.station+' reports':'stations report')+(f.fewClouds?' mostly clear':' clear')+(f.breeze?' skies and light wind.':', calm weather.');
 }
+// v8.79: a weak cell 6+ h off on a dry forecast (radar-shared.js): shown, but no arrival, badge or alert
+function stormFarWeak(s){return !!(s&&s._eta&&farWeakArrival(s.dbz,s._eta.eta,S._hourlyData,Date.now()))}
 // Weather often lands after the scan: judge the last scan again with it.
 function recheckFalseEchoes(){
   if(!S._scanAll||!S._scanAll.length||!S._lastCommitOpts||S._fullScanActive||S.lat==null)return;

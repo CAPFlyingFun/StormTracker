@@ -2495,7 +2495,7 @@ function _scanMinDbz(){
 async function scanRadarForStorms(){
   if(S._radarAnimPlaying)stopRadarAnim(S.map);
   if(!S.lat)return;
-  const reqId=S._locReqId;
+  const reqId=S._locReqId,_switched=radarSwitchMark(),_run=S._fullScanRun=(S._fullScanRun||0)+1;
   if(!S._etaRescanInProgress)S._stormETAs={};
   clearViewScanCircle();
   const useNexrad=S.radarSource!=='rainviewer';   // v7.24: 'nexrad' or the probed 'noaa'
@@ -2533,10 +2533,12 @@ async function scanRadarForStorms(){
       minDbz:_scanMinDbz(),
       source:useNexrad?S.radarSource:'rainviewer'
     });
+    if(_switched())return;   // the newer scan owns the screen now
     S._lastScanMinDbz=_scanMinDbz();
     if(reqId!==S._locReqId){hideScanOverlay('cancelled',reqId);return}
     const _waOk=await _waitWindsBounded(_waGateP,_waFirstPaintGrace());
     if(reqId!==S._locReqId){hideScanOverlay('cancelled',reqId);return}
+    if(_switched())return;
     if(_waOk==='pending'){
       toast('⏳ Winds aloft still loading — storm motion & ETAs will fill in');
       _waGateP.then(ok=>{
@@ -2577,8 +2579,9 @@ async function scanRadarForStorms(){
       totalTiles:result.totalTiles,
       fullDetect:true,
       plotLabel:n=>`Plotting ${n} storm points...`,
-      abortCheck:()=>reqId===S._locReqId
+      abortCheck:()=>reqId===S._locReqId&&!_switched()
     });
+    if(_switched())return;
     if(!committed){hideScanOverlay(reqId===S._locReqId?'failed':'cancelled',reqId);return}
     const srcLabel=radarSrcLabel(result.fellBackTo||S.radarSource);
     if(S.map){plotSPCWatchPolygons(S.map);plotNWSWarningPolygons(S.map);plotSPCReports(S.map);plotNHCTracks(S.map)}
@@ -2596,9 +2599,9 @@ async function scanRadarForStorms(){
     // v6.58: the one-shot 4-s winds retry that lived here was redundant —
     // fetchWindsAloft already chains _scheduleWindsAloftRetry (backoff + mutual
     // exclusion) on every failure path, and the 10-min watchdog covers staleness.
-  }catch(e){hideScanOverlay('failed',reqId);toast('Radar scan failed: '+e.message);console.error('Scan error:',e);if(typeof _bootStepFail==='function')_bootStepFail('scan','Radar scan failed')}
+  }catch(e){if(_switched())return;hideScanOverlay('failed',reqId);toast('Radar scan failed: '+e.message);console.error('Scan error:',e);if(typeof _bootStepFail==='function')_bootStepFail('scan','Radar scan failed')}
   // v8.79: weather that landed while the scan was still drawing could not judge its echoes
-  finally{S._fullScanActive=false;if(typeof recheckFalseEchoes==='function')setTimeout(recheckFalseEchoes,0)}
+  finally{if(_run===S._fullScanRun){S._fullScanActive=false;if(typeof recheckFalseEchoes==='function')setTimeout(recheckFalseEchoes,0)}}
 }
 
 let _hiResTierDismissed={15:false,10:false,5:false};

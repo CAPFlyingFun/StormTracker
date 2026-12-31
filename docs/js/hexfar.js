@@ -345,7 +345,7 @@ let _hfFineBusy=0;
 async function maybeFineHexes(){
   const key=S.scanTime,lat=S.lat,lon=S.lon,mi=_hfDetailMi();
   if(!key||lat==null||S._lastScanWasHiRes||_hfFineBusy===key||(S._fineHex&&S._fineHex.key===key&&S._fineHex.mi>=mi&&S._fineHex.lat===lat&&S._fineHex.lon===lon))return;
-  _hfFineBusy=key;
+  _hfFineBusy=key;const switched=typeof radarSwitchMark==='function'?radarSwitchMark():()=>false;
   let pts=null;const t0=performance.now();
   // the same radar source the main scan ended up on, so the two always agree
   const src=(S._lastLifecycleScanMeta&&S._lastLifecycleScanMeta.source)||S.radarSource;
@@ -358,40 +358,45 @@ async function maybeFineHexes(){
     if(o.url){const r=await hfRead(o);if(!r.failed.length)pts=o.points;console.log('[HexFine] '+o.points.length+' points · '+src+' · '+(r.total-r.failed.length)+'/'+r.total+' tiles · '+Math.round(performance.now()-t0)+' ms')}
   }catch(e){console.warn('[HexFine] failed',e)}
   if(_hfFineBusy===key)_hfFineBusy=0;
-  if(S.lat!==lat||S.lon!==lon||S.scanTime!==key)return;
+  if(S.lat!==lat||S.lon!==lon||S.scanTime!==key||switched())return;
   S._fineHex={key,mi,lat,lon,at:Date.now(),pts};
   if(S.map&&S._showZones)try{buildStormZones(S.map,S._rawScanPts)}catch(e){}
 }
 let _hfBusy=false,_hfRetryAt=0;
+// v8.79: which radar the outer scan should be read from. Another one than last time (you switched,
+// or NEXRAD went down) makes it due now, not when its 10 minutes are up.
+function _hfWantSrc(lat,lon){return S.radarSource!=='rainviewer'&&isUSLocation(lat,lon)&&!(typeof nexradBenched==='function'&&nexradBenched())?'us':'rv'}
+// You switched radars: drop what the old one drew past the main scan, and its close-up detail.
+function hexFarForget(){S._hexFar=null;S._fineHex=null;_hfRetryAt=0;_clearOuterScan();if(typeof sgRedraw==='function')sgRedraw()}
 async function maybeRunOuterScan(force){
   if(S.lat==null)return;
   if(!_hfWanted()){_clearOuterScan();return}
   if(S._hexFar&&!_hfHere()){S._hexFar=null;_clearOuterScan()}
   if(S._hexFar&&Date.now()-S._hexFar.at>=HF_STALE_MS){S._hexFar=null;_clearOuterScan()}
   if(S.map)renderOuterScan(S.map);
-  if(_hfBusy||(!force&&(Date.now()<_hfRetryAt||(S._hexFar&&Date.now()-S._hexFar.at<HF_REFRESH_MS))))return;
+  if(_hfBusy||(!force&&(Date.now()<_hfRetryAt||(S._hexFar&&S._hexFar.want===_hfWantSrc(S.lat,S.lon)&&Date.now()-S._hexFar.at<HF_REFRESH_MS))))return;
   _hfBusy=true;
-  const lat=S.lat,lon=S.lon,range=hexRangeMi(),inner=_hfInner(),bricks=gridBricks(),t0=performance.now();
+  const lat=S.lat,lon=S.lon,range=hexRangeMi(),inner=_hfInner(),bricks=gridBricks(),want=_hfWantSrc(lat,lon),t0=performance.now();
   try{
-    const nex=S.radarSource!=='rainviewer'&&isUSLocation(lat,lon)&&!(typeof nexradBenched==='function'&&nexradBenched());
+    const nex=want==='us';
     const o={lat,lon,inner,range,bricks,minDbz:typeof _scanMinDbz==='function'?_scanMinDbz():20};
     const useNex=()=>{const b=Math.floor(Date.now()/300000);return Object.assign({},o,{zoom:7,rv:false,url:(z,x,y)=>'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/'+z+'/'+x+'/'+y+'.png?t='+b})};
     const useRv=async()=>{const f=await _fetchRvScanFrames(false);if(!f||!f.tilePath)return null;return Object.assign({},o,{zoom:6,rv:true,url:(z,x,y)=>'https://tilecache.rainviewer.com'+f.tilePath+'/256/'+z+'/'+x+'/'+y+'/2/1_1.png'})};
     let src=nex?'NEXRAD':'RainViewer',cfg=nex?useNex():await useRv(),r=cfg?await hfRead(cfg):null;
     if(nex&&r&&r.failed.length>r.total/2){const c2=await useRv(),r2=c2?await hfRead(c2):null;if(r2&&r2.failed.length<=r2.total/2){r=r2;src='RainViewer'}}
-    if(S.lat!==lat||S.lon!==lon||gridBricks()!==bricks)return;
+    if(S.lat!==lat||S.lon!==lon||gridBricks()!==bricks||_hfWantSrc(lat,lon)!==want)return;
     if(!r||r.failed.length>r.total/2){_hfRetryAt=Date.now()+2*60000;console.log('[HexFar] radar unavailable; keeping the main scan only');return}
     // shading needs the US radar list; elsewhere only failed tiles are marked
     const sites=isUSLocation(lat,lon)?hfSites():null,useSites=sites&&hfSeen(lat,lon,sites)?sites:null;
     const old=S._hexFar&&_hfHere()?S._hexFar:null;
-    S._hexFar={lat,lon,range,inner,bricks,at:Date.now(),src,cells:r.cells,storms:typeof sgFarGroup==='function'?sgFarGroup(r.strong,lat,lon):[],failed:r.failed.length,partial:r.failed.length>0,
+    S._hexFar={lat,lon,range,inner,bricks,at:Date.now(),src,want,cells:r.cells,storms:typeof sgFarGroup==='function'?sgFarGroup(r.strong,lat,lon):[],failed:r.failed.length,partial:r.failed.length>0,
       unknown:hfUnknown(lat,lon,inner,range,r.cells,r.failed,useSites,bricks),field:old&&old.field,fieldAt:old&&old.fieldAt};
     console.log('[HexFar] '+r.cells.size+(bricks?' bricks ':' hexes ')+inner+'–'+range+' mi · '+src+' · '+(r.total-r.failed.length)+'/'+r.total+' tiles · '+S._hexFar.unknown.length+' shaded · '+Math.round(performance.now()-t0)+' ms');
     _hfShow();
     hexFarWinds();
     if(!S._hexFar.field&&typeof maybeFetchPressureGrid==='function')maybeFetchPressureGrid();
   }catch(e){_hfRetryAt=Date.now()+2*60000;console.warn('[HexFar] failed',e)}
-  finally{_hfBusy=false;if(S.lat!=null&&(S.lat!==lat||S.lon!==lon||hexRangeMi()!==range||_hfInner()!==inner||gridBricks()!==bricks))setTimeout(()=>maybeRunOuterScan(true),500)}
+  finally{_hfBusy=false;if(S.lat!=null&&(S.lat!==lat||S.lon!==lon||hexRangeMi()!==range||_hfInner()!==inner||gridBricks()!==bricks||_hfWantSrc(lat,lon)!==want))setTimeout(()=>maybeRunOuterScan(true),500)}
 }
 // Also called by fronts.js when a new grid lands.
 function hexFarWinds(){
@@ -499,6 +504,6 @@ function hexFarSync(){
 }
 if(typeof window!=='undefined'){
   try{const v=parseInt(localStorage.getItem('st_hexRange'),10);S.hexRange=v>=HF_MIN&&v<=HF_MAX?v:HF_MAX;S.hexFarOn=localStorage.getItem('st_hexFar')!=='0';S.gridStyle=localStorage.getItem('st_gridStyle')==='hex'?'hex':'bricks'}catch(e){}
-  Object.assign(window,{gridBricks,setGridStyle,bkNearBin,bkLines,hfVerts,hfCellText,hfNearZones,hfNearBin,hexFinePoints,maybeFineHexes,maybeRunOuterScan,_clearOuterScan,renderOuterScan,hexNearLimit,hexMotionAt,hexFarWinds,setHexRange,toggleHexFar,hexFarLabel,hexFarSync});
+  Object.assign(window,{gridBricks,setGridStyle,bkNearBin,bkLines,hfVerts,hfCellText,hfNearZones,hfNearBin,hexFinePoints,maybeFineHexes,maybeRunOuterScan,hexFarForget,_clearOuterScan,renderOuterScan,hexNearLimit,hexMotionAt,hexFarWinds,setHexRange,toggleHexFar,hexFarLabel,hexFarSync});
 }
 if(typeof module!=='undefined')module.exports={bkSize,bkRings,bkAt,bkMid,bkVerts,bkLines,bkNearBin,hfVerts,hfCellText,HF_ZONES,hfNearZones,hfNearBin,hfDistBear,hfDest,hfToXY,hfToLL,hfHexAt,hfHexCenter,hfHexVerts,hfZoneOf,hfZoneText,hfBin,hfSteer,hfFieldFromGrid,hfWindAt,hfMotion,hfMv,hfUv,hfTiles,hfUnknown,hfSeen};

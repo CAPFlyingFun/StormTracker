@@ -620,7 +620,11 @@ function _showRvLayer(map,lbl,btn,isFallback){
   if(lbl)lbl.textContent=(isFallback?'RainViewer \u00B7 NEXRAD unreachable, retrying':'RainViewer')+' \u00B7 📍 Home \u00B7 🔍 Scan here \u00B7 🔦 HD Scan';
 }
 
+// v8.79: every scan notes this number when it starts. A scan begun before you switched radars is
+// thrown away, or it would put the old radar's echoes back under the new radar's name.
+function radarSwitchMark(){const n=S._radarSwitchN||0;return()=>n!==(S._radarSwitchN||0)}
 function toggleRadarSource(map){
+  S._radarSwitchN=(S._radarSwitchN||0)+1;
   if(S.radarSource!=='rainviewer'){        // v7.24: 'nexrad' or the auto-picked 'noaa'
     S.radarSource='rainviewer';
     _clearRadarWatchdog();
@@ -638,9 +642,12 @@ function toggleRadarSource(map){
   if(typeof clearStormArrivals==='function')clearStormArrivals();S.storms=[];if(typeof bumpStormScanId==='function')bumpStormScanId();S._topStorms=[];S._topStormAnalysis={inbound:[],overhead:[],nearby:[],allWithEta:[]};S._rawScanPts=[];S._scanAll=[];S._falseEcho=null;S._sonarClusteredPts=[];S._approachData=null;S._arrowCells=[];
   S.stormMarkers.forEach(m=>map.removeLayer(m));
   S.stormMarkers=[];
+  if(typeof hexFarForget==='function')hexFarForget();   // the area past 150 mi is its own scan
   renderStorms();updateStormBadges();
   showRadarLayer(map);
-  scanRadarForStorms();
+  // the main scan asks for the outer one when it ends; ask again in case it failed
+  const _switched=radarSwitchMark();
+  scanRadarForStorms().finally(()=>{if(!_switched()&&typeof maybeRunOuterScan==='function')maybeRunOuterScan()});
 }
 
 function showScanOverlay(skipIfNoMap){
@@ -1764,10 +1771,11 @@ async function scanRadarForView(){
   const radius=S.scanRadius;
   showScanOverlay();
   // v4.76: gate on winds aloft before scanning/rendering points.
-  const _vReqId=S._locReqId;
+  const _vReqId=S._locReqId,_switched=radarSwitchMark();
   // v7.09: bounded — the boot gate may still be running; points must not wait on it
   const _waOk=await _waitWindsBounded(ensureWindsAloft(cLat,cLng,_vReqId),_waFirstPaintGrace());
   if(_vReqId!==S._locReqId){hideScanOverlay('cancelled',_vReqId);return}
+  if(_switched())return;
   if(_waOk==='pending')toast('⏳ Winds aloft still loading — storm motion & ETAs will fill in');
   else if(!_waOk)toast('⚠️ Winds aloft unavailable — storm motion & ETAs may be limited');
   scanStep(2,'Scanning radar tiles...');
@@ -1780,6 +1788,7 @@ async function scanRadarForView(){
       minDbz:15,
       source:useNexrad?S.radarSource:'rainviewer'
     });
+    if(_switched())return;
     if(!result){hideScanOverlay('failed',_vReqId);toast('No radar data');return}
     if(!useNexrad)S.radarFrames=result.frames;
     const rawPoints=result.points;
@@ -1795,8 +1804,10 @@ async function scanRadarForView(){
       step:S._scanStep||2,
       failedTiles:result.failedTiles,filledTiles:result.filledTiles,
       totalTiles:result.totalTiles,
+      abortCheck:()=>!_switched(),
       plotLabel:n=>`Plotting ${n.toLocaleString()} storm points...`
     });
+    if(_switched())return;
     const srcLabel=radarSrcLabel(result.fellBackTo||S.radarSource);
     if(S.map)showViewScanCircle(S.map,cLat,cLng,radius,S.storms.length);
     if(typeof maybeRunOuterScan==='function')maybeRunOuterScan(); // v6.24: outer awareness on radar-tab scans too
@@ -1814,7 +1825,7 @@ async function scanRadarForView(){
         }
       },4000);
     }
-  }catch(e){hideScanOverlay('failed',_vReqId);toast('View scan failed: '+e.message);console.error('ViewScan error:',e)}
+  }catch(e){if(_switched())return;hideScanOverlay('failed',_vReqId);toast('View scan failed: '+e.message);console.error('ViewScan error:',e)}
 }
 
 async function scanRadarHiRes(map,fromHome){
@@ -1828,10 +1839,11 @@ async function scanRadarHiRes(map,fromHome){
   const hiZoom=useNexrad?10:7;
   showScanOverlay();
   // v4.76: gate on winds aloft before scanning/rendering points.
-  const _hReqId=S._locReqId;
+  const _hReqId=S._locReqId,_switched=radarSwitchMark();
   // v7.09: bounded — same rule as the storms scan
   const _waOk=await _waitWindsBounded(ensureWindsAloft(cLat,cLng,_hReqId),_waFirstPaintGrace());
   if(_hReqId!==S._locReqId){hideScanOverlay('cancelled',_hReqId);return}
+  if(_switched())return;
   if(_waOk==='pending')toast('⏳ Winds aloft still loading — storm motion & ETAs will fill in');
   else if(!_waOk)toast('⚠️ Winds aloft unavailable — storm motion & ETAs may be limited');
   scanStep(2,'Hi-Res scanning (step=1)...');
@@ -1846,6 +1858,7 @@ async function scanRadarHiRes(map,fromHome){
       minDbz:10,
       source:useNexrad?S.radarSource:'rainviewer'
     });
+    if(_switched())return;
     if(!result){hideScanOverlay('failed',_hReqId);toast('No radar data');return}
     if(!useNexrad)S.radarFrames=result.frames;
     const rawPoints=result.points;
@@ -1865,8 +1878,10 @@ async function scanRadarHiRes(map,fromHome){
       hiRes:true,
       sonarZoomReset:true,
       map,
+      abortCheck:()=>!_switched(),
       plotLabel:n=>`Hi-Res: ${n.toLocaleString()} points in ${HIRES_RADIUS} mi`
     });
+    if(_switched())return;
     const srcLabel=radarSrcLabel(result.fellBackTo||S.radarSource);
     showViewScanCircle(map,cLat,cLng,HIRES_RADIUS,S.storms.length);
     if(S.map&&S._showPathArrows)setTimeout(()=>buildPathArrows(S.map),150);
@@ -1885,7 +1900,7 @@ async function scanRadarHiRes(map,fromHome){
         }
       },4000);
     }
-  }catch(e){hideScanOverlay('failed',_hReqId);toast('Hi-Res scan failed: '+e.message);console.error('HiRes error:',e)}
+  }catch(e){if(_switched())return;hideScanOverlay('failed',_hReqId);toast('Hi-Res scan failed: '+e.message);console.error('HiRes error:',e)}
 }
 
 function stormArrowSvg(deg,color,size){
@@ -3194,7 +3209,7 @@ async function pollOverheadRain(){
   S._overheadPollBusy=true;
   S._overheadPollLast=Date.now();
   try{
-    const cLat=S.lat,cLon=S.lon;
+    const cLat=S.lat,cLon=S.lon,_switched=radarSwitchMark();
     const useNexrad=S.radarSource!=='rainviewer'&&isUSLocation(cLat,cLon);   // v7.24
     const POLL_RADIUS_MI=3;
     // v5.44: thin wrapper over the unified runRadarScan engine — quick 3 mi
@@ -3211,7 +3226,7 @@ async function pollOverheadRain(){
       keepStaleTilePath:true,
       cacheBustNexrad:true
     });
-    if(!result)return;
+    if(!result||_switched())return;
     if(S.lat!==cLat||S.lon!==cLon){console.log('[OverheadPoll] location changed mid-poll, discarding');return}
     const newPts=result.points;
     const maxDbz=newPts.reduce((m,p)=>p.dbz>m?p.dbz:m,-999);

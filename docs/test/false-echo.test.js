@@ -110,7 +110,7 @@ test('a clear METAR reads as 0% cloud, whichever way it is sent', () => {
 });
 test('a scan that ends after the weather landed is judged again', () => {
   const st = fs.readFileSync(new URL('../js/storms.js', import.meta.url), 'utf8');
-  assert.match(st, /finally\{S\._fullScanActive=false;if\(typeof recheckFalseEchoes==='function'\)setTimeout\(recheckFalseEchoes,0\)\}/);
+  assert.match(st, /finally\{if\(_run===S\._fullScanRun\)\{S\._fullScanActive=false;if\(typeof recheckFalseEchoes==='function'\)setTimeout\(recheckFalseEchoes,0\)\}\}/);
 });
 // the app's own code, cut from radar.js
 const s = fs.readFileSync(new URL('../js/radar.js', import.meta.url), 'utf8');

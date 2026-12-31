@@ -1,0 +1,553 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.4f79a197a073199468465c1493e932c9dcceb26d.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -122.85,
+                            38.11
+                        ],
+                        [
+                            -122.67,
+                            38.33
+                        ],
+                        [
+                            -122.39,
+                            38.22
+                        ],
+                        [
+                            -122.68,
+                            37.93
+                        ],
+                        [
+                            -122.7,
+                            37.93
+                        ],
+                        [
+                            -122.69,
+                            37.92
+                        ],
+                        [
+                            -122.71,
+                            37.9
+                        ],
+                        [
+                            -122.74,
+                            37.93
+                        ],
+                        [
+                            -122.78,
+                            37.95
+                        ],
+                        [
+                            -122.79,
+                            37.97
+                        ],
+                        [
+                            -122.82,
+                            38
+                        ],
+                        [
+                            -122.91,
+                            38.03
+                        ],
+                        [
+                            -122.89,
+                            38.03
+                        ],
+                        [
+                            -122.91,
+                            38.04
+                        ],
+                        [
+                            -122.85,
+                            38.1
+                        ],
+                        [
+                            -122.83,
+                            38.08
+                        ],
+                        [
+                            -122.83,
+                            38.09
+                        ],
+                        [
+                            -122.85,
+                            38.11
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.4f79a197a073199468465c1493e932c9dcceb26d.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.4f79a197a073199468465c1493e932c9dcceb26d.001.1",
+                "areaDesc": "Marin Coastal Range; Coastal North Bay Including Point Reyes National Seashore; North Bay Interior Valleys",
+                "geocode": {
+                    "SAME": [
+                        "006041",
+                        "006097",
+                        "006055"
+                    ],
+                    "UGC": [
+                        "CAZ502",
+                        "CAZ505",
+                        "CAZ506"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/CAZ502",
+                    "https://api.weather.gov/zones/forecast/CAZ505",
+                    "https://api.weather.gov/zones/forecast/CAZ506"
+                ],
+                "references": [],
+                "sent": "2026-12-31T00:00:00-08:00",
+                "effective": "2026-12-31T00:00:00-08:00",
+                "onset": "2026-12-31T00:00:00-08:00",
+                "expires": "2026-12-31T00:45:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS San Francisco CA",
+                "headline": "Special Weather Statement issued December 31 at 12:00AM PST by NWS San Francisco CA",
+                "description": "At midnight PST, Doppler radar was tracking a shower over Point Reyes\nStation, or 11 miles west of Novato, moving northeast at 15 mph.\n\nHAZARD...Pea size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Minor damage to outdoor objects is possible.\n\nLocations impacted include...\nPetaluma, Novato, San Geronimo, Lucas Valley-Marinwood, Black\nPoint-Green Point, Point Reyes Station, Lagunitas-Forest Knolls,\nWoodacre, Inverness, Temelec and Bolinas.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.\n\nShowers will be capable of producing large quantities of accumulating\nhail. This may result in slick and hazardous driving conditions. Slow\ndown and use caution if driving.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSMTR"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KMTR 310800"
+                    ],
+                    "NWSheadline": [
+                        "A SHOWER WILL IMPACT CENTRAL MARIN AND SOUTHEASTERN SONOMA COUNTIES UNTIL 1245 AM PST"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-31T07:59:00-00:00...storm...211DEG...15KT...38.06,-122.76"
+                    ],
+                    "maxWindGust": [
+                        "Up to 30 MPH"
+                    ],
+                    "maxHailSize": [
+                        "0.25"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.1eb270a39249f934c4760142d2c243ead6a3f597.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.1eb270a39249f934c4760142d2c243ead6a3f597.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.1eb270a39249f934c4760142d2c243ead6a3f597.001.1",
+                "areaDesc": "Ohio; Switzerland; Carroll; Gallatin; Boone; Kenton; Campbell; Owen; Grant; Pendleton; Bracken; Robertson; Mason; Lewis; Union; Delaware; Champaign; Clark; Madison; Franklin; Licking; Greene; Fayette; Pickaway; Fairfield; Warren; Clinton; Ross; Hocking; Hamilton; Clermont; Brown; Highland; Adams; Pike; Scioto",
+                "geocode": {
+                    "SAME": [
+                        "018115",
+                        "018155",
+                        "021041",
+                        "021077",
+                        "021015",
+                        "021117",
+                        "021037",
+                        "021187",
+                        "021081",
+                        "021191",
+                        "021023",
+                        "021201",
+                        "021161",
+                        "021135",
+                        "039159",
+                        "039041",
+                        "039021",
+                        "039023",
+                        "039097",
+                        "039049",
+                        "039089",
+                        "039057",
+                        "039047",
+                        "039129",
+                        "039045",
+                        "039165",
+                        "039027",
+                        "039141",
+                        "039073",
+                        "039061",
+                        "039025",
+                        "039015",
+                        "039071",
+                        "039001",
+                        "039131",
+                        "039145"
+                    ],
+                    "UGC": [
+                        "INZ075",
+                        "INZ080",
+                        "KYZ089",
+                        "KYZ090",
+                        "KYZ091",
+                        "KYZ092",
+                        "KYZ093",
+                        "KYZ094",
+                        "KYZ095",
+                        "KYZ096",
+                        "KYZ097",
+                        "KYZ098",
+                        "KYZ099",
+                        "KYZ100",
+                        "OHZ045",
+                        "OHZ046",
+                        "OHZ052",
+                        "OHZ053",
+                        "OHZ054",
+                        "OHZ055",
+                        "OHZ056",
+                        "OHZ062",
+                        "OHZ063",
+                        "OHZ064",
+                        "OHZ065",
+                        "OHZ071",
+                        "OHZ072",
+                        "OHZ073",
+                        "OHZ074",
+                        "OHZ077",
+                        "OHZ078",
+                        "OHZ079",
+                        "OHZ080",
+                        "OHZ081",
+                        "OHZ082",
+                        "OHZ088"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/INZ075",
+                    "https://api.weather.gov/zones/forecast/INZ080",
+                    "https://api.weather.gov/zones/forecast/KYZ089",
+                    "https://api.weather.gov/zones/forecast/KYZ090",
+                    "https://api.weather.gov/zones/forecast/KYZ091",
+                    "https://api.weather.gov/zones/forecast/KYZ092",
+                    "https://api.weather.gov/zones/forecast/KYZ093",
+                    "https://api.weather.gov/zones/forecast/KYZ094",
+                    "https://api.weather.gov/zones/forecast/KYZ095",
+                    "https://api.weather.gov/zones/forecast/KYZ096",
+                    "https://api.weather.gov/zones/forecast/KYZ097",
+                    "https://api.weather.gov/zones/forecast/KYZ098",
+                    "https://api.weather.gov/zones/forecast/KYZ099",
+                    "https://api.weather.gov/zones/forecast/KYZ100",
+                    "https://api.weather.gov/zones/forecast/OHZ045",
+                    "https://api.weather.gov/zones/forecast/OHZ046",
+                    "https://api.weather.gov/zones/forecast/OHZ052",
+                    "https://api.weather.gov/zones/forecast/OHZ053",
+                    "https://api.weather.gov/zones/forecast/OHZ054",
+                    "https://api.weather.gov/zones/forecast/OHZ055",
+                    "https://api.weather.gov/zones/forecast/OHZ056",
+                    "https://api.weather.gov/zones/forecast/OHZ062",
+                    "https://api.weather.gov/zones/forecast/OHZ063",
+                    "https://api.weather.gov/zones/forecast/OHZ064",
+                    "https://api.weather.gov/zones/forecast/OHZ065",
+                    "https://api.weather.gov/zones/forecast/OHZ071",
+                    "https://api.weather.gov/zones/forecast/OHZ072",
+                    "https://api.weather.gov/zones/forecast/OHZ073",
+                    "https://api.weather.gov/zones/forecast/OHZ074",
+                    "https://api.weather.gov/zones/forecast/OHZ077",
+                    "https://api.weather.gov/zones/forecast/OHZ078",
+                    "https://api.weather.gov/zones/forecast/OHZ079",
+                    "https://api.weather.gov/zones/forecast/OHZ080",
+                    "https://api.weather.gov/zones/forecast/OHZ081",
+                    "https://api.weather.gov/zones/forecast/OHZ082",
+                    "https://api.weather.gov/zones/forecast/OHZ088"
+                ],
+                "references": [],
+                "sent": "2026-12-31T01:56:00-05:00",
+                "effective": "2026-12-31T01:56:00-05:00",
+                "onset": "2026-12-31T01:56:00-05:00",
+                "expires": "2026-12-31T08:30:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Wilmington OH",
+                "headline": "Special Weather Statement issued December 31 at 1:56AM EST by NWS Wilmington OH",
+                "description": "Patchy fog has developed in spots across the region. Some of the\nfog will be locally dense, reducing visibilities to a quarter of a\nmile or less at times.\n\nIf traveling, be prepared for rapidly changing visibilities. Slow\ndown and allow extra time to reach your destination.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSILN"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KILN 310656"
+                    ],
+                    "NWSheadline": [
+                        "PATCHY DENSE FOG POSSIBLE THURSDAY MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.35040bc62c18e749866851a7974cfdeeec2ae58e.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.35040bc62c18e749866851a7974cfdeeec2ae58e.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.35040bc62c18e749866851a7974cfdeeec2ae58e.001.1",
+                "areaDesc": "Bracken; Robertson; Mason; Lewis; Licking; Fayette; Pickaway; Fairfield; Clinton; Ross; Hocking; Brown; Highland; Adams; Pike; Scioto",
+                "geocode": {
+                    "SAME": [
+                        "021023",
+                        "021201",
+                        "021161",
+                        "021135",
+                        "039089",
+                        "039047",
+                        "039129",
+                        "039045",
+                        "039027",
+                        "039141",
+                        "039073",
+                        "039015",
+                        "039071",
+                        "039001",
+                        "039131",
+                        "039145"
+                    ],
+                    "UGC": [
+                        "KYZ097",
+                        "KYZ098",
+                        "KYZ099",
+                        "KYZ100",
+                        "OHZ056",
+                        "OHZ063",
+                        "OHZ064",
+                        "OHZ065",
+                        "OHZ072",
+                        "OHZ073",
+                        "OHZ074",
+                        "OHZ079",
+                        "OHZ080",
+                        "OHZ081",
+                        "OHZ082",
+                        "OHZ088"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/KYZ097",
+                    "https://api.weather.gov/zones/forecast/KYZ098",
+                    "https://api.weather.gov/zones/forecast/KYZ099",
+                    "https://api.weather.gov/zones/forecast/KYZ100",
+                    "https://api.weather.gov/zones/forecast/OHZ056",
+                    "https://api.weather.gov/zones/forecast/OHZ063",
+                    "https://api.weather.gov/zones/forecast/OHZ064",
+                    "https://api.weather.gov/zones/forecast/OHZ065",
+                    "https://api.weather.gov/zones/forecast/OHZ072",
+                    "https://api.weather.gov/zones/forecast/OHZ073",
+                    "https://api.weather.gov/zones/forecast/OHZ074",
+                    "https://api.weather.gov/zones/forecast/OHZ079",
+                    "https://api.weather.gov/zones/forecast/OHZ080",
+                    "https://api.weather.gov/zones/forecast/OHZ081",
+                    "https://api.weather.gov/zones/forecast/OHZ082",
+                    "https://api.weather.gov/zones/forecast/OHZ088"
+                ],
+                "references": [],
+                "sent": "2026-12-31T01:02:00-05:00",
+                "effective": "2026-12-31T01:02:00-05:00",
+                "onset": "2026-12-31T01:02:00-05:00",
+                "expires": "2026-12-31T08:30:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Wilmington OH",
+                "headline": "Special Weather Statement issued December 31 at 1:02AM EST by NWS Wilmington OH",
+                "description": "Patchy fog has developed and may continue to expand overnight.\nSome of the fog will be locally dense, reducing visibilities to a\nquarter of a mile or less at times.\n\nIf traveling overnight, be prepared for rapidly changing\nvisibilities. Slow down and allow extra time to reach your\ndestination.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSILN"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KILN 310602"
+                    ],
+                    "NWSheadline": [
+                        "PATCHY DENSE FOG POSSIBLE OVERNIGHT"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.84898b434c3941e92c9cdfcba470093a027cde73.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.84898b434c3941e92c9cdfcba470093a027cde73.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.84898b434c3941e92c9cdfcba470093a027cde73.001.1",
+                "areaDesc": "Jackson; Vinton",
+                "geocode": {
+                    "SAME": [
+                        "039079",
+                        "039163"
+                    ],
+                    "UGC": [
+                        "OHZ083",
+                        "OHZ084"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/OHZ083",
+                    "https://api.weather.gov/zones/forecast/OHZ084"
+                ],
+                "references": [],
+                "sent": "2026-12-31T00:40:00-05:00",
+                "effective": "2026-12-31T00:40:00-05:00",
+                "onset": "2026-12-31T00:40:00-05:00",
+                "expires": "2026-12-31T04:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Charleston WV",
+                "headline": "Special Weather Statement issued December 31 at 12:40AM EST by NWS Charleston WV",
+                "description": "Areas of fog, locally dense, continue to move into the region this morning. This\ncombined with temperatures below freezing could lead to a few slick spots on\narea roads, especially on elevated surfaces.\n\nMotorists should exercise caution while driving this morning and be prepared\nfor sudden changes in visibility. Slow down and allow for extra time to reach\nyour destination.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSRLX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KRLX 310540"
+                    ],
+                    "NWSheadline": [
+                        "FREEZING FOG MAY RESULT IN SLICK SPOTS AND REDUCED VISIBILITY THIS MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-12-31T08:15:50+00:00"
+}

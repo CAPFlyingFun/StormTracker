@@ -20,23 +20,33 @@
  "evalShots": [
   {
    "name": "before",
-   "js": "(async()=>{try{const W=ms=>new Promise(r=>setTimeout(r,ms));const L2=o=>console.log('[HBQ] '+JSON.stringify(o));\nconst until=async(f,ms)=>{const t=Date.now();while(!f()&&Date.now()-t<ms)await W(250);return f()};\nconst st=n=>{const f=S._hexFar;L2({n,src:S.radarSource,main:(S._lastLifecycleScanMeta||{}).source,raw:(S._scanAll||[]).length,far:f&&f.src,farCells:f&&f.cells.size,farAgeS:f&&Math.round((Date.now()-f.at)/1000),inner:f&&f.inner,flags:document.querySelectorAll('#radar-map .leaflet-marker-icon').length,lbl:(document.getElementById('radar-source-label')||{}).textContent.slice(0,22)})};\nswitchPage('radar');await W(2500);await until(()=>S._hexFar&&!S._fullScanActive,15000);S.map.setZoom(5);st('before');}catch(e){console.log('[HBQ] ERR '+e.message)}})()",
-   "wait": 20000
+   "js": "(async()=>{try{const W=ms=>new Promise(r=>setTimeout(r,ms));const L2=o=>console.log('[HBQ] '+JSON.stringify(o));\nconst until=async(f,ms)=>{const t=Date.now();while(!f()&&Date.now()-t<ms)await W(250);return f()};\nconst st=n=>{const f=S._hexFar;L2({n,src:S.radarSource,main:(S._lastLifecycleScanMeta||{}).source,raw:(S._scanAll||[]).length,far:f&&f.src,farCells:f&&f.cells.size,farAgeS:f&&Math.round((Date.now()-f.at)/1000),inner:f&&f.inner,flags:document.querySelectorAll('#radar-map .leaflet-marker-icon').length,lbl:(document.getElementById('radar-source-label')||{}).textContent.slice(0,22)})};\nswitchPage('radar');if(!window.__h){window.__h=1;for(const k of ['log','warn']){const o=console[k];console[k]=function(...a){const s=a.join(' ');if(/^\\[(SCAN|HexFar|RADAR|HexFine)/.test(s))o.call(console,'[HBQ] '+((performance.now()/1000)|0)+'s '+s.slice(0,150));return o.apply(console,a)}}}window.__sw=async n=>{const t0=performance.now(),el=()=>+((performance.now()-t0)/1000).toFixed(1);const t=S.scanTime;document.getElementById('radar-toggle-src').click();const sr=S.radarSource;await until(()=>S.scanTime!==t&&!S._fullScanActive,40000);const m=el();await until(()=>S._hexFar,12000);L2({n,to:sr,mainS:m,outerS:el(),main:(S._lastLifecycleScanMeta||{}).source,raw:(S._scanAll||[]).length,far:S._hexFar&&S._hexFar.src,cov:S._lastRadarCoverage&&[S._lastRadarCoverage.failed,S._lastRadarCoverage.total]})};await until(()=>S._hexFar&&!S._fullScanActive,15000);S.map.setZoom(5);st('before');}catch(e){console.log('[HBQ] ERR '+e.message)}})()",
+   "wait": 12000
   },
   {
-   "name": "switched",
-   "js": "(async()=>{try{const W=ms=>new Promise(r=>setTimeout(r,ms));const L2=o=>console.log('[HBQ] '+JSON.stringify(o));\nconst until=async(f,ms)=>{const t=Date.now();while(!f()&&Date.now()-t<ms)await W(250);return f()};\nconst st=n=>{const f=S._hexFar;L2({n,src:S.radarSource,main:(S._lastLifecycleScanMeta||{}).source,raw:(S._scanAll||[]).length,far:f&&f.src,farCells:f&&f.cells.size,farAgeS:f&&Math.round((Date.now()-f.at)/1000),inner:f&&f.inner,flags:document.querySelectorAll('#radar-map .leaflet-marker-icon').length,lbl:(document.getElementById('radar-source-label')||{}).textContent.slice(0,22)})};\nconst t=S.scanTime;document.getElementById('radar-toggle-src').click();await until(()=>S.scanTime!==t&&!S._fullScanActive,15000);st('atMain');await until(()=>S._hexFar,8000);await W(1500);st('switched');}catch(e){console.log('[HBQ] ERR '+e.message)}})()",
-   "wait": 15000
-  },
-  {
-   "name": "back",
-   "js": "(async()=>{try{const W=ms=>new Promise(r=>setTimeout(r,ms));const L2=o=>console.log('[HBQ] '+JSON.stringify(o));\nconst until=async(f,ms)=>{const t=Date.now();while(!f()&&Date.now()-t<ms)await W(250);return f()};\nconst st=n=>{const f=S._hexFar;L2({n,src:S.radarSource,main:(S._lastLifecycleScanMeta||{}).source,raw:(S._scanAll||[]).length,far:f&&f.src,farCells:f&&f.cells.size,farAgeS:f&&Math.round((Date.now()-f.at)/1000),inner:f&&f.inner,flags:document.querySelectorAll('#radar-map .leaflet-marker-icon').length,lbl:(document.getElementById('radar-source-label')||{}).textContent.slice(0,22)})};\nconst t=S.scanTime;document.getElementById('radar-toggle-src').click();await until(()=>S.scanTime!==t&&!S._fullScanActive,15000);await until(()=>S._hexFar,8000);await W(1500);st('back');}catch(e){console.log('[HBQ] ERR '+e.message)}})()",
-   "wait": 15000
-  },
-  {
-   "name": "midscan",
-   "js": "(async()=>{try{const W=ms=>new Promise(r=>setTimeout(r,ms));const L2=o=>console.log('[HBQ] '+JSON.stringify(o));\nconst until=async(f,ms)=>{const t=Date.now();while(!f()&&Date.now()-t<ms)await W(250);return f()};\nconst st=n=>{const f=S._hexFar;L2({n,src:S.radarSource,main:(S._lastLifecycleScanMeta||{}).source,raw:(S._scanAll||[]).length,far:f&&f.src,farCells:f&&f.cells.size,farAgeS:f&&Math.round((Date.now()-f.at)/1000),inner:f&&f.inner,flags:document.querySelectorAll('#radar-map .leaflet-marker-icon').length,lbl:(document.getElementById('radar-source-label')||{}).textContent.slice(0,22)})};\nconst p=scanRadarForStorms();await W(5);document.getElementById('radar-toggle-src').click();await p;await W(6000);st('midscan');}catch(e){console.log('[HBQ] ERR '+e.message)}})()",
+   "name": "rv1",
+   "js": "(async()=>{try{const W=ms=>new Promise(r=>setTimeout(r,ms));const L2=o=>console.log('[HBQ] '+JSON.stringify(o));\nconst until=async(f,ms)=>{const t=Date.now();while(!f()&&Date.now()-t<ms)await W(250);return f()};\nconst st=n=>{const f=S._hexFar;L2({n,src:S.radarSource,main:(S._lastLifecycleScanMeta||{}).source,raw:(S._scanAll||[]).length,far:f&&f.src,farCells:f&&f.cells.size,farAgeS:f&&Math.round((Date.now()-f.at)/1000),inner:f&&f.inner,flags:document.querySelectorAll('#radar-map .leaflet-marker-icon').length,lbl:(document.getElementById('radar-source-label')||{}).textContent.slice(0,22)})};\nawait __sw('rv1');}catch(e){console.log('[HBQ] ERR '+e.message)}})()",
    "wait": 14000
+  },
+  {
+   "name": "nex1",
+   "js": "(async()=>{try{const W=ms=>new Promise(r=>setTimeout(r,ms));const L2=o=>console.log('[HBQ] '+JSON.stringify(o));\nconst until=async(f,ms)=>{const t=Date.now();while(!f()&&Date.now()-t<ms)await W(250);return f()};\nconst st=n=>{const f=S._hexFar;L2({n,src:S.radarSource,main:(S._lastLifecycleScanMeta||{}).source,raw:(S._scanAll||[]).length,far:f&&f.src,farCells:f&&f.cells.size,farAgeS:f&&Math.round((Date.now()-f.at)/1000),inner:f&&f.inner,flags:document.querySelectorAll('#radar-map .leaflet-marker-icon').length,lbl:(document.getElementById('radar-source-label')||{}).textContent.slice(0,22)})};\nawait __sw('nex1');}catch(e){console.log('[HBQ] ERR '+e.message)}})()",
+   "wait": 22000
+  },
+  {
+   "name": "rv2",
+   "js": "(async()=>{try{const W=ms=>new Promise(r=>setTimeout(r,ms));const L2=o=>console.log('[HBQ] '+JSON.stringify(o));\nconst until=async(f,ms)=>{const t=Date.now();while(!f()&&Date.now()-t<ms)await W(250);return f()};\nconst st=n=>{const f=S._hexFar;L2({n,src:S.radarSource,main:(S._lastLifecycleScanMeta||{}).source,raw:(S._scanAll||[]).length,far:f&&f.src,farCells:f&&f.cells.size,farAgeS:f&&Math.round((Date.now()-f.at)/1000),inner:f&&f.inner,flags:document.querySelectorAll('#radar-map .leaflet-marker-icon').length,lbl:(document.getElementById('radar-source-label')||{}).textContent.slice(0,22)})};\nawait __sw('rv2');}catch(e){console.log('[HBQ] ERR '+e.message)}})()",
+   "wait": 14000
+  },
+  {
+   "name": "nex2",
+   "js": "(async()=>{try{const W=ms=>new Promise(r=>setTimeout(r,ms));const L2=o=>console.log('[HBQ] '+JSON.stringify(o));\nconst until=async(f,ms)=>{const t=Date.now();while(!f()&&Date.now()-t<ms)await W(250);return f()};\nconst st=n=>{const f=S._hexFar;L2({n,src:S.radarSource,main:(S._lastLifecycleScanMeta||{}).source,raw:(S._scanAll||[]).length,far:f&&f.src,farCells:f&&f.cells.size,farAgeS:f&&Math.round((Date.now()-f.at)/1000),inner:f&&f.inner,flags:document.querySelectorAll('#radar-map .leaflet-marker-icon').length,lbl:(document.getElementById('radar-source-label')||{}).textContent.slice(0,22)})};\nawait __sw('nex2');}catch(e){console.log('[HBQ] ERR '+e.message)}})()",
+   "wait": 22000
+  },
+  {
+   "name": "quick",
+   "js": "(async()=>{try{const W=ms=>new Promise(r=>setTimeout(r,ms));const L2=o=>console.log('[HBQ] '+JSON.stringify(o));\nconst until=async(f,ms)=>{const t=Date.now();while(!f()&&Date.now()-t<ms)await W(250);return f()};\nconst st=n=>{const f=S._hexFar;L2({n,src:S.radarSource,main:(S._lastLifecycleScanMeta||{}).source,raw:(S._scanAll||[]).length,far:f&&f.src,farCells:f&&f.cells.size,farAgeS:f&&Math.round((Date.now()-f.at)/1000),inner:f&&f.inner,flags:document.querySelectorAll('#radar-map .leaflet-marker-icon').length,lbl:(document.getElementById('radar-source-label')||{}).textContent.slice(0,22)})};\ndocument.getElementById('radar-toggle-src').click();await W(300);document.getElementById('radar-toggle-src').click();await W(300);document.getElementById('radar-toggle-src').click();await W(9000);st('quick');L2({active:S._fullScanActive});}catch(e){console.log('[HBQ] ERR '+e.message)}})()",
+   "wait": 13000
   }
  ],
  "extraShots": []

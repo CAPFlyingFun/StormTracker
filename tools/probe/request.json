@@ -1,28 +1,35 @@
 {
- "target": "branch",
- "places": [
-  "6725 Highway 17, Clarkesville, GA 30523"
- ],
- "zooms": [
-  200
- ],
- "tabs": [
-  "weather"
- ],
- "sizes": [
-  "phone"
- ],
- "fetchSave": true,
- "note": "v8.79 false-echo capture",
- "velocity": false,
- "dumpMet": false,
- "logMatch": "HBQ",
- "evalShots": [
-  {
-   "name": "cap",
-   "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const L2=o=>console.log('[HBQ] '+JSON.stringify(o));switchPage('weather');await W(1500);\nconst dump=(n,ps,la,lo)=>{const a=ps.map(p=>Math.round(p.lat*1000)+','+Math.round(p.lng*1000)+','+Math.round(p.dbz));L2({set:n,n:a.length,at:[la,lo]});for(let i=0;i<a.length&&i<2400;i+=80)L2({p:n,i,d:a.slice(i,i+80).join(';')})};\nconst h=S._hourlyData||{};let i=(h.time||[]).findIndex(t=>new Date(t).getTime()>Date.now()-3600000);\nL2({sky:_falseEchoSkyNow(),obs:S._skyObs,i,t:(h.time||[]).slice(i,i+4),pr:(h.precipitation||[]).slice(i,i+4),pp:(h.precipitation_probability||[]).slice(i,i+4),cur:S.weather&&S.weather.precipitation,fl:S._ltgStrikes&&(S._ltgStrikes.flashes||[]).length,fe:S._falseEcho&&{n:S._falseEcho.n,r:S._falseEcho.reach+''},src:S.radarSource,opts:S._lastCommitOpts&&S._lastCommitOpts.opts&&{step:S._lastCommitOpts.opts.step,r:S._lastCommitOpts.opts.radiusMi}});\nconst rc=a=>[falseEchoReach(a,S.lat,S.lon)+'',falseEchoField(a,S.lat,S.lon)];L2({lodgeReach:rc(S._scanAll||[]),all:(S._scanAll||[]).length,left:(S._rawScanPts||[]).length,ge25:(S._scanAll||[]).filter(p=>p.dbz>=25).length});\ndump('lodge',S._scanAll||[],S.lat,S.lon);\nconst o=S._lastCommitOpts&&S._lastCommitOpts.opts||{};const mn=Math.min(...(S._scanAll||[{dbz:15}]).map(p=>p.dbz));\nconst r=await runRadarScan({lat:30.409,lon:-87.215,radiusMi:200,source:'nexrad',minDbz:15,step:o.step||2});L2({pensSrc:r&&(r.fellBackTo||'nexrad'),mn});if(r)dump('pens',r.points,30.409,-87.215)})()",
-   "wait": 1500
-  }
- ],
- "extraShots": []
+  "target": "branch",
+  "places": [
+    "Pensacola, FL"
+  ],
+  "zooms": [
+    200
+  ],
+  "tabs": [
+    "weather",
+    "storms"
+  ],
+  "sizes": [
+    "phone"
+  ],
+  "dumpScan": true,
+  "archive": true,
+  "fetch": [
+    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+    "https://api.weather.gov/stations/KPNS/observations/latest"
+  ],
+  "fetchSave": true,
+  "note": "v8.02 storms tab check",
+  "velocity": false,
+  "sonarCard": true,
+  "dumpMet": false,
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp|STal|STaw",
+  "evalShots": [
+    {
+      "name": "stcmp",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o));for(let i=0;i<20&&!(S.alerts&&S.alerts.length);i++)await W(500);\nconst al=(S.alerts||[]).map(a=>{const p=a.properties||a;return p.event+' to '+String(p.ends||p.expires||'').slice(5,16)});\nconsole.log('[STal] '+JSON.stringify({AL:al.slice(0,8),BAR:t((document.getElementById('threat-ticker-inner')||{}).innerText).slice(0,150)}));try{const h=await (await fetch('https://stormtracker-proxy.joshua-622.workers.dev/alert-watch',{signal:AbortSignal.timeout(8000)})).json();console.log('[STaw] '+JSON.stringify(h))}catch(e){console.log('[STaw] {\"err\":\"'+e.name+'\"}')}})()",
+      "wait": 9000
+    }
+  ]
 }

@@ -4239,6 +4239,7 @@ function renderRainClock(){
       _phrases.push({title:_nIn+' storm'+(_nIn!==1?'s':'')+' inbound — timing pending',body:'Radar shows '+_nIn+' cell'+(_nIn!==1?'s':'')+' on a track toward you, but arrival times can\'t be projected yet — storm motion is still resolving (usually winds aloft arriving late on a slow connection). The dial fills in as soon as motion data lands; the Storms tab has each cell\'s details meanwhile.'});
     }
     else if(data.forecastPartial){centerLines=['Partial forecast','some hours unknown'];_phrases.push({title:'Partial hourly forecast',body:`The Rain Clock has precipitation values for ${data.knownForecastHours} hours but ${data.missingForecastHours} hours are unavailable. No rain is shown for missing hours; check the weather card for provider and data-age details.`});}
+    else if(typeof radarNoPicture==='function'&&radarNoPicture()){centerLines=['No radar','picture'];_phrases.push({title:'No radar picture',body:'The new radar did not answer, so nearby rain is unknown. Switch radars or scan again.'});}
     else{centerLines=['No rain expected',_spanWord];_phrases.push({title:'No rain expected',body:`Nothing showing up on radar for the ${_spanWord}. Disclaimer: radar can sometimes be delayed or miss certain conditions (like light drizzle or mist). If you're seeing or feeling it but it's not on here — congratulations, you beat the radar to it! 🤣`});}
   } else {
     const w=data.windows[0];
@@ -5368,7 +5369,7 @@ function _scopeBriefNext(la,fe){
   if(!next){
     if(d.rainingNow)parts.push('Nothing else is tracked toward you after this rain.');
     else if(_scopeWeakFar(la))parts.push('Light rain is heading your way, but it is too weak and far off to time.');
-    else parts.push('Nothing is tracked toward you.');   // the Watch tile shows where new storms would come from
+    else parts.push(d.radarReady===false?'No radar picture right now, so nearby rain is unknown.':'Nothing is tracked toward you.');   // the Watch tile shows where new storms would come from
     // v8.03: the forecast tile can show a model rain time while radar tracks
     // nothing (owner, Dec 14: "Forecast rain 11:59 · 3h27" beside "Nothing is
     // tracked toward you"); say both so the summary matches the tile

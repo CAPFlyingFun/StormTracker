@@ -270,7 +270,7 @@ export function rainClockSignature(data) {
     'now:' + (nowWin ? rcBand(data.nowDbz || nowWin.peakDbz) : '0'),
     'nx:' + (next ? `${b15(next.startMin)}_${rcBand(next.peakDbz)}` : '0'),
     'nx2:' + (next2 ? rcBand(next2.peakDbz) : '0'),
-    'ltg:' + (W.some(w => w.peakDbz >= 45) ? '1' : '0'),
+    'ltg:' + (W.some(w => w.lightning) ? '1' : '0'),
   ].join('|');
 }
 

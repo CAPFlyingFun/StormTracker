@@ -85,21 +85,56 @@ test('nothing for another place, an old reading, or no index', () => {
   assert.equal(load({ lat: 30.4, lon: -87.2 }).aqNow(NOW), null);
 });
 
-test('fetch: keyless, rounded place, hourly cache, and a pause after a failure', async () => {
-  const urls = []; let ok = true;
+// v8.82: measured by EPA monitors when there are any nearby
+const area = (n, la, lo, v, s = 'FL') => ({ n, s, la, lo, v });
+const T = NOW / 1000 - 3600, PNS = area('Pensacola', 30.688, -87.156, { pm25: [173, T], pm10: [73, T], o3: [19, T] });
+const meas = (aqi, epa, over) => { const S = state(aqi, over); S._aq.epa = epa; return S; };
+
+test('measured: the monitors win over the model, in the number, label and credit', () => {
+  const w = load(meas(35, [PNS])), q = w.aqNow(NOW), h = w.aqTileHtml(q);
+  assert.equal(q.v, 173); assert.equal(q.cat.name, 'Unhealthy');
+  for (const re of [/>173</, /US index · Measured/, /Mainly fine particles/, /PM2\.5 <b[^>]*>173</, /Ozone <b[^>]*>19</, /PM10 <b[^>]*>73</, /Pensacola, FL area/, /EPA AirNow/, /computer model that can miss local smoke/]) assert.match(h, re);
+  assert.doesNotMatch(h, /Estimated|µg/); assert.match(w.aqCellHtml(q), /Measured · details/);
+  assert.match(w.aqLineHtml(q), /Air quality 173 · Unhealthy.*measured/s);
+  assert.deepEqual(plain(q.days), [{ date: '2026-12-29', v: 173 }, { date: '2026-12-30', v: 77.6 }], 'today is at least what was measured');
+});
+test('measured: too far, too old, or without fine particles falls back to the estimate', () => {
+  const far = { ...PNS, la: 31 }, old = area('Pensacola', 30.5, -87.2, { pm25: [173, NOW / 1000 - 4 * 3600] }), o3 = area('Pensacola', 30.5, -87.2, { o3: [60, T] });
+  for (const a of [[far], [old], [o3], [], null, [{}]]) { const q = load(meas(35, a)).aqNow(NOW); assert.equal(q.v, 35); assert.ok(!q.measured); }
+});
+test('measured: each pollutant from the nearest area that has it', () => {
+  const near = area('Near', 30.45, -87.2, { pm25: [60, T] }), q = load(meas(35, [PNS, near])).aqNow(NOW);
+  assert.equal(q.v, 73); assert.equal(q.main.key, 'pm10'); assert.equal(q.main.area, 'Pensacola, FL'); assert.equal(q.measured.parts[0].v, 60);
+});
+test('measured: no ozone monitor and the model puts ozone higher: the model stays', () => {
+  const pm = area('Near', 30.45, -87.2, { pm25: [40, T] });
+  assert.ok(!load(meas(110, [pm], { us_aqi_ozone: 110 })).aqNow(NOW).measured); assert.equal(load(meas(35, [pm])).aqNow(NOW).v, 40);
+});
+test('measured still shows when the model is down', () => {
+  const S = meas(35, [PNS]); S._aq.data = null; const w = load(S), q = w.aqNow(NOW);
+  assert.equal(q.v, 173); assert.deepEqual(plain(q.days), []); assert.doesNotMatch(w.aqTileHtml(q), /Open-Meteo|undefined|NaN/);
+});
+
+test('fetch: keyless, rounded place, both sources, a cache, and a pause after a failure', async () => {
+  const urls = [], up = { model: true, epa: true };
   const S = { lat: 34.6137, lon: -83.5251 };
-  const fetch = async (u) => { urls.push(String(u)); return { ok, status: ok ? 200 : 429, json: async () => reply(33) }; };
+  const fetch = async (u) => { urls.push(String(u)); const e = /\/airnow\?/.test(u), ok = e ? up.epa : up.model; return { ok, status: ok ? 200 : 429, json: async () => (e ? { areas: [PNS] } : reply(33)) }; };
   const w = load(S, { fetch });
   await w.aqFetch(); await w.aqFetch();
-  assert.equal(urls.length, 1);
-  const u = new URL(urls[0]);
-  assert.equal(u.hostname, 'air-quality-api.open-meteo.com');
-  assert.equal(u.searchParams.get('latitude'), '34.6');
-  assert.equal(u.searchParams.has('apikey'), false);
-  assert.equal(S._aq.lat, 34.6137);
-  S.lat = 30.4; ok = false;
-  await w.aqFetch(); await w.aqFetch();
   assert.equal(urls.length, 2);
+  const u = new URL(urls[0]), e = new URL(urls[1]);
+  assert.equal(u.hostname, 'air-quality-api.open-meteo.com');
+  assert.equal(u.searchParams.get('latitude'), '34.6'); assert.equal(e.searchParams.get('lat'), '34.6'); assert.equal(e.searchParams.get('lon'), '-83.5');
+  assert.equal(u.searchParams.has('apikey'), false);
+  assert.equal(S._aq.lat, 34.6137); assert.equal(S._aq.epa.length, 1);
+  S.lat = 30.4; up.model = false;
+  await w.aqFetch(); assert.equal(urls.length, 4); assert.equal(S._aq.data, null, 'not the other place\'s model'); assert.equal(S._aq.epa.length, 1);
+  S.lat = 32; up.epa = false;
+  await w.aqFetch(); await w.aqFetch(); assert.equal(urls.length, 6); assert.equal(S._aq.lat, 30.4);
+});
+test('fetch: outside the US only the model is asked', async () => {
+  const urls = [], w = load({ lat: 51.5, lon: -0.1 }, { isUSLocation: () => false, fetch: async u => { urls.push(u); return { ok: true, json: async () => reply(33) }; } });
+  await w.aqFetch(); assert.equal(urls.length, 1); assert.doesNotMatch(urls[0], /airnow/);
 });
 
 test('its request has its own quota scope, so a failure never pauses the weather', () => {

@@ -66,6 +66,13 @@
     const t=Date.parse(day.start||'');
     return Number.isFinite(t)&&Date.now()<t?P[0]:null;
   }
+  // v8.82: from midnight to sunrise "tonight" is still going on, while the NWS low above is already the
+  // next night's (lodge, Jan 1 2027, 5 AM: 28 outside, tile said low 36). No sunrise time: the NWS day's start.
+  function _beforeSunrise(day){
+    const d=_daily(),i=d&&Array.isArray(d.time)?d.time.indexOf(_todayKey()):-1,s=i>=0&&d.sunrise&&d.sunrise[i];
+    const t=Date.parse(s||(day&&day.start)||'');
+    return Number.isFinite(t)&&Date.now()<t;
+  }
   function _pp(p){return p?Number(p.precip)||0:0}
   function _pC(p){if(!p||p.temp==null||!Number.isFinite(Number(p.temp)))return null;return p.unit==='C'?Number(p.temp):(Number(p.temp)-32)*5/9}
   // v8.69: today's measured high/low and the NWS high, kept on this device per place so
@@ -102,7 +109,7 @@
       _seenSave(m,today);
       if(h!=null&&m.hi!=null)h=Math.max(h,m.hi);
       if(nl==null){if(l!=null&&m.lo!=null)l=Math.min(l,m.lo)}
-      else if(!pr.day&&meas)l=Math.min(l,t);   // tonight already colder than forecast
+      else if(meas&&(!pr.day||_beforeSunrise(pr.day)))l=Math.min(l,t);   // tonight already colder than forecast
     }
     if(h!=null&&l!=null&&l>h&&(nh==null)!==(nl==null))l=h;   // one from NWS, one from the model
     return{hi:h==null?null:h,lo:l==null?null:l};

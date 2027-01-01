@@ -55,6 +55,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # v8.82: EPA AirNow's measured air quality, copied to the worker at most every
+      # 15 min. Free and keyless; a failure here never stops the lightning step.
+      - name: Copy measured air quality
+        continue-on-error: true
+        timeout-minutes: 2
+        working-directory: scanner
+        env:
+          WORKER_URL: ${{ secrets.WORKER_URL }}
+          SCANNER_SECRET: ${{ secrets.SCANNER_SECRET }}
+        run: node airnow.js
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

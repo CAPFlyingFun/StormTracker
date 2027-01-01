@@ -156,3 +156,27 @@ test('weather that lands after the scan is applied to it, once', () => {
   S._skyObs = state()._skyObs; c.recheckFalseEchoes(); c.recheckFalseEchoes();
   assert.equal(calls.length, 1); assert.equal(calls[0][0].length, 7); assert.equal(calls[0][1].rescreen, true);
 });
+// v8.82: Jan 1 2027, 7:00 AM, clear, calm and dry: the ring around the Mobile radar had grown past 20 squares,
+// with a 42 dBZ echo in it, and "rain" and "lightning" alerts went out. Real echoes from the NEXRAD archive.
+const jan1 = JSON.parse(fs.readFileSync(new URL('../../scanner/test/fixtures/bloom-2027-01-01.json', import.meta.url), 'utf8'));
+const scan = (t, min = 25, mi = 80) => jan1.scans[t].map(([lat, lng, dbz]) => ({ lat, lng, dbz })).filter(p => p.dbz >= min && haversine(jan1.lat, jan1.lon, p.lat, p.lng) <= mi);
+test('bloom: a full disc around a radar with an empty rim is ground, strong echoes and all', () => {
+  for (const t of ['1300', '1315']) { const P = scan(t); assert.ok(P.some(p => p.dbz >= 40), t); assert.ok(falseEchoReach(P, jan1.lat, jan1.lon) >= 60, t); }
+});
+test('bloom: real rain over, near or beside a radar site is kept', () => {
+  const P = scan('1300'), add = (dx, dy, w, dbz = 30, step = 2) => { const o = []; for (let x = -w; x <= w; x += step) for (let y = -w; y <= w; y += step) o.push({ lat: MOB.lat + (y + dy) / 69, lng: MOB.lon + (x + dx) / 59.4, dbz }); return o; };
+  const reach = pts => falseEchoReach(pts, jan1.lat, jan1.lon);
+  assert.equal(reach([...P, ...add(0, 0, 40)]), 0, 'rain that carries on past the rim');
+  assert.equal(reach([...P, ...add(38, 12, 8)]), 0, 'a shower beside the bloom');
+  assert.equal(reach([...P, ...add(5, 5, 4, 46, 1)]), 0, 'a storm core inside it');
+  assert.equal(reach([...P, ...add(5, 5, 0, 52)]), 0, 'one echo of 50+');
+  const s = P.find(p => p.dbz >= 40); assert.equal(falseEchoReach(P, s.lat + 0.05, s.lng + 0.05), 0, 'strong within 10 mi of you');
+});
+test('drizzle alert: clouds up to half the sky still count as dry, rain or more cloud does not', () => {
+  const { falseDrizzle } = R, sct = { ...clear, cloudPct: 44, wx: 'Partly Cloudy', windKmh: 10 };
+  assert.equal(falseDrizzle([sct], true), true, 'home, Jan 1'); assert.equal(falseDrizzle([clear, sct], true), true);
+  assert.equal(falseEchoSky([sct], true, false), false, 'the stricter test for everything else is unchanged');
+  for (const [why, o] of Object.entries({ cloudy: { cloudPct: 75, wx: 'Mostly Cloudy' }, drizzle: { wx: 'Light Drizzle' }, coded: { wx: '-RA' }, windy: { windKmh: 20 }, gusts: { gustKmh: 28 }, old: { ageMin: 120 }, far: { dist: 40 }, unknown: { cloudPct: null } }))
+    assert.equal(falseDrizzle([{ ...sct, ...o }], true), false, why);
+  assert.equal(falseDrizzle([sct], false), false); assert.equal(falseDrizzle([sct], null), false); assert.equal(falseDrizzle([], true), false);
+});

@@ -914,6 +914,31 @@ async function glmServe(url, env) {
   });
 }
 
+// 😷 v8.82: measured air quality. scanner/airnow.js posts a compact copy of the EPA AirNow
+// "reporting area" file here; the app reads back the areas within about 70 mi of a place.
+async function airnowIngest(request, env) {
+  if (!env.DB) return json({ error: 'D1 not configured' }, 500);
+  if (!env.SCANNER_SECRET || request.headers.get('x-scanner-secret') !== env.SCANNER_SECRET) return json({ error: 'unauthorized' }, 401);
+  const raw = await request.text();
+  if (raw.length > 400000) return json({ error: 'too large' }, 413);
+  let j; try { j = JSON.parse(raw); } catch { return json({ error: 'bad json' }, 400); }
+  if (!j || typeof j.fetched !== 'number' || !Array.isArray(j.areas) || !j.areas.length) return json({ error: 'fetched + areas[] required' }, 400);
+  await metaSet(env, 'airnow:latest', raw);
+  return json({ ok: true, areas: j.areas.length });
+}
+async function airnowServe(url, env) {
+  if (!env.DB) return json({ error: 'D1 not configured' }, 500);
+  const raw = await metaGet(env, 'airnow:latest');
+  if (!raw) return json({ error: 'no air quality copy yet' }, 404);
+  let j; try { j = JSON.parse(raw); } catch { return json({ error: 'corrupt copy' }, 500); }
+  if (url.searchParams.get('status')) return json({ fetched: j.fetched, areas: j.areas.length });
+  const lat = parseFloat(url.searchParams.get('lat')), lon = parseFloat(url.searchParams.get('lon'));
+  if (!(Math.abs(lat) <= 90) || !(Math.abs(lon) <= 180)) return json({ error: 'lat + lon required' }, 400);
+  const dLon = 1 / Math.max(0.2, Math.cos(lat * Math.PI / 180));
+  const areas = j.areas.filter(a => Math.abs(a.la - lat) <= 1 && Math.abs(a.lo - lon) <= dLon);
+  return new Response(JSON.stringify({ source: 'EPA AirNow', fetched: j.fetched, areas }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300', ...CORS } });
+}
+
 // ⚡ WarPulse Storm Proximity Alert webhook — real-time lightning tripwire.
 // A WarPulse "zone" (created from the account dashboard/API: center + radius,
 // webhook_url = this route) POSTs here the INSTANT a strike lands inside the
@@ -1156,6 +1181,8 @@ export default {
     if (path === '/taf') return proxyAWC('taf', url);
     if (path === '/lightning' && request.method === 'GET') { ctx.waitUntil(recordUsage(env, request)); return proxyLightning(url, request, env, ctx); }
     if (path === '/glm-ingest' && request.method === 'POST') return glmIngest(request, env);
+    if (path === '/airnow-ingest' && request.method === 'POST') return airnowIngest(request, env);
+    if (path === '/airnow' && request.method === 'GET') return airnowServe(url, env);
     if (path === '/glm' && request.method === 'GET') { ctx.waitUntil(recordUsage(env, request)); return glmServe(url, env); }
     if (path === '/stats' && request.method === 'GET') return serveStats(env);
     if (path === '/alert-watch' && request.method === 'GET') return serveAlertWatch(env);

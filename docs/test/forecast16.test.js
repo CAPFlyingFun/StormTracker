@@ -6,9 +6,11 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const src = fs.readFileSync(new URL('../js/fc16.js', import.meta.url), 'utf8');
-function load(S) {
+// at: the hour the page thinks it is, today
+function load(S, at) {
   const win = {};
   const c = vm.createContext({ S, window: win, document: { querySelectorAll: () => [], getElementById: () => null, head: { appendChild() {} }, createElement: () => ({}) }, console });
+  if (at != null) { const d = new Date(); d.setHours(Math.floor(at), (at % 1) * 60, 0, 0); const ms = d.getTime(); c.Date = class extends Date { constructor(...a) { super(...(a.length ? a : [ms])); } static now() { return ms; } }; }
   vm.runInContext(src, c);
   return win;
 }
@@ -91,9 +93,16 @@ test('v8.68: NWS high and that night\'s low, model where NWS has none', () => {
   assert.deepEqual([d[2].hiC, d[2].loC, d[2].src], [10, 2, 'model']);
 });
 test('v8.68: a warmer reading raises today; a cold morning does not replace tonight\'s low', () => {
-  const S = mk([per(0, true, 44), per(0, false, 40)], obs(-3)), w = load(S);
+  const S = mk([per(0, true, 44), per(0, false, 40)], obs(-3)), w = load(S, 12);
   assert.equal(F(w.fc16Days()[0].loC), 40);
   S._lastWeatherData.current = obs(10); assert.equal(F(w.fc16Days()[0].hiC), 50);
+});
+// lodge, Jan 1 2027, 5 AM: 28 outside while the tile said low 36, which is the next night's
+test('v8.82: from midnight to sunrise a colder reading is today\'s low', () => {
+  const night = { ...per(0, false, 30), name: 'Overnight', start: dk(0) + 'T01:00:00-05:00' }, P = [night, per(0, true, 52), per(0, false, 36)];
+  const low = (at, c, o = obs(c)) => { const S = mk(P, o); S._lastWeatherData.daily.sunrise = [-2, -1, 0, 1, 2].map(k => dk(k) + 'T07:40'); return F(load(S, at).fc16Days()[0].loC); };
+  assert.equal(low(5, -2), 28); assert.equal(low(0.5, -2), 28); assert.equal(low(5, 6), 36, 'warmer than tonight: the forecast low stays');
+  assert.equal(low(8, -2), 36, 'after sunrise it is the coming night\'s low'); assert.equal(low(5, 0, { temperature_2m: -2 }), 36, 'a model value is not a reading');
 });
 test('v8.68: evening keeps the NWS high after NWS drops the day period', () => {
   const S = mk([per(0, true, 44), per(0, false, 24)], obs(3)), w = load(S); w.fc16Days();

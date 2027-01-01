@@ -330,6 +330,13 @@ const FE_RADIUS_MI=60,FE_MAX_DBZ=40,FE_BIN_MI=4,FE_MAX_BINS=60,FE_MAX_TOUCH=2.2,
 // with more than 4 such dots, everything is still kept. APP TUNING from those scans.
 const FE_DOT_MI=5,FE_DOT_ROUND_MI=10,FE_DOT_BIN_MI=2,FE_DOT_BINS=6,FE_DOT_NEAR_MI=10,FE_DOT_MAX_DBZ=60,FE_DOT_MAX=4;
 const FE_SITE_MI=25,FE_SITE_CENTRE_MI=10,FE_SITE_BINS=20;
+// v8.82, Jan 1 2027, clear, calm and dry: at 7:00 AM that ring had grown to 305 echoes in 32 squares around
+// the Mobile radar (and 41 around Eglin's), with one of 42 dBZ in it, and "rain" and "lightning" alerts went
+// out. What gives such a BLOOM away is its edge: the disc within 25 mi of the radar is full and the ring from
+// 25 to 45 mi around it is all but empty, while rain carries on. In the saved scans, 484 of 513 rain groups
+// centred on a radar reach 11+ squares of that ring. A bloom is dropped whole when at most 1 echo in 20 of it is
+// 40+ dBZ and none is 50+ or strong within 10 mi of you. APP TUNING from those scans.
+const FE_BLOOM_RING_MI=45,FE_BLOOM_RING_BINS=10,FE_BLOOM_RING_PART=0.25,FE_BLOOM_CENTRE_MI=12,FE_BLOOM_STRONG_PART=0.05,FE_BLOOM_MAX_DBZ=50,FE_BLOOM_MIN=8,FE_BLOOM_SMALL_MI=7;
 const RADAR_SITES=[
     {id:'BMX',lat:33.172,lon:-86.770},{id:'EOX',lat:31.460,lon:-85.459},
     {id:'MOB',lat:30.679,lon:-88.240},{id:'EVX',lat:30.565,lon:-85.921},
@@ -412,6 +419,17 @@ function falseEchoSky(stations,dry,lightning){
   if(wind>FE_LIGHT_WIND_KMH||(wind>FE_WIND_KMH&&near.some(s=>s.cloudPct>FE_CLEAR_PCT)))return false;
   return near.some(s=>s.cloudPct!=null&&s.windKmh!=null);
 }
+// v8.82: 10-19 dBZ right over you is often not rain at all: home, Jan 1 2027, three "Drizzle right over
+// you" alerts in a dry night, the sky test off because one airport saw scattered clouds (44%).
+// So for THAT alert only, clouds up to half the sky and a light wind still count as dry.
+const FE_DRIZ_CLOUD_PCT=50,FE_DRIZ_WX=/^(partly (cloudy|sunny)|(a )?few clouds|scattered clouds)$/i;
+function falseDrizzle(stations,dry){
+  if(dry!==true)return false;
+  const near=(stations||[]).filter(s=>s&&s.dist!=null&&s.dist<=FE_STATION_MI&&s.ageMin!=null&&s.ageMin<=FE_AGE_MIN);
+  const wx=s=>String(s.wx||'').trim();
+  if(near.some(s=>(wx(s)&&!FE_CALM_WX.test(wx(s))&&!FE_DRIZ_WX.test(wx(s)))||s.cloudPct>FE_DRIZ_CLOUD_PCT||s.gustKmh>FE_GUST_KMH||s.windKmh>FE_LIGHT_WIND_KMH))return false;
+  return near.some(s=>s.cloudPct!=null&&s.windKmh!=null);
+}
 // q: every echo as {x,y,dbz} in miles from you; strong: those of 40+ dBZ inside the circle judged
 function _feOnlyDots(strong,q){
   const heads=[];
@@ -430,7 +448,30 @@ function _feOnlyDots(strong,q){
   }
   return true;
 }
+// the echoes left once every bloom around a radar site is taken out
+function _feNoBlooms(pts,lat,lon){
+  const near=new Map();
+  for(const p of pts)for(const r of RADAR_SITES){
+    if(Math.abs(r.lat-p.lat)>0.7||Math.abs(r.lon-p.lng)>1.1)continue;
+    const d=haversine(r.lat,r.lon,p.lat,p.lng);if(d>FE_BLOOM_RING_MI)continue;
+    const g=near.get(r)||{n:0,lat:0,lng:0,strong:0,out:false,bins:new Set(),ring:new Set(),pts:[]};near.set(r,g);
+    const k=Math.floor((p.lat-r.lat)*69/FE_BIN_MI)+','+Math.floor((p.lng-r.lon)*69*Math.cos(r.lat*Math.PI/180)/FE_BIN_MI);
+    if(d>FE_SITE_MI){g.ring.add(k);continue}
+    g.n++;g.lat+=p.lat;g.lng+=p.lng;g.bins.add(k);g.pts.push(p);
+    if(p.dbz>=FE_MAX_DBZ){g.strong++;if(p.dbz>=FE_BLOOM_MAX_DBZ||haversine(lat,lon,p.lat,p.lng)<FE_DOT_NEAR_MI)g.out=true}
+  }
+  const drop=new Set();
+  for(const [r,g] of near){
+    if(g.out||g.n<FE_BLOOM_MIN||g.strong>g.n*FE_BLOOM_STRONG_PART||g.ring.size>Math.min(FE_BLOOM_RING_BINS,g.bins.size*FE_BLOOM_RING_PART))continue;
+    // a small group with a strong echo in it can also be a compact storm: it must sit on the radar itself
+    // (saved scans: ground 2 and 6 mi from it, real rain 13 mi and more)
+    const max=g.strong&&g.bins.size<=FE_SITE_BINS?FE_BLOOM_SMALL_MI:FE_BLOOM_CENTRE_MI;
+    if(haversine(r.lat,r.lon,g.lat/g.n,g.lng/g.n)<=max)for(const p of g.pts)drop.add(p);
+  }
+  return drop.size?pts.filter(p=>!drop.has(p)):pts;
+}
 function falseEchoField(pts,lat,lon,radiusMi=FE_RADIUS_MI,maxBins=FE_MAX_BINS){
+  pts=_feNoBlooms(pts||[],lat,lon);
   const kx=69*Math.cos(lat*Math.PI/180),bins=new Set(),atSite=new Map(),strong=[];
   for(const p of pts||[]){
     const y=(p.lat-lat)*69,x=(p.lng-lon)*kx;
@@ -535,7 +576,7 @@ if (typeof module !== 'undefined' && module.exports) {
     NEXRAD_PAL, NEXRAD_RAMP, nexradRampDbz, nexradToDbz,
     RV_UB, RV_RAIN_HEX, RV_SNOW_HEX, rvTableDbz, rvToDbz,
     STORM_MIN_DBZ, OVERHEAD_MI, MOTION_MIN_MPH, isClutterCells, radarTileCorrupt,
-    falseEchoSky, falseEchoField, falseEchoReach, FE_RADIUS_MI, RADAR_SITES, dryThrough, farWeakArrival,
+    falseEchoSky, falseEchoField, falseEchoReach, falseDrizzle, FE_RADIUS_MI, RADAR_SITES, dryThrough, farWeakArrival,
     ALERT_BAND_DEFS, BAND_CADENCE_OPTS, bandForDbz, XTRK_DIRECT_MI,
     dedupeNwsAlerts
   };

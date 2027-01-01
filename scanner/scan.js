@@ -34,7 +34,8 @@ import { fetchConditions, evalWx, fetchNws, nwsIcon, nwsWindow } from './alerts.
 import { strongCellNear, stormAlertNear, isPriorityAlert, alertRank } from './nearby.js';
 import { fetchTropical, evalTropical } from './tropical.js';
 import { buildRainClock, formatRainClockPush, rainClockSignature, rainClockKeys } from './rainclock.js';
-import { falseEchoSky, falseEchoReach, farWeakArrival, isClutterCells, ALERT_BAND_DEFS, BAND_CADENCE_OPTS, bandForDbz, XTRK_DIRECT_MI } from './detect.js';   // v6.56 clutter screen; v6.58 shared bands + X-TRK
+import { falseEchoSky, falseEchoReach, falseDrizzle, farWeakArrival, isClutterCells, ALERT_BAND_DEFS, BAND_CADENCE_OPTS, bandForDbz, XTRK_DIRECT_MI } from './detect.js';   // v6.56 clutter screen; v6.58 shared bands + X-TRK
+import { litCells, cellKey, LTG_CELL_MI, LTG_STRONG_DBZ } from './ltgcheck.js';
 
 const WORKER_URL = (process.env.WORKER_URL || '').replace(/\/$/, '');
 const SCANNER_SECRET = process.env.SCANNER_SECRET || '';
@@ -536,8 +537,7 @@ function fmtLightning(personal, tz, h24) {
 // endpoint — and any failure just means the estimate path runs as before.
 const LTG_OBS_MI = 10;         // observed-strike alert ring unless the user picked another (thresholds.ltgMi)
 const LTG_OBS_FRESH_MS = 10 * 60 * 1000; // stale snapshot = ignore, fall back to estimate
-function _obsBbox(lat, lon) {
-  const padMi = 30; // covers the 10 mi ring + the 25 mi context count
+function _obsBbox(lat, lon, padMi = 30) { // 30: covers the 10 mi ring + the 25 mi context count
   const latPad = padMi / 69;
   const lonPad = padMi / (69 * Math.max(0.2, Math.cos(lat * Math.PI / 180)));
   return `&min_lat=${(lat - latPad).toFixed(3)}&max_lat=${(lat + latPad).toFixed(3)}`
@@ -548,8 +548,8 @@ function _obsBbox(lat, lon) {
 // "you can put the background scanner on the shared key too"). The scanner
 // authenticates with x-scanner-secret, which exempts it from the per-IP rate
 // limit. 503 = shared key not provisioned yet → GLM fallback takes over.
-async function fetchWarPulseStrikes(lat, lon) {
-  const u = `${WORKER_URL}/lightning?since_minutes=15&limit=500` + _obsBbox(lat, lon);
+async function fetchWarPulseStrikes(lat, lon, padMi) {
+  const u = `${WORKER_URL}/lightning?since_minutes=15&limit=500` + _obsBbox(lat, lon, padMi);
   const r = await fetch(u, {
     headers: { 'x-scanner-secret': SCANNER_SECRET },
     signal: AbortSignal.timeout(10000),
@@ -562,10 +562,10 @@ async function fetchWarPulseStrikes(lat, lon) {
     if (typeof f.lat !== 'number' || typeof f.lon !== 'number') continue;
     strikes.push({ lat: f.lat, lon: f.lon });
   }
-  return { src: 'warpulse', sat: null, updated: Date.now(), strikes };
+  return { src: 'warpulse', sat: null, updated: Date.now(), strikes, full: (j.flashes || []).length >= 500 };
 }
-async function fetchGlmStrikes(lat, lon) {
-  const u = `${WORKER_URL}/glm?since_minutes=15&limit=500` + _obsBbox(lat, lon);
+async function fetchGlmStrikes(lat, lon, padMi) {
+  const u = `${WORKER_URL}/glm?since_minutes=15&limit=500` + _obsBbox(lat, lon, padMi);
   const r = await fetch(u, { signal: AbortSignal.timeout(10000) });
   if (r.status === 404) return null; // no snapshot yet (pipeline just deployed)
   if (!r.ok) throw new Error(`glm HTTP ${r.status}`);
@@ -845,6 +845,15 @@ async function run() {
       maxThreat = Math.max(maxThreat, 2);
     }
 
+    // v8.82: which strong cells have real strikes at them (ltgcheck.js). Asked once per
+    // group, and only when an estimated-lightning message is about to be written.
+    let litP = null;
+    const litNow = () => litP || (litP = litCells(cells, {
+      satellite: () => fetchGlmStrikes(o.lat, o.lon, LTG_RADIUS + LTG_CELL_MI),
+      ground: () => fetchWarPulseStrikes(o.lat, o.lon, LTG_RADIUS + LTG_CELL_MI),
+    }).then(lit => { console.log(`  estimated lightning: ${lit ? lit.size + ' strong cells with real strikes' : 'strike feed unavailable, estimate kept'}`); return lit; }));
+    const drizFalse = weak && !!conditions && falseDrizzle(conditions._stations, conditions._dry);
+
     for (const sub of members) {
       const st = epState.get(sub.endpoint);
       if (!st || st.dead) continue; // endpoint already dead/pruned this run
@@ -873,8 +882,8 @@ async function run() {
       // v6.64: when the GLM snapshot is fresh and a REAL strike landed within
       // ~10 mi, that leads the ⚡ push (worded as observed, satellite-sourced).
       // Otherwise the long-standing radar-derived corridor estimate (inside the
-      // cells block below) fires exactly as before — GLM detection efficiency
-      // isn't 100%, so the estimate is never suppressed, only outranked.
+      // cells block below) — since v8.82 only for cells with real strikes at them,
+      // or when the ground strike network does not answer (ltgcheck.js).
       let ltgItem = null;
       if (glm && glm.strikes.length) {
         const obs = fmtLightningObserved(glm, sub.lat, sub.lon, th.ltgMi);
@@ -939,7 +948,9 @@ async function run() {
         // a strong cell bearing down can warn even if it hasn't met the
         // storm-alert bar yet. Skipped when an OBSERVED strike already leads.
         if (!ltgItem) {
-          const ltg = fmtLightning(personal, tz, h24);
+          let ltg = fmtLightning(personal, tz, h24);
+          const lit = ltg ? await litNow() : null;
+          if (lit) ltg = fmtLightning(personal.filter(c => c.dbz < LTG_STRONG_DBZ || lit.has(cellKey(c))), tz, h24);
           if (ltg) ltgItem = { kind: 'ltg', cat: 'ltg', urgency: 'high', cks: ltg.cks, sig: 'ltg', display: ltg.display, titleSingle: '⚡ Lightning Nearby', body: ltg.body };
         }
 
@@ -987,7 +998,8 @@ async function run() {
       // --- Drizzle / very light right over you (opt-in, sub-band 10–19 dBZ) ---
       // Below the Light band floor (20 dBZ); its own toggle + cadence so users can
       // opt into pings on barely-there rain without changing the band system.
-      if (bands.drizOn && ovDbz != null && ovDbz >= 10 && ovDbz < 20) {
+      if (bands.drizOn && drizFalse && ovDbz >= 10 && ovDbz < 20) console.log('  dry, no rain reported nearby: drizzle read as false');   // v8.82
+      else if (bands.drizOn && ovDbz != null && ovDbz >= 10 && ovDbz < 20) {
         const dbz = ovDbz;
         const cooldownMs = Math.max(bands.drizMin * 60000, PUSH_FLOOR_MS);
         const body = `🌦️ Drizzle right over you — very light (${dbz} dBZ)`;
@@ -1010,6 +1022,11 @@ async function run() {
           rainFloor: th.rainFloor,   // v6.56: user's rain floor, from the subscription
         });
         if (rcData.ready) {
+          // v8.82: no ⚡ on the rain window either when its strong cells have no strikes
+          if (rcData.windows.some(w => w.lightning)) {
+            const lit = await litNow();
+            if (lit && !rcHits.some(c => lit.has(cellKey(c)))) for (const w of rcData.windows) w.lightning = false;
+          }
           const phrase = formatRainClockPush(rcData, { tz, h24, nowMs: now });
           if (phrase) {
             const bk = bandForDbz(rcData.peakDbz);

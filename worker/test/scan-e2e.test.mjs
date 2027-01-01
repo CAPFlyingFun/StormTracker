@@ -69,3 +69,20 @@ test('a lone statement is sent with its topic and the NWS words', opts, async ()
   const w = world({ ai: { on: true, key: 'k', provider: 'openai' } }); await w.go('scan', { alerts: [a], full: true });
   const t = readFileSync(join(w.db, '..', 'out'), 'utf8'); assert.match(t, /🧊 Black ice · Special Weather Statement · Home/); assert.match(t, /black ice, particularly bridges/); assert.doesNotMatch(t, /shelter|severe/i);
 });
+
+// v8.82: false drizzle, rain and lightning alerts at home on Jan 1 2027. Real tiles, real scanner.
+const jan1 = JSON.parse(readFileSync(new URL('../../scanner/test/fixtures/bloom-2027-01-01.json', import.meta.url), 'utf8'));
+const CLEAR = { text: 'Clear', cloud: 'CLR', wind: 8 }, SCT = { text: 'Partly Cloudy', cloud: 'SCT', wind: 8 }, GREY = { text: 'Overcast', cloud: 'OVC', wind: 8 };
+const storm = []; for (let x = -14; x <= 14; x++) for (let y = -14; y <= 14; y++) { const d = Math.hypot(x, y); if (d <= 14) storm.push([30.42 + y / 69, -87.21 - (30 + x) / 59.5, d < 5 ? 50 : d < 9 ? 42 : 30]); }
+const texts = async (o, th = {}) => { const w = world(th); const log = await w.go('scan', { full: true, strikes: [], ...o }); return { log, out: existsSync(join(w.db, '..', 'out')) ? readFileSync(join(w.db, '..', 'out'), 'utf8') : '' }; };
+test('ground echoes and real storms', opts, async t => {
+  const driz = { bands: { drizOn: true } }, spot = [[30.42, -87.21, 14]];
+  await Promise.all([
+    t.test('the Jan 1 bloom under a clear, dry sky: nothing is sent', async () => { const r = await texts({ sky: CLEAR, radar: jan1.scans['1300'].filter(p => p[2] >= 25) }); assert.match(r.log, /NEXRAD: [1-9]\d* cells/); assert.match(r.log, /echoes read as false/); assert.equal(r.out, ''); }),
+    t.test('a strong storm with strikes at it: rain and lightning', async () => { const r = await texts({ sky: GREY, radar: storm, strikes: [[30.45, -87.7]] }); assert.match(r.out, /lightning detected/i); assert.match(r.out, /⚡/); }),
+    t.test('the same storm, strike feed up and empty: the rain alert only', async () => { const r = await texts({ sky: GREY, radar: storm }); assert.match(r.log, /estimated lightning: 0 strong cells/); assert.match(r.out, /rain/i); assert.doesNotMatch(r.out, /lightning|⚡/i); }),
+    t.test('the same storm, strike feed down: the estimate still goes out', async () => { const r = await texts({ sky: GREY, radar: storm, strikes: 'down' }); assert.match(r.log, /estimate kept/); assert.match(r.out, /lightning detected/i); }),
+    t.test('14 dBZ overhead, scattered clouds, dry: no drizzle alert', async () => { const r = await texts({ sky: SCT, radar: spot }, driz); assert.match(r.log, /overhead: 14 dBZ/); assert.match(r.log, /drizzle read as false/); assert.equal(r.out, ''); }),
+    t.test('14 dBZ overhead under cloud, or with rain in the forecast: the drizzle alert goes out', async () => { for (const sky of [GREY, { ...SCT, rain: 0.3 }]) assert.match((await texts({ sky, radar: spot }, driz)).out, /Drizzle/); }),
+  ]);
+});

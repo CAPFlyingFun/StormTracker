@@ -1,30 +1,29 @@
 {
-  "target": "live",
+  "target": "branch",
   "places": [
-    "222 W Main St, Pensacola, FL"
+    "6725 Highway 17, Clarkesville, GA 30523",
+    "Seattle, WA"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather"
+    "weather",
+    "radar"
   ],
   "sizes": [
     "phone"
   ],
-  "note": "NEXRAD new address",
+  "note": "v8.81 new NEXRAD address",
   "velocity": false,
+  "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "HBQ",
-  "fetch": [
-    "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/5/8/13.png",
-    "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/5/8/13.png"
-  ],
+  "logMatch": "HBQ|\\[SCAN\\]|HexFar|HexFine|FrameMotion|LineMotion",
   "evalShots": [
     {
-      "name": "new",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const L=o=>console.log('[HBQ] '+JSON.stringify(o));\nconst img=(n,u)=>new Promise(r=>{const i=new Image();i.crossOrigin='anonymous';const t=Date.now();let dn=0;const d=ok=>{if(dn)return;dn=1;let px=null;if(ok===true)try{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.drawImage(i,0,0);const a=x.getImageData(0,0,256,256).data;px=0;for(let k=3;k<a.length;k+=4)if(a[k]>30)px++}catch(e){px='TAINT'}r({n,ok,w:i.naturalWidth,px,ms:Date.now()-t})};i.onload=()=>d(true);i.onerror=()=>d(false);setTimeout(()=>d('timeout'),20000);i.src=u});\nconst O='https://mesonet.agron.iastate.edu',N='https://iem.weather.im',T='/cache/tile.py/1.0.0/nexrad-n0q-900913/';\nfor(const [n,h] of [['old',O],['new',N]]){L(await img(n+'-z5',h+T+'5/8/13.png?t='+Date.now()));L(await img(n+'-z4',h+T+'4/3/6.png'))}\nconst ten=[];for(let x=60;x<66;x++)for(let y=100;y<104;y++)ten.push(img('b',N+T+'8/'+x+'/'+y+'.png?t='+Date.now()));\nconst b=await Promise.all(ten);L({n:'new-batch24',ok:b.filter(z=>z.ok===true).length,maxMs:Math.max(...b.map(z=>z.ms))});\nconst f=d=>d.toISOString().slice(0,16)+'Z',e=new Date(),s=new Date(e-3600000);\nfor(const [n,h] of [['old',O],['new',N]])for(const [k,p] of [['list','/json/radar.py?operation=list&radar=USCOMP&product=N0Q&start='+f(s)+'&end='+f(e)],['mping','/geojson/mping.geojson?sts='+f(s)+'&ets='+f(e)]]){try{const r=await fetch(h+p);const t=await r.text();L({n:n+'-'+k,st:r.status,len:t.length,head:t.slice(0,90)})}catch(x){L({n:n+'-'+k,err:String(x).slice(0,60)})}}\nconst q=new Date(Math.floor((Date.now()-900000)/300000)*300000).toISOString().replace(/[-:T]/g,'').slice(0,12);\nL(await img('new-ridge-'+q,N+'/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-'+q+'/5/8/13.png'));\nL(await img('new-site',N+'/cache/tile.py/1.0.0/ridge::FFC-N0B-0/8/67/101.png'));\n})()",
-      "wait": 75000
+      "name": "v81",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const L=o=>console.log('[HBQ] '+JSON.stringify(o));\ntry{const until=async(f,ms)=>{const t=Date.now();while(!f()&&Date.now()-t<ms)await W(300);return !!f()};\nawait until(()=>S.scanTime,40000);\nconst m=S._lastLifecycleScanMeta||{},cv=S._lastRadarCoverage||{};\nL({n:'scan',src:S.radarSource,used:m.source,raw:(S._scanAll||S._rawScanPts||[]).length,cov:JSON.stringify(cv).slice(0,160),benched:nexradBenched(),unavailable:!!S._radarUnavailable});\nconst fr=await _fmNexradFrames(60,5);L({n:'frames',cnt:fr&&fr.length,newestAgeMin:fr&&Math.round((Date.now()/1000-fr[fr.length-1].time)/60)});\ndocument.querySelectorAll('[onclick*=\"radar\"]').length;if(typeof switchTab==='function')switchTab('radar');await until(()=>S.map,15000);await until(()=>S._hexFar,30000);await W(4000);\nconst ti=[...document.querySelectorAll('#radar-map img.leaflet-tile')].filter(i=>/iem\\.weather|mesonet|rainviewer/.test(i.src));\nL({n:'map',nex:ti.filter(i=>i.src.includes('iem.weather.im')).length,loaded:ti.filter(i=>i.complete&&i.naturalWidth).length,old:ti.filter(i=>i.src.includes('mesonet')).length,rv:ti.filter(i=>i.src.includes('rainviewer')).length,lbl:((document.getElementById('radar-source-label')||{}).textContent||'').slice(0,40)});\nconst f=S._hexFar;L({n:'outer',src:f&&f.src,cells:f&&f.cells.size,failed:f&&f.failed});L({n:'fine',pts:S._fineHex&&S._fineHex.pts&&S._fineHex.pts.length});\ntry{const t0=await _velLatest('ATX');L({n:'velocity',ts:t0})}catch(e){L({n:'velocity',err:String(e).slice(0,80)})}\n}catch(e){L({n:'ERR',e:String(e).slice(0,160)})}})()",
+      "wait": 70000
     }
   ]
 }

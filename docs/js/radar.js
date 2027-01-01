@@ -258,7 +258,7 @@ async function buildNexradFrames(lat,lon){
   const products=['N0B','N0Q','N0R'];
   for(const prod of products){
     try{
-      const apiUrl=`https://mesonet.agron.iastate.edu/json/radar.py?operation=list&radar=${site}&product=${prod}&start=${fmtDt(start)}&end=${fmtDt(end)}`;
+      const apiUrl=`https://iem.weather.im/json/radar.py?operation=list&radar=${site}&product=${prod}&start=${fmtDt(start)}&end=${fmtDt(end)}`;
       console.log('[NEXRAD-ANIM] site='+site+' prod='+prod+' api='+apiUrl);
       const resp=await fetch(apiUrl);
       const data=await resp.json();
@@ -272,7 +272,7 @@ async function buildNexradFrames(lat,lon){
         const time=Math.floor(dt.getTime()/1000);
         if(isNaN(time))return null;
         const tileTs=dt.getUTCFullYear()+pad2(dt.getUTCMonth()+1)+pad2(dt.getUTCDate())+pad2(dt.getUTCHours())+pad2(dt.getUTCMinutes());
-        const tileUrl=`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::${site}-${prod}-${tileTs}/{z}/{x}/{y}.png`;
+        const tileUrl=`https://iem.weather.im/cache/tile.py/1.0.0/ridge::${site}-${prod}-${tileTs}/{z}/{x}/{y}.png`;
         return{time,type:'past',site,url:tileUrl};
       }).filter(Boolean);
     }catch(e){console.warn('[NEXRAD-ANIM] '+prod+' failed:',e)}
@@ -300,7 +300,7 @@ async function toggleRadarAnim(map){
     let mosaic=null;
     try{mosaic=typeof _fmNexradFrames==='function'?await _fmNexradFrames(120,10):null}catch(e){console.warn('[NEXRAD-ANIM] mosaic list failed:',e&&e.message)}
     if(mosaic&&mosaic.length>=2){
-      animFrames=mosaic.map(f=>({time:f.time,type:'past',site:'',url:`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-${f.path.slice(4)}/{z}/{x}/{y}.png`}));
+      animFrames=mosaic.map(f=>({time:f.time,type:'past',site:'',url:`https://iem.weather.im/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-${f.path.slice(4)}/{z}/{x}/{y}.png`}));
       S._radarAnimSrc='nexrad';S._radarAnimSite='';
       toast(`📡 NWS radar mosaic — ${animFrames.length} frames`);
     }else{
@@ -568,7 +568,7 @@ function showRadarLayer(map){
   }else if(S.radarSource==='nexrad'){
     const request=_radarRequestContext(S.lat,S.lon);
     _startRadarWatchdog(S.lat,S.lon);
-    S.radarLayer=L.tileLayer(`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png?t=${Date.now()}`,{opacity:0.7,maxZoom:11,maxNativeZoom:radarMaxNative('nexrad')}).addTo(map);
+    S.radarLayer=L.tileLayer(`https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png?t=${Date.now()}`,{opacity:0.7,maxZoom:11,maxNativeZoom:radarMaxNative('nexrad')}).addTo(map);
     S.radarLayer.on('tileload',()=>_radarSourceProved('nexrad',request));
     // v7.44: try a zoom step shallower before writing NEXRAD off. v7.40 raised
     // this layer from z8 to z10 on reasoning I could not verify from here — if
@@ -1366,7 +1366,7 @@ async function runRadarScan(opts){
       const url=useNoaa
         ?_noaaWmsUrl(_noaaEp,zoom,tx,ty)
         :useNexrad
-        ?`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/${zoom}/${tx}/${ty}.png${cacheBustNexrad?`?t=${ts}`:''}`
+        ?`https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/${zoom}/${tx}/${ty}.png${cacheBustNexrad?`?t=${ts}`:''}`
         :`https://tilecache.rainviewer.com${tilePath}/256/${zoom}/${tx}/${ty}/2/1_1.png`;
       tiles.push({tx,ty,url});
       tilePromises.push(scanOne(tiles[tiles.length-1]).then(points=>{
@@ -3431,7 +3431,7 @@ async function fetchMpingReports(){
   const ets=new Date();
   const sts=new Date(ets.getTime()-3*3600000);
   const fmt=d=>`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}T${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}:00Z`;
-  const url=`https://mesonet.agron.iastate.edu/geojson/mping.geojson?sts=${fmt(sts)}&ets=${fmt(ets)}`;
+  const url=`https://iem.weather.im/geojson/mping.geojson?sts=${fmt(sts)}&ets=${fmt(ets)}`;
   try{
     const r=await fetch(url,{signal:netTimeout(10000)});
     if(!r.ok)throw new Error('HTTP '+r.status);

@@ -49,13 +49,14 @@ function _fmIsIem(path) { return typeof path === 'string' && path.indexOf('iem:'
 // from the newest scan (IEM makes one every 5 min). One 60-s cache per span/step
 // so line motion, cell motion, the regional trend and the map loop share it.
 var _fmIemListCache = {};
+// v8.81: iem.weather.im is Iowa State's new home for radar; mesonet.agron.iastate.edu now only redirects there.
 async function _fmNexradFrames(spanMin, stepMin) {
   var key = spanMin + '|' + stepMin, c = _fmIemListCache[key];
   if (c && Date.now() - c.at < 60000) return c.frames;
   var pad = function (n) { return String(n).padStart(2, '0'); };
   var iso = function (d) { return d.toISOString().slice(0, 19) + 'Z'; };
   var end = new Date(), start = new Date(end.getTime() - spanMin * 60000);
-  var r = await fetch('https://mesonet.agron.iastate.edu/json/radar.py?operation=list&radar=USCOMP&product=N0Q&start=' + iso(start) + '&end=' + iso(end), { signal: netTimeout(9000) });
+  var r = await fetch('https://iem.weather.im/json/radar.py?operation=list&radar=USCOMP&product=N0Q&start=' + iso(start) + '&end=' + iso(end), { signal: netTimeout(9000) });
   if (!r.ok) return null;
   var j = await r.json();
   var all = (j && j.scans || []).map(function (sc) {
@@ -78,7 +79,7 @@ async function _fmObservedFrames(lat, lon, spanMin, rvForce) {
   return { frames: rv && rv.frames ? rv.frames : null, src: 'RainViewer' };
 }
 function _fmTileUrl(path, z, x, y) {
-  if (_fmIsIem(path)) return 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-' + path.slice(4) + '/' + z + '/' + x + '/' + y + '.png';
+  if (_fmIsIem(path)) return 'https://iem.weather.im/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-' + path.slice(4) + '/' + z + '/' + x + '/' + y + '.png';
   return 'https://tilecache.rainviewer.com' + path + '/256/' + z + '/' + x + '/' + y + '/2/1_1.png';
 }
 // Stitch an n x n tile mosaic into one dBZ raster. Returns null if nothing

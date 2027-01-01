@@ -284,7 +284,7 @@ test('Open-Meteo can be disabled without blocking NWS, MET Norway, or NEXRAD', a
   const blocked = await target.fetch('https://api.open-meteo.com/v1/forecast?latitude=30&longitude=-90&current=temperature_2m');
   const nws = await target.fetch('https://api.weather.gov/points/30,-90');
   const met = await target.fetch('https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=30&lon=-90');
-  const radar = await target.fetch('https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/7/30/50.png');
+  const radar = await target.fetch('https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/7/30/50.png');
   assert.equal(blocked.status, 503);
   assert.equal(nws.status, 200);
   assert.equal(met.status, 200);

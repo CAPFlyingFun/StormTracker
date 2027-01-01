@@ -12,7 +12,7 @@ const _VEL_REFRESH_MS=3*60000;
 function _velFmt(d){const p=n=>String(n).padStart(2,'0');return d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate())+'T'+p(d.getUTCHours())+':'+p(d.getUTCMinutes())+'Z'}
 async function _velLatest(site){
   const end=new Date(),start=new Date(end.getTime()-45*60000);
-  const u='https://mesonet.agron.iastate.edu/json/radar.py?operation=list&radar='+site+'&product=N0S&start='+_velFmt(start)+'&end='+_velFmt(end);
+  const u='https://iem.weather.im/json/radar.py?operation=list&radar='+site+'&product=N0S&start='+_velFmt(start)+'&end='+_velFmt(end);
   const r=await fetch(u,{signal:netTimeout(10000)});if(!r.ok)throw new Error('HTTP '+r.status);
   const j=await r.json();const sc=(j.scans||[]);return sc.length?sc[sc.length-1].ts:null;
 }
@@ -62,7 +62,7 @@ async function refreshVelocity(){
       return;
     }
     if(ts!==_VEL.ts||site!==_VEL.site||!_VEL.layer){
-      const url='https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::'+site+'-N0S-'+_velTileTs(ts)+'/{z}/{x}/{y}.png';
+      const url='https://iem.weather.im/cache/tile.py/1.0.0/ridge::'+site+'-N0S-'+_velTileTs(ts)+'/{z}/{x}/{y}.png';
       const nl=L.tileLayer(url,{opacity:0.9,maxZoom:11,maxNativeZoom:10,zIndex:450});
       nl.addTo(map);
       if(_VEL.layer){const old=_VEL.layer;nl.once('load',()=>{try{map.removeLayer(old)}catch(e){}});setTimeout(()=>{try{map.removeLayer(old)}catch(e){}},8000)}

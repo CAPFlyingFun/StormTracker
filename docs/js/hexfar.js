@@ -354,7 +354,7 @@ async function maybeFineHexes(){
     const ep=src==='noaa'?noaaEndpoint():null,b=Math.floor(Date.now()/60000);
     if(src==='rainviewer'){const f=await _fetchRvScanFrames(false);if(f&&f.tilePath)Object.assign(o,{zoom:7,rv:true,url:(z,x,y)=>'https://tilecache.rainviewer.com'+f.tilePath+'/256/'+z+'/'+x+'/'+y+'/2/1_1.png'})}
     else if(ep)Object.assign(o,{zoom:8,url:(z,x,y)=>_noaaWmsUrl(ep,z,x,y)});
-    else if(src==='nexrad')Object.assign(o,{zoom:8,url:(z,x,y)=>'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/'+z+'/'+x+'/'+y+'.png?t='+b});
+    else if(src==='nexrad')Object.assign(o,{zoom:8,url:(z,x,y)=>'https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/'+z+'/'+x+'/'+y+'.png?t='+b});
     if(o.url){const r=await hfRead(o);if(!r.failed.length)pts=o.points;console.log('[HexFine] '+o.points.length+' points · '+src+' · '+(r.total-r.failed.length)+'/'+r.total+' tiles · '+Math.round(performance.now()-t0)+' ms')}
   }catch(e){console.warn('[HexFine] failed',e)}
   if(_hfFineBusy===key)_hfFineBusy=0;
@@ -380,7 +380,7 @@ async function maybeRunOuterScan(force){
   try{
     const nex=want==='us';
     const o={lat,lon,inner,range,bricks,minDbz:typeof _scanMinDbz==='function'?_scanMinDbz():20};
-    const useNex=()=>{const b=Math.floor(Date.now()/300000);return Object.assign({},o,{zoom:7,rv:false,url:(z,x,y)=>'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/'+z+'/'+x+'/'+y+'.png?t='+b})};
+    const useNex=()=>{const b=Math.floor(Date.now()/300000);return Object.assign({},o,{zoom:7,rv:false,url:(z,x,y)=>'https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/'+z+'/'+x+'/'+y+'.png?t='+b})};
     const useRv=async()=>{const f=await _fetchRvScanFrames(false);if(!f||!f.tilePath)return null;return Object.assign({},o,{zoom:6,rv:true,url:(z,x,y)=>'https://tilecache.rainviewer.com'+f.tilePath+'/256/'+z+'/'+x+'/'+y+'/2/1_1.png'})};
     let src=nex?'NEXRAD':'RainViewer',cfg=nex?useNex():await useRv(),r=cfg?await hfRead(cfg):null;
     if(nex&&r&&r.failed.length>r.total/2){const c2=await useRv(),r2=c2?await hfRead(c2):null;if(r2&&r2.failed.length<=r2.total/2){r=r2;src='RainViewer'}}

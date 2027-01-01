@@ -15,7 +15,7 @@ async function run(iem, rv, fn) {
   globalThis.fetch = async u => {
     u = String(u); calls.urls.push(u);
     if (u.includes('weather-maps.json')) return new Response(JSON.stringify({ radar: { past: [{ path: '/v2/radar/1' }] } }));
-    if (u.includes('mesonet')) return give(iem, ++calls.iem, u);
+    if (u.includes('iem.weather.im')) return give(iem, ++calls.iem, u);
     if (u.includes('tilecache')) return give(rv, ++calls.rv, u);
     return new Response('{}', { status: 500 });
   };

@@ -66,7 +66,7 @@ test('tile URL and decoder switch on the iem: prefix', () => {
   const c = vm.createContext({ Math, console: { log() {} }, nexradToDbz: () => 1, rvToDbz: () => 2 });
   vm.runInContext(mo, c);
   assert.equal(c._fmTileUrl('iem:202612201350', 7, 32, 52),
-    'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-202612201350/7/32/52.png');
+    'https://iem.weather.im/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-202612201350/7/32/52.png');
   assert.match(c._fmTileUrl('/v2/radar/abc', 7, 32, 52), /^https:\/\/tilecache\.rainviewer\.com\/v2\/radar\/abc\/256\/7\/32\/52\/2\/1_1\.png$/);
 });
 

@@ -122,7 +122,7 @@ async function readRadar(source, origin, radiusMi, zoom, minDbz, step, maxTiles 
   while ((x1 - x0 + 1) * (y1 - y0 + 1) > maxTiles && zoom > (nex ? 8 : 7)) { zoom--; [x0, x1, y0, y1] = range(zoom); }
   const tasks = [];
   for (let tx = x0; tx <= x1; tx++) for (let ty = y0; ty <= y1; ty++) {
-    const url = nex ? `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/${zoom}/${tx}/${ty}.png`
+    const url = nex ? `https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/${zoom}/${tx}/${ty}.png`
       : `${base}/${zoom}/${tx}/${ty}/2/1_1.png`;
     tasks.push(scanTile(url, tx, ty, zoom, nex ? nexradToDbz : rvToDbz, minDbz, radiusMi, origin, step));
   }

@@ -1,48 +1,35 @@
 {
-  "target": "live",
+  "target": "branch",
   "places": [
-    "222 W Main St, Pensacola, FL"
+    "Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather"
+    "weather",
+    "storms"
   ],
   "sizes": [
     "phone"
   ],
-  "note": "new address reliability",
-  "velocity": false,
-  "dumpMet": false,
-  "logMatch": "HBQ|\\[SCAN\\]|HexF",
+  "dumpScan": true,
+  "archive": true,
   "fetch": [
-    "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/8/63/101.png?t=a63101",
-    "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/8/63/102.png?t=a63102",
-    "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/8/63/103.png?t=a63103",
-    "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/8/63/104.png?t=a63104",
-    "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/8/64/101.png?t=a64101",
-    "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/8/64/102.png?t=a64102",
-    "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/8/64/103.png?t=a64103",
-    "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/8/64/104.png?t=a64104",
-    "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/8/65/101.png?t=a65101",
-    "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/8/65/102.png?t=a65102",
-    "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/8/65/103.png?t=a65103",
-    "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/8/65/104.png?t=a65104",
-    "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/8/66/101.png?t=a66101",
-    "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/8/66/102.png?t=a66102",
-    "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/8/66/103.png?t=a66103",
-    "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/8/66/104.png?t=a66104",
-    "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/8/67/101.png?t=a67101",
-    "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/8/67/102.png?t=a67102",
-    "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/8/67/103.png?t=a67103",
-    "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/8/67/104.png?t=a67104"
+    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+    "https://api.weather.gov/stations/KPNS/observations/latest"
   ],
+  "fetchSave": true,
+  "note": "v8.02 storms tab check",
+  "velocity": false,
+  "sonarCard": true,
+  "dumpMet": false,
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp|STal|STaw",
   "evalShots": [
     {
-      "name": "b",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const L=o=>console.log('[HBQ] '+JSON.stringify(o));\nconst img=(u,c)=>new Promise(r=>{const i=new Image();if(c)i.crossOrigin='anonymous';const t=Date.now();let n=0;const d=ok=>{if(n)return;n=1;r({u,ok,ms:Date.now()-t})};i.onload=()=>d(1);i.onerror=()=>d(0);setTimeout(()=>d(0),15000);i.src=u});\nconst N='https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/';\nfor(let k=0;k<4;k++){const u=[];for(let x=62;x<68;x++)for(let y=100;y<106;y++)u.push(N+'8/'+x+'/'+y+'.png?t='+Date.now()+k);\nconst a=await Promise.all(u.map(z=>img(z,true)));const bad=a.filter(z=>!z.ok);L({round:k,ok:36-bad.length,badMs:bad.slice(0,4).map(z=>z.ms),maxOk:Math.max(0,...a.filter(z=>z.ok).map(z=>z.ms))});\nif(bad.length){const p=await img(bad[0].u,false);L({plainRetry:p.ok,ms:p.ms});try{const r=await fetch(bad[0].u);L({st:r.status})}catch(e){L({fetch:'blocked'})}}await W(5000)}})()",
-      "wait": 50000
+      "name": "stcmp",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o));for(let i=0;i<20&&!(S.alerts&&S.alerts.length);i++)await W(500);\nconst al=(S.alerts||[]).map(a=>{const p=a.properties||a;return p.event+' to '+String(p.ends||p.expires||'').slice(5,16)});\nconsole.log('[STal] '+JSON.stringify({AL:al.slice(0,8),BAR:t((document.getElementById('threat-ticker-inner')||{}).innerText).slice(0,150)}));try{const h=await (await fetch('https://stormtracker-proxy.joshua-622.workers.dev/alert-watch',{signal:AbortSignal.timeout(8000)})).json();console.log('[STaw] '+JSON.stringify(h))}catch(e){console.log('[STaw] {\"err\":\"'+e.name+'\"}')}})()",
+      "wait": 9000
     }
   ]
 }

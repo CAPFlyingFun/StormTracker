@@ -1,0 +1,103 @@
+📡
+RADAR SONAR
+＋
+ー
+⚙
+Open Radar →
+CELLS
+27 mph
+To: ESE (119°)
+From: WNW (299°)
+LINE
+Too little rain to measure
+UPPER
+46 mph
+To: ESE (123°)
+From: WNW (303°)
+SURFACE
+Calm
+Measured · KAJR · 8 mi
+🌨
+SNOW POSSIBLE LATER
+Light–moderate snow about 193 mi WNW (301°). It may fade or shift before it gets here. Small radar specks within 130 mi are likely false echoes: KAJR reports clear, calm weather.
+NEAREST SNOW
+135 mi
+S (182°) · Motion not matched
+RADAR SNOW WINDOW
+None
+No snow projected
+WATCH
+WNW (299°)
+284°–314°
+dBZ
+LIGHT
+HEAVY
+FORECAST · NO SNOW IN AVAILABLE HOURS
+☔ NEXT HOUR · MINUTE BY MINUTE
+Model: dry
+Model: No precipitation for the hour.
+✓ Radar and model agree: dry for the next hour.
+RADAR
+MODEL
+Now
+10m
+20m
+30m
+40m
+50m
+60m
+Radar: measured, moved along tracked storm motion · Model: Pirate Weather minute forecast, just now
+Next
+Light snow is heading your way, but it is too weak and far off to time.
+Trend
+Snow to the WNW (299°), your watch direction: increasing radar intensity and coverage over the last 60 min.
+Technical Analysis & Data Sources
+👀 Watch directions
+
+Primary · WNW (299°). Snow detected 156 mi WNW (285°). History: increasing radar intensity and coverage over 60 min within 200 mi. Watch this direction for possible new storm development.
+
+Extended watch area
+
+Snow detected 155 mi W (277°). History: mixed radar changes over 60 min within 200 mi.
+
+Regional radar trend
+
+Increasing radar intensity and coverage over 60 min (NEXRAD mosaic). Not an individual storm trend.
+
+Watch sector analysis
+
+Primary ±15°; extended ±70° excluding the primary sector. Same bearing across all compared frames. Sampled radius 200 mi, limited by mosaic coverage. Monitoring sectors are not impact probabilities.
+
+Historical regional radar
+
+7 complete NEXRAD mosaic frames over 60 minutes. Fixed map area; echoes moving into or out of coverage may affect the trend.
+
+6:15 AM · peak 45 dBZ · ≥30 dBZ 55 pixels | 6:25 AM · peak 50 dBZ · ≥30 dBZ 87 pixels | 6:35 AM · peak 49 dBZ · ≥30 dBZ 209 pixels | 6:45 AM · peak 55 dBZ · ≥30 dBZ 148 pixels | 6:55 AM · peak 54 dBZ · ≥30 dBZ 130 pixels | 7:05 AM · peak 53 dBZ · ≥30 dBZ 103 pixels | 7:15 AM · peak 53 dBZ · ≥30 dBZ 85 pixels
+
+Storm-relative airflow sampling
+
+Unavailable: regional wind-grid context or storm motion is not currently usable.
+
+Movement sources and confidence
+
+CELLS: winds-aloft steering · Open-Meteo · under 1m old · radar motion unavailable: matched tracks need at least three scans before motion confidence is assigned · LINE: motion source unavailable · UPPER: 500 hPa wind · same Open-Meteo · under 1m old · SURFACE: measured at KAJR · fetched under 1m ago · Input overlap: these estimates share the winds-aloft profile; agreement is not independent confirmation.
+
+Radar timing method
+
+Tracked-cell window threshold: ≥25 dBZ. Echo-path, connected-band and tracked-cell timing use different geometry; they may differ.
+
+Radar sampling
+
+NEXRAD · data age 5 min · snow threshold ≥25 dBZ · sampling step 2 px · scan radius 200 mi.
+
+Forecast source and validity
+
+NWS forecast grid · data under 1 minute old · downloaded under 1 minute ago · valid Dec 31 11:00 PM – Jan 8 7:00 AM · model run time not supplied
+
+Snow-band motion and geometry
+
+An echo ≥20 dBZ within 3 mi of the projected line-motion path reaches you around 11:34 AM from the WNW (301°), at light–moderate snow intensity. This is a point projection using radar-measured line motion at 44 mph; adjusted earlier by about 5 min for radar age; it does not confirm a connected band. New echoes can form or existing ones can weaken or shift.
+
+158 zones · Peak 50 dBZ · 200mi radius
+⚡ Radar-estimated lightning — no observed strikes in 15 min
+Tap open radar for arrival details

@@ -17,15 +17,21 @@
   "velocity": false,
   "dumpMet": false,
   "logMatch": "HBQ|AirQuality",
-  "fetch": [
-    "https://files.airnowtech.org/airnow/today/reportingarea.dat"
-  ],
-  "fetchSave": true,
   "evalShots": [
     {
-      "name": "aqest",
-      "js": "(async()=>{const L=s=>console.log('[HBQ] '+s);for(let i=0;i<40&&!(window.aqNow&&aqNow());i++)await new Promise(r=>setTimeout(r,500));const q=aqNow();L('AQ '+(q?q.v+' '+(q.measured?'measured':'estimated'):'none'));\naqToggle();await new Promise(r=>setTimeout(r,300));const d=document.querySelector('.aq-detail-mount');d&&d.scrollIntoView({block:'center'});\nconst d0=fc16Days()[0];L('today now lo '+d0.loC+' hi '+d0.hiC);\nconst RD=Date,t=new RD();t.setHours(5,0,0,0);const ms=t.getTime(),c=S._lastWeatherData.current,T=c.temperature_2m,o=c._obsInfo;\nwindow.Date=class extends RD{constructor(...a){super(...(a.length?a:[ms]))}static now(){return ms}};\ntry{c.temperature_2m=-20;c._obsInfo=o||{src:'TEST'};L('5 AM, -20C reading: lo '+fc16Days()[0].loC);c.temperature_2m=30;L('5 AM, 30C reading: lo '+fc16Days()[0].loC)}finally{window.Date=RD;c.temperature_2m=T;c._obsInfo=o}\nL('obs '+(o&&o.src?'station':'none')+' modelFields '+JSON.stringify(c.modelFields||o&&o.modelFields||[]));})()",
+      "name": "aqbox",
+      "js": "(async()=>{const L=s=>console.log('[HBQ] '+s),A=[{\"n\":\"Mobile\",\"s\":\"AL\",\"la\":30.753,\"lo\":-87.93,\"v\":{\"pm25\":[78,1798819200]}},{\"n\":\"Okaloosa County\",\"s\":\"FL\",\"la\":30.691,\"lo\":-86.592,\"v\":{\"o3\":[23,1798819200],\"pm10\":[11,1798819200]}},{\"n\":\"Pensacola\",\"s\":\"FL\",\"la\":30.688,\"lo\":-87.156,\"v\":{\"pm25\":[65,1798819200],\"pm10\":[19,1798819200],\"o3\":[30,1798819200]}},{\"n\":\"Athens\",\"s\":\"TN\",\"la\":35.44,\"lo\":-84.59,\"v\":{\"pm25\":[62,1798819200]}},{\"n\":\"Athens-Clarke County\",\"s\":\"GA\",\"la\":33.918,\"lo\":-83.344,\"v\":{\"pm25\":[97,1798819200],\"pm10\":[39,1798819200]}},{\"n\":\"Atlanta\",\"s\":\"GA\",\"la\":33.65,\"lo\":-84.43,\"v\":{\"pm25\":[160,1798819200],\"o3\":[31,1798819200],\"pm10\":[51,1798819200]}},{\"n\":\"Buncombe County\",\"s\":\"NC\",\"la\":35.595,\"lo\":-82.551,\"v\":{\"pm25\":[74,1798819200],\"pm10\":[19,1798819200]}},{\"n\":\"Gainesville\",\"s\":\"GA\",\"la\":34.299,\"lo\":-83.813,\"v\":{\"pm25\":[65,1798819200],\"pm10\":[20,1798819200]}},{\"n\":\"Macon County\",\"s\":\"NC\",\"la\":35.15,\"lo\":-83.423,\"v\":{\"o3\":[21,1798819200]}},{\"n\":\"South Ridges\",\"s\":\"NC\",\"la\":35.585,\"lo\":-83.062,\"v\":{\"o3\":[45,1798819200]}},{\"n\":\"Swain County\",\"s\":\"NC\",\"la\":35.487,\"lo\":-83.492,\"v\":{\"pm25\":[70,1798819200],\"pm10\":[6,1798819200]}}],of=window.fetch;let hit='';\nwindow.fetch=function(u,o){if(/\\/airnow\\?/.test(String(u))){hit=String(u).replace(/.*airnow/,'');return Promise.resolve(new Response(JSON.stringify({areas:A})))}return of.apply(this,arguments)};\nS._aq=null;await aqFetch(true);if(!S._aq){L('first try failed');await new Promise(r=>setTimeout(r,3000));S._aq=null;await aqFetch(true)}\nconst q=aqNow();L('AQ '+(q?q.v+' '+(q.measured?'measured '+q.measured.parts.map(p=>p.key+p.v+' '+p.area).join(', '):'estimated')+' days '+JSON.stringify(q.days):'none')+' asked='+(hit?'yes':'no')+' model='+(S._aq&&S._aq.data?S._aq.data.current.us_aqi:'none'));\nconst c=document.querySelector('.aq-cell-mount');c&&c.scrollIntoView({block:'center'})})()",
       "wait": 9000
+    },
+    {
+      "name": "aqopen",
+      "js": "(()=>{aqToggle();setTimeout(()=>{const d=document.querySelector('.aq-detail-mount');d&&d.scrollIntoView({block:'center'})},300)})()",
+      "wait": 2500
+    },
+    {
+      "name": "aqtop",
+      "js": "window.scrollTo(0,0)",
+      "wait": 1500
     }
   ]
 }

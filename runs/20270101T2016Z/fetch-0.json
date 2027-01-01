@@ -1,0 +1,1611 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.ea4b4a5c45a9c1046862b1f56158506c329e652f.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -118.52,
+                            33.99
+                        ],
+                        [
+                            -118.82,
+                            34
+                        ],
+                        [
+                            -119.17,
+                            34.08
+                        ],
+                        [
+                            -119.11,
+                            34.46
+                        ],
+                        [
+                            -118.77,
+                            34.54
+                        ],
+                        [
+                            -118.35,
+                            34.42
+                        ],
+                        [
+                            -118.52,
+                            33.99
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.ea4b4a5c45a9c1046862b1f56158506c329e652f.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.ea4b4a5c45a9c1046862b1f56158506c329e652f.001.1",
+                "areaDesc": "Santa Clarita Valley; Ventura County Beaches; Ventura County Inland Coast; Central Ventura County Valleys; Malibu Coast; Western Santa Monica Mountains Recreational Area; Eastern Santa Monica Mountains Recreational Area; Calabasas and Agoura Hills; Western San Fernando Valley; Southeastern Ventura County Valleys; Santa Susana Mountains; Southern Ventura County Mountains; Interstate 5 Corridor; Western San Gabriel Mountains and Highway 14 Corridor",
+                "geocode": {
+                    "SAME": [
+                        "006037",
+                        "006111"
+                    ],
+                    "UGC": [
+                        "CAZ088",
+                        "CAZ354",
+                        "CAZ355",
+                        "CAZ358",
+                        "CAZ362",
+                        "CAZ369",
+                        "CAZ370",
+                        "CAZ371",
+                        "CAZ372",
+                        "CAZ374",
+                        "CAZ375",
+                        "CAZ376",
+                        "CAZ378",
+                        "CAZ379"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/CAZ088",
+                    "https://api.weather.gov/zones/forecast/CAZ354",
+                    "https://api.weather.gov/zones/forecast/CAZ355",
+                    "https://api.weather.gov/zones/forecast/CAZ358",
+                    "https://api.weather.gov/zones/forecast/CAZ362",
+                    "https://api.weather.gov/zones/forecast/CAZ369",
+                    "https://api.weather.gov/zones/forecast/CAZ370",
+                    "https://api.weather.gov/zones/forecast/CAZ371",
+                    "https://api.weather.gov/zones/forecast/CAZ372",
+                    "https://api.weather.gov/zones/forecast/CAZ374",
+                    "https://api.weather.gov/zones/forecast/CAZ375",
+                    "https://api.weather.gov/zones/forecast/CAZ376",
+                    "https://api.weather.gov/zones/forecast/CAZ378",
+                    "https://api.weather.gov/zones/forecast/CAZ379"
+                ],
+                "references": [],
+                "sent": "2027-01-01T12:05:00-08:00",
+                "effective": "2027-01-01T12:05:00-08:00",
+                "onset": "2027-01-01T12:05:00-08:00",
+                "expires": "2027-01-01T13:00:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Los Angeles/Oxnard CA",
+                "headline": "Special Weather Statement issued January 1 at 12:05PM PST by NWS Los Angeles/Oxnard CA",
+                "description": "At 1205 PM PST, Doppler radar was tracking a cluster of strong storms\nextending from over Camarillo to over Woodland Hills, moving north at\n40 mph.\n\nHAZARD...Wind gusts up to 50 mph. Possible thunderstorms. While not\nimmediately likely, a weak tornado is possible.\n\nSOURCE...Radar indicated.\n\nIMPACT...Gusty winds could knock down trees and tree limbs and blow\naround unsecured objects.\n\nLocations impacted include...\nOxnard, Thousand Oaks, Camarillo, Malibu, Chatsworth, and Santa\nClarita Valley.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSLOX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KLOX 012005"
+                    ],
+                    "NWSheadline": [
+                        "A LINE OF SHOWERS WILL IMPACT NORTHEASTERN VENTURA AND NORTHWESTERN LOS ANGELES COUNTIES UNTIL 1 PM PST"
+                    ],
+                    "eventMotionDescription": [
+                        "2027-01-01T20:05:00-00:00...storm...200DEG...36KT...34.25,-119.02 34.24,-118.71 34.2,-118.55"
+                    ],
+                    "maxWindGust": [
+                        "50 MPH"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b072bb8339f5ef391e3b3691a00f4abc9ee11976.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -119.17,
+                            34.08
+                        ],
+                        [
+                            -119.11,
+                            34.46
+                        ],
+                        [
+                            -118.77,
+                            34.54
+                        ],
+                        [
+                            -118.35,
+                            34.42
+                        ],
+                        [
+                            -118.52,
+                            33.99
+                        ],
+                        [
+                            -118.82,
+                            34
+                        ],
+                        [
+                            -119.17,
+                            34.08
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b072bb8339f5ef391e3b3691a00f4abc9ee11976.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.b072bb8339f5ef391e3b3691a00f4abc9ee11976.001.1",
+                "areaDesc": "Santa Clarita Valley; Ventura County Beaches; Ventura County Inland Coast; Central Ventura County Valleys; Malibu Coast; Western Santa Monica Mountains Recreational Area; Eastern Santa Monica Mountains Recreational Area; Calabasas and Agoura Hills; Western San Fernando Valley; Southeastern Ventura County Valleys; Santa Susana Mountains; Southern Ventura County Mountains; Interstate 5 Corridor; Western San Gabriel Mountains and Highway 14 Corridor",
+                "geocode": {
+                    "SAME": [
+                        "006037",
+                        "006111"
+                    ],
+                    "UGC": [
+                        "CAZ088",
+                        "CAZ354",
+                        "CAZ355",
+                        "CAZ358",
+                        "CAZ362",
+                        "CAZ369",
+                        "CAZ370",
+                        "CAZ371",
+                        "CAZ372",
+                        "CAZ374",
+                        "CAZ375",
+                        "CAZ376",
+                        "CAZ378",
+                        "CAZ379"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/CAZ088",
+                    "https://api.weather.gov/zones/forecast/CAZ354",
+                    "https://api.weather.gov/zones/forecast/CAZ355",
+                    "https://api.weather.gov/zones/forecast/CAZ358",
+                    "https://api.weather.gov/zones/forecast/CAZ362",
+                    "https://api.weather.gov/zones/forecast/CAZ369",
+                    "https://api.weather.gov/zones/forecast/CAZ370",
+                    "https://api.weather.gov/zones/forecast/CAZ371",
+                    "https://api.weather.gov/zones/forecast/CAZ372",
+                    "https://api.weather.gov/zones/forecast/CAZ374",
+                    "https://api.weather.gov/zones/forecast/CAZ375",
+                    "https://api.weather.gov/zones/forecast/CAZ376",
+                    "https://api.weather.gov/zones/forecast/CAZ378",
+                    "https://api.weather.gov/zones/forecast/CAZ379"
+                ],
+                "references": [],
+                "sent": "2027-01-01T12:03:00-08:00",
+                "effective": "2027-01-01T12:03:00-08:00",
+                "onset": "2027-01-01T12:03:00-08:00",
+                "expires": "2027-01-01T13:00:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Los Angeles/Oxnard CA",
+                "headline": "Special Weather Statement issued January 1 at 12:03PM PST by NWS Los Angeles/Oxnard CA",
+                "description": "At 1203 PM PST, Doppler radar was tracking a cluster of strong storms\nextending from over Camarillo to over Woodland Hills, moving north at\n40 mph.\n\nHAZARD...Wind gusts up to 50 mph. While not immediately likely, a\nweak tornado is possible.\n\nSOURCE...Radar indicated.\n\nIMPACT...Gusty winds could knock down tree limbs and blow around\nunsecured objects.\n\nLocations impacted include...\nOxnard, Thousand Oaks, Camarillo, Malibu, Chatsworth, and Santa\nClarita Valley.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSLOX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KLOX 012003"
+                    ],
+                    "NWSheadline": [
+                        "A LINE OF SHOWERS WILL IMPACT EASTERN VENTURA AND WESTERN LOS ANGELES COUNTIES UNTIL 1 PM PST"
+                    ],
+                    "eventMotionDescription": [
+                        "2027-01-01T20:00:00-00:00...storm...200DEG...36KT...34.21,-119.04 34.2,-118.73 34.16,-118.57"
+                    ],
+                    "maxWindGust": [
+                        "50 MPH"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.e408eac9da9ec73520ff0416d63ff3630bd8764c.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.e408eac9da9ec73520ff0416d63ff3630bd8764c.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.e408eac9da9ec73520ff0416d63ff3630bd8764c.001.1",
+                "areaDesc": "Extreme Western Allegany; Western Garrett; Eastern Garrett; Western Highland; Western Grant; Western Mineral; Western Pendleton",
+                "geocode": {
+                    "SAME": [
+                        "024001",
+                        "024023",
+                        "051091",
+                        "054023",
+                        "054057",
+                        "054071"
+                    ],
+                    "UGC": [
+                        "MDZ501",
+                        "MDZ509",
+                        "MDZ510",
+                        "VAZ503",
+                        "WVZ501",
+                        "WVZ503",
+                        "WVZ505"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MDZ501",
+                    "https://api.weather.gov/zones/forecast/MDZ509",
+                    "https://api.weather.gov/zones/forecast/MDZ510",
+                    "https://api.weather.gov/zones/forecast/VAZ503",
+                    "https://api.weather.gov/zones/forecast/WVZ501",
+                    "https://api.weather.gov/zones/forecast/WVZ503",
+                    "https://api.weather.gov/zones/forecast/WVZ505"
+                ],
+                "references": [],
+                "sent": "2027-01-01T15:03:00-05:00",
+                "effective": "2027-01-01T15:03:00-05:00",
+                "onset": "2027-01-01T15:03:00-05:00",
+                "expires": "2027-01-01T20:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Baltimore MD/Washington DC",
+                "headline": "Special Weather Statement issued January 1 at 3:03PM EST by NWS Baltimore MD/Washington DC",
+                "description": "Light snow is expected on and off in the Alleghenies tonight into\nearly Saturday morning. Total accumulations will likely be around\na coating to an inch in most locations, with isolated totals up\nto 2 inches possible. Patchy freezing drizzle may also be possible,\npotentially leading to a glaze of ice in some locations.\n\nConditions may become slick later tonight, so motorists and those\noutside walking are encouraged to exercise caution. If confidence\nin freezing drizzle occurring increases, a Winter Weather Advisory\nmay need to be issued later this evening.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSLWX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KLWX 012003"
+                    ],
+                    "NWSheadline": [
+                        "LIGHT SNOW EXPECTED, FREEZING DRIZZLE POSSIBLE TONIGHT"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.282333e8e0ad629c5fdb976d7a2a2b789da4d670.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -117.69,
+                            32.48
+                        ],
+                        [
+                            -117.25,
+                            33.29
+                        ],
+                        [
+                            -117.2,
+                            33.22
+                        ],
+                        [
+                            -117.11,
+                            33.02
+                        ],
+                        [
+                            -117.09,
+                            32.85
+                        ],
+                        [
+                            -116.98,
+                            32.74
+                        ],
+                        [
+                            -116.94,
+                            32.62
+                        ],
+                        [
+                            -116.95,
+                            32.55
+                        ],
+                        [
+                            -117.69,
+                            32.48
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.282333e8e0ad629c5fdb976d7a2a2b789da4d670.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.282333e8e0ad629c5fdb976d7a2a2b789da4d670.001.1",
+                "areaDesc": "Coastal Waters from San Mateo Point to the Mexican Border and out to 10 nm; Waters from San Mateo point to the Mexican Border Extending 10 to 60 nm out including San Clemente Island",
+                "geocode": {
+                    "SAME": [
+                        "057740",
+                        "057745"
+                    ],
+                    "UGC": [
+                        "PZZ740",
+                        "PZZ745"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/PZZ740",
+                    "https://api.weather.gov/zones/forecast/PZZ745"
+                ],
+                "references": [],
+                "sent": "2027-01-01T11:58:00-08:00",
+                "effective": "2027-01-01T11:58:00-08:00",
+                "onset": "2027-01-01T11:58:00-08:00",
+                "expires": "2027-01-01T13:30:00-08:00",
+                "ends": "2027-01-01T13:30:00-08:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Likely",
+                "urgency": "Immediate",
+                "event": "Special Marine Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS San Diego CA",
+                "headline": "Special Marine Warning issued January 1 at 11:58AM PST until January 1 at 1:30PM PST by NWS San Diego CA",
+                "description": "SMWSGX\n\nThe National Weather Service in San Diego has issued a\n\n* Special Marine Warning for...\nCoastal Waters from San Mateo Point to the Mexican Border and out\nto 10 nm...\nWaters from San Mateo Point to the Mexican Border Extending 10 to\n60 nm out including San Clemente Island...\n\n* Until 130 PM PST.\n\n* At 1158 AM PST, severe thunderstorms capable of producing\nwaterspouts were located along a line from near Ocean Beach to 46\nNM south of Imperial Beach, moving northeast at 45 knots.\n\nHAZARD...Waterspouts.\n\nSOURCE...Radar indicated.\n\nIMPACT...Waterspouts can easily overturn boats and create locally\nhazardous seas.\n\n* Locations impacted include...\nMainly open waters from San Mateo Point to the Mexican Border and\nout to 10 nm and Waters from San Mateo Point to the Mexican Border\nExtending 10 to 60 nm out including San Clemente Island.",
+                "instruction": "Move to safe harbor until hazardous weather passes.\n\nBoaters should seek safe harbor immediately until these storms pass.\nWind gusts 34 knots or greater, high waves, dangerous lightning, and\nheavy rain are possible with these storms.\n\nFrequent lightning is occurring with these storms. If caught on the\nopen water stay below deck if possible, keep away from ungrounded\nmetal objects.\n\nThunderstorms can produce sudden waterspouts. Waterspouts can easily\noverturn boats and create locally hazardous seas. Seek safe harbor\nimmediately.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SMWSGX"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS56 KSGX 011958"
+                    ],
+                    "eventMotionDescription": [
+                        "2027-01-01T19:58:00-00:00...storm...203DEG...46KT...32.78,-117.32 32.24,-117.27 31.83,-117.34"
+                    ],
+                    "maxWindGust": [
+                        "Up to 34 knots"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "waterspoutDetection": [
+                        "POSSIBLE"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KSGX.MA.W.0003.270101T1958Z-270101T2130Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2027-01-01T13:30:00-08:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SMW"
+                    ],
+                    "NationalWeatherService": [
+                        "MAW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.9657de70320eb423a225643924559020339a18a8.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.9657de70320eb423a225643924559020339a18a8.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.9657de70320eb423a225643924559020339a18a8.001.1",
+                "areaDesc": "Montgomery; Fremont; Page; Otoe; Jefferson; Gage; Johnson; Nemaha; Pawnee; Richardson",
+                "geocode": {
+                    "SAME": [
+                        "019137",
+                        "019071",
+                        "019145",
+                        "031131",
+                        "031095",
+                        "031067",
+                        "031097",
+                        "031127",
+                        "031133",
+                        "031147"
+                    ],
+                    "UGC": [
+                        "IAZ080",
+                        "IAZ090",
+                        "IAZ091",
+                        "NEZ068",
+                        "NEZ088",
+                        "NEZ089",
+                        "NEZ090",
+                        "NEZ091",
+                        "NEZ092",
+                        "NEZ093"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/IAZ080",
+                    "https://api.weather.gov/zones/forecast/IAZ090",
+                    "https://api.weather.gov/zones/forecast/IAZ091",
+                    "https://api.weather.gov/zones/forecast/NEZ068",
+                    "https://api.weather.gov/zones/forecast/NEZ088",
+                    "https://api.weather.gov/zones/forecast/NEZ089",
+                    "https://api.weather.gov/zones/forecast/NEZ090",
+                    "https://api.weather.gov/zones/forecast/NEZ091",
+                    "https://api.weather.gov/zones/forecast/NEZ092",
+                    "https://api.weather.gov/zones/forecast/NEZ093"
+                ],
+                "references": [],
+                "sent": "2027-01-01T13:48:00-06:00",
+                "effective": "2027-01-01T13:48:00-06:00",
+                "onset": "2027-01-01T13:48:00-06:00",
+                "expires": "2027-01-01T20:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Omaha/Valley NE",
+                "headline": "Special Weather Statement issued January 1 at 1:48PM CST by NWS Omaha/Valley NE",
+                "description": "WHAT...Patchy fog with visibility of one half mile or less.\n\nWHERE...Portions of eastern Nebraska and southwest Iowa.\n\nWHEN...This afternoon and evening.\n\nIMPACTS...Low visibility could make driving conditions hazardous.\n\nPREPAREDNESS AND PRECAUTIONARY ACTIONS...\n\nIf driving, slow down, use your headlights, and leave plenty of\ndistance ahead of you.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSOAX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KOAX 011948"
+                    ],
+                    "NWSheadline": [
+                        "REDUCED VISIBILITY IN FOG"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.4095cc48391b149c5d5cb0df32d9091ce1f192f4.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.4095cc48391b149c5d5cb0df32d9091ce1f192f4.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.4095cc48391b149c5d5cb0df32d9091ce1f192f4.001.1",
+                "areaDesc": "Gallatin Valley",
+                "geocode": {
+                    "SAME": [
+                        "030031"
+                    ],
+                    "UGC": [
+                        "MTZ326"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MTZ326"
+                ],
+                "references": [],
+                "sent": "2027-01-01T12:28:00-07:00",
+                "effective": "2027-01-01T12:28:00-07:00",
+                "onset": "2027-01-01T12:28:00-07:00",
+                "expires": "2027-01-01T14:30:00-07:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Great Falls MT",
+                "headline": "Special Weather Statement issued January 1 at 12:28PM MST by NWS Great Falls MT",
+                "description": "Dense fog has developed across much of the Gallatin Valley early\nthis afternoon.\n\nVisibility is below a quarter of a mile at times.\n\nThe dense fog is affecting areas from Three Forks, eastward to\njust east of the city of Belgrade, including locations along\nInterstate 90.\n\nThe dense fog will last for a few hours, but it should begin to\nthin out after 3 PM.\n\nThose traveling through the Gallatin Valley this afternoon,\nincluding on Interstate 90, should be alert for quickly changing\nvisibility conditions, and are reminded to slow down driving\nspeeds in areas of dense fog.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSTFX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS85 KTFX 011928"
+                    ],
+                    "NWSheadline": [
+                        "Dense fog in the Gallatin Valley this afternoon"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fdddbef558fc9eec893eaaebe71b1548d160d021.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -117.44,
+                            32.81
+                        ],
+                        [
+                            -116.73,
+                            33.43
+                        ],
+                        [
+                            -116.72,
+                            33.43
+                        ],
+                        [
+                            -116.41,
+                            32.59
+                        ],
+                        [
+                            -117.03,
+                            32.54
+                        ],
+                        [
+                            -117.13,
+                            32.54
+                        ],
+                        [
+                            -117.12,
+                            32.53
+                        ],
+                        [
+                            -117.29,
+                            32.52
+                        ],
+                        [
+                            -117.29,
+                            32.53
+                        ],
+                        [
+                            -117.31,
+                            32.53
+                        ],
+                        [
+                            -117.34,
+                            32.55
+                        ],
+                        [
+                            -117.38,
+                            32.59
+                        ],
+                        [
+                            -117.4,
+                            32.62
+                        ],
+                        [
+                            -117.41,
+                            32.64
+                        ],
+                        [
+                            -117.41,
+                            32.73
+                        ],
+                        [
+                            -117.43,
+                            32.76
+                        ],
+                        [
+                            -117.44,
+                            32.79
+                        ],
+                        [
+                            -117.44,
+                            32.81
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fdddbef558fc9eec893eaaebe71b1548d160d021.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.fdddbef558fc9eec893eaaebe71b1548d160d021.001.1",
+                "areaDesc": "San Diego, CA",
+                "geocode": {
+                    "SAME": [
+                        "006073"
+                    ],
+                    "UGC": [
+                        "CAC073"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/CAC073"
+                ],
+                "references": [],
+                "sent": "2027-01-01T11:22:00-08:00",
+                "effective": "2027-01-01T11:22:00-08:00",
+                "onset": "2027-01-01T11:22:00-08:00",
+                "expires": "2027-01-01T12:30:00-08:00",
+                "ends": "2027-01-01T12:30:00-08:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS San Diego CA",
+                "headline": "Severe Thunderstorm Warning issued January 1 at 11:22AM PST until January 1 at 12:30PM PST by NWS San Diego CA",
+                "description": "SVRSGX\n\nThe National Weather Service in San Diego has issued a\n\n* Severe Thunderstorm Warning for...\nSouthwestern San Diego County in southwestern California...\n\n* Until 1230 PM PST.\n\n* At 1122 AM PST, severe thunderstorms were located along a line from\nnear Encinitas to 31 miles southwest of Point Loma, moving\nnortheast at 40 mph.\n\nHAZARD...60 mph wind gusts. Isolated tornadoes are possible.\n\nSOURCE...Radar indicated.\n\nIMPACT...Expect damage to roofs, siding, and trees.\n\n* Locations impacted include...\nChula Vista, El Cajon, National City, La Mesa, Poway, Imperial\nBeach, Ramona, Coronado, Del Mar and Alpine.",
+                "instruction": "Seek shelter inside a well-built structure and stay away from\nwindows. These storms are capable of producing damaging winds.\n\nTornadoes can develop quickly from severe thunderstorms. Seek shelter\nimmediately in an interior room on the lowest floor of a well-built\nstructure.\n\nTorrential rainfall is also occurring with these storms and may lead\nto flash flooding. Do not drive your vehicle through flooded\nroadways.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVRSGX"
+                    ],
+                    "WMOidentifier": [
+                        "WUUS56 KSGX 011922"
+                    ],
+                    "eventMotionDescription": [
+                        "2027-01-01T19:21:00-00:00...storm...220DEG...34KT...33.04,-117.34 32.78,-117.37 32.35,-117.59"
+                    ],
+                    "windThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxWindGust": [
+                        "60 MPH"
+                    ],
+                    "hailThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "tornadoDetection": [
+                        "POSSIBLE"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KSGX.SV.W.0005.270101T1922Z-270101T2030Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2027-01-01T12:30:00-08:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVR"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.14f94be13e4eb11fa9479146eb2d2c1ef77a4214.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.14f94be13e4eb11fa9479146eb2d2c1ef77a4214.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.14f94be13e4eb11fa9479146eb2d2c1ef77a4214.001.1",
+                "areaDesc": "Sheridan; Wells; Foster; Stutsman; La Moure; Dickey",
+                "geocode": {
+                    "SAME": [
+                        "038083",
+                        "038103",
+                        "038031",
+                        "038093",
+                        "038045",
+                        "038021"
+                    ],
+                    "UGC": [
+                        "NDZ022",
+                        "NDZ023",
+                        "NDZ025",
+                        "NDZ037",
+                        "NDZ048",
+                        "NDZ051"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/NDZ022",
+                    "https://api.weather.gov/zones/forecast/NDZ023",
+                    "https://api.weather.gov/zones/forecast/NDZ025",
+                    "https://api.weather.gov/zones/forecast/NDZ037",
+                    "https://api.weather.gov/zones/forecast/NDZ048",
+                    "https://api.weather.gov/zones/forecast/NDZ051"
+                ],
+                "references": [],
+                "sent": "2027-01-01T13:19:00-06:00",
+                "effective": "2027-01-01T13:19:00-06:00",
+                "onset": "2027-01-01T13:19:00-06:00",
+                "expires": "2027-01-01T17:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Bismarck ND",
+                "headline": "Special Weather Statement issued January 1 at 1:19PM CST by NWS Bismarck ND",
+                "description": "A period of light freezing rain is expected across the James\nRiver Valley in North Dakota from 2 PM CST to 5 PM CST. The\nfreezing rain will lead to icy spots on roads and sidewalks.\n\nAllow extra time for travel and check the latest road conditions\nbefore setting out. Do not use cruise control when driving on icy\nroads, and leave plenty of stopping distance ahead of you.\n\nThe freezing rain is expected to end by 5 PM CST.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSBIS"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KBIS 011919"
+                    ],
+                    "NWSheadline": [
+                        "A PERIOD OF LIGHT FREEZING RAIN AND FREEZING DRIZZLE EXPECTED ACROSS THE JAMES RIVER VALLEY IN NORTH DAKOTA AROUND 2 PM CST UNTIL 5 PM CST"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a0e3281cc3392d5df91cadb67583ce06c7dc266f.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a0e3281cc3392d5df91cadb67583ce06c7dc266f.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.a0e3281cc3392d5df91cadb67583ce06c7dc266f.001.1",
+                "areaDesc": "Winnebago; Worth; Hancock; Cerro Gordo; Wright; Franklin; Hamilton; Hardin; Boone",
+                "geocode": {
+                    "SAME": [
+                        "019189",
+                        "019195",
+                        "019081",
+                        "019033",
+                        "019197",
+                        "019069",
+                        "019079",
+                        "019083",
+                        "019015"
+                    ],
+                    "UGC": [
+                        "IAZ006",
+                        "IAZ007",
+                        "IAZ016",
+                        "IAZ017",
+                        "IAZ025",
+                        "IAZ026",
+                        "IAZ036",
+                        "IAZ037",
+                        "IAZ047"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/IAZ006",
+                    "https://api.weather.gov/zones/forecast/IAZ007",
+                    "https://api.weather.gov/zones/forecast/IAZ016",
+                    "https://api.weather.gov/zones/forecast/IAZ017",
+                    "https://api.weather.gov/zones/forecast/IAZ025",
+                    "https://api.weather.gov/zones/forecast/IAZ026",
+                    "https://api.weather.gov/zones/forecast/IAZ036",
+                    "https://api.weather.gov/zones/forecast/IAZ037",
+                    "https://api.weather.gov/zones/forecast/IAZ047"
+                ],
+                "references": [],
+                "sent": "2027-01-01T13:12:00-06:00",
+                "effective": "2027-01-01T13:12:00-06:00",
+                "onset": "2027-01-01T13:12:00-06:00",
+                "expires": "2027-01-01T15:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Des Moines IA",
+                "headline": "Special Weather Statement issued January 1 at 1:12PM CST by NWS Des Moines IA",
+                "description": "Areas of locally dense fog are continuing early this afternoon\nacross portions of northern and central Iowa. Conditions should\ngradually improve later this afternoon before additional fog\ndevelopment tonight. Continue to use caution on the roads as\nvisibilities could rapidly change.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSDMX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KDMX 011912"
+                    ],
+                    "NWSheadline": [
+                        ".Locally dense fog persisting early this afternoon"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.4172dc00c67654134f4bf32da2a3791255ba033d.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.4172dc00c67654134f4bf32da2a3791255ba033d.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.4172dc00c67654134f4bf32da2a3791255ba033d.001.1",
+                "areaDesc": "Western Greenbrier",
+                "geocode": {
+                    "SAME": [
+                        "054025"
+                    ],
+                    "UGC": [
+                        "WVZ508"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WVZ508"
+                ],
+                "references": [],
+                "sent": "2027-01-01T14:01:00-05:00",
+                "effective": "2027-01-01T14:01:00-05:00",
+                "onset": "2027-01-01T14:01:00-05:00",
+                "expires": "2027-01-01T20:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Blacksburg VA",
+                "headline": "Special Weather Statement issued January 1 at 2:01PM EST by NWS Blacksburg VA",
+                "description": "Patchy freezing drizzle and a dusting of snow is possible late\ntonight into early Saturday. This will be mainly over higher\nelevations.\n\nRoads may become slick in spots early Saturday morning. Please use\ncaution if traveling, slow down, and allow extra time to reach\nyour destination.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSRNK"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KRNK 011901"
+                    ],
+                    "NWSheadline": [
+                        "BE ALERT FOR A LIGHT WINTRY MIX LATE TONIGHT"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f785ef6a5c9016e492ede52ee932fc7124b11337.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f785ef6a5c9016e492ede52ee932fc7124b11337.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.f785ef6a5c9016e492ede52ee932fc7124b11337.001.1",
+                "areaDesc": "Corson; Campbell; McPherson; Walworth; Edmunds",
+                "geocode": {
+                    "SAME": [
+                        "046031",
+                        "046021",
+                        "046089",
+                        "046129",
+                        "046045"
+                    ],
+                    "UGC": [
+                        "SDZ003",
+                        "SDZ004",
+                        "SDZ005",
+                        "SDZ009",
+                        "SDZ010"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/SDZ003",
+                    "https://api.weather.gov/zones/forecast/SDZ004",
+                    "https://api.weather.gov/zones/forecast/SDZ005",
+                    "https://api.weather.gov/zones/forecast/SDZ009",
+                    "https://api.weather.gov/zones/forecast/SDZ010"
+                ],
+                "references": [],
+                "sent": "2027-01-01T12:55:00-06:00",
+                "effective": "2027-01-01T12:55:00-06:00",
+                "onset": "2027-01-01T12:55:00-06:00",
+                "expires": "2027-01-01T15:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Aberdeen SD",
+                "headline": "Special Weather Statement issued January 1 at 12:55PM CST by NWS Aberdeen SD",
+                "description": "A period of spotty, light freezing rain or freezing drizzle will\ncontinue over portions of north central South Dakota early this\nafternoon. The light freezing precipitation will will lead to\npockets of icy spots on roads and sidewalks.\n\nAllow extra time for travel and check the latest road conditions\nbefore driving. Do not use cruise control when driving on wet or icy\nroads, and leave plenty of stopping distance ahead of you.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSABR"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KABR 011855"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.2474d6aa833668e9eabed8984c84d946576f3bea.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.2474d6aa833668e9eabed8984c84d946576f3bea.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.2474d6aa833668e9eabed8984c84d946576f3bea.001.1",
+                "areaDesc": "Adams; Union; Clarke; Taylor; Ringgold; Decatur",
+                "geocode": {
+                    "SAME": [
+                        "019003",
+                        "019175",
+                        "019039",
+                        "019173",
+                        "019159",
+                        "019053"
+                    ],
+                    "UGC": [
+                        "IAZ081",
+                        "IAZ082",
+                        "IAZ083",
+                        "IAZ092",
+                        "IAZ093",
+                        "IAZ094"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/IAZ081",
+                    "https://api.weather.gov/zones/forecast/IAZ082",
+                    "https://api.weather.gov/zones/forecast/IAZ083",
+                    "https://api.weather.gov/zones/forecast/IAZ092",
+                    "https://api.weather.gov/zones/forecast/IAZ093",
+                    "https://api.weather.gov/zones/forecast/IAZ094"
+                ],
+                "references": [],
+                "sent": "2027-01-01T12:50:00-06:00",
+                "effective": "2027-01-01T12:50:00-06:00",
+                "onset": "2027-01-01T12:50:00-06:00",
+                "expires": "2027-01-01T15:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Des Moines IA",
+                "headline": "Special Weather Statement issued January 1 at 12:50PM CST by NWS Des Moines IA",
+                "description": "Areas of dense fog are continuing early this afternoon across\nportions of southwestern Iowa. Conditions should gradually improve\nlater this afternoon before additional fog development tonight.\nContinue to use caution on the roads as visibilities could rapidly\nchange.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSDMX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KDMX 011850"
+                    ],
+                    "NWSheadline": [
+                        "Locally dense fog persisting early this afternoon"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.08810b203a2f0ee5f6ee132f690a5d0b17fbdc0e.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.08810b203a2f0ee5f6ee132f690a5d0b17fbdc0e.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.08810b203a2f0ee5f6ee132f690a5d0b17fbdc0e.001.1",
+                "areaDesc": "Atchison; Nodaway; Worth; Holt",
+                "geocode": {
+                    "SAME": [
+                        "029005",
+                        "029147",
+                        "029227",
+                        "029087"
+                    ],
+                    "UGC": [
+                        "MOZ001",
+                        "MOZ002",
+                        "MOZ003",
+                        "MOZ011"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MOZ001",
+                    "https://api.weather.gov/zones/forecast/MOZ002",
+                    "https://api.weather.gov/zones/forecast/MOZ003",
+                    "https://api.weather.gov/zones/forecast/MOZ011"
+                ],
+                "references": [],
+                "sent": "2027-01-01T12:50:00-06:00",
+                "effective": "2027-01-01T12:50:00-06:00",
+                "onset": "2027-01-01T12:50:00-06:00",
+                "expires": "2027-01-01T15:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Kansas City/Pleasant Hill MO",
+                "headline": "Special Weather Statement issued January 1 at 12:50PM CST by NWS Kansas City/Pleasant Hill MO",
+                "description": "Fog is present across northwest MO, with some areas of dense fog\npossible, especially along and north of US-136. Patchy visibility\nreductions to 1/4 mile are expected. Fog is expected to clear from\nsouth to north over the next couple of hours and visibility is\nexpected to steadily improve.\n\nIf driving, slow down, use your headlights and leave plenty of\ndistance ahead of you. Visibility may change abruptly.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSEAX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KEAX 011850"
+                    ],
+                    "NWSheadline": [
+                        "Patchy Dense Fog Friday Afternoon"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.376545de2e5e380c71fded43e361607d30acecc8.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.376545de2e5e380c71fded43e361607d30acecc8.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.376545de2e5e380c71fded43e361607d30acecc8.001.1",
+                "areaDesc": "Southeast Nicholas; Southeast Webster; Northwest Pocahontas; Southeast Randolph",
+                "geocode": {
+                    "SAME": [
+                        "054067",
+                        "054101",
+                        "054075",
+                        "054083"
+                    ],
+                    "UGC": [
+                        "WVZ520",
+                        "WVZ522",
+                        "WVZ523",
+                        "WVZ526"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WVZ520",
+                    "https://api.weather.gov/zones/forecast/WVZ522",
+                    "https://api.weather.gov/zones/forecast/WVZ523",
+                    "https://api.weather.gov/zones/forecast/WVZ526"
+                ],
+                "references": [],
+                "sent": "2027-01-01T13:50:00-05:00",
+                "effective": "2027-01-01T13:50:00-05:00",
+                "onset": "2027-01-01T13:50:00-05:00",
+                "expires": "2027-01-01T20:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Charleston WV",
+                "headline": "Special Weather Statement issued January 1 at 1:50PM EST by NWS Charleston WV",
+                "description": "A cold front will bring light precipitation to the area tonight\ninto Saturday morning, with patchy freezing drizzle and up to an\ninch or two of snow accumulation expected in the higher elevations\nof the northeast mountains.\n\nRoads may become slick in spots early Saturday morning. Please use\ncaution if traveling, slow down, and allow extra time to reach\nyour destination.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSRLX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KRLX 011850"
+                    ],
+                    "NWSheadline": [
+                        "LIGHT WINTRY MIX POSSIBLE EARLY SATURDAY MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.140f81dcd77a6b7531e14c16bf71abb77c516640.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.140f81dcd77a6b7531e14c16bf71abb77c516640.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.140f81dcd77a6b7531e14c16bf71abb77c516640.001.1",
+                "areaDesc": "Eastern Preston; Western Tucker; Eastern Tucker",
+                "geocode": {
+                    "SAME": [
+                        "054077",
+                        "054093"
+                    ],
+                    "UGC": [
+                        "WVZ512",
+                        "WVZ513",
+                        "WVZ514"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WVZ512",
+                    "https://api.weather.gov/zones/forecast/WVZ513",
+                    "https://api.weather.gov/zones/forecast/WVZ514"
+                ],
+                "references": [],
+                "sent": "2027-01-01T13:38:00-05:00",
+                "effective": "2027-01-01T13:38:00-05:00",
+                "onset": "2027-01-01T13:38:00-05:00",
+                "expires": "2027-01-01T20:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Pittsburgh PA",
+                "headline": "Special Weather Statement issued January 1 at 1:38PM EST by NWS Pittsburgh PA",
+                "description": "Mostly light precipitation will accompany low pressure and a cold\nfront tonight. Precipitation is expected to mainly be in the form\nof snow, most likely with an inch or less of accumulation.\nHowever, a mix with or change to light freezing rain or freezing drizzle\nis possible at times between midnight and 7 AM. With surface\ntemperatures likely below freezing, this could cause icy\nconditions on roads and sidewalks.\n\nBe prepared for the potential for slippery conditions overnight\nthat could create hazardous conditions for driving or outdoor\nwalking. If confidence in freezing rain increases, a Winter\nWeather Advisory may be issued this evening.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSPBZ"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KPBZ 011838"
+                    ],
+                    "NWSheadline": [
+                        "LIGHT FREEZING RAIN POSSIBLE OVERNIGHT"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.403bbf579243e0a021458024a26cd24a6d6aa49f.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.403bbf579243e0a021458024a26cd24a6d6aa49f.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.403bbf579243e0a021458024a26cd24a6d6aa49f.001.1",
+                "areaDesc": "Upper Treasure Valley",
+                "geocode": {
+                    "SAME": [
+                        "016001",
+                        "016039",
+                        "016073"
+                    ],
+                    "UGC": [
+                        "IDZ014"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/IDZ014"
+                ],
+                "references": [],
+                "sent": "2027-01-01T11:25:00-07:00",
+                "effective": "2027-01-01T11:25:00-07:00",
+                "onset": "2027-01-01T11:25:00-07:00",
+                "expires": "2027-01-01T14:00:00-07:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Boise ID",
+                "headline": "Special Weather Statement issued January 1 at 11:25AM MST by NWS Boise ID",
+                "description": "Dense fog is reducing visibility to less than 1/4 mile across\nportions of Ada County, including Boise and Meridian. The low\nvisibility is making for hazardous driving conditions. If driving,\nslow down, use your headlights, and leave plenty of distance ahead\nof you.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSBOI"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS85 KBOI 011825"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2027-01-01T20:15:50+00:00"
+}

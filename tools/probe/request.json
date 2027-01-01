@@ -1,29 +1,35 @@
 {
   "target": "branch",
   "places": [
-    "6725 Highway 17, Clarkesville, GA 30523",
-    "Seattle, WA"
+    "Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
     "weather",
-    "radar"
+    "storms"
   ],
   "sizes": [
     "phone"
   ],
-  "note": "v8.81 new NEXRAD address",
+  "dumpScan": true,
+  "archive": true,
+  "fetch": [
+    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+    "https://api.weather.gov/stations/KPNS/observations/latest"
+  ],
+  "fetchSave": true,
+  "note": "v8.02 storms tab check",
   "velocity": false,
   "sonarCard": true,
   "dumpMet": false,
-  "logMatch": "HBQ|\\[SCAN\\]|HexFar|HexFine|FrameMotion|LineMotion",
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp|STal|STaw",
   "evalShots": [
     {
-      "name": "v81",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const L=o=>console.log('[HBQ] '+JSON.stringify(o));\ntry{const until=async(f,ms)=>{const t=Date.now();while(!f()&&Date.now()-t<ms)await W(300);return !!f()};\nawait until(()=>S.scanTime,40000);\nconst m=S._lastLifecycleScanMeta||{},cv=S._lastRadarCoverage||{};\nL({n:'scan',src:S.radarSource,used:m.source,raw:(S._scanAll||S._rawScanPts||[]).length,cov:JSON.stringify(cv).slice(0,160),benched:nexradBenched(),unavailable:!!S._radarUnavailable});\nconst fr=await _fmNexradFrames(60,5);L({n:'frames',cnt:fr&&fr.length,newestAgeMin:fr&&Math.round((Date.now()/1000-fr[fr.length-1].time)/60)});\ndocument.querySelectorAll('[onclick*=\"radar\"]').length;if(typeof switchTab==='function')switchTab('radar');await until(()=>S.map,15000);await until(()=>S._hexFar,30000);await W(4000);\nconst ti=[...document.querySelectorAll('#radar-map img.leaflet-tile')].filter(i=>/iem\\.weather|mesonet|rainviewer/.test(i.src));\nL({n:'map',nex:ti.filter(i=>i.src.includes('iem.weather.im')).length,loaded:ti.filter(i=>i.complete&&i.naturalWidth).length,old:ti.filter(i=>i.src.includes('mesonet')).length,rv:ti.filter(i=>i.src.includes('rainviewer')).length,lbl:((document.getElementById('radar-source-label')||{}).textContent||'').slice(0,40)});\nconst f=S._hexFar;L({n:'outer',src:f&&f.src,cells:f&&f.cells.size,failed:f&&f.failed});L({n:'fine',pts:S._fineHex&&S._fineHex.pts&&S._fineHex.pts.length});\ntry{const t0=await _velLatest('ATX');L({n:'velocity',ts:t0})}catch(e){L({n:'velocity',err:String(e).slice(0,80)})}\n}catch(e){L({n:'ERR',e:String(e).slice(0,160)})}})()",
-      "wait": 70000
+      "name": "stcmp",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o));for(let i=0;i<20&&!(S.alerts&&S.alerts.length);i++)await W(500);\nconst al=(S.alerts||[]).map(a=>{const p=a.properties||a;return p.event+' to '+String(p.ends||p.expires||'').slice(5,16)});\nconsole.log('[STal] '+JSON.stringify({AL:al.slice(0,8),BAR:t((document.getElementById('threat-ticker-inner')||{}).innerText).slice(0,150)}));try{const h=await (await fetch('https://stormtracker-proxy.joshua-622.workers.dev/alert-watch',{signal:AbortSignal.timeout(8000)})).json();console.log('[STaw] '+JSON.stringify(h))}catch(e){console.log('[STaw] {\"err\":\"'+e.name+'\"}')}})()",
+      "wait": 9000
     }
   ]
 }

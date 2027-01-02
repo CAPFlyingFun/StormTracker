@@ -18,6 +18,10 @@ test('every shade in the NEXRAD table comes back out as the same strength', () =
     assert.equal([0, 1, 2].map(k => lut[Math.round(d * 4) * 3 + k]).join(), c, String(d));
   });
 });
+test('only real NEXRAD shades are ever drawn', () => {
+  const lut = X.rsLut(), real = new Set(X.NEXRAD_RAMP.flatMap(r => r[1].split(' ')));
+  for (let i = 20; i <= 59 * 4; i++) assert.ok(real.has([0, 1, 2].map(k => lut[i * 3 + k]).join()), 'at ' + i / 4);
+});
 test('steady rain is unchanged', () => {
   const px = X.rsRender(field(64, () => 27), 64, 64);
   for (const [x, y] of [[0, 0], [31, 31], [63, 63]]) { assert.ok(Math.abs(dbzAt(px, 64, x, y) - 27) <= 1); assert.equal(alpha(px, 64, x, y), 255); }

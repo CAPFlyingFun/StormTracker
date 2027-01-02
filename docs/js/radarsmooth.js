@@ -17,7 +17,8 @@ const RS_R=3;             // how far that blur reaches, in pixels
 const RS_PAD=RS_R+2;      // rows borrowed from the next tile so no seam shows
 const RS_MAX_DBZ=75;
 
-// strength (quarter-dBZ steps) -> the NEXRAD shade, blended between neighbouring shades
+// strength (quarter-dBZ steps) -> the nearest real NEXRAD shade, never a mix of two: between
+// 39.5 (dark green) and 40 (yellow) a mix would be a colour the scale does not have
 let _rsLut=null;
 function rsLut(){
   if(_rsLut)return _rsLut;
@@ -30,8 +31,8 @@ function rsLut(){
   for(let i=0;i<=RS_MAX_DBZ*4;i++){
     const d=i/4;
     while(k<pts.length-2&&pts[k+1][0]<=d)k++;
-    const a=pts[k],b=pts[k+1],t=Math.max(0,Math.min(1,(d-a[0])/(b[0]-a[0])));
-    for(let c=0;c<3;c++)_rsLut[i*3+c]=Math.round(a[c+1]+(b[c+1]-a[c+1])*t);
+    const a=pts[k],b=pts[k+1],near=d-a[0]<b[0]-d?a:b;
+    for(let c=0;c<3;c++)_rsLut[i*3+c]=near[c+1];
   }
   return _rsLut;
 }

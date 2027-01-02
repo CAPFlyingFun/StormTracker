@@ -17,16 +17,27 @@ function driveDecode(str){
   while(i<str.length){la+=next();lo+=next();out.push([la/1e5,lo/1e5])}
   return out;
 }
+// The service plans at 0.8 of the speed limit: 56 mph on a 70 mph interstate, which put a
+// 6.5-hour drive at 8 hours and the weather at the wrong hour. Fast roads are put back to
+// about the limit; town streets stay slow, which covers the traffic lights.
+function drivePace(mph){return mph>=50?1.24:mph<=35?1:1+(mph-35)/15*0.24}
 // OSRM answer -> points [lat, lon, miles so far, seconds so far], thinned to about half a mile
 function driveRoute(j){
-  const r=j&&j.code==='Ok'&&j.routes&&j.routes[0];if(!r)return null;
+  const r=j&&j.code==='Ok'&&j.routes&&j.routes[0];if(!r||!(r.duration>0))return null;
   const g=driveDecode(r.geometry);if(g.length<2)return null;
   const leg=(r.legs||[])[0]||{},du=leg.annotation&&leg.annotation.duration;
   const d=[0];for(let i=1;i<g.length;i++)d.push(d[i-1]+haversine(g[i-1][0],g[i-1][1],g[i][0],g[i][1]));
-  const drawn=d[d.length-1]||1,mi=r.distance/1609.344,sec=r.duration;
-  let t;
-  if(du&&du.length===g.length-1){t=[0];for(const x of du)t.push(t[t.length-1]+x);const k=sec/(t[t.length-1]||1);t=t.map(x=>x*k)}
-  else t=d.map(x=>x/drawn*sec);
+  const drawn=d[d.length-1]||1,mi=r.distance/1609.344;
+  let t=[0],sec=0;
+  if(du&&du.length===g.length-1){
+    // judged over about a mile, because single bits of road are too short to have a speed
+    let a=0;
+    for(let i=1;i<g.length;i++){if(d[i]-d[a]<1&&i<g.length-1)continue;
+      let s=0;for(let k=a;k<i;k++)s+=du[k];
+      const f=s>0?drivePace((d[i]-d[a])/s*3600):1;
+      for(let k=a;k<i;k++)t.push(t[t.length-1]+du[k]/f);a=i}
+    sec=t[t.length-1];
+  }else{sec=r.duration/drivePace(mi/r.duration*3600);t=d.map(x=>x/drawn*sec)}
   const step=Math.max(0.5,mi/1500),pts=[];let last=-1e9;
   for(let i=0;i<g.length;i++){const m=d[i]/drawn*mi;if(m-last>=step||i===g.length-1){pts.push([+g[i][0].toFixed(4),+g[i][1].toFixed(4),+m.toFixed(2),Math.round(t[i])]);last=m}}
   return{pts,mi:+mi.toFixed(1),sec:Math.round(sec)};
@@ -183,6 +194,22 @@ async function _driveFetchRoute(a,b){
   }
   throw last||new Error('no answer');
 }
+const _DRIVE_ST='Alabama AL,Alaska AK,Arizona AZ,Arkansas AR,California CA,Colorado CO,Connecticut CT,Delaware DE,District of Columbia DC,Florida FL,Georgia GA,Hawaii HI,Idaho ID,Illinois IL,Indiana IN,Iowa IA,Kansas KS,Kentucky KY,Louisiana LA,Maine ME,Maryland MD,Massachusetts MA,Michigan MI,Minnesota MN,Mississippi MS,Missouri MO,Montana MT,Nebraska NE,Nevada NV,New Hampshire NH,New Jersey NJ,New Mexico NM,New York NY,North Carolina NC,North Dakota ND,Ohio OH,Oklahoma OK,Oregon OR,Pennsylvania PA,Rhode Island RI,South Carolina SC,South Dakota SD,Tennessee TN,Texas TX,Utah UT,Vermont VT,Virginia VA,Washington WA,West Virginia WV,Wisconsin WI,Wyoming WY'.split(',');
+function driveState(s){const m=_DRIVE_ST.find(x=>x.slice(0,-3)===s);return m?m.slice(-2):s||''}
+// Nearest real town to a marker ("near" past 5 miles), the county only when there is none
+function driveTownNames(features,lat,lon){
+  return(features||[]).map(f=>{const c=f.geometry&&f.geometry.coordinates,p=f.properties||{};return c&&p.name?{mi:haversine(lat,lon,c[1],c[0]),n:p.name+(p.state?', '+driveState(p.state):''),big:p.osm_value==='city'}:null})
+    .filter(Boolean).sort((a,b)=>a.mi-(a.big?6:0)-(b.mi-(b.big?6:0))).map(x=>(x.mi>5?'near ':'')+x.n);
+}
+async function _driveTown(s){
+  try{
+    const r=await fetch(`https://photon.komoot.io/reverse?lat=${s.lat.toFixed(3)}&lon=${s.lon.toFixed(3)}&lang=en&radius=25&limit=6&osm_tag=place:city&osm_tag=place:town`,{signal:netTimeout(6000)});
+    const n=r.ok?driveTownNames((await r.json()).features,s.lat,s.lon):[];if(n.length)return n;
+  }catch(e){}
+  const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${s.lat.toFixed(3)}&lon=${s.lon.toFixed(3)}&zoom=10&addressdetails=1`,{headers:{'Accept-Language':'en'},signal:netTimeout(6000)});
+  const a=(r.ok&&(await r.json()).address)||{},st=driveState(a.state);
+  return[a.city||a.town||a.village||a.municipality,a.county].filter(Boolean).map(n=>n+(st?', '+st:''));
+}
 async function _driveNames(run){
   const d=_drive;let asked=false;
   for(const s of d.stops){
@@ -191,12 +218,8 @@ async function _driveNames(run){
     if(run!==_driveRun)return;
     asked=true;
     try{
-      const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${s.lat.toFixed(3)}&lon=${s.lon.toFixed(3)}&zoom=10&addressdetails=1`,{headers:{'Accept-Language':'en'},signal:netTimeout(6000)});
-      const a=r.ok&&(await r.json()).address;if(!a||run!==_driveRun)continue;
-      const st=/^US-/.test(a['ISO3166-2-lvl4']||'')?a['ISO3166-2-lvl4'].slice(3):a.state||'';
-      const used=new Set(d.stops.map(x=>x.town)),full=n=>n?n+(st?', '+st:''):'';
-      const opts=[a.city||a.town||a.village||a.municipality,a.county].map(full).filter(Boolean);
-      s.town=opts.find(o=>!used.has(o))||(opts[0]?'past '+opts[0]:'');
+      const used=new Set(d.stops.map(x=>x.town)),n=await _driveTown(s);if(run!==_driveRun)return;
+      s.town=n.find(o=>!used.has(o))||'';
       _driveSave();driveRender();
     }catch(e){}
   }
@@ -427,7 +450,7 @@ function _driveHtml(now){
   d.stops.forEach((s,i)=>{
     const o=_driveStopInfo(i,now),f=o.f;if(o.passed&&i<d.stops.length-1)return;
     h+=`<div class="drive-row"><div class="drive-t"><b>${driveClock(o.eta,o.tz)}</b><span>${driveClock(o.eta,o.tz,true).split(' ').pop()}</span></div><div class="drive-ic">${o.icon}</div><div class="trip-main"><div class="trip-name">${escHtml(o.name)}</div>
-      <div class="trip-sub">${f?`<b>${fmtTempShort(f.tempC)}</b> · ${o.rain?escHtml(o.rain)+' · ':''}💧${f.pop==null?'–':f.pop+'%'} · 💨 ${Math.round(kmhTo(f.wind,S.windUnit))}${f.gust-f.wind>12?' gusts '+Math.round(kmhTo(f.gust,S.windUnit)):''} ${WIND_UNITS[S.windUnit]}`:wx.fcErr?'Forecast not loaded':wx.fc?'Beyond the forecast':'…'}</div>${al?_driveAlertChips(al.per[i]||[],o.eta,now):''}</div><div class="drive-mi">${Math.round(Math.max(0,s.mi-(d.fix?d.fix.mi:0)))} mi</div></div>`;
+      <div class="trip-sub">${f?`<b>${fmtTempShort(f.tempC)}</b> · ${o.rain?escHtml(o.rain)+' · ':''}${o.r?'':'💧'+(f.pop==null?'–':f.pop+'%')+' · '}💨 ${Math.round(kmhTo(f.wind,S.windUnit))}${f.gust-f.wind>20?' gusts '+Math.round(kmhTo(f.gust,S.windUnit)):''} ${WIND_UNITS[S.windUnit]}`:wx.fcErr?'Forecast not loaded':wx.fc?'Beyond the forecast':'…'}</div>${al?_driveAlertChips(al.per[i]||[],o.eta,now):''}</div><div class="drive-mi">${Math.round(Math.max(0,s.mi-(d.fix?d.fix.mi:0)))} mi</div></div>`;
   });
   const g=wx.radar;
   h+=`</div><div class="trip-btns"><button class="trip-save" onclick="driveShowMap()">🗺️ Show on map</button>${d.follow?'':'<button onclick="driveFollowOn()">📍 Follow me</button>'}<button onclick="driveRefresh(true);toast('🔄 Checking the drive again')">🔄 Refresh</button></div>
@@ -443,10 +466,12 @@ function driveReroute(){
 function driveRender(){
   const now=Date.now(),body=document.getElementById('drive-body'),panel=document.getElementById('drive-panel');
   let bar=document.getElementById('drive-bar');
+  const box=document.querySelector('.container'),was=bar?bar.offsetHeight:0,atTop=box&&box.scrollTop<was+60;
   if(_drive){
-    if(!bar){bar=document.createElement('button');bar.id='drive-bar';bar.onclick=()=>openDrive();const c=document.querySelector('.container');if(c)c.insertBefore(bar,c.firstChild)}
+    if(!bar){bar=document.createElement('button');bar.id='drive-bar';bar.onclick=()=>openDrive();if(box)box.insertBefore(bar,box.firstChild)}
     const v=driveView(now),x=v.stretches[0];
     bar.innerHTML=`<span>🚗 <b>${escHtml((_drive.to.label||'').split(',')[0])}</b> · arrive ${driveClock(v.end,v.tzEnd,true)}</span><span class="drive-bar2">${escHtml(_driveHeadline(v)+(x?' · '+x.where:''))} ›</span>`;
+    if(atTop&&bar.offsetHeight!==was)box.scrollTop=0;   // the browser would otherwise scroll the new bar out of sight
   }else if(bar)bar.remove();
   if(body&&panel&&panel.classList.contains('open')){
     const a=document.activeElement,typing=_driveForm&&a&&body.contains(a)&&a.tagName==='INPUT'&&!_driveForm.busy&&body.dataset.form==='1'&&_driveForm.shown===_driveForm.msg;
@@ -468,7 +493,7 @@ function driveDraw(){
     const o=_driveStopInfo(i,now);if(o.passed)return;
     const al=(d.wx&&d.wx.al&&d.wx.al.per[i]||[]).filter(p=>driveAlertWhen(p,o.eta,now)==='');
     const ic=L.divIcon({className:'drive-mk',iconSize:[0,0],html:`<div class="drive-pill${al.some(p=>/Warning/.test(p.event))?' hot':''}">${o.icon} ${driveClock(o.eta,o.tz)}</div>`});
-    L.marker([s.lat,s.lon],{icon:ic,zIndexOffset:900}).bindPopup(()=>{const e=document.createElement('div');e.innerHTML=`<b>${escHtml(o.name)}</b><br>You get there about ${driveClock(o.eta,o.tz,true)}<br>${o.f?fmtTempShort(o.f.tempC)+' · '+(o.rain?escHtml(o.rain)+' · ':'')+'rain chance '+(o.f.pop==null?'–':o.f.pop+'%')+'<br>Wind '+escHtml(fmtWind(o.f.wind)):'Forecast not loaded'}${al.map(p=>'<br>⚠️ '+escHtml(p.event)).join('')}`;return e}).addTo(g);
+    L.marker([s.lat,s.lon],{icon:ic,zIndexOffset:900}).bindPopup(()=>{const e=document.createElement('div');e.innerHTML=`<b>${escHtml(o.name)}</b><br>You get there about ${driveClock(o.eta,o.tz,true)}<br>${o.f?fmtTempShort(o.f.tempC)+' · '+(o.rain?escHtml(o.rain):'Rain chance '+(o.f.pop==null?'–':o.f.pop+'%'))+'<br>Wind '+escHtml(fmtWind(o.f.wind)):'Forecast not loaded'}${al.map(p=>'<br>⚠️ '+escHtml(p.event)).join('')}`;return e}).addTo(g);
   });
   g.addTo(map);
   const size=()=>{const c=map.getContainer();c.classList.toggle('drive-far',map.getZoom()<7.5)};

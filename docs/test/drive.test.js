@@ -12,7 +12,7 @@ const ctx = vm.createContext({ console: { log() {} }, Intl, URL, setTimeout, cle
   isNWSCoverage: () => true, fetch: async u => { calls.push(u); return ctx.reply(u); }, AbortSignal });
 ctx.document = { getElementById: () => null, querySelector: () => null, createElement: () => ({ classList: { add() {}, remove() {} } }), hidden: false };
 ctx.navigator = {};
-vm.runInContext(rd('radar-shared.js') + '\n' + rd('drive.js') + `\n;globalThis.X={driveDecode,driveRoute,driveAt,driveStopMiles,driveSnap,driveEta,drivePassed,driveNowcast,driveForecastAt,driveAlertWhen,driveInPoly,driveSamples,driveStretches,driveWetWord,driveClock,driveDur,_driveFetchRoute,_driveAlerts,driveFix,set:d=>{_drive=d},get:()=>_drive}`, ctx);
+vm.runInContext(rd('radar-shared.js') + '\n' + rd('drive.js') + `\n;globalThis.X={driveDecode,driveRoute,driveAt,driveStopMiles,driveSnap,driveEta,drivePassed,driveNowcast,driveForecastAt,driveAlertWhen,driveInPoly,driveSamples,driveStretches,driveWetWord,driveClock,driveDur,drivePace,driveTownNames,driveState,_driveFetchRoute,_driveAlerts,driveFix,set:d=>{_drive=d},get:()=>_drive}`, ctx);
 const X = ctx.X, H = 3600000, NOW = Date.UTC(2027, 0, 2, 18, 0);
 const plain = v => JSON.parse(JSON.stringify(v));
 // straight road west along 32.4 N, 100 miles in 100 minutes
@@ -26,8 +26,17 @@ const grid = (wet, o = {}) => { const z = 7, n = 2 ** z, W = 768, tx0 = Math.rou
 test('the road shape is read and given miles and times', () => {
   assert.deepEqual(plain(X.driveDecode('_p~iF~ps|U_ulLnnqC_mqNvxq`@')), [[38.5, -120.2], [40.7, -120.95], [43.252, -126.453]]);
   const r = X.driveRoute({ code: 'Ok', routes: [{ geometry: '_p~iF~ps|U_ulLnnqC_mqNvxq`@', distance: 804672, duration: 30000, legs: [{ annotation: { duration: [10000, 20000] } }] }] });
-  assert.equal(r.mi, 500); assert.equal(r.pts.at(-1)[2], 500); assert.deepEqual(plain(r.pts.map(p => p[3])), [0, 10000, 30000]);
+  assert.equal(r.mi, 500); assert.equal(r.pts.at(-1)[2], 500); assert.equal(r.pts[0][3], 0); assert.ok(r.pts[1][3] > 8000 && r.pts[1][3] < 10001 && r.pts[2][3] === r.sec && r.sec <= 30000);
   assert.equal(X.driveRoute({ code: 'NoRoute' }), null); assert.equal(X.driveRoute(null), null);
+});
+test('interstates run at about the limit, town streets stay slow', () => {
+  assert.ok(Math.abs(56 * X.drivePace(56) - 70) < 1); assert.equal(X.drivePace(25), 1); assert.ok(X.drivePace(44) > 1.05 && X.drivePace(44) < 1.2);
+});
+test('town names: the nearest real town, a city a little farther wins, far ones say near', () => {
+  const f = (name, lat, osm_value) => ({ geometry: { coordinates: [-85.7, lat] }, properties: { name, state: 'Alabama', osm_value } });
+  assert.deepEqual(plain(X.driveTownNames([f('Far', 32.6, 'town'), f('Tuskegee', 32.43, 'town')], 32.4, -85.7)), ['Tuskegee, AL', 'near Far, AL']);
+  assert.equal(X.driveTownNames([f('Small', 32.41, 'town'), f('Big', 32.45, 'city')], 32.4, -85.7)[0], 'Big, AL');
+  assert.deepEqual(plain(X.driveTownNames(null, 1, 1)), []); assert.equal(X.driveState('West Virginia'), 'WV'); assert.equal(X.driveState('Ontario'), 'Ontario');
 });
 test('markers: both ends always, sensible spacing, never too many', () => {
   for (const mi of [4, 40, 430, 2800]) { const s = X.driveStopMiles(mi); assert.equal(s[0], 0); assert.equal(s.at(-1), mi); assert.ok(s.length <= 18 && s.length >= 2); }

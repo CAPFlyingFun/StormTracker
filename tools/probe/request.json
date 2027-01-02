@@ -10,67 +10,30 @@
     "weather"
   ],
   "sizes": [
-    "phone"
+    "phone",
+    "phone-land"
   ],
   "logMatch": "HBQ|Smooth",
   "evalShots": [
     {
-      "name": "a-tap-hidden",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));switchPage('radar');await W(16000);S.map.setView([32.45,-86.55],8);await W(1500);info('before hidden='+!S.map.hasLayer(S.radarLayer)+' zones='+S._showZones);toggleRadarSmooth();await W(3000);info('after shown='+S.map.hasLayer(S.radarLayer)+' overlay='+S._radarOverlayVisible);})()",
-      "wait": 500
-    },
-    {
-      "name": "b-smooth-z8",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));if(S._showZones)toggleStormZones();while(S._tracksMode!=='off')toggleStormTracks();while(S._pointsMode!=='off')toggleStormPoints();while(S._relMotionMode!=='off')toggleRelMotion();if(S._showPathArrows)togglePathArrows();await W(3000);info('z8');})()",
-      "wait": 6000
-    },
-    {
-      "name": "c-raw-z8",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));toggleRadarSmooth();})()",
-      "wait": 6000
-    },
-    {
-      "name": "d-raw-z10",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));S.map.setView([32.45,-86.55],10);await W(2500);info('raw z10');})()",
-      "wait": 6000
-    },
-    {
-      "name": "e-smooth-z10",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));let long=0;new PerformanceObserver(l=>l.getEntries().forEach(e=>{long+=e.duration})).observe({entryTypes:['longtask']});const t0=performance.now();toggleRadarSmooth();S.radarLayer.on('load',()=>console.log('[HBQ] z10 loaded '+Math.round(performance.now()-t0)+' ms'));await W(3500);info('smooth z10 longtasks='+Math.round(long));})()",
-      "wait": 6000
-    },
-    {
-      "name": "f-smooth-z11",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));S.map.setView([32.45,-86.55],11);await W(3500);info('smooth z11');})()",
-      "wait": 6000
-    },
-    {
-      "name": "g-smooth-z6",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));S.map.setView([32.45,-86.55],6);await W(3500);info('smooth z6');})()",
-      "wait": 6000
-    },
-    {
-      "name": "h-rainviewer",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));S.map.setView([32.45,-86.55],8);document.getElementById('radar-toggle-src').click();await W(7000);if(S._showZones)toggleStormZones();if(!S.map.hasLayer(S.radarLayer))S.radarLayer.addTo(S.map);console.log('[HBQ] rv btn='+document.getElementById('btn-radar-smooth').style.display+' src='+S.radarSource);})()",
+      "name": "a-raw-z8",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));if(radarSmoothOn())toggleRadarSmooth();switchPage('radar');await W(14000);if(S._showZones)toggleStormZones();while(S._tracksMode!=='off')toggleStormTracks();while(S._pointsMode!=='off')toggleStormPoints();while(S._relMotionMode!=='off')toggleRelMotion();if(S._showPathArrows)togglePathArrows(); S.map.setView([32.45,-86.55],8);if(!S.map.hasLayer(S.radarLayer))S.radarLayer.addTo(S.map);})()",
       "wait": 5000
     },
     {
-      "name": "i-back",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));document.getElementById('radar-toggle-src').click();await W(8000);info('back shown='+S.map.hasLayer(S.radarLayer));})()",
-      "wait": 1000
+      "name": "b-smooth-z8",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));toggleRadarSmooth();await W(3500);info('z8');const r=document.getElementById('btn-radar-smooth').getBoundingClientRect(),m=document.getElementById('radar-map').getBoundingClientRect();const off=[...document.querySelectorAll('#radar-map .map-ctrl-btn, .map-ctrl-btn')].filter(b=>{const q=b.getBoundingClientRect();return q.width&&(q.bottom>m.bottom+1||q.right>m.right+1||q.left<m.left-1)}).map(b=>b.id);console.log('[HBQ] smooth btn '+Math.round(r.left-m.left)+','+Math.round(r.top-m.top)+' map '+Math.round(m.width)+'x'+Math.round(m.height)+' outside='+off.join());})()",
+      "wait": 500
     },
     {
-      "name": "j-pan",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));for(let i=0;i<6;i++){S.map.panBy([150,-90],{animate:true});await W(450)}await W(2500);info('pan');})()",
+      "name": "c-smooth-z10",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));S.map.setView([32.45,-86.55],10);await W(3000);info('z10');})()",
       "wait": 500
-    }
-  ],
-  "share": [
+    },
     {
-      "tabs": [
-        "radar"
-      ],
-      "loc": "hide"
+      "name": "d-raw-z10",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));toggleRadarSmooth();})()",
+      "wait": 6000
     }
   ]
 }

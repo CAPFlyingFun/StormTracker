@@ -8,7 +8,7 @@
 // come as raw squares, so the blending happens here. It works on the rain STRENGTH
 // (dBZ) and only then picks the colour: mixing colours instead would put a muddy
 // shade between green and red that means nothing. Two rules keep it honest:
-//   - a heavy core (about 40 dBZ and up) keeps its full strength instead of being
+//   - a heavy spot (40 dBZ and up) keeps its full strength instead of being
 //     averaged down by the lighter rain around it;
 //   - rain is only blended with rain, never with the dry air beside it, so an edge
 //     gets softer but does not turn into a wide band of false light rain.
@@ -74,7 +74,7 @@ function rsBlend(src,w){
       if(c<=0)continue;
       let f=(tv[q]*k0+(tv[q-w]+tv[q+w])*k1+(tv[q-w2]+tv[q+w2])*k2+(tv[q-w3]+tv[q+w3])*k3)/c;
       const raw=src[q];
-      if(raw>36){const keep=_rsStep(36,44,raw);if(raw>f)f+=(raw-f)*keep;if(keep*0.55>c)c=keep*0.55}   // heavy cores stay
+      if(raw>34){const keep=_rsStep(34,40,raw);if(raw>f)f+=(raw-f)*keep;if(keep*0.55>c)c=keep*0.55}   // heavy cores stay
       val[q]=f;cov[q]=c;
     }
   }

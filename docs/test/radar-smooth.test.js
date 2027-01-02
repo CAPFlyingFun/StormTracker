@@ -36,6 +36,11 @@ test('a small heavy core keeps its full strength', () => {
   let max = 0; for (let y = 120; y < 145; y++) for (let x = 120; x < 145; x++) max = Math.max(max, dbzAt(px, 256, x, y));
   assert.ok(max >= 53 && max <= 56, 'peak ' + max);
 });
+test('40 dBZ is where full strength starts: a single yellow spot in green rain stays yellow', () => {
+  const px = X.rsRender(field(32, (x, y) => x === 16 && y === 16 ? 40 : 30), 32, 256);
+  let max = 0; for (let y = 120; y < 145; y++) for (let x = 120; x < 145; x++) max = Math.max(max, dbzAt(px, 256, x, y));
+  assert.ok(max >= 39.5 && max <= 41, 'peak ' + max);
+});
 test('a lone heavy pixel with nothing round it is still drawn; a lone light one is faint, not gone', () => {
   const one = v => X.rsRender(field(32, (x, y) => x === 16 && y === 16 ? v : 0), 32, 32);
   assert.ok(alpha(one(50), 32, 16, 16) >= 250); const l = alpha(one(20), 32, 16, 16); assert.ok(l > 20 && l < 200, 'light ' + l);

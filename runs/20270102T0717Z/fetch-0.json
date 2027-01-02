@@ -1,0 +1,538 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.54808dc6e1d51fcc6e750ff8e46082f39270d3b3.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.54808dc6e1d51fcc6e750ff8e46082f39270d3b3.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.54808dc6e1d51fcc6e750ff8e46082f39270d3b3.001.1",
+                "areaDesc": "Extreme Western Allegany; Western Garrett; Eastern Garrett; Western Highland; Western Grant; Western Mineral; Western Pendleton",
+                "geocode": {
+                    "SAME": [
+                        "024001",
+                        "024023",
+                        "051091",
+                        "054023",
+                        "054057",
+                        "054071"
+                    ],
+                    "UGC": [
+                        "MDZ501",
+                        "MDZ509",
+                        "MDZ510",
+                        "VAZ503",
+                        "WVZ501",
+                        "WVZ503",
+                        "WVZ505"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MDZ501",
+                    "https://api.weather.gov/zones/forecast/MDZ509",
+                    "https://api.weather.gov/zones/forecast/MDZ510",
+                    "https://api.weather.gov/zones/forecast/VAZ503",
+                    "https://api.weather.gov/zones/forecast/WVZ501",
+                    "https://api.weather.gov/zones/forecast/WVZ503",
+                    "https://api.weather.gov/zones/forecast/WVZ505"
+                ],
+                "references": [],
+                "sent": "2027-01-02T02:10:00-05:00",
+                "effective": "2027-01-02T02:10:00-05:00",
+                "onset": "2027-01-02T02:10:00-05:00",
+                "expires": "2027-01-02T10:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Baltimore MD/Washington DC",
+                "headline": "Special Weather Statement issued January 2 at 2:10AM EST by NWS Baltimore MD/Washington DC",
+                "description": "Light snow is expected on and off in the Alleghenies this morning.\nTotal accumulations will likely be around a coating to an inch in\nmost locations, with isolated totals up to 2 inches possible.\n\nPatchy freezing drizzle is also be possible, potentially leading\nto a glaze of ice in some locations.\n\nConditions may become slick this morning, so motorists and those\noutside walking are encouraged to exercise extra caution.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSLWX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KLWX 020710"
+                    ],
+                    "NWSheadline": [
+                        "LIGHT SNOW AND PATCHY FREEZING DRIZZLE THIS MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.5dadd0142621f1053a4158a2abe1d12d8fd2c7cd.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.5dadd0142621f1053a4158a2abe1d12d8fd2c7cd.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.5dadd0142621f1053a4158a2abe1d12d8fd2c7cd.001.1",
+                "areaDesc": "Divide; Burke; Renville; Bottineau; Rolette; Williams; Mountrail; McHenry; Pierce; McKenzie; Dunn; Mercer; Oliver; Sheridan; Wells; Foster; Golden Valley; Billings; Stark; Burleigh; Kidder; Stutsman; Slope; Hettinger; Grant; Bowman; Adams; Emmons; Logan; La Moure; McIntosh; Dickey; Northwest Ward; Central and Southern Ward/Minot Area; Western McLean; Eastern McLean; Western Morton; Eastern Morton; Western Sioux; Eastern Sioux",
+                "geocode": {
+                    "SAME": [
+                        "038023",
+                        "038013",
+                        "038075",
+                        "038009",
+                        "038079",
+                        "038105",
+                        "038061",
+                        "038049",
+                        "038069",
+                        "038053",
+                        "038025",
+                        "038057",
+                        "038065",
+                        "038083",
+                        "038103",
+                        "038031",
+                        "038033",
+                        "038007",
+                        "038089",
+                        "038015",
+                        "038043",
+                        "038093",
+                        "038087",
+                        "038041",
+                        "038037",
+                        "038011",
+                        "038001",
+                        "038029",
+                        "038047",
+                        "038045",
+                        "038051",
+                        "038021",
+                        "038101",
+                        "038055",
+                        "038059",
+                        "038085"
+                    ],
+                    "UGC": [
+                        "NDZ001",
+                        "NDZ002",
+                        "NDZ003",
+                        "NDZ004",
+                        "NDZ005",
+                        "NDZ009",
+                        "NDZ010",
+                        "NDZ012",
+                        "NDZ013",
+                        "NDZ017",
+                        "NDZ018",
+                        "NDZ019",
+                        "NDZ020",
+                        "NDZ022",
+                        "NDZ023",
+                        "NDZ025",
+                        "NDZ031",
+                        "NDZ032",
+                        "NDZ033",
+                        "NDZ035",
+                        "NDZ036",
+                        "NDZ037",
+                        "NDZ040",
+                        "NDZ041",
+                        "NDZ042",
+                        "NDZ043",
+                        "NDZ044",
+                        "NDZ046",
+                        "NDZ047",
+                        "NDZ048",
+                        "NDZ050",
+                        "NDZ051",
+                        "NDZ055",
+                        "NDZ056",
+                        "NDZ057",
+                        "NDZ058",
+                        "NDZ059",
+                        "NDZ060",
+                        "NDZ061",
+                        "NDZ062"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/NDZ001",
+                    "https://api.weather.gov/zones/forecast/NDZ002",
+                    "https://api.weather.gov/zones/forecast/NDZ003",
+                    "https://api.weather.gov/zones/forecast/NDZ004",
+                    "https://api.weather.gov/zones/forecast/NDZ005",
+                    "https://api.weather.gov/zones/forecast/NDZ009",
+                    "https://api.weather.gov/zones/forecast/NDZ010",
+                    "https://api.weather.gov/zones/forecast/NDZ012",
+                    "https://api.weather.gov/zones/forecast/NDZ013",
+                    "https://api.weather.gov/zones/forecast/NDZ017",
+                    "https://api.weather.gov/zones/forecast/NDZ018",
+                    "https://api.weather.gov/zones/forecast/NDZ019",
+                    "https://api.weather.gov/zones/forecast/NDZ020",
+                    "https://api.weather.gov/zones/forecast/NDZ022",
+                    "https://api.weather.gov/zones/forecast/NDZ023",
+                    "https://api.weather.gov/zones/forecast/NDZ025",
+                    "https://api.weather.gov/zones/forecast/NDZ031",
+                    "https://api.weather.gov/zones/forecast/NDZ032",
+                    "https://api.weather.gov/zones/forecast/NDZ033",
+                    "https://api.weather.gov/zones/forecast/NDZ035",
+                    "https://api.weather.gov/zones/forecast/NDZ036",
+                    "https://api.weather.gov/zones/forecast/NDZ037",
+                    "https://api.weather.gov/zones/forecast/NDZ040",
+                    "https://api.weather.gov/zones/forecast/NDZ041",
+                    "https://api.weather.gov/zones/forecast/NDZ042",
+                    "https://api.weather.gov/zones/forecast/NDZ043",
+                    "https://api.weather.gov/zones/forecast/NDZ044",
+                    "https://api.weather.gov/zones/forecast/NDZ046",
+                    "https://api.weather.gov/zones/forecast/NDZ047",
+                    "https://api.weather.gov/zones/forecast/NDZ048",
+                    "https://api.weather.gov/zones/forecast/NDZ050",
+                    "https://api.weather.gov/zones/forecast/NDZ051",
+                    "https://api.weather.gov/zones/forecast/NDZ055",
+                    "https://api.weather.gov/zones/forecast/NDZ056",
+                    "https://api.weather.gov/zones/forecast/NDZ057",
+                    "https://api.weather.gov/zones/forecast/NDZ058",
+                    "https://api.weather.gov/zones/forecast/NDZ059",
+                    "https://api.weather.gov/zones/forecast/NDZ060",
+                    "https://api.weather.gov/zones/forecast/NDZ061",
+                    "https://api.weather.gov/zones/forecast/NDZ062"
+                ],
+                "references": [],
+                "sent": "2027-01-02T00:50:00-06:00",
+                "effective": "2027-01-02T00:50:00-06:00",
+                "onset": "2027-01-02T00:50:00-06:00",
+                "expires": "2027-01-02T04:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Bismarck ND",
+                "headline": "Special Weather Statement issued January 2 at 12:50AM CST by NWS Bismarck ND",
+                "description": "Areas of fog will reduce visibility to one quarter mile or less\nat times across parts of western and central North Dakota\ntonight. Motorists should be prepared for rapidly changing\nvisibility and use extra caution traveling. Be extra cautious at\nintersections and railroad crossings.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSBIS"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KBIS 020650"
+                    ],
+                    "NWSheadline": [
+                        "AREAS OF FOG ACROSS WESTERN AND CENTRAL NORTH DAKOTA TONIGHT"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.ae3e0f161b8691136faa47544f5174b4da9084e9.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.ae3e0f161b8691136faa47544f5174b4da9084e9.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.ae3e0f161b8691136faa47544f5174b4da9084e9.001.1",
+                "areaDesc": "Eastern Preston; Western Tucker; Eastern Tucker",
+                "geocode": {
+                    "SAME": [
+                        "054077",
+                        "054093"
+                    ],
+                    "UGC": [
+                        "WVZ512",
+                        "WVZ513",
+                        "WVZ514"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WVZ512",
+                    "https://api.weather.gov/zones/forecast/WVZ513",
+                    "https://api.weather.gov/zones/forecast/WVZ514"
+                ],
+                "references": [],
+                "sent": "2027-01-01T20:17:00-05:00",
+                "effective": "2027-01-01T20:17:00-05:00",
+                "onset": "2027-01-01T20:17:00-05:00",
+                "expires": "2027-01-02T07:15:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Pittsburgh PA",
+                "headline": "Special Weather Statement issued January 1 at 8:17PM EST by NWS Pittsburgh PA",
+                "description": "..LIGHT GLAZE OF ICE POSSIBLE OVERNIGHT...\n\nA light wintry mix will accompany a cold front overnight.\nPrecipitation should mainly fall as snow with an inch or less of\naccumulation. However, a mix with or change to light freezing rain\nor freezing drizzle is possible at times between midnight and 7\nAM. With surface temperatures likely below freezing, this could\ncause icy conditions on roads and sidewalks.\n\nBe prepared for the potential for slippery conditions overnight\nthat could create hazardous conditions for driving or outdoor\nwalking. If confidence in freezing rain increases, a Winter\nWeather Advisory may be issued.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSPBZ"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KPBZ 020117"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d84cab6974275cc928d4bed760646ce5642d93ed.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d84cab6974275cc928d4bed760646ce5642d93ed.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.d84cab6974275cc928d4bed760646ce5642d93ed.001.1",
+                "areaDesc": "Extreme Western Allegany; Western Garrett; Eastern Garrett; Western Highland; Western Grant; Western Mineral; Western Pendleton",
+                "geocode": {
+                    "SAME": [
+                        "024001",
+                        "024023",
+                        "051091",
+                        "054023",
+                        "054057",
+                        "054071"
+                    ],
+                    "UGC": [
+                        "MDZ501",
+                        "MDZ509",
+                        "MDZ510",
+                        "VAZ503",
+                        "WVZ501",
+                        "WVZ503",
+                        "WVZ505"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MDZ501",
+                    "https://api.weather.gov/zones/forecast/MDZ509",
+                    "https://api.weather.gov/zones/forecast/MDZ510",
+                    "https://api.weather.gov/zones/forecast/VAZ503",
+                    "https://api.weather.gov/zones/forecast/WVZ501",
+                    "https://api.weather.gov/zones/forecast/WVZ503",
+                    "https://api.weather.gov/zones/forecast/WVZ505"
+                ],
+                "references": [],
+                "sent": "2027-01-01T20:02:00-05:00",
+                "effective": "2027-01-01T20:02:00-05:00",
+                "onset": "2027-01-01T20:02:00-05:00",
+                "expires": "2027-01-02T04:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Baltimore MD/Washington DC",
+                "headline": "Special Weather Statement issued January 1 at 8:02PM EST by NWS Baltimore MD/Washington DC",
+                "description": "Light snow is expected on and off in the Alleghenies tonight into\nearly Saturday morning. Total accumulations will likely be around\na coating to an inch in most locations, with isolated totals up\nto 2 inches possible. Patchy freezing drizzle may also be possible,\npotentially leading to a glaze of ice in some locations.\n\nConditions may become slick later tonight, so motorists and those\noutside walking are encouraged to exercise caution. If confidence\nin freezing drizzle occurring increases, a Winter Weather Advisory\nmay need to be issued later tonight.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSLWX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KLWX 020102"
+                    ],
+                    "NWSheadline": [
+                        "LIGHT SNOW EXPECTED, FREEZING DRIZZLE POSSIBLE TONIGHT"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.7f6a5ff8c28a69136e1ebfb39b8132ddc4fd1c48.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.7f6a5ff8c28a69136e1ebfb39b8132ddc4fd1c48.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.7f6a5ff8c28a69136e1ebfb39b8132ddc4fd1c48.001.1",
+                "areaDesc": "Southeast Nicholas; Southeast Webster; Northwest Pocahontas; Southeast Randolph",
+                "geocode": {
+                    "SAME": [
+                        "054067",
+                        "054101",
+                        "054075",
+                        "054083"
+                    ],
+                    "UGC": [
+                        "WVZ520",
+                        "WVZ522",
+                        "WVZ523",
+                        "WVZ526"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/WVZ520",
+                    "https://api.weather.gov/zones/forecast/WVZ522",
+                    "https://api.weather.gov/zones/forecast/WVZ523",
+                    "https://api.weather.gov/zones/forecast/WVZ526"
+                ],
+                "references": [],
+                "sent": "2027-01-01T19:53:00-05:00",
+                "effective": "2027-01-01T19:53:00-05:00",
+                "onset": "2027-01-01T19:53:00-05:00",
+                "expires": "2027-01-02T04:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Charleston WV",
+                "headline": "Special Weather Statement issued January 1 at 7:53PM EST by NWS Charleston WV",
+                "description": "A cold front will bring light precipitation to the area from\naround midnight into Saturday morning, with patchy freezing\ndrizzle and up to an inch or two of snow accumulation expected in\nthe higher elevations of the northeast mountains.\n\nRoads may become slick in spots from around midnight into early\nSaturday morning. Please use caution if traveling, slow down, and\nallow extra time to reach your destination.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSRLX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KRLX 020053"
+                    ],
+                    "NWSheadline": [
+                        "LIGHT WINTRY MIX POSSIBLE OVERNIGHT"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2027-01-02T07:15:50+00:00"
+}

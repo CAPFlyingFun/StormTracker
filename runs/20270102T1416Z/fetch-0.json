@@ -1,0 +1,279 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.855850a95d9e3da239d425b24f6899ca1fc7a698.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.855850a95d9e3da239d425b24f6899ca1fc7a698.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.855850a95d9e3da239d425b24f6899ca1fc7a698.001.1",
+                "areaDesc": "Goliad; Victoria; Inland Refugio; Inland Calhoun; Coastal Refugio; Coastal Calhoun",
+                "geocode": {
+                    "SAME": [
+                        "048175",
+                        "048469",
+                        "048391",
+                        "048057"
+                    ],
+                    "UGC": [
+                        "TXZ233",
+                        "TXZ234",
+                        "TXZ246",
+                        "TXZ247",
+                        "TXZ346",
+                        "TXZ347"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/TXZ233",
+                    "https://api.weather.gov/zones/forecast/TXZ234",
+                    "https://api.weather.gov/zones/forecast/TXZ246",
+                    "https://api.weather.gov/zones/forecast/TXZ247",
+                    "https://api.weather.gov/zones/forecast/TXZ346",
+                    "https://api.weather.gov/zones/forecast/TXZ347"
+                ],
+                "references": [],
+                "sent": "2027-01-02T05:41:00-06:00",
+                "effective": "2027-01-02T05:41:00-06:00",
+                "onset": "2027-01-02T05:41:00-06:00",
+                "expires": "2027-01-02T09:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Corpus Christi TX",
+                "headline": "Special Weather Statement issued January 2 at 5:41AM CST by NWS Corpus Christi TX",
+                "description": "Areas of fog have developed across the Victoria Crossroads this\nmorning. Expect visibilities generally 2 to 4 miles with a few\nlocations seeing visibilities 1/4 mile or less at times.\n\nUse caution if traveling as visibility may change rapidly\nin a short amount of time. Use low beam headlights and leave\nextra distance between your vehicle and others on the road.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSCRP"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS84 KCRP 021141"
+                    ],
+                    "NWSheadline": [
+                        "AREAS OF FOG THIS MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.db5f61bcf330b6e447f39d0e164758cb229da9ef.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.db5f61bcf330b6e447f39d0e164758cb229da9ef.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.db5f61bcf330b6e447f39d0e164758cb229da9ef.001.1",
+                "areaDesc": "Grant; Towner; Benson; Eddy; Ransom; Sargent",
+                "geocode": {
+                    "SAME": [
+                        "027051",
+                        "038095",
+                        "038005",
+                        "038027",
+                        "038073",
+                        "038081"
+                    ],
+                    "UGC": [
+                        "MNZ040",
+                        "NDZ006",
+                        "NDZ014",
+                        "NDZ024",
+                        "NDZ049",
+                        "NDZ052"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MNZ040",
+                    "https://api.weather.gov/zones/forecast/NDZ006",
+                    "https://api.weather.gov/zones/forecast/NDZ014",
+                    "https://api.weather.gov/zones/forecast/NDZ024",
+                    "https://api.weather.gov/zones/forecast/NDZ049",
+                    "https://api.weather.gov/zones/forecast/NDZ052"
+                ],
+                "references": [],
+                "sent": "2027-01-02T03:09:00-06:00",
+                "effective": "2027-01-02T03:09:00-06:00",
+                "onset": "2027-01-02T03:09:00-06:00",
+                "expires": "2027-01-02T09:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Grand Forks ND",
+                "headline": "Special Weather Statement issued January 2 at 3:09AM CST by NWS Grand Forks ND",
+                "description": "Patches of fog occasionally reducing visibility to below one mile\nhave developed across eastern North Dakota and west central\nMinnesota this morning. In addition, temperatures below freezing\ncould bring slick spots. Travelers should be prepared for rapidly\ndeteriorating visibility, and to use extra caution at\nintersections, railroad crossings, and school bus stops. Fog and\nmist should improve by mid morning.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSFGF"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KFGF 020909"
+                    ],
+                    "NWSheadline": [
+                        "PATCHY FOG ACROSS PORTIONS OF EASTERN NORTH DAKOTA AND WEST CENTRAL MINNESOTA"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.54808dc6e1d51fcc6e750ff8e46082f39270d3b3.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.54808dc6e1d51fcc6e750ff8e46082f39270d3b3.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.54808dc6e1d51fcc6e750ff8e46082f39270d3b3.001.1",
+                "areaDesc": "Extreme Western Allegany; Western Garrett; Eastern Garrett; Western Highland; Western Grant; Western Mineral; Western Pendleton",
+                "geocode": {
+                    "SAME": [
+                        "024001",
+                        "024023",
+                        "051091",
+                        "054023",
+                        "054057",
+                        "054071"
+                    ],
+                    "UGC": [
+                        "MDZ501",
+                        "MDZ509",
+                        "MDZ510",
+                        "VAZ503",
+                        "WVZ501",
+                        "WVZ503",
+                        "WVZ505"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MDZ501",
+                    "https://api.weather.gov/zones/forecast/MDZ509",
+                    "https://api.weather.gov/zones/forecast/MDZ510",
+                    "https://api.weather.gov/zones/forecast/VAZ503",
+                    "https://api.weather.gov/zones/forecast/WVZ501",
+                    "https://api.weather.gov/zones/forecast/WVZ503",
+                    "https://api.weather.gov/zones/forecast/WVZ505"
+                ],
+                "references": [],
+                "sent": "2027-01-02T02:10:00-05:00",
+                "effective": "2027-01-02T02:10:00-05:00",
+                "onset": "2027-01-02T02:10:00-05:00",
+                "expires": "2027-01-02T10:00:00-05:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Baltimore MD/Washington DC",
+                "headline": "Special Weather Statement issued January 2 at 2:10AM EST by NWS Baltimore MD/Washington DC",
+                "description": "Light snow is expected on and off in the Alleghenies this morning.\nTotal accumulations will likely be around a coating to an inch in\nmost locations, with isolated totals up to 2 inches possible.\n\nPatchy freezing drizzle is also be possible, potentially leading\nto a glaze of ice in some locations.\n\nConditions may become slick this morning, so motorists and those\noutside walking are encouraged to exercise extra caution.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSLWX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS81 KLWX 020710"
+                    ],
+                    "NWSheadline": [
+                        "LIGHT SNOW AND PATCHY FREEZING DRIZZLE THIS MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2027-01-02T14:15:50+00:00"
+}

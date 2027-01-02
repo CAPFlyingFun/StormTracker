@@ -1,0 +1,446 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.96e8089b04648c173062f93be30481f224a6f36a.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.96e8089b04648c173062f93be30481f224a6f36a.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.96e8089b04648c173062f93be30481f224a6f36a.001.1",
+                "areaDesc": "Koochiching; North St. Louis; Northern Cook/Northern Lake; North Itasca; Central St. Louis; North Cass; South Itasca; South Cass; Crow Wing; Northern Aitkin; South Aitkin; Carlton/South St. Louis",
+                "geocode": {
+                    "SAME": [
+                        "027071",
+                        "027137",
+                        "027031",
+                        "027075",
+                        "027061",
+                        "027021",
+                        "027035",
+                        "027001",
+                        "027017"
+                    ],
+                    "UGC": [
+                        "MNZ010",
+                        "MNZ011",
+                        "MNZ012",
+                        "MNZ018",
+                        "MNZ019",
+                        "MNZ025",
+                        "MNZ026",
+                        "MNZ033",
+                        "MNZ034",
+                        "MNZ035",
+                        "MNZ036",
+                        "MNZ037"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MNZ010",
+                    "https://api.weather.gov/zones/forecast/MNZ011",
+                    "https://api.weather.gov/zones/forecast/MNZ012",
+                    "https://api.weather.gov/zones/forecast/MNZ018",
+                    "https://api.weather.gov/zones/forecast/MNZ019",
+                    "https://api.weather.gov/zones/forecast/MNZ025",
+                    "https://api.weather.gov/zones/forecast/MNZ026",
+                    "https://api.weather.gov/zones/forecast/MNZ033",
+                    "https://api.weather.gov/zones/forecast/MNZ034",
+                    "https://api.weather.gov/zones/forecast/MNZ035",
+                    "https://api.weather.gov/zones/forecast/MNZ036",
+                    "https://api.weather.gov/zones/forecast/MNZ037"
+                ],
+                "references": [],
+                "sent": "2027-01-02T10:53:00-06:00",
+                "effective": "2027-01-02T10:53:00-06:00",
+                "onset": "2027-01-02T10:53:00-06:00",
+                "expires": "2027-01-02T13:00:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Duluth MN",
+                "headline": "Special Weather Statement issued January 2 at 10:53AM CST by NWS Duluth MN",
+                "description": "At 1030 AM CST Saturday, automated observations and webcams\nindicated areas of reduced visibility north of a line from the\nBrainerd Lakes to near Aitkin and McGregor to Hibbing and Eveleth.\nThe reduced visibility was likely due to freezing drizzle.\n\nTemperatures will slowly warm to near freezing in the Brainerd\nLakes this afternoon while remaining below freezing elsewhere.\nTherefore the potential for freezing drizzle will persist through\nthe afternoon.\n\nFreezing drizzle may coat roadways with a thin layer of ice that\nmay be invisible. If you are traveling, be prepared for changing\nroad conditions, especially on bridges, overpasses, and around\ncurves. Reduce your speed and allow extra stopping distance. Avoid\nbraking suddenly. Sidewalks and decks may become slippery.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSDLH"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KDLH 021653"
+                    ],
+                    "NWSheadline": [
+                        "AREAS OF FREEZING DRIZZLE TODAY OVER PORTIONS OF NORTHEAST MINNESOTA"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.e30f10502c1a3868eac034a69605e3496171fdf4.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.e30f10502c1a3868eac034a69605e3496171fdf4.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.e30f10502c1a3868eac034a69605e3496171fdf4.001.1",
+                "areaDesc": "North Clearwater; South Beltrami; South Clearwater; Hubbard; East Becker; East Otter Tail; Wadena",
+                "geocode": {
+                    "SAME": [
+                        "027029",
+                        "027007",
+                        "027057",
+                        "027005",
+                        "027111",
+                        "027159"
+                    ],
+                    "UGC": [
+                        "MNZ016",
+                        "MNZ017",
+                        "MNZ023",
+                        "MNZ024",
+                        "MNZ028",
+                        "MNZ031",
+                        "MNZ032"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/MNZ016",
+                    "https://api.weather.gov/zones/forecast/MNZ017",
+                    "https://api.weather.gov/zones/forecast/MNZ023",
+                    "https://api.weather.gov/zones/forecast/MNZ024",
+                    "https://api.weather.gov/zones/forecast/MNZ028",
+                    "https://api.weather.gov/zones/forecast/MNZ031",
+                    "https://api.weather.gov/zones/forecast/MNZ032"
+                ],
+                "references": [],
+                "sent": "2027-01-02T10:36:00-06:00",
+                "effective": "2027-01-02T10:36:00-06:00",
+                "onset": "2027-01-02T10:36:00-06:00",
+                "expires": "2027-01-02T16:45:00-06:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Grand Forks ND",
+                "headline": "Special Weather Statement issued January 2 at 10:36AM CST by NWS Grand Forks ND",
+                "description": "Mist and drizzle are combining with below freezing temperatures\nthis morning, leading to patchy slick spots and reduced\nvisibility. Temperatures will climb very slowly through the\nremainder of the morning and into the afternoon, but are expected\nto remain at or just below freezing through at least the early\nafternoon. Isolated minor travel impacts are possible, especially\non untreated surfaces.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSFGF"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS83 KFGF 021636"
+                    ],
+                    "NWSheadline": [
+                        "PATCHY FREEZING DRIZZLE THROUGH MID AFTERNOON"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.2285814f2de51b7dcdbe7c68dc3768e84113c089.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.2285814f2de51b7dcdbe7c68dc3768e84113c089.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.2285814f2de51b7dcdbe7c68dc3768e84113c089.001.1",
+                "areaDesc": "Northern Blue Mountains of Oregon; Foothills of the Northern Blue Mountains of Oregon; Foothills of the Blue Mountains of Washington; Northwest Blue Mountains",
+                "geocode": {
+                    "SAME": [
+                        "041059",
+                        "041061",
+                        "041063",
+                        "053013",
+                        "053071"
+                    ],
+                    "UGC": [
+                        "ORZ502",
+                        "ORZ507",
+                        "WAZ029",
+                        "WAZ030"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ORZ502",
+                    "https://api.weather.gov/zones/forecast/ORZ507",
+                    "https://api.weather.gov/zones/forecast/WAZ029",
+                    "https://api.weather.gov/zones/forecast/WAZ030"
+                ],
+                "references": [],
+                "sent": "2027-01-02T07:27:00-08:00",
+                "effective": "2027-01-02T07:27:00-08:00",
+                "onset": "2027-01-02T07:27:00-08:00",
+                "expires": "2027-01-02T10:00:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Pendleton OR",
+                "headline": "Special Weather Statement issued January 2 at 7:27AM PST by NWS Pendleton OR",
+                "description": "Areas of dense freezing fog with visibility below one quarter\nmile has been observed on road cameras and weather stations along\nportions of Interstate 84 near Cabbage Hill and Dead Mans Pass as\nwell as at Tollgate. There are likely other areas of freezing fog\nas well throughout the Blue Mountains and Foothills areas through\nlate morning. Visibilities will be reduced to one half mile or\nless in spots with icing from freezing fog creating locally slick\nconditions.\n\nUse caution when traveling as visibility can change quickly. Slow\ndown and allow for extra space between your vehicle and those\naround you.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSPDT"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KPDT 021527"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d45ce89263ea76ca12af4f219d553a6d4f4ec2ca.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d45ce89263ea76ca12af4f219d553a6d4f4ec2ca.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.d45ce89263ea76ca12af4f219d553a6d4f4ec2ca.001.1",
+                "areaDesc": "Northern Blue Mountains of Oregon; Foothills of the Northern Blue Mountains of Oregon; Foothills of the Blue Mountains of Washington; Northwest Blue Mountains",
+                "geocode": {
+                    "SAME": [
+                        "041059",
+                        "041061",
+                        "041063",
+                        "053013",
+                        "053071"
+                    ],
+                    "UGC": [
+                        "ORZ502",
+                        "ORZ507",
+                        "WAZ029",
+                        "WAZ030"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ORZ502",
+                    "https://api.weather.gov/zones/forecast/ORZ507",
+                    "https://api.weather.gov/zones/forecast/WAZ029",
+                    "https://api.weather.gov/zones/forecast/WAZ030"
+                ],
+                "references": [],
+                "sent": "2027-01-02T06:58:00-08:00",
+                "effective": "2027-01-02T06:58:00-08:00",
+                "onset": "2027-01-02T06:58:00-08:00",
+                "expires": "2027-01-02T09:30:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Pendleton OR",
+                "headline": "Special Weather Statement issued January 2 at 6:58AM PST by NWS Pendleton OR",
+                "description": "Areas of dense freezing fog with visibility below one quarter\nmile has been observed on road cameras and weather stations along\nportions of Interstate 90 near Cabbage Hill and Dead Mans Pass as\nwell as at Tollgate. There are likely other areas of freezing fog\nas well throughout the Blue Mountains and Foothills areas through\nlate morning. Visibilities will be reduced to one half mile or\nless in spots with icing from freezing fog creating locally slick\nconditions.\n\nUse caution when traveling as visibility can change quickly. Slow\ndown and allow for extra space between your vehicle and those\naround you.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSPDT"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KPDT 021458"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.108e286ed7b980fd6d10428e87b5550268c8f538.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.108e286ed7b980fd6d10428e87b5550268c8f538.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.108e286ed7b980fd6d10428e87b5550268c8f538.001.1",
+                "areaDesc": "East Turnagain Arm; Portage; Turnagain Pass",
+                "geocode": {
+                    "SAME": [
+                        "002020",
+                        "002122"
+                    ],
+                    "UGC": [
+                        "AKZ703",
+                        "AKZ704",
+                        "AKZ727"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ703",
+                    "https://api.weather.gov/zones/forecast/AKZ704",
+                    "https://api.weather.gov/zones/forecast/AKZ727"
+                ],
+                "references": [],
+                "sent": "2027-01-02T05:26:00-09:00",
+                "effective": "2027-01-02T05:26:00-09:00",
+                "onset": "2027-01-02T05:26:00-09:00",
+                "expires": "2027-01-02T18:00:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Anchorage AK",
+                "headline": "Special Weather Statement issued January 2 at 5:26AM AKST by NWS Anchorage AK",
+                "description": "Light to moderate rain and snow showers will continue in similar\nfashion to Friday. Snow levels will vary between 600 and 1100 ft\ntoday, placing the summit of Turnagain Pass frequently between the\nmelt and snow accumulation zone. An additional 3 to 8 inches of\nwet snow accumulation is expected at the top of the pass through\nSunday morning. For lower elevations from Girdwood to the base of\nTurnagain Pass, widespread standing water has been reported over\nthe past 24 hours in addition to rain on compacted snow and/or\nice. Large snow berms on the sides of the roadways due to recent\nsnow is leading to poor drainage throughout the area with reports\nof water streaming down the Seward Highway from the top of\nTurnagain Pass. The combination of ponding water and rain on icy\nsurfaces can lead to hydroplaining and difficult travel\nconditions. Exercise caution driving the Seward Highway today.\nAdditional liquid accumulations of 0.5 to 1.25 inches are\nexpected, with the higher amounts closer to Portage.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAER"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK81 PAFC 021426"
+                    ],
+                    "NWSheadline": [
+                        "MODERATE RAIN AND HIGHER ELEVATION SNOW FROM GIRDWOOD TO TURNAGAIN PASS TO CONTINUE THROUGH SUNDAY MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2027-01-02T17:16:02+00:00"
+}

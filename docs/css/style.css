@@ -1266,3 +1266,34 @@ html.wx-cards #wxc-trop .wx-card-head{display:none}
 .trip-dates label{flex:1;min-width:0;font-size:0.72em;color:var(--text-muted)}
 .loc-overlay-inner .trip-find input,.loc-overlay-inner .trip-dates input{padding:9px 8px;font-size:16px;min-width:0;color-scheme:dark}
 .loc-overlay-inner .trip-dates input{margin-top:3px;-webkit-appearance:none;appearance:none}
+
+/* v8.84: Drive weather */
+.drive-inner{max-width:460px}
+.drive-head{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:1.05em;color:var(--text-primary);margin-bottom:8px}
+.drive-lb{display:block;margin:12px 0 4px;font-size:0.78em;font-weight:600;color:var(--text-muted)}
+.loc-overlay-inner.drive-inner input{padding:11px 12px;font-size:16px;color-scheme:dark;-webkit-appearance:none;appearance:none;min-width:0}
+.drive-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.drive-chips button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:7px 10px;border-radius:16px;border:1px solid var(--border-subtle);background:rgba(255,255,255,0.04);color:var(--text-primary);font-size:0.78em;cursor:pointer}
+.drive-chips button.on{border-color:var(--accent-cyan);background:rgba(0,229,255,0.14);color:var(--accent-cyan);font-weight:700}
+.drive-msg,.drive-warn{margin-top:10px;padding:8px 10px;border-radius:8px;font-size:0.82em;line-height:1.45;color:var(--text-primary);background:rgba(255,213,74,0.09);border:1px solid rgba(255,213,74,0.35)}
+.drive-warn{background:rgba(255,51,85,0.13);border-color:rgba(255,51,85,0.55)}
+.drive-foot{margin-top:12px;font-size:0.7em;line-height:1.5;color:var(--text-muted)}
+.drive-foot a{color:var(--accent-cyan)}
+.drive-sum{padding:10px 12px;border-radius:10px;background:rgba(0,229,255,0.06);border:1px solid rgba(0,229,255,0.25)}
+.drive-to{font-weight:700;color:var(--text-primary);overflow-wrap:anywhere}
+.drive-big{margin-top:8px;font-size:1.02em;font-weight:700;line-height:1.35;color:var(--text-primary)}
+.drive-src{opacity:0.75}
+.drive-list{margin-top:8px}
+.drive-row{display:flex;gap:8px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--border-subtle)}
+.drive-t{width:62px;flex:none;text-align:right;font-size:0.82em;color:var(--text-primary);font-variant-numeric:tabular-nums}
+.drive-t span{display:block;font-size:0.8em;color:var(--text-muted)}
+.drive-ic{width:28px;flex:none;text-align:center;font-size:1.25em}
+.drive-mi{flex:none;font-size:0.72em;color:var(--text-muted)}
+.drive-al{display:inline-block;margin-top:4px;margin-right:4px;padding:2px 7px;border-radius:6px;font-size:0.72em;background:rgba(255,213,74,0.13);color:var(--accent-yellow)}
+.drive-al.hot{background:rgba(255,51,85,0.16);color:#ff8095}
+#drive-bar{display:block;width:100%;margin:0 0 8px;padding:8px 12px;text-align:left;border-radius:10px;border:1px solid rgba(0,229,255,0.3);background:rgba(0,229,255,0.07);color:var(--text-primary);font-family:inherit;font-size:0.8em;line-height:1.45;cursor:pointer}
+#drive-bar span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#drive-bar .drive-bar2{color:var(--accent-cyan);white-space:normal}
+.drive-pill{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;padding:2px 7px;border-radius:11px;background:rgba(6,14,26,0.92);border:1.5px solid #fff;color:#fff;font:700 11px/1.5 Inter,sans-serif}
+.drive-pill.hot{border-color:#ff3355;background:rgba(74,8,22,0.95)}
+.drive-far .drive-mk:nth-of-type(odd) .drive-pill{display:none}

@@ -93,6 +93,7 @@ function initRadar(){
     S._rangeCircle=L.circle([S.lat,S.lon],{radius:S.scanRadius*1609.34,color:'#3b82f6',fill:false,weight:1,dashArray:'6 4'}).addTo(map);
     S._userMarker=L.circleMarker([S.lat,S.lon],{radius:5,color:'#3b82f6',fillColor:'#3b82f6',fillOpacity:1}).addTo(map);
     S.map=map;
+    if(typeof driveDraw==='function')driveDraw();
     if(typeof refreshMapIsobars==='function')setTimeout(()=>{try{refreshMapIsobars()}catch(e){}},0);
     if(typeof refreshVelocity==='function')setTimeout(()=>{try{refreshVelocity()}catch(e){}},600);
     // v6.25: floating AUTO-DISTANCE readout — live distance + direction from YOUR

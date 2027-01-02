@@ -69,7 +69,7 @@ function _shareLoadLib(){
   };
   _share.lib=new Promise((res,rej)=>{
     if(window.htmlToImage)return res(window.htmlToImage);
-    const src='js/vendor/html-to-image.js?v=981';
+    const src='js/vendor/html-to-image.js?v=982';
     load(src,res,()=>setTimeout(()=>load(src+'&retry=1',res,e=>{_share.lib=null;rej(e)}),1500));
   });
   return _share.lib;
@@ -256,6 +256,8 @@ async function _shareCaptureTab(lib,tab,o,reps){
         imagePlaceholder:'data:image/gif;base64,R0lGODlhAQABAAAAACw=',
         filter:n=>{
           if(bad.has(n)||(n.classList&&n.classList.contains('leaflet-control-container')))return false;
+          // the drive line leads to the door: it stays out when the location is hidden
+          if(o.loc==='hide'&&n.classList&&(n.classList.contains('drive-line')||n.classList.contains('drive-mk')))return false;
           // Closed drop-downs: keep the heading, skip what is folded inside.
           const par=n.parentElement;
           if(par&&par.tagName==='DETAILS'&&!par.open&&n.tagName!=='SUMMARY')return false;

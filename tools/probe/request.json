@@ -1,78 +1,35 @@
 {
   "target": "branch",
   "places": [
-    "Montgomery, AL"
+    "Pensacola, FL"
   ],
   "zooms": [
     200
   ],
   "tabs": [
-    "weather"
+    "weather",
+    "storms"
   ],
   "sizes": [
-    "phone",
-    "phone-land"
+    "phone"
   ],
-  "share": [
-    {
-      "tabs": [
-        "radar"
-      ],
-      "loc": "hide"
-    },
-    {
-      "tabs": [
-        "radar"
-      ],
-      "loc": "full"
-    }
+  "dumpScan": true,
+  "archive": true,
+  "fetch": [
+    "https://api.weather.gov/alerts/active?event=Special%20Marine%20Warning,Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Weather%20Statement",
+    "https://api.weather.gov/stations/KPNS/observations/latest"
   ],
-  "logMatch": "HBQ|Drive\\]",
+  "fetchSave": true,
+  "note": "v8.02 storms tab check",
+  "velocity": false,
+  "sonarCard": true,
+  "dumpMet": false,
+  "logMatch": "LineMotion|Stations|Pirate|LINE|\\[ltg\\]|STcmp|STal|STaw",
   "evalShots": [
     {
-      "name": "a-popup",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const log=m=>console.log('[HBQ] '+m);toggleTravelMode();})().catch(e=>console.log('[HBQ] ERR '+e.message))",
-      "wait": 1200
-    },
-    {
-      "name": "b-form",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const log=m=>console.log('[HBQ] '+m);const st=l=>{const d=_drive;if(!d)return log(l+' no drive');const v=driveView(),w=d.wx||{};log(l+' mi='+Math.round(d.mi)+' '+driveDur(d.sec)+' stops='+d.stops.length+' fc='+(w.fc?w.fc.length:w.fcErr)+' radar='+(w.radar?w.radar.src+' mv='+JSON.stringify(w.radar.mv)+' dry='+w.radar.dry:w.radarErr)+' al='+(w.al?'fail '+w.al.failed+' per '+w.al.per.map(a=>a.length).join('')+' route '+w.al.route.length:w.alErr));log(l+' head: '+_driveHeadline(v));v.stretches.forEach(x=>log(l+' wet: '+x.word+' '+x.when+' '+x.where+' '+x.src+' dbz'+x.dbz+' mm'+x.mm))};closeTravelIntervalPopup();openDrive();await W(500);document.getElementById('drive-from').value='6725 Highway 17, Clarkesville, GA 30523';document.getElementById('drive-to').value='222 W Main St, Pensacola, FL';const t=Date.now();driveGo();for(let i=0;i<60&&!_drive;i++)await W(500);log('route after '+(Date.now()-t)+' ms msg='+(_driveForm&&_driveForm.msg));for(let i=0;i<40&&!(_drive&&_drive.wx&&_drive.wx.fc&&_drive.wx.al);i++)await W(500);log('weather after '+(Date.now()-t)+' ms');st('whole');})().catch(e=>console.log('[HBQ] ERR '+e.message))",
-      "wait": 500
-    },
-    {
-      "name": "c-list",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const log=m=>console.log('[HBQ] '+m);const st=l=>{const d=_drive;if(!d)return log(l+' no drive');const v=driveView(),w=d.wx||{};log(l+' mi='+Math.round(d.mi)+' '+driveDur(d.sec)+' stops='+d.stops.length+' fc='+(w.fc?w.fc.length:w.fcErr)+' radar='+(w.radar?w.radar.src+' mv='+JSON.stringify(w.radar.mv)+' dry='+w.radar.dry:w.radarErr)+' al='+(w.al?'fail '+w.al.failed+' per '+w.al.per.map(a=>a.length).join('')+' route '+w.al.route.length:w.alErr));log(l+' head: '+_driveHeadline(v));v.stretches.forEach(x=>log(l+' wet: '+x.word+' '+x.when+' '+x.where+' '+x.src+' dbz'+x.dbz+' mm'+x.mm))};await W(20000);log('towns '+_drive.stops.map(s=>s.name||s.town).join(' | '));const p=driveAt(_drive.pts,190);driveFix(p[0],p[1]);await driveRefresh(true);await W(500);st('at190');})().catch(e=>console.log('[HBQ] ERR '+e.message))",
-      "wait": 800
-    },
-    {
-      "name": "d-list-bottom",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const log=m=>console.log('[HBQ] '+m);document.getElementById('drive-panel').scrollTop=9999;})().catch(e=>console.log('[HBQ] ERR '+e.message))",
-      "wait": 1500
-    },
-    {
-      "name": "e-map",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const log=m=>console.log('[HBQ] '+m);const st=l=>{const d=_drive;if(!d)return log(l+' no drive');const v=driveView(),w=d.wx||{};log(l+' mi='+Math.round(d.mi)+' '+driveDur(d.sec)+' stops='+d.stops.length+' fc='+(w.fc?w.fc.length:w.fcErr)+' radar='+(w.radar?w.radar.src+' mv='+JSON.stringify(w.radar.mv)+' dry='+w.radar.dry:w.radarErr)+' al='+(w.al?'fail '+w.al.failed+' per '+w.al.per.map(a=>a.length).join('')+' route '+w.al.route.length:w.alErr));log(l+' head: '+_driveHeadline(v));v.stretches.forEach(x=>log(l+' wet: '+x.word+' '+x.when+' '+x.where+' '+x.src+' dbz'+x.dbz+' mm'+x.mm))};driveShowMap();await W(9000);if(S.map&&!S.map.hasLayer(S.radarLayer))S.radarLayer.addTo(S.map);log('map z='+S.map.getZoom()+' layers='+(_driveLayer?_driveLayer.getLayers().length:0));})().catch(e=>console.log('[HBQ] ERR '+e.message))",
-      "wait": 3000
-    },
-    {
-      "name": "f-map-near",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const log=m=>console.log('[HBQ] '+m);const st=l=>{const d=_drive;if(!d)return log(l+' no drive');const v=driveView(),w=d.wx||{};log(l+' mi='+Math.round(d.mi)+' '+driveDur(d.sec)+' stops='+d.stops.length+' fc='+(w.fc?w.fc.length:w.fcErr)+' radar='+(w.radar?w.radar.src+' mv='+JSON.stringify(w.radar.mv)+' dry='+w.radar.dry:w.radarErr)+' al='+(w.al?'fail '+w.al.failed+' per '+w.al.per.map(a=>a.length).join('')+' route '+w.al.route.length:w.alErr));log(l+' head: '+_driveHeadline(v));v.stretches.forEach(x=>log(l+' wet: '+x.word+' '+x.when+' '+x.where+' '+x.src+' dbz'+x.dbz+' mm'+x.mm))};const p=driveAt(_drive.pts,_drive.fix.mi+60);S.map.setView([p[0],p[1]],8);await W(2500);log('bar '+document.getElementById('drive-bar').innerText.replace(/\\n/g,' / '));})().catch(e=>console.log('[HBQ] ERR '+e.message))",
-      "wait": 1500
-    },
-    {
-      "name": "g-weather",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const log=m=>console.log('[HBQ] '+m);switchPage('weather');})().catch(e=>console.log('[HBQ] ERR '+e.message))",
-      "wait": 1500
-    },
-    {
-      "name": "h-off",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const log=m=>console.log('[HBQ] '+m);openDrive();driveFix(33.9,-84.0);await W(500);log('off='+_drive.off);document.getElementById('drive-panel').scrollTop=0;})().catch(e=>console.log('[HBQ] ERR '+e.message))",
-      "wait": 800
-    },
-    {
-      "name": "i-back",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const log=m=>console.log('[HBQ] '+m);const st=l=>{const d=_drive;if(!d)return log(l+' no drive');const v=driveView(),w=d.wx||{};log(l+' mi='+Math.round(d.mi)+' '+driveDur(d.sec)+' stops='+d.stops.length+' fc='+(w.fc?w.fc.length:w.fcErr)+' radar='+(w.radar?w.radar.src+' mv='+JSON.stringify(w.radar.mv)+' dry='+w.radar.dry:w.radarErr)+' al='+(w.al?'fail '+w.al.failed+' per '+w.al.per.map(a=>a.length).join('')+' route '+w.al.route.length:w.alErr));log(l+' head: '+_driveHeadline(v));v.stretches.forEach(x=>log(l+' wet: '+x.word+' '+x.when+' '+x.where+' '+x.src+' dbz'+x.dbz+' mm'+x.mm))};const p=driveAt(_drive.pts,200);driveFix(p[0],p[1]);closeDrive();switchPage('radar');await W(2500);st('back200');log('bar top='+Math.round(document.getElementById('drive-bar').getBoundingClientRect().top)+' header bottom='+Math.round(document.querySelector('header').getBoundingClientRect().bottom)+' scroll='+document.querySelector('.container').scrollTop+' max='+(document.querySelector('.container').scrollHeight-document.querySelector('.container').clientHeight));})().catch(e=>console.log('[HBQ] ERR '+e.message))",
-      "wait": 800
+      "name": "stcmp",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(4000);\nconst t=s=>(s||'').replace(/\\s+/g,' ').replace(/[\u2192\u2934\u2935\u2191\u2193]/g,'').trim();const all={};\ndocument.querySelectorAll('.hero-stat-cell,.wind-stat-cell').forEach(c=>{const k=t((c.querySelector('.hero-side-label,.wind-stat-label')||{}).innerText).replace(/[^A-Za-z ]/g,'').trim().toUpperCase();const v=t((c.querySelector('.hero-side-val,.wind-stat-val')||{}).innerText);if(k&&v&&!(k in all))all[k]=v});\nconst pick=(...ks)=>{for(const k of ks)if(all[k])return all[k];return null};\nconst o={T:t((document.querySelector('.hero-temp-line')||{}).innerText),FL:pick('FEELS LIKE','WIND CHILL','HEAT INDEX'),RH:pick('HUMIDITY'),DP:pick('DEW PT'),W:pick('SPEED'),D:pick('DIRECTION'),G:pick('GUSTS')};\nconst m=document.querySelector('.fc16-mount');if(m)o.TD=t(m.innerText).slice(0,60);\nconsole.log('[STcmp] '+JSON.stringify(o));for(let i=0;i<20&&!(S.alerts&&S.alerts.length);i++)await W(500);\nconst al=(S.alerts||[]).map(a=>{const p=a.properties||a;return p.event+' to '+String(p.ends||p.expires||'').slice(5,16)});\nconsole.log('[STal] '+JSON.stringify({AL:al.slice(0,8),BAR:t((document.getElementById('threat-ticker-inner')||{}).innerText).slice(0,150)}));try{const h=await (await fetch('https://stormtracker-proxy.joshua-622.workers.dev/alert-watch',{signal:AbortSignal.timeout(8000)})).json();console.log('[STaw] '+JSON.stringify(h))}catch(e){console.log('[STaw] {\"err\":\"'+e.name+'\"}')}})()",
+      "wait": 9000
     }
   ]
 }

@@ -15,54 +15,62 @@
   "logMatch": "HBQ|Smooth",
   "evalShots": [
     {
-      "name": "a-raw-z8",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));switchPage('radar');await W(9000);S._showZones&&toggleStormZones();if(S._tracksMode!=='off'){while(S._tracksMode!=='off')toggleStormTracks()}while(S._pointsMode!=='off')toggleStormPoints();if(S.map&&!S.map.hasLayer(S.radarLayer))S.radarLayer.addTo(S.map);S.map.setView([32.6,-86.6],8);})()",
-      "wait": 6000
+      "name": "a-tap-hidden",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));switchPage('radar');await W(16000);S.map.setView([32.45,-86.55],8);await W(1500);info('before hidden='+!S.map.hasLayer(S.radarLayer)+' zones='+S._showZones);toggleRadarSmooth();await W(3000);info('after shown='+S.map.hasLayer(S.radarLayer)+' overlay='+S._radarOverlayVisible);})()",
+      "wait": 500
     },
     {
       "name": "b-smooth-z8",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));info('raw');const t0=performance.now();let long=0;const po=new PerformanceObserver(l=>l.getEntries().forEach(e=>{long+=e.duration}));po.observe({entryTypes:['longtask']});toggleRadarSmooth();S.radarLayer.on('load',()=>console.log('[HBQ] smooth loaded in '+Math.round(performance.now()-t0)+' ms, long tasks '+Math.round(long)+' ms'));await W(4000);info('smooth z8');})()",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));if(S._showZones)toggleStormZones();while(S._tracksMode!=='off')toggleStormTracks();while(S._pointsMode!=='off')toggleStormPoints();while(S._relMotionMode!=='off')toggleRelMotion();if(S._showPathArrows)togglePathArrows();await W(3000);info('z8');})()",
       "wait": 6000
     },
     {
-      "name": "c-raw-z10",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));toggleRadarSmooth();S.map.setView([32.6,-86.6],10);await W(2500);info('raw z10');})()",
+      "name": "c-raw-z8",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));toggleRadarSmooth();})()",
       "wait": 6000
     },
     {
-      "name": "d-smooth-z10",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));toggleRadarSmooth();await W(3500);info('smooth z10');})()",
+      "name": "d-raw-z10",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));S.map.setView([32.45,-86.55],10);await W(2500);info('raw z10');})()",
       "wait": 6000
     },
     {
-      "name": "e-smooth-z11",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));S.map.setView([32.6,-86.6],11);await W(3500);info('smooth z11');})()",
+      "name": "e-smooth-z10",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));let long=0;new PerformanceObserver(l=>l.getEntries().forEach(e=>{long+=e.duration})).observe({entryTypes:['longtask']});const t0=performance.now();toggleRadarSmooth();S.radarLayer.on('load',()=>console.log('[HBQ] z10 loaded '+Math.round(performance.now()-t0)+' ms'));await W(3500);info('smooth z10 longtasks='+Math.round(long));})()",
       "wait": 6000
     },
     {
-      "name": "f-smooth-z6",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));S.map.setView([32.6,-86.6],6);await W(3500);info('smooth z6');})()",
+      "name": "f-smooth-z11",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));S.map.setView([32.45,-86.55],11);await W(3500);info('smooth z11');})()",
       "wait": 6000
     },
     {
-      "name": "g-loop",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));S.map.setView([32.6,-86.6],8);await W(1500);document.getElementById('radar-anim-btn').click();await W(9000);info('loop '+S._radarAnimSrc+' frames='+S._radarAnimFrames.length);clearInterval(S._radarAnimTimer);})()",
-      "wait": 2500
+      "name": "g-smooth-z6",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));S.map.setView([32.45,-86.55],6);await W(3500);info('smooth z6');})()",
+      "wait": 6000
     },
     {
       "name": "h-rainviewer",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));stopRadarAnim(S.map);await W(1500);document.getElementById('radar-toggle-src').click();await W(6000);console.log('[HBQ] rv btn='+document.getElementById('btn-radar-smooth').style.display+' src='+S.radarSource);})()",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));S.map.setView([32.45,-86.55],8);document.getElementById('radar-toggle-src').click();await W(7000);if(S._showZones)toggleStormZones();if(!S.map.hasLayer(S.radarLayer))S.radarLayer.addTo(S.map);console.log('[HBQ] rv btn='+document.getElementById('btn-radar-smooth').style.display+' src='+S.radarSource);})()",
       "wait": 5000
     },
     {
       "name": "i-back",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));document.getElementById('radar-toggle-src').click();await W(6000);info('back');const g=document.createElement('canvas');const t=tiles().find(t=>t.width>1);g.width=t?t.width:1;})()",
-      "wait": 3000
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));document.getElementById('radar-toggle-src').click();await W(8000);info('back shown='+S.map.hasLayer(S.radarLayer));})()",
+      "wait": 1000
     },
     {
-      "name": "j-colors",
-      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const url=Object.values(S.radarLayer._rsSrc&&[...S.radarLayer._rsSrc.keys()]||[]);const h={};let un=0,n=0;for(const k of url.slice(0,12)){const [z,x,y]=k.split('/');const im=await loadTileImage('https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/'+z+'/'+x+'/'+y+'.png?t='+Date.now());if(!im)continue;const c=document.createElement('canvas');c.width=c.height=256;const q=c.getContext('2d');q.drawImage(im,0,0);const d=q.getImageData(0,0,256,256).data;for(let i=0;i<d.length;i+=4){if(d[i+3]<30)continue;n++;if(nexradRampDbz(d[i],d[i+1],d[i+2])===null){un++;const s=d[i]+','+d[i+1]+','+d[i+2];h[s]=(h[s]||0)+1}}}console.log('[HBQ] colors n='+n+' unknown='+un+' '+Object.entries(h).sort((a,b)=>b[1]-a[1]).slice(0,8).map(e=>e.join('x')).join(' '));})()",
-      "wait": 3000
+      "name": "j-pan",
+      "js": "(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const tiles=()=>[...document.querySelectorAll('#radar-map .leaflet-tile')].filter(t=>t._rs);\nconst info=l=>console.log('[HBQ] '+l+' layer='+(S.radarLayer&&S.radarLayer._rsSrc?'smooth':'plain')+' out='+(S.radarLayer._rsOut?S.radarLayer._rsOut.size:0)+' src='+(S.radarLayer._rsSrc?S.radarLayer._rsSrc.size:0)+' drawn='+tiles().filter(t=>t.width>1).length+' btn='+document.getElementById('btn-radar-smooth').style.display+'|'+document.getElementById('btn-radar-smooth').style.opacity+' z='+S.map.getZoom()+' lbl='+document.getElementById('radar-source-label').textContent.slice(0,40));for(let i=0;i<6;i++){S.map.panBy([150,-90],{animate:true});await W(450)}await W(2500);info('pan');})()",
+      "wait": 500
+    }
+  ],
+  "share": [
+    {
+      "tabs": [
+        "radar"
+      ],
+      "loc": "hide"
     }
   ]
 }

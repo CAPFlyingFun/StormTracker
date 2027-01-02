@@ -234,12 +234,18 @@ function syncSmoothBtn(){
 function toggleRadarSmooth(){
   const on=!radarSmoothOn();
   try{localStorage.setItem('st_radarSmooth',on?'1':'0')}catch(e){}
-  toast(on?'NEXRAD: smooth picture (arrival times still use the raw radar)':'NEXRAD: raw picture');
   syncSmoothBtn();
-  if(!S.map)return;
-  if(S._radarAnimPlaying){showRadarAnimFrame(S.map,S._radarAnimIdx);return}
+  let msg=on?'NEXRAD: smooth picture (arrival times still use the raw radar)':'NEXRAD: raw picture';
+  if(!S.map){toast(msg);return}
+  if(S._radarAnimPlaying){showRadarAnimFrame(S.map,S._radarAnimIdx);toast(msg);return}
   const shown=!S.radarLayer||S.map.hasLayer(S.radarLayer);
   showRadarLayer(S.map);
-  if(!shown&&S.radarLayer&&S.map.hasLayer(S.radarLayer))S.map.removeLayer(S.radarLayer);   // overlay was switched off: leave it off
+  // With heavy rain the map shows only the storm squares and hides the picture, so the
+  // button would seem to do nothing: turning Smooth on brings the picture back.
+  if(on&&S.radarLayer&&(!shown||!S.map.hasLayer(S.radarLayer))){
+    S._radarOverlayVisible=false;toggleRadarOverlay();
+    if(S._showZones)msg='NEXRAD: smooth picture on. For the cleanest look, turn off Storm zones';
+  }else if(!on&&!shown&&S.radarLayer&&S.map.hasLayer(S.radarLayer))S.map.removeLayer(S.radarLayer);   // was off: leave it off
+  toast(msg);
 }
 if(typeof window!=='undefined'){window.toggleRadarSmooth=toggleRadarSmooth}

@@ -3365,7 +3365,8 @@ function toggleStormZones(){
   const btn=document.getElementById('btn-zones');
   if(btn)btn.style.opacity=S._showZones?'1':'0.4';
 }
-S._radarOverlayVisible=false;
+// v8.83: whoever picked the smooth picture wants to see it, not only the storm squares
+S._radarOverlayVisible=typeof radarSmoothOn==='function'&&radarSmoothOn();
 function toggleRadarOverlay(){
   S._radarOverlayVisible=!S._radarOverlayVisible;
   if(S._radarOverlayVisible&&S.radarLayer&&S.map){

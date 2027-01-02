@@ -1,0 +1,397 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.e6126c6ce6f36bd5dc93ed1210cb26b4424074ea.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -113.94,
+                            42.77
+                        ],
+                        [
+                            -113.96,
+                            43.13
+                        ],
+                        [
+                            -112.27,
+                            43.62
+                        ],
+                        [
+                            -112.28,
+                            42.42
+                        ],
+                        [
+                            -113.91,
+                            42.05
+                        ],
+                        [
+                            -113.93,
+                            42.54
+                        ],
+                        [
+                            -113.93,
+                            42.77
+                        ],
+                        [
+                            -113.94,
+                            42.77
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.e6126c6ce6f36bd5dc93ed1210cb26b4424074ea.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.e6126c6ce6f36bd5dc93ed1210cb26b4424074ea.001.1",
+                "areaDesc": "Shoshone/Lava Beds; Arco/Mud Lake Desert; Upper Snake River Plain; Lower Snake River Plain; Eastern Magic Valley; Southern Hills/Albion Mountains; Raft River Region; Marsh and Arbon Highlands; Franklin/Eastern Oneida Region",
+                "geocode": {
+                    "SAME": [
+                        "016013",
+                        "016063",
+                        "016067",
+                        "016011",
+                        "016019",
+                        "016023",
+                        "016051",
+                        "016043",
+                        "016065",
+                        "016005",
+                        "016077",
+                        "016031",
+                        "016071",
+                        "016029",
+                        "016041"
+                    ],
+                    "UGC": [
+                        "IDZ051",
+                        "IDZ052",
+                        "IDZ053",
+                        "IDZ054",
+                        "IDZ055",
+                        "IDZ056",
+                        "IDZ057",
+                        "IDZ058",
+                        "IDZ059"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/IDZ051",
+                    "https://api.weather.gov/zones/forecast/IDZ052",
+                    "https://api.weather.gov/zones/forecast/IDZ053",
+                    "https://api.weather.gov/zones/forecast/IDZ054",
+                    "https://api.weather.gov/zones/forecast/IDZ055",
+                    "https://api.weather.gov/zones/forecast/IDZ056",
+                    "https://api.weather.gov/zones/forecast/IDZ057",
+                    "https://api.weather.gov/zones/forecast/IDZ058",
+                    "https://api.weather.gov/zones/forecast/IDZ059"
+                ],
+                "references": [],
+                "sent": "2027-01-02T09:02:00-07:00",
+                "effective": "2027-01-02T09:02:00-07:00",
+                "onset": "2027-01-02T09:02:00-07:00",
+                "expires": "2027-01-02T10:00:00-07:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Pocatello ID",
+                "headline": "Special Weather Statement issued January 2 at 9:02AM MST by NWS Pocatello ID",
+                "description": "At 902 AM MST, Doppler radar was tracking the leading edge of an area\nof heavy snow extending from near Craters of the Moon to Coldwater to\nnear Conner Summit, moving northeast at 25 mph. Visibility is down to\none half to one quarter mile at times along with gusts of 25 to 35\nmph.\n\nLocations impacted include...\nPocatello, Blackfoot, Burley, Rupert, American Falls, Heyburn,\nMalta, Neeley, Lake Walcott, American Falls Reservoir, Chubbuck,\nAberdeen, Paul, Oakley, Declo, Rockland, Albion, Minidoka and\nAtomic City.",
+                "instruction": "Monitor the weather situation closely and be alert for threatening\nweather conditions. Use extra caution if you must travel into or\nthrough this area of snow. Rapid changes in visibility and\npotentially slick roads are likely to lead to accidents. Be prepared\nfor snow or ice covered roads. Slow down and allow extra time when\ntraveling.",
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSPIH"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS85 KPIH 021602"
+                    ],
+                    "NWSheadline": [
+                        "AN AREA OF HEAVY SNOW WILL IMPACT SOUTHEASTERN BUTTE...EASTERN LINCOLN...NORTHWESTERN ONEIDA...WESTERN BINGHAM...NORTHWESTERN BONNEVILLE...CENTRAL CASSIA...WESTERN BANNOCK...SOUTHEASTERN BLAINE...MINIDOKA AND POWER COUNTIES UNTIL 10 AM MST"
+                    ],
+                    "eventMotionDescription": [
+                        "2027-01-02T15:59:00-00:00...storm...225DEG...20KT...42.77,-113.08"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.2285814f2de51b7dcdbe7c68dc3768e84113c089.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.2285814f2de51b7dcdbe7c68dc3768e84113c089.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.2285814f2de51b7dcdbe7c68dc3768e84113c089.001.1",
+                "areaDesc": "Northern Blue Mountains of Oregon; Foothills of the Northern Blue Mountains of Oregon; Foothills of the Blue Mountains of Washington; Northwest Blue Mountains",
+                "geocode": {
+                    "SAME": [
+                        "041059",
+                        "041061",
+                        "041063",
+                        "053013",
+                        "053071"
+                    ],
+                    "UGC": [
+                        "ORZ502",
+                        "ORZ507",
+                        "WAZ029",
+                        "WAZ030"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ORZ502",
+                    "https://api.weather.gov/zones/forecast/ORZ507",
+                    "https://api.weather.gov/zones/forecast/WAZ029",
+                    "https://api.weather.gov/zones/forecast/WAZ030"
+                ],
+                "references": [],
+                "sent": "2027-01-02T07:27:00-08:00",
+                "effective": "2027-01-02T07:27:00-08:00",
+                "onset": "2027-01-02T07:27:00-08:00",
+                "expires": "2027-01-02T10:00:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Pendleton OR",
+                "headline": "Special Weather Statement issued January 2 at 7:27AM PST by NWS Pendleton OR",
+                "description": "Areas of dense freezing fog with visibility below one quarter\nmile has been observed on road cameras and weather stations along\nportions of Interstate 84 near Cabbage Hill and Dead Mans Pass as\nwell as at Tollgate. There are likely other areas of freezing fog\nas well throughout the Blue Mountains and Foothills areas through\nlate morning. Visibilities will be reduced to one half mile or\nless in spots with icing from freezing fog creating locally slick\nconditions.\n\nUse caution when traveling as visibility can change quickly. Slow\ndown and allow for extra space between your vehicle and those\naround you.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSPDT"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KPDT 021527"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d45ce89263ea76ca12af4f219d553a6d4f4ec2ca.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d45ce89263ea76ca12af4f219d553a6d4f4ec2ca.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.d45ce89263ea76ca12af4f219d553a6d4f4ec2ca.001.1",
+                "areaDesc": "Northern Blue Mountains of Oregon; Foothills of the Northern Blue Mountains of Oregon; Foothills of the Blue Mountains of Washington; Northwest Blue Mountains",
+                "geocode": {
+                    "SAME": [
+                        "041059",
+                        "041061",
+                        "041063",
+                        "053013",
+                        "053071"
+                    ],
+                    "UGC": [
+                        "ORZ502",
+                        "ORZ507",
+                        "WAZ029",
+                        "WAZ030"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ORZ502",
+                    "https://api.weather.gov/zones/forecast/ORZ507",
+                    "https://api.weather.gov/zones/forecast/WAZ029",
+                    "https://api.weather.gov/zones/forecast/WAZ030"
+                ],
+                "references": [],
+                "sent": "2027-01-02T06:58:00-08:00",
+                "effective": "2027-01-02T06:58:00-08:00",
+                "onset": "2027-01-02T06:58:00-08:00",
+                "expires": "2027-01-02T09:30:00-08:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Pendleton OR",
+                "headline": "Special Weather Statement issued January 2 at 6:58AM PST by NWS Pendleton OR",
+                "description": "Areas of dense freezing fog with visibility below one quarter\nmile has been observed on road cameras and weather stations along\nportions of Interstate 90 near Cabbage Hill and Dead Mans Pass as\nwell as at Tollgate. There are likely other areas of freezing fog\nas well throughout the Blue Mountains and Foothills areas through\nlate morning. Visibilities will be reduced to one half mile or\nless in spots with icing from freezing fog creating locally slick\nconditions.\n\nUse caution when traveling as visibility can change quickly. Slow\ndown and allow for extra space between your vehicle and those\naround you.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSPDT"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS86 KPDT 021458"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.108e286ed7b980fd6d10428e87b5550268c8f538.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.108e286ed7b980fd6d10428e87b5550268c8f538.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.108e286ed7b980fd6d10428e87b5550268c8f538.001.1",
+                "areaDesc": "East Turnagain Arm; Portage; Turnagain Pass",
+                "geocode": {
+                    "SAME": [
+                        "002020",
+                        "002122"
+                    ],
+                    "UGC": [
+                        "AKZ703",
+                        "AKZ704",
+                        "AKZ727"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/AKZ703",
+                    "https://api.weather.gov/zones/forecast/AKZ704",
+                    "https://api.weather.gov/zones/forecast/AKZ727"
+                ],
+                "references": [],
+                "sent": "2027-01-02T05:26:00-09:00",
+                "effective": "2027-01-02T05:26:00-09:00",
+                "onset": "2027-01-02T05:26:00-09:00",
+                "expires": "2027-01-02T18:00:00-09:00",
+                "ends": null,
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Observed",
+                "urgency": "Expected",
+                "event": "Special Weather Statement",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Anchorage AK",
+                "headline": "Special Weather Statement issued January 2 at 5:26AM AKST by NWS Anchorage AK",
+                "description": "Light to moderate rain and snow showers will continue in similar\nfashion to Friday. Snow levels will vary between 600 and 1100 ft\ntoday, placing the summit of Turnagain Pass frequently between the\nmelt and snow accumulation zone. An additional 3 to 8 inches of\nwet snow accumulation is expected at the top of the pass through\nSunday morning. For lower elevations from Girdwood to the base of\nTurnagain Pass, widespread standing water has been reported over\nthe past 24 hours in addition to rain on compacted snow and/or\nice. Large snow berms on the sides of the roadways due to recent\nsnow is leading to poor drainage throughout the area with reports\nof water streaming down the Seward Highway from the top of\nTurnagain Pass. The combination of ponding water and rain on icy\nsurfaces can lead to hydroplaining and difficult travel\nconditions. Exercise caution driving the Seward Highway today.\nAdditional liquid accumulations of 0.5 to 1.25 inches are\nexpected, with the higher amounts closer to Portage.",
+                "instruction": null,
+                "response": "Execute",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SPSAER"
+                    ],
+                    "WMOidentifier": [
+                        "WWAK81 PAFC 021426"
+                    ],
+                    "NWSheadline": [
+                        "MODERATE RAIN AND HIGHER ELEVATION SNOW FROM GIRDWOOD TO TURNAGAIN PASS TO CONTINUE THROUGH SUNDAY MORNING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SPS"
+                    ],
+                    "NationalWeatherService": [
+                        "SPS"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2027-01-02T16:11:27+00:00"
+}

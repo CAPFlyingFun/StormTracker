@@ -401,6 +401,7 @@ async function driveGo(){
 }
 function driveShowMap(){
   closeDrive();switchPage('radar');
+  const box=document.querySelector('.container');if(box)box.scrollTop=0;
   let n=0;const go=()=>{if(S.map&&_drive&&_driveLayer){const a=_drive.fix?_drive.fix.mi:0;S.map.fitBounds(L.latLngBounds(_drive.pts.filter(p=>p[2]>=a-1).map(p=>[p[0],p[1]])),{padding:[46,30]})}else if(n++<40)setTimeout(go,250)};
   setTimeout(go,400);
 }
@@ -479,8 +480,12 @@ function driveRender(){
   }
   driveDraw();
 }
+let _driveHidden=false;
+// Off the map while a picture with a hidden location is made
+function driveHide(on){_driveHidden=!!on;driveDraw()}
 function driveDraw(){
   const map=S.map,now=Date.now(),open=map&&map._popup;
+  if(_driveHidden){if(_driveLayer){try{_driveLayer.remove()}catch(e){}_driveLayer=null}return}
   if(_drive&&_driveLayer&&open&&open._source&&_driveLayer.hasLayer(open._source)&&map.hasLayer(open))return;   // do not close what is being read
   if(_driveLayer){try{_driveLayer.remove()}catch(e){}_driveLayer=null}
   if(!map||!_drive||typeof L==='undefined')return;

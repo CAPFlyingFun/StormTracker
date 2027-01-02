@@ -238,7 +238,11 @@ async function _shareCaptureTab(lib,tab,o,reps){
   const page=document.getElementById('page-'+tab);
   const restoreText=_shareRedactDom(page,reps);
   const shots=[];
+  // The drive line leads to the door. It comes off the map itself when the location is
+  // hidden: the copy takes drawn lines as one piece, so leaving them out there fails.
+  const noDrive=o.loc==='hide'&&typeof driveHide==='function';
   try{
+    if(noDrive)driveHide(true);
     await _shareFrame();
     if(tab==='radar'&&S.map){try{S.map.invalidateSize()}catch(e){}await new Promise(r=>setTimeout(r,900))}
     const off=new Set(_shareOff(tab,o));
@@ -256,8 +260,6 @@ async function _shareCaptureTab(lib,tab,o,reps){
         imagePlaceholder:'data:image/gif;base64,R0lGODlhAQABAAAAACw=',
         filter:n=>{
           if(bad.has(n)||(n.classList&&n.classList.contains('leaflet-control-container')))return false;
-          // the drive line leads to the door: it stays out when the location is hidden
-          if(o.loc==='hide'&&n.classList&&(n.classList.contains('drive-line')||n.classList.contains('drive-mk')))return false;
           // Closed drop-downs: keep the heading, skip what is folded inside.
           const par=n.parentElement;
           if(par&&par.tagName==='DETAILS'&&!par.open&&n.tagName!=='SUMMARY')return false;
@@ -286,7 +288,7 @@ async function _shareCaptureTab(lib,tab,o,reps){
       }finally{media.forEach(m=>{m.style.visibility=m._stVis||''})}
       if(shots.length&&media.length)_sharePaintMedia(shots[shots.length-1],s.el,r,media);
     }
-  }finally{restoreText();restoreTab()}
+  }finally{restoreText();restoreTab();if(noDrive)driveHide(false)}
   return shots;
 }
 

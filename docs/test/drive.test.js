@@ -12,7 +12,7 @@ const ctx = vm.createContext({ console: { log() {} }, Intl, URL, setTimeout, cle
   isNWSCoverage: () => true, fetch: async u => { calls.push(u); return ctx.reply(u); }, AbortSignal });
 ctx.document = { getElementById: () => null, querySelector: () => null, createElement: () => ({ classList: { add() {}, remove() {} } }), hidden: false };
 ctx.navigator = {};
-vm.runInContext(rd('radar-shared.js') + '\n' + rd('drive.js') + `\n;globalThis.X={driveDecode,driveRoute,driveAt,driveStopMiles,driveSnap,driveEta,drivePassed,driveNowcast,driveForecastAt,driveAlertWhen,driveInPoly,driveSamples,driveStretches,driveWetWord,driveClock,driveDur,drivePace,driveTownNames,driveState,_driveFetchRoute,_driveAlerts,driveFix,set:d=>{_drive=d},get:()=>_drive}`, ctx);
+vm.runInContext(rd('radar-shared.js') + '\n' + rd('drive.js') + `\n;globalThis.X={driveDecode,driveRoute,driveAt,driveStopMiles,driveSnap,driveEta,drivePassed,driveNowcast,driveForecastAt,driveAlertWhen,driveInPoly,driveSamples,driveStretches,driveWetWord,driveClock,driveDur,drivePace,driveTownNames,driveState,_driveFetchRoute,_driveAlerts,driveFix,driveHide,driveDraw,layer:l=>{_driveLayer=l},set:d=>{_drive=d},get:()=>_drive}`, ctx);
 const X = ctx.X, H = 3600000, NOW = Date.UTC(2027, 0, 2, 18, 0);
 const plain = v => JSON.parse(JSON.stringify(v));
 // straight road west along 32.4 N, 100 miles in 100 minutes
@@ -105,5 +105,13 @@ test('times are shown in the time zone of the place', () => {
   assert.equal(X.driveClock(NOW, 'America/New_York', true), '13:00 EST'); assert.equal(X.driveClock(NOW, 'America/Chicago', true), '12:00 CST'); assert.equal(X.driveDur(23400), '6 h 30 min');
 });
 test('the drive stays on this phone and out of pictures with a hidden location', () => {
-  assert.match(rd('devicelink.js'), /DL_SKIP_KEYS=\['st_drive'/); assert.match(rd('share.js'), /o\.loc==='hide'&&n\.classList&&\(n\.classList\.contains\('drive-line'\)/);
+  assert.match(rd('devicelink.js'), /DL_SKIP_KEYS=\['st_drive'/);
+  const cap = rd('share.js').split('async function _shareCaptureTab')[1].split('\n}')[0];
+  assert.ok(cap.indexOf('driveHide(true)') > 0 && cap.indexOf('driveHide(true)') < cap.indexOf('toCanvas'));
+  assert.match(cap, /const noDrive=o\.loc==='hide'/); assert.match(cap, /finally\{[^}]*driveHide\(false\)/);
+  // and a refresh in the middle of the picture does not put it back
+  let gone = 0, added = 0; const layer = { remove() { gone++; }, hasLayer: () => false };
+  ctx.S.map = { hasLayer: () => false }; ctx.L = { layerGroup() { added++; throw new Error('drawn'); } };
+  X.set(drive()); X.layer(layer); X.driveHide(true); X.driveDraw(); assert.equal(gone, 1); assert.equal(added, 0);
+  assert.throws(() => X.driveHide(false), /drawn/); X.set(null); ctx.S.map = null;
 });

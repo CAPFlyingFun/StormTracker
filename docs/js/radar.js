@@ -35,6 +35,7 @@ function initRadar(){
         <div class="map-ctrl-btn" id="radar-scan-view" title="Scan map center">${_ri('scan-view')}</div>
         <div class="map-ctrl-btn" id="radar-scan-hires" title="HD Scan — 15 mi, fine detail">${_ri('scan-hires')}</div>
         <div class="map-ctrl-btn" id="radar-toggle-src" title="Toggle radar source">${_ri(S.radarSource!=='rainviewer'?'source-nex':'source-rv')}</div>
+        <div class="map-ctrl-btn" id="btn-radar-smooth" title="Smooth NEXRAD picture on/off" onclick="toggleRadarSmooth()" style="display:none">${_ri('smooth')}</div>
         <div class="map-ctrl-btn" id="btn-radar-overlay" title="Radar overlay on/off" onclick="toggleRadarOverlay()" style="opacity:${S._radarOverlayVisible?1:0.4}">${_ri('radar-overlay')}</div>
         <div class="map-ctrl-btn" id="radar-toggle-units" title="Toggle mi/km">${_ri(S.radarMetric?'units-km':'units')}</div>
         <div class="map-ctrl-btn" id="radar-toggle-airports" title="Toggle airports">${_ri('airports')}</div>
@@ -492,7 +493,7 @@ function showRadarAnimFrame(map,idx){
   if(S.radarLayer){map.removeLayer(S.radarLayer);S.radarLayer=null}
   const _animSrc=(S._radarAnimSrc==='nexrad')?'nexrad':'rainviewer';
   const maxNZ=radarMaxNative(_animSrc);
-  S.radarLayer=L.tileLayer(frame.url,{opacity:0.7,maxZoom:11,maxNativeZoom:maxNZ}).addTo(map);
+  S.radarLayer=(_animSrc==='nexrad'?nexradTileLayer(frame.url,{opacity:0.7,maxZoom:11,maxNativeZoom:maxNZ},true):L.tileLayer(frame.url,{opacity:0.7,maxZoom:11,maxNativeZoom:maxNZ})).addTo(map);
   // v7.46: the loop builds a fresh layer per frame, so it needs the guard too —
   // otherwise scrubbing would re-ask a depth the still view had already learned
   // was too deep. The learned cap is shared by key, so one lesson covers both.
@@ -512,6 +513,7 @@ function showRadarAnimFrame(map,idx){
 }
 
 function showRadarLayer(map){
+  setTimeout(syncSmoothBtn,0);
   if(S.radarLayer){map.removeLayer(S.radarLayer);S.radarLayer=null}
   if(S.nexradLayer){map.removeLayer(S.nexradLayer);S.nexradLayer=null}
   const lbl=document.getElementById('radar-source-label');
@@ -568,7 +570,7 @@ function showRadarLayer(map){
   }else if(S.radarSource==='nexrad'){
     const request=_radarRequestContext(S.lat,S.lon);
     _startRadarWatchdog(S.lat,S.lon);
-    S.radarLayer=L.tileLayer(`https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png?t=${Date.now()}`,{opacity:0.7,maxZoom:11,maxNativeZoom:radarMaxNative('nexrad')}).addTo(map);
+    S.radarLayer=nexradTileLayer(`https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png?t=${Date.now()}`,{opacity:0.7,maxZoom:11,maxNativeZoom:radarMaxNative('nexrad')}).addTo(map);
     S.radarLayer.on('tileload',()=>_radarSourceProved('nexrad',request));
     // v7.44: try a zoom step shallower before writing NEXRAD off. v7.40 raised
     // this layer from z8 to z10 on reasoning I could not verify from here — if
@@ -585,7 +587,7 @@ function showRadarLayer(map){
       showRadarLayer(map);
     });
     if(btn){_ris('radar-toggle-src','source-nex');btn.style.background='var(--accent-blue)'}
-    if(lbl)lbl.textContent='NEXRAD (US) \u00B7 📍 Home \u00B7 🔍 Scan here \u00B7 🔦 HD Scan';
+    if(lbl)lbl.textContent='NEXRAD (US)'+(radarSmoothOn()?' \u00B7 Smooth':'')+' \u00B7 📍 Home \u00B7 🔍 Scan here \u00B7 🔦 HD Scan';
     const t=new Date();
     const el=document.getElementById('radar-time');
     if(el)el.textContent=fmtClock(t);

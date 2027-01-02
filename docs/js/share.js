@@ -69,7 +69,7 @@ function _shareLoadLib(){
   };
   _share.lib=new Promise((res,rej)=>{
     if(window.htmlToImage)return res(window.htmlToImage);
-    const src='js/vendor/html-to-image.js?v=980';
+    const src='js/vendor/html-to-image.js?v=981';
     load(src,res,()=>setTimeout(()=>load(src+'&retry=1',res,e=>{_share.lib=null;rej(e)}),1500));
   });
   return _share.lib;
@@ -215,7 +215,7 @@ function _shareMedia(el,bad,cut){
   const probe=document.createElement('canvas');probe.width=probe.height=1;
   const pg=probe.getContext('2d');
   return [...el.querySelectorAll('canvas,img,video')].filter(m=>{
-    if(bad.has(m)||!m.getClientRects().length)return false;
+    if(bad.has(m)||!m.getClientRects().length||m.classList.contains('leaflet-tile'))return false;   // map tiles stay under the markers
     const r=m.getBoundingClientRect();
     if(r.width<2||r.height<2||r.top>cut)return false;
     if(m.tagName==='IMG'&&!(m.complete&&m.naturalWidth))return false;
